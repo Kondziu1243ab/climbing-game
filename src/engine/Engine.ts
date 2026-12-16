@@ -1,0 +1,88 @@
+import { Application } from 'pixi.js';
+import { AudioManager } from '../audio/AudioManager';
+import { LevelManager } from '../levels/LevelManager';
+import { PHYSICS_CONSTANTS } from '../physics/constants';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import { Camera } from './Camera';
+import {
+  DIFFICULTY_PRESETS,
+  loadSavedDifficulty,
+  saveDifficulty,
+  type DifficultyConfig,
+  type DifficultyId,
+} from './difficulty';
+import { InputManager } from './InputManager';
+import type { Scene } from './Scene';
+
+/**
+ * Core game engine wrapping PixiJS v8 Application, fixed-timestep loop,
+ * scene lifecycle, physics world, camera, input, and audio.
+ */
+export class Engine {
+  public readonly app = new Application();
+  public readonly physics = new PhysicsWorld();
+  public readonly audio = new AudioManager();
+  public readonly camera = new Camera();
+  public readonly input = new InputManager();
+  public readonly levels = new LevelManager();
+
+  private difficulty: DifficultyId = loadSavedDifficulty();
+  private currentScene: Scene | null = null;
+  private accumulator = 0;
+
+  public getDifficulty(): DifficultyId {
+    return this.difficulty;
+  }
+
+  public getDifficultyConfig(): DifficultyConfig {
+    return DIFFICULTY_PRESETS[this.difficulty];
+  }
+
+  public setDifficulty(difficulty: DifficultyId): void {
+    this.difficulty = difficulty;
+    saveDifficulty(difficulty);
+  }
+
+  public async init(mountElement: HTMLElement): Promise<void> {
+    await this.app.init({
+      resizeTo: mountElement,
+      background: '#030a14',
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+    });
+
+    mountElement.appendChild(this.app.canvas);
+
+    this.app.renderer.on('resize', (width: number, height: number) => {
+      this.currentScene?.onResize(width, height);
+    });
+
+    this.app.ticker.add((ticker) => {
+      const frameDt = Math.min(ticker.deltaMS / 1000, PHYSICS_CONSTANTS.MAX_FRAME_DT);
+      this.accumulator += frameDt;
+
+      while (this.accumulator >= PHYSICS_CONSTANTS.FIXED_DT) {
+        this.currentScene?.onFixedUpdate(PHYSICS_CONSTANTS.FIXED_DT);
+        this.accumulator -= PHYSICS_CONSTANTS.FIXED_DT;
+      }
+
+      this.currentScene?.onUpdate(frameDt);
+    });
+  }
+
+  public setScene(scene: Scene): void {
+    if (this.currentScene) {
+      this.currentScene.onExit();
+      this.app.stage.removeChild(this.currentScene.container);
+      this.currentScene.destroy();
+    }
+
+    this.currentScene = scene;
+    this.app.stage.addChild(scene.container);
+    scene.onEnter({
+      width: this.app.screen.width,
+      height: this.app.screen.height,
+    });
+  }
+}
