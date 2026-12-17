@@ -543,7 +543,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
-- [ ] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
+- [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
 - [ ] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
 - [ ] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
 - [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
@@ -871,3 +871,12 @@ Start poziomu: ~0,7–1,2 s.
 - **Nowe hooki (N3):** ton celowania rosnący z siłą naciągu, bullet-time (`bullet_in`, przymknięcie LPF, `bullet_out` po beacie na zegarze świata), szkło i membrana (głośność od prędkości uderzenia), stuknięcie w szybę i klik panelu (reakcje naukowców), drzwi i pompy śluzy, wyłączenie hali, sting porażki i nowej sekcji, `ui_back`.
 - **Galeria → Audio:** konsola ze wszystkimi `SoundId`, przełącznik pętli hali i przemiatanie tonu celowania.
 - Muzyka nadal cicha: warstwy `MusicDirector` to N5 (po przeglądzie R, zgodnie z kolejnością).
+
+### M1 — pula cząsteczek świata (2026-12-17)
+
+- **`vfx/ParticleSim`:** stan cząsteczek w tablicach typowanych (pozycja, prędkość, opór wody, wyporność, kołysanie, życie, krzywe skali i alfy, obrót, klatka atlasu, tint). Po konstrukcji nic nie alokuje (test). Gdy budżet jest pełny, zastępuje cząsteczkę najbliższą końca.
+- **`vfx/ParticlePool`:** `ParticleContainer` v8 z `addParticle` raz na starcie (recykling, bez add/remove), `dynamicProperties` dla pozycji, obrotu, skali, klatki i koloru, `boundsArea` ustawione. Martwe cząsteczki mają alfę 0.
+- **`vfx/vfxAtlas`:** atlas `vfx` (`vfx/bubble`, `soft`, `spark`, `mote`, `puff`) — jedno źródło, więc pula to jedno wywołanie rysowania; klucze do podmiany w Etapie Q.
+- **`vfx/emitters`:** `bubbles`, `cloud` (dyfuzja: stożek, mocny opór, rośnięcie), `sparks`, `RateEmitter` (emisja ciągła bez dryfu, bez zaległości po wyłączeniu, limit po zacięciu klatki). Jeden obiekt specyfikacji na wszystkie wywołania.
+- **`vfx/WorldVfx`:** dwie pule (70% `normal`, 30% `add`) w `GameplayScene` pod bohaterem. Budżet z presetu jakości (400 / 200 / 120), czyszczona przy respawnie, liczona czasem świata.
+- `HeroFx` (I) zostaje osobną małą pulą sprite'ów: ma własne tekstury bohatera i działa również w galerii. Przeniesienie go do `WorldVfx` niczego by nie dało przy ~80 cząsteczkach.

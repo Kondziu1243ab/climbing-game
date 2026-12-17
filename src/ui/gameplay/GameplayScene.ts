@@ -7,6 +7,7 @@ import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE } from '../../art/palette';
 import { jetForce } from '../../physics/PhysicsWorld';
+import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
 import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
@@ -111,6 +112,8 @@ export abstract class GameplayScene extends Scene {
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
+  /** World particles (bubbles, ink clouds, steam, sparks): pooled, budget from the quality preset. */
+  protected readonly vfx: WorldVfx;
   private readonly pullIndicator = new Graphics();
   protected readonly hud: Hud;
   protected readonly debug = new DebugOverlay();
@@ -151,6 +154,7 @@ export abstract class GameplayScene extends Scene {
     this.level = config.level;
     this.playerView = new PlayerView(this.worldClock, engine.textures);
     this.heroFx = new HeroFx(engine.textures);
+    this.vfx = new WorldVfx(engine.textures);
 
     const difficulty = engine.getDifficultyConfig();
     this.runtime = new GameplayRuntime(config.level, {
@@ -183,6 +187,7 @@ export abstract class GameplayScene extends Scene {
           this.engine.audio.setMuffle(1);
           this.playerView.reset();
           this.heroFx.clear();
+          this.vfx.clear();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -364,6 +369,7 @@ export abstract class GameplayScene extends Scene {
       this.labHazards.lit,
       ...(this.chaseView ? [this.chaseView.world] : []),
       this.trajectory,
+      this.vfx.container,
       this.heroFx,
       this.playerView,
       this.worldFront,
@@ -431,6 +437,7 @@ export abstract class GameplayScene extends Scene {
   public override destroy(): void {
     this.playerView.destroy();
     this.heroFx.destroy();
+    this.vfx.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -527,6 +534,8 @@ export abstract class GameplayScene extends Scene {
     this.engine.audio.setAimTone(launch && !frozen ? launch.power : null);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
     this.heroFx.update(worldDt);
+    this.vfx.setBudget(this.engine.getQualitySettings().particles);
+    this.vfx.update(worldDt);
     this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
