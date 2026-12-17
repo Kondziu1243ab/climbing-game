@@ -4,6 +4,7 @@ import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './debug/flags';
 import { Engine } from './engine/Engine';
 import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';
+import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './ui/ArtGalleryScene';
 import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
 import { PlaygroundScene } from './ui/PlaygroundScene';
 import { StartScreenScene } from './ui/StartScreenScene';
@@ -32,7 +33,8 @@ import { StartScreenScene } from './ui/StartScreenScene';
   const toMenu = () => engine.setScene(new StartScreenScene(engine));
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
-  // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1.
+  // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
+  // `#art-gallery` the art gallery.
   const hash = window.location.hash;
   if (hash === '#sandbox') {
     engine.setScene(new PhysicsSandboxScene(engine, toPlayground));
@@ -40,6 +42,13 @@ import { StartScreenScene } from './ui/StartScreenScene';
   }
   if (hash === '#lab-sandbox') {
     engine.setScene(new PhysicsSandboxScene(engine, toPlayground, 'lab'));
+    return;
+  }
+  // `#art-gallery` opens the art gallery, `#art-gallery-<tab>` one of its tabs.
+  const gallery = /^#art-gallery(?:-([a-z]+))?$/.exec(hash);
+  if (gallery) {
+    const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
+    engine.setScene(new ArtGalleryScene(engine, toPlayground, tab));
     return;
   }
   const level1 = /^#level1(?:-s([1-5]))?$/.exec(hash);

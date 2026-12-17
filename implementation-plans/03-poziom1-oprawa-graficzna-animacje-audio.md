@@ -483,7 +483,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
 - [x] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
 - [x] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
-- [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
+- [x] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
 - [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
 - [x] **H6** Porządek GSAP (§2.2):
   - `worldClock` / `uiClock`: świat staje w zatrzymanym kadrze podpowiedzi;
@@ -740,3 +740,16 @@ Start poziomu: ~0,7–1,2 s.
 | finał | 7,9 (19,5) | 10,7 (43,0) |
 
 **Wniosek:** sam culling zagrożeń obniżył pracę CPU klatki o połowę. Przelot zostaje najdroższy, bo teleport co klatkę dodatkowo odpala skrypt i zmiany sekcji. Następny duży krok to sprite’y zamiast przerysowywania `Graphics` (K1).
+
+### H4 — galeria oprawy (2026-12-17)
+
+- **`src/ui/ArtGalleryScene.ts`:** przycisk „GALERIA OPRAWY” w Playground, `#art-gallery`, a `#art-gallery-<zakładka>` otwiera wybraną zakładkę (np. do zrzutów). Treść przewija się przeciąganiem albo kółkiem.
+- **Zakładki działające już teraz:**
+  - **Paleta**: wszystkie tokeny z `palette.ts` (sekcje, stany stacji, powierzchnie, zagrożenia, UI). Do strojenia odcieni.
+  - **Tekstury**: test `TextureFactory` w prawdziwym rendererze, czyli jeden wypiek i atlas z 7 kawałków. Różowy krzyżyk pokazuje pozycję sprite’a: początek rysunku leży dokładnie na nim, co potwierdza `defaultAnchor`. Widać też rozmiar atlasu i liczbę tekstur w fabryce. Kawałki atlasu są przycinane maską do swojej ramki, więc nic nie przecieka do sąsiada.
+  - **Ruch**: cztery easingi projektu na własnym zegarze świata galerii, z przyciskami 1× / ¼× / pauza (to samo co zatrzymany kadr i slow-mo w grze).
+- **Szkielety na kolejne etapy:**
+  - Przeszkody (K), Naukowcy (L, tu dojdzie GSDevTools do przewijania osi czasu);
+  - Efekty (M), Audio (N), Oktuś (I).
+- Po zamknięciu galeria zwalnia swoje tekstury z fabryki (`releaseAll('gallery/')`).
+- **Smoke:** galeria wypieka sample, przechodzi przez wszystkie zakładki bez błędów, zwalnia tekstury po wyjściu. Zrzuty `40-gallery-textures.png` i `41-gallery-palette.png`.

@@ -1,4 +1,4 @@
-import { Container, Rectangle, Texture, type Renderer } from 'pixi.js';
+import { Container, Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { packShelves } from './atlasPacking';
 
 /**
@@ -9,7 +9,7 @@ export const ATLAS_MAX = 2048;
 
 export interface AtlasEntry {
   key: string;
-  /** Draws the piece (usually a `Graphics`). The container is destroyed after baking. */
+  /** Draws the piece (usually a `Graphics`). The container is destroyed after baking; anything outside `frame` is clipped. */
   build: () => Container;
   /** Region of the piece's local space to capture (must enclose everything drawn, glow included). */
   frame: Rectangle;
@@ -94,7 +94,10 @@ export class TextureFactory {
       const holder = new Container();
       holder.position.set(slot.x - entry.frame.x, slot.y - entry.frame.y);
       holder.addChild(piece);
-      sheet.addChild(holder);
+      // Clipped to its frame, so nothing drawn outside it bleeds into a neighbour's slot.
+      const clip = new Graphics().rect(slot.x, slot.y, Math.ceil(entry.frame.width), Math.ceil(entry.frame.height)).fill({ color: 0xffffff });
+      holder.mask = clip;
+      sheet.addChild(clip, holder);
     }
     const source = this.renderer.generateTexture({
       target: sheet,
