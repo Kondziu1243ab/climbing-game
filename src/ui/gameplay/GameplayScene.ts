@@ -98,7 +98,7 @@ export abstract class GameplayScene extends Scene {
   });
   private readonly messageText = new Text({
     text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 } },
+    style: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
   });
   private readonly backButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
@@ -713,6 +713,7 @@ export abstract class GameplayScene extends Scene {
     this.hintText.style.wordWrapWidth = Math.min(width - 24, 520);
     this.hintText.position.set(width / 2, height - 10);
     this.messageText.position.set(width / 2, height * 0.38);
+    this.messageText.style.wordWrapWidth = Math.min(width - 32, 520);
     this.chaseView?.layout(width, height);
     this.layoutExtra(width, height, hudBottom);
     this.refreshTexts();

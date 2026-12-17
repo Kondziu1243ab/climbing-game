@@ -82,6 +82,19 @@ describe('level 1 map: design rules', () => {
     expect(run.blockedAt, run.reason).toBeNull();
   }, 60_000);
 
+  // Chase pace tuned in F3: a fluent climber (0.4 s of aiming per shot) feels the bulkheads
+  // close behind (within ~350 px) but is not caught; a careful one (0.8 s) still escapes.
+  it('the chase presses a fluent climber without catching a careful one', () => {
+    const shaft = MAP.sections.length - 1;
+    const route = checkSectionRoute(MAP, shaft);
+    const fluent = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.4 });
+    expect(fluent.blockedAt, fluent.reason).toBeNull();
+    expect(fluent.minChaseGap).toBeLessThan(400);
+    const careful = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.8 });
+    expect(careful.blockedAt, careful.reason).toBeNull();
+    expect(careful.minChaseGap).toBeGreaterThan(50);
+  }, 60_000);
+
   it('no hazard ever reaches a section spawn or a checkpoint', () => {
     const runtime = new GameplayRuntime(MAP, {
       time: new TimeController(),

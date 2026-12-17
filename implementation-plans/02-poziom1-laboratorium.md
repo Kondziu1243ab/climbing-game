@@ -254,9 +254,9 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 - [~] **E4** _(pominięte — decyzja użytkownika: niepotrzebne)_ Ustawienie „ograniczenie błysków” (alarm, blackout, łuki, shake).
 
 ### Etap F — Weryfikacja i strojenie
-- [ ] **F1** `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] **F2** Smoke-test Playwright: wejście `#level1`, kilka zasymulowanych strzałów, zrzuty ekranu każdej sekcji (teleport), porażka i restart w pościgu, finał.
-- [ ] **F3** Sesja strojenia: siła dysz, odbicia membran, rytmy siatek i kabli, tempo pościgu i rubber-banding. Wyniki jako stałe `LAB_CONSTANTS` z komentarzem „strojone w poligonie”, krótki raport w tym pliku (§9).
+- [x] **F1** `npm run typecheck`, `npm test`, `npm run build`.
+- [x] **F2** Smoke-test Playwright: wejście `#level1`, kilka zasymulowanych strzałów, zrzuty ekranu każdej sekcji (teleport), porażka i restart w pościgu, finał.
+- [~] **F3** (automatycznie: tempo pościgu; reszta po ręcznym graniu) Sesja strojenia: siła dysz, odbicia membran, rytmy siatek i kabli, tempo pościgu i rubber-banding. Wyniki jako stałe `LAB_CONSTANTS` z komentarzem „strojone w poligonie”, krótki raport w tym pliku (§9).
 
 **Kolejność:** A → B1–B2 → (B3…B11 równolegle z C1–C5: mechanika trafia do trasy zaraz po przejściu poligonu) → D → E → F. Pierwszy kamień milowy z grywalnym efektem: **A + B3 + B4 + C1** (Prolog i Sekcja 1 do przejścia).
 
@@ -332,3 +332,26 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 - **E2 Teksty:** wszystkie teksty poziomu dla gracza są w i18n PL/EN. Panele stacji, `FEED`, numery zbiorników i `ABYSS-08` celowo zostają po angielsku (napisy ze świata gry). Test pilnuje, że oba języki mają ten sam zestaw kluczy i żaden tekst nie jest pusty.
 - **E3 Audio:** nowe `SoundId` (dysza ×2, siatka ×3, czujnik, kabel ×2, zacisk ×2, pokrywa, zanik zasilania, syrena, gródź, zawór ×2, checkpoint) — tylko hooki, bez plików. Zagrożenia: `src/game/hazardSounds.ts` zamienia zmiany faz `CycleTimeline` na dźwięki, tylko dla zagrożeń w zasięgu ok. ekranu od gracza (`HEARING_RANGE` 520 px). Skrypt ma akcję `sfx` (pokrywa, zanik zasilania, syrena, gródź, zawór); start pościgu i checkpoint grają z hooków sceny.
 - **E4:** pominięte. Istniejące zachowanie zostaje: przy systemowym `prefers-reduced-motion` zaciemnienie zapada płynnie zamiast migać, a pulsowanie alarmu i wstrząsy są słabsze.
+
+### Etap F (zrobione F1–F2, F3 w części automatycznej)
+- **F1:** typecheck, 147 testów (21 plików) i build przechodzą.
+- **F2:** `npm run smoke` (`scripts/smoke-level1.mjs`) uruchamia własny serwer Vite i Playwright, a potem sprawdza:
+  - prolog;
+  - prawdziwe strzały myszą;
+  - stany stacji w sekcjach 1–5;
+  - pościg, złapanie i restart na CP2;
+  - finał, podsumowanie, zapis postępu i „Zagraj ponownie”;
+  - brak błędów w konsoli.
+  
+  Zrzuty ekranu trafiają do `smoke-output/` (w .gitignore). Smoke wykrył przycięty komunikat porażki na wąskim ekranie; poprawione zawijaniem tekstu (`wordWrap`).
+- **F3 (automatycznie):** `routeReplay` mierzy teraz `minChaseGap` (najmniejszy dystans do grodzi) i przyjmuje `aimDelayS` (czas celowania przed każdym strzałem, jak u człowieka). Przy `CHASE_BASE_SPEED` 170 pościg był za łagodny: bot bez celowania miał ~480 px zapasu, więc wskaźnik bliskości (300 px) nigdy się nie pojawiał. Po zmianie na **200** najmniejszy dystans w S5 (px; X = złapany):
+
+  | Trudność | 0 s celowania | 0,4 s | 0,6 s | 0,8 s |
+  | :-- | --: | --: | --: | --: |
+  | ×0,8 | 482 | 380 | 351 | 293 |
+  | ×1 | 421 | 348 | 284 | 153 |
+  | ×1,25 | 394 | 228 | 185 | X |
+
+  Test `the chase presses a fluent climber without catching a careful one` pilnuje tych granic.
+- **Czasy sekcji** (bot bez celowania): S1 ≈ 9,6 s, S2 ≈ 26 s, S3 ≈ 23 s, S4 ≈ 15 s, S5 ≈ 8 s. Razem ≈ 80 s; z ludzkim celowaniem ≈ 2 min.
+- **Do ręcznego strojenia** (C7/F3): siła dysz, odbicia membran, rytmy siatek i kabli. To wymaga grania „na czucie”.

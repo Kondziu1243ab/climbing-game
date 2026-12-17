@@ -22,6 +22,8 @@ export interface ReplayOptions {
   tolerance?: number;
   /** Difficulty hazard speed (1 = normal). */
   hazardSpeedMultiplier?: number;
+  /** Extra time spent aiming before every shot, like a human player (s). Default 0. */
+  aimDelayS?: number;
 }
 
 export interface ReplayResult {
@@ -32,6 +34,8 @@ export interface ReplayResult {
   waits: number[];
   /** Simulated time of the clean run (s). */
   timeS: number;
+  /** Closest the bulkhead chase came to the player during the clean run (px), or null without a chase. */
+  minChaseGap: number | null;
   /** First shot no wait could make safe (index into the path), or null. */
   blockedAt: number | null;
   /** What went wrong with the blocked shot when fired without waiting. */
@@ -52,10 +56,19 @@ function pullFor(dir: Vec2, power: number): Vec2 {
 interface Attempt {
   ok: boolean;
   timeS: number;
+  minChaseGap?: number | null;
   reason?: string;
 }
 
-function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitSteps: number[], tolerance: number, speed: number): Attempt {
+function attempt(
+  level: LevelDef,
+  sectionIndex: number,
+  path: ReachNode[],
+  waitSteps: number[],
+  tolerance: number,
+  speed: number,
+  aimSteps: number,
+): Attempt {
   let hit: string | null = null;
   const runtime = new GameplayRuntime(level, {
     time: new TimeController(),
@@ -69,13 +82,19 @@ function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitS
   runtime.respawn();
   runtime.teleportToSection(sectionIndex);
   let steps = 0;
+  let minChaseGap: number | null = null;
   const tick = () => {
     runtime.fixedUpdate(C.FIXED_DT);
     steps++;
+    const chase = runtime.chase;
+    if (chase?.running) {
+      const gap = chase.gap(runtime.player.body.position.y);
+      minChaseGap = minChaseGap === null ? gap : Math.min(minChaseGap, gap);
+    }
   };
   for (let i = 0; i < waitSteps.length; i++) {
     const node = path[i + 1];
-    for (let k = 0; k < SETTLE_STEPS + waitSteps[i]; k++) tick();
+    for (let k = 0; k < SETTLE_STEPS + aimSteps + waitSteps[i]; k++) tick();
     if (hit) return { ok: false, timeS: 0, reason: `while waiting: ${hit}` };
     if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'not attached before the shot' };
     // Re-aim from where the player really landed (a few px off the plan changes a lot).
@@ -92,7 +111,7 @@ function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitS
       return { ok: false, timeS: 0, reason: `landed at ${Math.round(p.x)},${Math.round(p.y)}` };
     }
   }
-  return { ok: true, timeS: steps * C.FIXED_DT };
+  return { ok: true, timeS: steps * C.FIXED_DT, minChaseGap };
 }
 
 export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNode[], options: ReplayOptions = {}): ReplayResult {
@@ -100,23 +119,26 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
   const waitStep = Math.max(1, Math.round((options.waitStepS ?? 0.1) / C.FIXED_DT));
   const tolerance = options.tolerance ?? 30;
   const speed = options.hazardSpeedMultiplier ?? 1;
+  const aimSteps = Math.round((options.aimDelayS ?? 0) / C.FIXED_DT);
   const waits: number[] = [];
   let timeS = 0;
+  let minChaseGap: number | null = null;
   for (let n = 1; n < path.length; n++) {
     let chosen: number | null = null;
     for (let w = 0; w <= maxWait; w += waitStep) {
-      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed);
+      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed, aimSteps);
       if (result.ok) {
         chosen = w;
         timeS = result.timeS;
+        minChaseGap = result.minChaseGap ?? null;
         break;
       }
     }
     if (chosen === null) {
-      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed).reason;
-      return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, blockedAt: n, reason };
+      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed, aimSteps).reason;
+      return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: n, reason };
     }
     waits.push(chosen);
   }
-  return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, blockedAt: null };
+  return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: null };
 }
