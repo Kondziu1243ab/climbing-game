@@ -88,6 +88,19 @@ export function validateLevel(level: LevelDef): string[] {
   if (level.chase?.requiresArm && !(level.script ?? []).some((tr) => tr.steps.some((st) => st.type === 'armChase'))) {
     problems.push('the chase needs arming but no script step arms it');
   }
+  // Group sensors: unique ids; every sensor controls something; every machine group has a sensor.
+  const sensorIds = new Set<string>();
+  const sensorGroups = new Set<string>();
+  for (const sensor of level.sensors ?? []) {
+    if (sensorIds.has(sensor.id)) problems.push(`duplicate sensor id ${sensor.id}`);
+    sensorIds.add(sensor.id);
+    sensorGroups.add(sensor.group);
+  }
+  const machineGroups = new Set<string>();
+  for (const net of level.nets ?? []) if (net.group) machineGroups.add(net.group);
+  for (const zone of level.zones) if (zone.kind === 'directional' && zone.group) machineGroups.add(zone.group);
+  for (const group of sensorGroups) if (!machineGroups.has(group)) problems.push(`sensor group ${group} controls nothing`);
+  for (const group of machineGroups) if (!sensorGroups.has(group)) problems.push(`machine group ${group} has no sensor`);
   if (!(level.topY < level.floorY)) problems.push('topY must be above floorY');
   return problems;
 }

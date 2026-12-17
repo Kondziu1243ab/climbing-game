@@ -1,5 +1,6 @@
 import type { PatrolPath } from '../entities/enemies/PatrolEnemy';
 import type { BubbleJetDef } from '../entities/hazards/BubbleJet';
+import type { GroupSensorDef } from '../entities/hazards/GroupSensor';
 import type { ChaseDef } from '../entities/hazards/BulkheadChase';
 import type { LiveWireDef } from '../entities/hazards/LiveWire';
 import type { NetArmDef } from '../entities/hazards/NetArm';
@@ -21,10 +22,11 @@ export interface SolidDef {
   bounceDirection?: Vec2;
 }
 
-export type { BubbleJetDef, ChaseDef, LiveWireDef, NetArmDef, SideClampDef };
+export type { BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
-  | { kind: 'directional'; rect: RectShape; force: Vec2 }
+  /** `group`: a group sensor of that group switches the zone off (machine-driven currents). */
+  | { kind: 'directional'; rect: RectShape; force: Vec2; group?: string }
   | { kind: 'radial'; center: Vec2; radius: number; radialStrength: number; tangentialStrength: number };
 
 export interface EnemyDef {
@@ -99,6 +101,8 @@ export interface LevelDef {
   // --- Level 1 mechanics (all optional) ---
   jets?: BubbleJetDef[];
   nets?: NetArmDef[];
+  /** Group sensors: ink shorts one out and its whole machine group goes offline. */
+  sensors?: GroupSensorDef[];
   wires?: LiveWireDef[];
   clamps?: SideClampDef[];
   chase?: ChaseDef;

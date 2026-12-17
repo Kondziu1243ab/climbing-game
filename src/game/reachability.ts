@@ -63,11 +63,17 @@ const DEFAULTS: Required<ReachOptions> = {
 
 /** Doors closed when the player restarts at `spawnY` (the script's state replayed up to there). */
 export function closedDoorsAt(level: LevelDef, spawnY: number): DoorDef[] {
-  const open = new Map((level.doors ?? []).map((d) => [d.id, Boolean(d.open)]));
+  // Each door as the player finds it on arrival: the script triggers passed between the spawn and
+  // the door's bottom have already run (an airlock opens before you reach its upper door).
+  return (level.doors ?? []).filter((d) => !doorOpenAfter(level, d, Math.min(spawnY, d.shape.y + d.shape.h)));
+}
+
+function doorOpenAfter(level: LevelDef, door: DoorDef, y: number): boolean {
+  let open = Boolean(door.open);
   new LevelScript(level.script ?? [], (action) => {
-    if (action.type === 'door') open.set(action.id, action.open);
-  }).resetTo(spawnY, false);
-  return (level.doors ?? []).filter((d) => !open.get(d.id));
+    if (action.type === 'door' && action.id === door.id) open = action.open;
+  }).resetTo(y, false);
+  return open;
 }
 
 /** Physics world of the level between two heights: static solids, closed doors and constant jets. */
@@ -93,6 +99,18 @@ function routeWorld(level: LevelDef, top: number, bottom: number, spawnY: number
     if (def.y > bottom || def.y < top) return;
     world.addCollider({ ...new NetArm(`net-${i}`, def).housing });
   });
+  // Directional currents (machine-driven ones as if their machines run: the worst case).
+  for (const zone of level.zones) {
+    if (zone.kind !== 'directional') continue;
+    const r = zone.rect;
+    if (r.y > bottom || r.y + r.h < top) continue;
+    world.addForceZone({
+      kind: 'directional',
+      id: `zone-${world.forceZones.length}`,
+      force: zone.force,
+      contains: (p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h,
+    });
+  }
   (level.jets ?? []).forEach((def, i) => {
     if (def.pulse) return;
     const jet = new BubbleJet(`jet-${i}`, def);

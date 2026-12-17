@@ -6,6 +6,7 @@ import { BulkheadChase, chaseDifficultyFactor } from '../entities/hazards/Bulkhe
 import { InkCloud } from '../entities/hazards/InkCloud';
 import { LAB_CONSTANTS as L } from '../entities/hazards/labConstants';
 import { LiveWire } from '../entities/hazards/LiveWire';
+import { GroupSensor } from '../entities/hazards/GroupSensor';
 import { NetArm } from '../entities/hazards/NetArm';
 import { SideClamp } from '../entities/hazards/SideClamp';
 import { Shrimp } from '../entities/Shrimp';
@@ -35,6 +36,8 @@ export interface RuntimeEvents {
   hit?(collider: Collider): void;
   /** A net sensor was blinded by ink. */
   netBlinded?(net: NetArm): void;
+  /** A group sensor was shorted by ink: its machine group went offline. */
+  sensorTripped?(sensor: GroupSensor): void;
   chaseStarted?(): void;
   chaseStopped?(): void;
   shrimp?(shrimp: Shrimp): void;
@@ -88,6 +91,9 @@ export class GameplayRuntime {
   public readonly padColliders: Collider[] = [];
   public readonly jets: BubbleJet[] = [];
   public readonly nets: NetArm[] = [];
+  public readonly sensors: GroupSensor[] = [];
+  /** Machine groups shut down by their sensor (until the next restart). */
+  private readonly offlineGroups = new Set<string>();
   public readonly wires: LiveWire[] = [];
   public readonly clamps: SideClamp[] = [];
   public readonly inkClouds: InkCloud[] = [];
@@ -292,6 +298,8 @@ export class GameplayRuntime {
     for (const shrimp of this.shrimps) shrimp.reset();
     for (const jet of this.jets) jet.reset();
     for (const net of this.nets) net.reset();
+    for (const sensor of this.sensors) sensor.reset();
+    this.offlineGroups.clear();
     for (const wire of this.wires) wire.reset();
     for (const clamp of this.clamps) clamp.reset();
     this.inkClouds.length = 0;
@@ -356,11 +364,17 @@ export class GameplayRuntime {
     for (const zone of level.zones) {
       if (zone.kind === 'directional') {
         const r = zone.rect;
+        const group = zone.group;
         this.physics.addForceZone({
           kind: 'directional',
           id: `zone-${this.physics.forceZones.length}`,
           force: zone.force,
-          contains: (p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h,
+          contains: (p) =>
+            (group === undefined || !this.offlineGroups.has(group)) &&
+            p.x >= r.x &&
+            p.x <= r.x + r.w &&
+            p.y >= r.y &&
+            p.y <= r.y + r.h,
         });
       } else {
         this.physics.addForceZone({ ...zone, id: `zone-${this.physics.forceZones.length}` });
@@ -392,6 +406,7 @@ export class GameplayRuntime {
       this.physics.addCollider(net.shaft);
       this.physics.addCollider(net.head);
     });
+    for (const def of level.sensors ?? []) this.sensors.push(new GroupSensor(def));
     (level.wires ?? []).forEach((def, i) => {
       const wire = new LiveWire(`wire-${i}`, def, speed);
       this.wires.push(wire);
@@ -405,11 +420,27 @@ export class GameplayRuntime {
     });
   }
 
+  /** Shorts a group sensor: its nets retract for good and its currents stop (until a restart). */
+  public tripSensor(sensor: GroupSensor): void {
+    if (!sensor.trip()) return;
+    this.offlineGroups.add(sensor.group);
+    for (const net of this.nets) if (net.def.group === sensor.group) net.shutDown();
+    this.events.sensorTripped?.(sensor);
+  }
+
+  public isGroupOffline(group: string): boolean {
+    return this.offlineGroups.has(group);
+  }
+
   /** Ink clouds age; a cloud touching a net sensor blinds it (§3.4). */
   private updateInkAndNets(dt: number): void {
     for (const cloud of this.inkClouds) cloud.update(dt);
     for (let i = this.inkClouds.length - 1; i >= 0; i--) {
       if (!this.inkClouds[i].alive) this.inkClouds.splice(i, 1);
+    }
+    for (const sensor of this.sensors) {
+      if (sensor.tripped) continue;
+      if (this.inkClouds.some((cloud) => cloud.touchesCircle(sensor.pos, L.GROUP_SENSOR_RADIUS))) this.tripSensor(sensor);
     }
     for (const net of this.nets) {
       if (net.sensorPosition && !net.blinded) {

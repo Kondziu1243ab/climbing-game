@@ -98,10 +98,24 @@ try {
   check((await state()).jumps === 2, 'a second shot fires');
   await page.screenshot({ path: `${OUT}/01-first-shots.png` });
 
+  // Group-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
+  await place(380, -3100);
+  await page.waitForTimeout(500);
+  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y })`);
+  let tipS = await tipState();
+  check(tipS.open && tipS.paused, 'sensor tip: game frozen, bubble open');
+  await page.screenshot({ path: `${OUT}/05-sensor-tip.png` });
+  await page.waitForTimeout(300);
+  check(Math.abs((await tipState()).y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  await page.mouse.click(210, 400);
+  await page.waitForTimeout(300);
+  tipS = await tipState();
+  check(!tipS.open && !tipS.paused, 'sensor tip: a tap resumes the game');
+
   // Every section (debug teleport), god mode so hazards cannot interfere
   await page.keyboard.press('g');
-  const expected = ['NOMINAL', 'WARNING', 'WARNING', 'ALARM', 'LOCKDOWN'];
-  for (let i = 1; i <= 5; i++) {
+  const expected = ['NOMINAL', 'WARNING', 'WARNING', 'WARNING', 'ALARM', 'LOCKDOWN'];
+  for (let i = 1; i <= 6; i++) {
     await page.keyboard.press(String(i));
     await page.waitForTimeout(900);
     s = await state();
@@ -109,13 +123,33 @@ try {
     await page.screenshot({ path: `${OUT}/1${i}-section.png` });
   }
 
-  // Failure in the bulkhead chase → restart at checkpoint 2
-  await page.keyboard.press('6');
+  // Machine hall: restart at the airlock checkpoint (airlock cycled, camera pulled back), then the
+  // hall sensor shuts the arms and the suction down
+  await page.evaluate(`${RT}.restartAtCheckpoint(2)`);
+  await page.waitForTimeout(600);
+  const hallState = () => page.evaluate(`(() => { const sc = window.__engine.currentScene; const r = sc.runtime;
+    return { zoom: sc.zoomState.zoom, high: !r.doors.get('airlock-high').enabled, low: !r.doors.get('airlock-low').enabled,
+      offline: r.isGroupOffline('hall'), armed: r.nets.filter((n) => n.def.group === 'hall' && n.armed).length }; })()`);
+  let hall = await hallState();
+  check(hall.zoom < 0.8 && hall.high && !hall.low, `airlock checkpoint: airlock cycled, camera pulled back (zoom ${hall.zoom.toFixed(2)})`);
+  await place(225, -8900);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/18-machine-hall.png` });
+  await place(50, -9540 - 16);
+  await page.waitForTimeout(300);
+  await shot(-60, 120);
+  await page.waitForTimeout(500);
+  hall = await hallState();
+  check(hall.offline && hall.armed === 0, 'a shot beside the hall sensor shuts every hall arm down');
+  await page.screenshot({ path: `${OUT}/19-hall-sensor-tripped.png` });
+
+  // Failure in the bulkhead chase → restart at checkpoint 2 (the last checkpoint)
+  await page.keyboard.press('7');
   await page.waitForTimeout(300);
   s = await state();
-  check(s.checkpoint === 2 && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
+  check(s.checkpoint === 4 && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
   const restartsBefore = s.restarts;
-  await place(115, -11076); // a shaft ledge above the chase trigger; then stay still
+  await place(115, -13476); // a shaft ledge above the chase trigger; then stay still
   await page.waitForTimeout(400);
   s = await state();
   check(s.chase === 'running', 'the chase starts above its trigger');
@@ -132,7 +166,7 @@ try {
   await page.screenshot({ path: `${OUT}/21-caught.png` });
   await page.waitForTimeout(1500);
   s = await state();
-  check(s.restarts > restartsBefore && s.checkpoint === 2 && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
+  check(s.restarts > restartsBefore && s.checkpoint === 4 && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
     `restart at checkpoint 2 (y ${Math.round(s.y)}, station ${s.station}, chase ${s.chase})`);
 
   // Finale: into the valve from below

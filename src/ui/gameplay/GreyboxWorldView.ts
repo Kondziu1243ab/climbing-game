@@ -61,7 +61,17 @@ export class GreyboxWorldView extends Container {
   private readonly pulsingViews: { hazard: PulsingHazard; view: Graphics }[] = [];
   private readonly shrimpViews: { shrimp: Shrimp; view: Graphics }[] = [];
   private readonly enemyViews: { enemy: PatrolEnemy; view: Container }[] = [];
-  private readonly scrollingMarkers: { container: Container; dx: number; dy: number; spacing: number }[] = [];
+  private readonly scrollingMarkers: {
+    container: Container;
+    dx: number;
+    dy: number;
+    spacing: number;
+    group?: string;
+    holder?: Container;
+    bg?: Graphics;
+  }[] = [];
+  /** Tells whether a machine group still runs (zones of an offline group stop and fade). */
+  public groupOnline: (group: string) => boolean = () => true;
   private readonly vortexViews: Container[] = [];
   private elapsed = 0;
 
@@ -145,6 +155,13 @@ export class GreyboxWorldView extends Container {
     this.elapsed += dt;
 
     for (const marker of this.scrollingMarkers) {
+      if (marker.group !== undefined) {
+        // TODO(animacje): prąd hali zamiera płynnie (chevrony zwalniają i bledną), nie znika naraz.
+        const online = this.groupOnline(marker.group);
+        if (marker.holder) marker.holder.visible = online;
+        if (marker.bg) marker.bg.alpha = online ? 1 : 0.25;
+        if (!online) continue;
+      }
       marker.container.x = (marker.container.x + marker.dx * dt) % marker.spacing;
       marker.container.y = (marker.container.y + marker.dy * dt) % marker.spacing;
     }
@@ -290,7 +307,7 @@ export class GreyboxWorldView extends Container {
       markers.mask = mask;
       this.zonesLayer.addChild(bg, holder);
       const speed = Math.min(140, strength * 0.12);
-      this.scrollingMarkers.push({ container: markers, dx: ux * speed, dy: uy * speed, spacing });
+      this.scrollingMarkers.push({ container: markers, dx: ux * speed, dy: uy * speed, spacing, group: zone.group, holder, bg });
     } else {
       const { center, radius } = zone;
       const bg = new Graphics()

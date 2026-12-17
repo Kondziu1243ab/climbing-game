@@ -148,7 +148,7 @@ export class Level1Laboratorium extends GameplayScene {
       case 'tip':
         if (!sensorTipShown) {
           sensorTipShown = true;
-          this.showMessage(t('level_tip_sensor'), 0xfca5a5, 6);
+          this.showTip(t('level_tip_sensor'), action.target);
         }
         break;
       default:
@@ -179,8 +179,8 @@ export class Level1Laboratorium extends GameplayScene {
   }
 
   protected override handleExtraKey(key: string): boolean {
-    // 6: restart in the safe pocket right before the bulkhead chase (checkpoint 2).
-    if (key === '6') {
+    // 7: restart in the safe pocket right before the bulkhead chase (the last checkpoint).
+    if (key === '7') {
       this.runtime.restartAtCheckpoint(this.level.checkpoints.length - 1);
       return true;
     }

@@ -21,24 +21,26 @@ describe('level 1 map: structure', () => {
     expect(validateLevel(MAP)).toEqual([]);
   });
 
-  it('has the five sections from the design, bottom to top', () => {
-    expect(MAP.sections.map((s) => s.id)).toEqual(['quarantine', 'aquariums', 'filtration', 'lockdown', 'shaft']);
+  it('has the six sections from the design (with the machine hall), bottom to top', () => {
+    expect(MAP.sections.map((s) => s.id)).toEqual(['quarantine', 'aquariums', 'filtration', 'machine-hall', 'lockdown', 'shaft']);
   });
 
   it('maps section boundaries to the story depth milestones (3000 → 2000 m)', () => {
-    const milestones = [2850, 2600, 2350, 2180, 2000];
+    const milestones = [2850, 2600, 2350, 2270, 2180, 2000];
     expect(depthAtY(MAP.depth, 0)).toBe(3000);
     MAP.sections.forEach((s, i) => {
       expect(depthAtY(MAP.depth, s.top)).toBeCloseTo(milestones[i]);
     });
   });
 
-  it('places CP1 at the start of section 3 and CP2 right before the chase section', () => {
-    const [start, cp1, cp2] = MAP.checkpoints;
+  it('places CP1 at section 3, checkpoints before and after the machine hall and CP2 before the chase', () => {
+    const [start, cp1, airlock, afterHall, cp2] = MAP.checkpoints;
     expect(start.spawn.y).toBeLessThanOrEqual(0);
     expect(cp1.activateY).toBe(MAP.sections[2].bottom);
-    expect(cp2.activateY).toBe(MAP.sections[4].bottom);
-    expect(MAP.checkpoints).toHaveLength(3);
+    expect(airlock.activateY).toBe(MAP.sections[3].bottom);
+    expect(afterHall.activateY).toBe(MAP.sections[4].bottom);
+    expect(cp2.activateY).toBe(MAP.sections[5].bottom);
+    expect(MAP.checkpoints).toHaveLength(5);
   });
 
   it('keeps eaten shrimps eaten until a restart', () => {
@@ -178,5 +180,26 @@ describe('level 1 map: design rules', () => {
     expect(chase.triggerY).toBeGreaterThan(shaft.top);
     expect(chase.stopY).toBeGreaterThan(MAP.finish!.y);
     expect(MAP.noDownwardKnockback?.[0]).toEqual({ top: shaft.top, bottom: shaft.bottom });
+  });
+});
+
+describe('level 1 map: group sensors', () => {
+  it('rejects a sensor with nothing to control and machines without a sensor', () => {
+    const lonely = { ...MAP, sensors: [...(MAP.sensors ?? []), { id: 'x', pos: { x: 0, y: 0 }, group: 'nobody' }] };
+    expect(validateLevel(lonely)).toContain('sensor group nobody controls nothing');
+    const orphan = { ...MAP, sensors: [] };
+    expect(validateLevel(orphan).some((p) => p.includes('has no sensor'))).toBe(true);
+  });
+
+  it('puts the hall sensor at about two thirds of the hall height, next to a sticky shelf', () => {
+    const hall = MAP.sections.find((s) => s.id === 'machine-hall')!;
+    const sensor = MAP.sensors!.find((s) => s.id === 'hall-sensor')!;
+    const share = (hall.bottom - sensor.pos.y) / (hall.bottom - hall.top);
+    expect(share).toBeGreaterThan(0.55);
+    expect(share).toBeLessThan(0.75);
+    const shelf = MAP.solids.find(
+      (s) => s.surface === 'SAFE_STICKY' && s.shape.kind === 'rect' && Math.abs(s.shape.y - sensor.pos.y) < 70 && s.shape.x <= sensor.pos.x,
+    );
+    expect(shelf).toBeDefined();
   });
 });

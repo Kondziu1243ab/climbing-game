@@ -4,7 +4,7 @@ import { GameplayRuntime, type RuntimeEvents } from '../../../game/GameplayRunti
 import type { ScriptAction } from '../../../game/script/LevelScript';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { Vec2 } from '../../../physics/types';
-import { LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK } from '../level1Map';
+import { AIRLOCK, HALL_GROUP, LAB_GROUP, LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK } from '../level1Map';
 import { LEVEL1 } from '../level1Script';
 
 function make(events: RuntimeEvents = {}, intro = true) {
@@ -70,7 +70,7 @@ describe('level 1 script', () => {
   it('the station mood follows the climb', () => {
     const r = make({}, false);
     const states: string[] = [];
-    for (const y of [-300, -1000, -1900, -4900, -6100, -7900]) {
+    for (const y of [-300, -1000, -1900, -4900, -6100, -10300]) {
       place(r, { x: 225, y });
       run(r, 0.05);
       states.push(`${r.station.state}:${r.station.panel}`);
@@ -99,10 +99,10 @@ describe('level 1 script', () => {
 
   it('lockdown: the shaft opens after a short beat and arms the chase', () => {
     const r = make({}, false);
-    r.teleportToSection(3);
+    r.teleportToSection(4);
     expect(door(r, 'shaft-door')).toBe('closed');
     expect(r.chase!.armed).toBe(false);
-    place(r, { x: 100, y: -9700 - 16 });
+    place(r, { x: 100, y: -12100 - 16 });
     run(r, 0.5);
     expect(r.station.state).toBe('LOCKDOWN');
     expect(door(r, 'shaft-door')).toBe('closed');
@@ -113,8 +113,8 @@ describe('level 1 script', () => {
 
   it('the closed shaft door blocks the way up', () => {
     const r = make({}, false);
-    r.teleportToSection(3);
-    place(r, { x: 225, y: -10056 });
+    r.teleportToSection(4);
+    place(r, { x: 225, y: -12456 });
     r.player.body.state = 'SWIMMING';
     r.player.body.velocity.y = -900;
     run(r, 0.5);
@@ -125,7 +125,7 @@ describe('level 1 script', () => {
     const r = make({}, false);
     place(r, { x: 225, y: LEVEL1_BLACKOUT_ZONE.bottom - 10 });
     run(r, 0.05);
-    r.restartAtCheckpoint(2);
+    r.restartAtCheckpoint(LEVEL1.checkpoints.length - 1);
     expect(r.station.state).toBe('LOCKDOWN');
     expect(r.blackout).toBe(false);
     expect(door(r, 'shaft-door')).toBe('open');
@@ -143,7 +143,7 @@ describe('level 1 script', () => {
     let completed = false;
     const types: ScriptAction['type'][] = [];
     const r = make({ complete: () => (completed = true), scriptAction: (a) => types.push(a.type) }, false);
-    r.teleportToSection(4);
+    r.teleportToSection(5);
     const valve = LEVEL1.finish!;
     const hatch = LEVEL1.doors!.find((d) => d.id === 'valve-hatch')!.shape;
     // Into the valve from below (the end of the final jet).
@@ -169,5 +169,74 @@ describe('level 1 script', () => {
     expect(r.paused).toBe(true);
     expect(types).toEqual(expect.arrayContaining(['launchPlayer', 'zoom', 'fade', 'complete']));
     expect(r.station.state).toBe('PURGE');
+  });
+
+  describe('extension: group sensors, airlock and machine hall', () => {
+    const groupNets = (r: GameplayRuntime, group: string) => r.nets.filter((n) => n.def.group === group);
+    const suction = (r: GameplayRuntime) => r.physics.forceZones.find((z) => z.kind === 'directional')!;
+
+    it('a shot from the shelf beside the lab sensor shuts all its arms down until a restart', () => {
+      const r = make({}, false);
+      r.teleportToSection(1);
+      place(r, { x: 40, y: -3230 - C.PLAYER_PHYSICS_R });
+      expect(groupNets(r, LAB_GROUP)).toHaveLength(3);
+      r.queueRelease({ x: 60, y: -120 });
+      run(r, 0.1);
+      expect(r.isGroupOffline(LAB_GROUP)).toBe(true);
+      expect(groupNets(r, LAB_GROUP).every((n) => n.offline && !n.armed)).toBe(true);
+      // Other nets are not affected.
+      expect(r.nets.filter((n) => n.def.group !== LAB_GROUP).some((n) => n.offline)).toBe(false);
+      r.restartAtCheckpoint(0);
+      expect(r.isGroupOffline(LAB_GROUP)).toBe(false);
+      expect(groupNets(r, LAB_GROUP).some((n) => n.offline)).toBe(false);
+    });
+
+    it('the hall sensor switches off every hall arm and the suction current', () => {
+      let tripped = 0;
+      const r = make({ sensorTripped: () => tripped++ }, false);
+      r.teleportToSection(3);
+      const probe = { x: 225, y: -9000 };
+      expect(suction(r).kind === 'directional' && suction(r).contains(probe)).toBe(true);
+      const sensor = r.sensors.find((s) => s.group === HALL_GROUP)!;
+      r.tripSensor(sensor);
+      r.tripSensor(sensor);
+      expect(tripped).toBe(1);
+      expect(groupNets(r, HALL_GROUP).length).toBeGreaterThanOrEqual(8);
+      expect(groupNets(r, HALL_GROUP).every((n) => n.offline)).toBe(true);
+      expect(suction(r).kind === 'directional' && suction(r).contains(probe)).toBe(false);
+    });
+
+    it('the airlock shuts behind the player and opens into the hall with the camera pulled back', () => {
+      const zooms: number[] = [];
+      const r = make({ scriptAction: (a) => a.type === 'zoom' && zooms.push(a.to) }, false);
+      r.teleportToSection(2);
+      expect(door(r, 'airlock-low')).toBe('open');
+      expect(door(r, 'airlock-high')).toBe('closed');
+      place(r, { x: 120, y: AIRLOCK.bottom + 30 });
+      r.player.body.state = 'SWIMMING';
+      r.player.body.velocity.y = -500;
+      run(r, 0.2);
+      expect(r.controlsLocked).toBe(true);
+      expect(door(r, 'airlock-low')).toBe('closed');
+      expect(door(r, 'airlock-high')).toBe('closed');
+      // The player is inside, above the closed lower door.
+      expect(r.player.body.position.y).toBeLessThan(AIRLOCK.bottom);
+      run(r, 1.8);
+      expect(door(r, 'airlock-high')).toBe('open');
+      expect(r.controlsLocked).toBe(false);
+      expect(zooms.at(-1)).toBeLessThan(0.8);
+    });
+
+    it('restarting at the airlock checkpoint finds the airlock cycled; past the hall the zoom is back to 1', () => {
+      const zooms: number[] = [];
+      const r = make({ scriptAction: (a) => a.type === 'zoom' && zooms.push(a.to) }, false);
+      r.restartAtCheckpoint(2);
+      expect(door(r, 'airlock-low')).toBe('closed');
+      expect(door(r, 'airlock-high')).toBe('open');
+      expect(r.controlsLocked).toBe(false);
+      expect(zooms.at(-1)).toBeLessThan(0.8);
+      r.restartAtCheckpoint(3);
+      expect(zooms.at(-1)).toBe(1);
+    });
   });
 });

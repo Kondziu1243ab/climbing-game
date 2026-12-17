@@ -32,6 +32,8 @@ export const LAB_CONSTANTS = {
   NET_DANGER_FRACTION: 0.15,
   SENSOR_RADIUS: 9,
   SENSOR_BLIND_S: 4,
+  /** Group sensor lens: bigger than a net's own lens, easy to hit from the ledge beside it. */
+  GROUP_SENSOR_RADIUS: 20,
 
   // --- Ink cloud left by each shot (§3.4) ---
   INK_CLOUD_RADIUS: 52,
