@@ -50,6 +50,10 @@ export interface LabBackdropDef {
   tankLabel: { x: number; y: number; text: string };
   /** Ceiling lamps casting a cone of light downwards (art lighting, J4). */
   lamps: { x: number; y: number }[];
+  /** Wall grates breathing a thin column of bubbles (M2). `side` = the wall they sit on. */
+  grates: { x: number; y: number; side: 'left' | 'right' }[];
+  /** Leaky pipe joints puffing a short burst of bubbles now and then (M2). */
+  leaks: { x: number; y: number }[];
 }
 
 export const LEVEL1_BACKDROP: LabBackdropDef = {
@@ -158,5 +162,22 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
     // S5
     { x: 225, y: -13000 },
     { x: 225, y: -14500 },
+  ],
+  grates: [
+    // S1
+    { x: 58, y: -640, side: 'left' },
+    { x: 392, y: -1280, side: 'right' },
+    // S2
+    { x: 392, y: -2380, side: 'right' },
+    { x: 58, y: -3150, side: 'left' },
+    { x: 392, y: -3950, side: 'right' },
+    { x: 58, y: -4550, side: 'left' },
+  ],
+  leaks: [
+    // Flanges of the supply pipes (parallax near layer, same world position).
+    { x: 64, y: -1170 },
+    { x: 388, y: -420 },
+    { x: 64, y: -2630 },
+    { x: 388, y: -3770 },
   ],
 };

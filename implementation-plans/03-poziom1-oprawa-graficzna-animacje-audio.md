@@ -544,7 +544,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap M — Efekty specjalne
 - [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
-- [ ] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
+- [x] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
 - [ ] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
 - [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
 - [ ] **M5** Efekty ekranowe: błysk trafienia, winieta alarmu i pościgu, piana i fala finału. `[V]`
@@ -934,3 +934,12 @@ Start poziomu: ~0,7–1,2 s.
   - **Wyłączenie przez czujnik grupowy:** dioda gaśnie, z obudowy lecą iskry (`WorldVfx`), a głowica opada bezwładnie (`EASES.limpDrop` na zegarze świata). Ramiona grupy gasną kolejno (`shutdownDelay`). Po restarcie z wyłączoną grupą poza końcowa ustawia się bez animacji.
 - Poza zakresem K3: „łapanie” siatki przy porażce. Czujnik grupowy i jego kable to K4 (nadal greybox).
 - Poligon Etapu 1 dostał tę samą oprawę dysz i siatek (stanowisko maszyn w wyglądzie hali).
+
+### M2 — bąbelki otoczenia (2026-12-17)
+
+- **`LabAmbientFx`** (część sztuki slotu `backdrop`):
+  - kratki w ścianach (`backdrop/grate`, podbarwione paletą sekcji) z cienką kolumną bąbelków;
+  - drobne bąbelki w tubach `FEED`;
+  - nieszczelne kołnierze rur, które co 2,5–6 s puszczają serię bąbelków;
+  - pojedyncze bąbelki dryfujące w całym kanale (~1,4/s).
+- Wszystko idzie do puli `WorldVfx` (wspólny budżet jakości). Źródła emitują tylko w paśmie kamery i nie zbierają zaległości. Pozycje kratek i nieszczelności są w `LEVEL1_BACKDROP` (S1–S2 w pionowym wycinku). Kołnierze pokrywają się z rurami warstwy bliskiej paralaksy.

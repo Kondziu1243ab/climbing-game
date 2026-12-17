@@ -23,6 +23,8 @@ export interface BackdropTextures {
   centrifuge: Texture;
   pipe: Texture;
   flange: Texture;
+  /** Wall grate (vent slots), 28×12. */
+  grate: Texture;
 }
 
 const W = 0xffffff;
@@ -132,6 +134,15 @@ export function backdropTextures(factory: TextureFactory): BackdropTextures {
     { key: 'backdrop/centrifuge', build: centrifuge, frame: new Rectangle(-23, -20, 46, 51) },
     { key: 'backdrop/pipe', build: pipe, frame: new Rectangle(0, 0, 18, 40) },
     { key: 'backdrop/flange', build: flange, frame: new Rectangle(-12, -5, 24, 10) },
+    {
+      key: 'backdrop/grate',
+      build: () => {
+        const g = new Graphics().roundRect(-14, -6, 28, 12, 2).fill({ color: W, alpha: 0.5 });
+        for (let x = -10; x <= 10; x += 5) g.rect(x - 1.2, -3.5, 2.4, 7);
+        return g.fill({ color: 0x000000, alpha: 0.75 });
+      },
+      frame: new Rectangle(-15, -7, 30, 14),
+    },
   ]);
   const get = (k: string) => t.get(k)!;
   return {
@@ -144,6 +155,7 @@ export function backdropTextures(factory: TextureFactory): BackdropTextures {
     centrifuge: get('backdrop/centrifuge'),
     pipe: get('backdrop/pipe'),
     flange: get('backdrop/flange'),
+    grate: get('backdrop/grate'),
   };
 }
 

@@ -21,6 +21,7 @@ import { JetView } from './view/hazards/JetView';
 import { NetArmView } from './view/hazards/NetArmView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
+import { LabAmbientFx } from './view/LabAmbientFx';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
@@ -50,6 +51,8 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  /** Ambient bubbles: grates, FEED tubes, leaky joints, stray bubbles (M2). */
+  private readonly ambient: LabAmbientFx;
   /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
   private readonly lighting: LabLighting;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
@@ -78,6 +81,7 @@ export class Level1Laboratorium extends GameplayScene {
       background: [0x061a2e, 0x020a14],
     });
     this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
+    this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
@@ -98,8 +102,8 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.parallax.container, this.backdrop.back);
-    this.views.register('backdrop', 'art', this.parallax.container);
+    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back);
+    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
     this.screenFront.addChild(this.lighting.screen);
     // Greybox light: the flat wash behind the world and the simple beacons.
@@ -114,6 +118,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.backdrop.destroy();
     this.parallax.destroy();
     this.lighting.destroy();
+    this.ambient.destroy();
     this.overlay.destroy();
     super.destroy();
   }
@@ -235,7 +240,10 @@ export class Level1Laboratorium extends GameplayScene {
     if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
-    if (this.views.shown('backdrop') === 'art') this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+    if (this.views.shown('backdrop') === 'art') {
+      this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+      this.ambient.update(dt, this.band);
+    }
     if (this.views.shown('lighting') === 'art') {
       this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion());
     }
