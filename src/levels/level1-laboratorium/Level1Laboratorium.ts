@@ -13,8 +13,12 @@ import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
+import { HALL, HALL_GROUP } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
+
+/** The hall hum starts this far (world px) before the hero enters the hall. */
+const HALL_HUM_MARGIN = 500;
 
 /** The "drag and release" hint is shown once per session (the first prologue). */
 let firstShotHintShown = false;
@@ -134,6 +138,8 @@ export class Level1Laboratorium extends GameplayScene {
         break;
       case 'scientist':
         this.backdrop.react(action.id, action.reaction, instant);
+        if (!instant && action.reaction === 'tapGlass') this.engine.audio.playSfx('glass_tap');
+        if (!instant && (action.reaction === 'pressPanel' || action.reaction === 'pressButton')) this.engine.audio.playSfx('panel_click');
         break;
       case 'door':
         // The tank lid pops open: Oktuś is startled (prologue, design §3.4).
@@ -199,6 +205,11 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override updateExtra(dt: number): void {
     this.elapsed += dt;
+    // Machine hall hum while the hero is in or near the running hall (§3.8).
+    const y = this.runtime.player.body.position.y;
+    const nearHall = y < HALL.bottom + HALL_HUM_MARGIN && y > HALL.top - HALL_HUM_MARGIN;
+    if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
+    else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     const look = this.runtime.station.look;
     // Alarm states pulse the red wash (gently when reduced motion is preferred).

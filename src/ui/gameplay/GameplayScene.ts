@@ -136,6 +136,8 @@ export abstract class GameplayScene extends Scene {
   /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
   private readonly pointerLook = { x: 0, y: 0 };
   private pointerLookAge = Infinity;
+  /** Furthest section reached this run (section sting). */
+  private furthestSection = -1;
 
   // Layout
   protected viewWidth = 1;
@@ -174,15 +176,22 @@ export abstract class GameplayScene extends Scene {
         },
         fail: (reason) => {
           this.playerView.playFail(FAIL_ANIM_S);
+          this.engine.audio.playSfx('fail_sting');
           this.onFail(reason);
         },
         respawn: (point) => {
+          this.engine.audio.setMuffle(1);
           this.playerView.reset();
           this.heroFx.clear();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
         section: (index) => {
+          // A short sting the first time a section is reached (not on restarts or teleports back).
+          if (index > this.furthestSection) {
+            if (this.furthestSection >= 0) this.engine.audio.playSfx('section_sting');
+            this.furthestSection = index;
+          }
           this.hud.setSection(this.hudSectionLabel(index));
           this.onSection(index);
         },
@@ -310,6 +319,21 @@ export abstract class GameplayScene extends Scene {
 
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
+
+  /** Bullet-time sound: a whoosh in, music muffled, a whoosh out when time speeds up again. */
+  private playBulletTime(duration: number): void {
+    const audio = this.engine.audio;
+    audio.playSfx('bullet_in');
+    audio.setMuffle(0.08);
+    this.worldClock.sequence().call(
+      () => {
+        audio.playSfx('bullet_out');
+        audio.setMuffle(1);
+      },
+      [],
+      duration,
+    );
+  }
 
   /** World point the hero glances at during a beat (a scientists' window), or null. */
   protected beatLookTarget(): Vec2 | null {
@@ -499,6 +523,8 @@ export abstract class GameplayScene extends Scene {
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
+    // Aiming tone rising with the pull (§3.8); silent while frozen.
+    this.engine.audio.setAimTone(launch && !frozen ? launch.power : null);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
     this.heroFx.update(worldDt);
     this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
@@ -540,12 +566,14 @@ export abstract class GameplayScene extends Scene {
       this.worldView.pulsePad(contact.collider);
       this.engine.camera.addShake(2);
       this.playerView.playMembrane(contact.impactSpeed);
+      this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));
       this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
       for (let i = 0; i < 3; i++) this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 60, contact.normal.y * 60);
     } else if (surface === 'NON_STICKY' && contact.impactSpeed > GLASS_REACT_SPEED && this.glassCooldown <= 0) {
       // Sliding along glass sends a contact every step: react to real bumps only, once in a while.
       this.glassCooldown = 0.3;
       this.playerView.playGlass(contact.impactSpeed);
+      this.engine.audio.playSfx('glass_bump', 0.5 + 0.7 * Math.min(1, contact.impactSpeed / 900));
       this.heroFx.suctionMarks(contact.point, contact.normal, SURFACE_PALETTE.NON_STICKY.contact);
     }
   }
@@ -569,7 +597,10 @@ export abstract class GameplayScene extends Scene {
       case 'beat':
         // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
         // glances toward the scientists' window (design §3.4).
-        if (!instant) this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+        if (!instant) {
+          this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+          this.playBulletTime(action.duration);
+        }
         break;
       case 'launchPlayer':
         if (!instant) this.playerView.playFinale();

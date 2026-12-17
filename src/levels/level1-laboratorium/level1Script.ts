@@ -73,12 +73,13 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     steps: [
       { type: 'controls', locked: true },
       { type: 'door', id: 'airlock-low', open: false },
-      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'sfx', sound: 'airlock_door' },
       { type: 'shake', amount: 3 },
       { type: 'station', state: 'WARNING', panel: 'AIRLOCK CYCLE' },
       { type: 'bubbles', pos: { x: (AIRLOCK.left + AIRLOCK.right) / 2, y: AIRLOCK.bottom - 10 }, at: 0.4 },
+      { type: 'sfx', sound: 'airlock_pump', at: 0.3 },
       { type: 'door', id: 'airlock-high', open: true, at: AIRLOCK_OPEN_S },
-      { type: 'sfx', sound: 'valve_open', at: AIRLOCK_OPEN_S },
+      { type: 'sfx', sound: 'airlock_door', at: AIRLOCK_OPEN_S },
       { type: 'zoom', to: HALL_ZOOM, duration: 1.4, at: AIRLOCK_OPEN_S },
       { type: 'controls', locked: false, at: AIRLOCK_OPEN_S + 0.3 },
     ],
@@ -94,6 +95,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     when: { kind: 'signal', name: `sensor:${HALL_GROUP}` },
     steps: [
       { type: 'beat', scale: 0.5, duration: 0.6 },
+      { type: 'sfx', sound: 'hall_down' },
       { type: 'scientist', id: 'hall-operator', reaction: 'slamConsole', at: 0.15 },
       { type: 'flicker', at: 0.45 },
     ],

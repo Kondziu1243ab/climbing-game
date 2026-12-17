@@ -10,6 +10,7 @@ import { Player } from '../entities/Player';
 import { HeroFx } from '../entities/HeroFx';
 import { PlayerView, type AimInput } from '../entities/PlayerView';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import { SOUND_IDS } from '../audio/types';
 import type { Vec2 } from '../physics/types';
 import { PillButton } from './PillButton';
 
@@ -28,7 +29,6 @@ const COMING: Partial<Record<GalleryTab, { stage: string; key: TranslationKey }>
   hazards: { stage: 'K', key: 'gallery_soon_hazards' },
   scientists: { stage: 'L', key: 'gallery_soon_scientists' },
   vfx: { stage: 'M', key: 'gallery_soon_vfx' },
-  audio: { stage: 'N', key: 'gallery_soon_audio' },
 };
 
 const label = (text: string, size = 11, color: number = UI_PALETTE.textMuted, mono = false) =>
@@ -68,6 +68,8 @@ export class ArtGalleryScene extends Scene {
   private heroTime = 0;
   /** Hero effects of the hero tab (ink cone, bubbles). */
   private heroFx: HeroFx | null = null;
+  /** Aiming-tone sweep of the audio tab (per frame while it runs). */
+  private audioSweep: (() => void) | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -129,6 +131,7 @@ export class ArtGalleryScene extends Scene {
       hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null, hero.jet ?? false);
     }
     this.heroFx?.update(worldDt);
+    this.audioSweep?.();
   }
 
   public onExit(): void {
@@ -166,6 +169,9 @@ export class ArtGalleryScene extends Scene {
       case 'hero':
         height = this.buildHero(width);
         break;
+      case 'audio':
+        height = this.buildAudio(width);
+        break;
       default:
         height = this.buildComing(tab, width);
     }
@@ -177,6 +183,8 @@ export class ArtGalleryScene extends Scene {
     this.clock.clear();
     this.heroes = [];
     this.heroFx = null;
+    this.audioSweep = null;
+    this.engine.audio.stopAll();
     // Sprites only: the textures belong to the factory, so never `destroy(true)` here.
     for (const child of this.content.removeChildren()) child.destroy({ children: true });
   }
@@ -575,6 +583,53 @@ export class ArtGalleryScene extends Scene {
     return y + 10;
   }
 
+  /**
+   * Sound console (plan 03, N2): every `SoundId` as a button playing its synthesised placeholder,
+   * the machine-hall loop and the aiming tone swept from 0 to 100%. Music layers come with N5.
+   */
+  private buildAudio(width: number): number {
+    const audio = this.engine.audio;
+    let y = this.addHeading('gallery_audio_sfx', 0);
+    const columns = width >= 520 ? 4 : 3;
+    const gap = 6;
+    const bw = (width - gap * (columns - 1)) / columns;
+    SOUND_IDS.forEach((id, i) => {
+      const button = new PillButton(id, () => audio.playSfx(id), { width: bw, height: 26, fontSize: 9 });
+      button.position.set((i % columns) * (bw + gap) + bw / 2, y + Math.floor(i / columns) * 32 + 13);
+      this.content.addChild(button);
+    });
+    y += Math.ceil(SOUND_IDS.length / columns) * 32 + 10;
+
+    y = this.addHeading('gallery_audio_loops', y);
+    let hall = false;
+    const hallButton = new PillButton(t('gallery_audio_hall'), () => {
+      hall = !hall;
+      if (hall) audio.startLoop('hall_machines');
+      else audio.stopLoop('hall_machines');
+    }, { width: 150, height: 28, fontSize: 10 });
+    hallButton.position.set(75, y + 14);
+    let sweepAt = -1;
+    const aimButton = new PillButton(t('gallery_audio_aim'), () => (sweepAt = this.heroTime), { width: 150, height: 28, fontSize: 10 });
+    aimButton.position.set(75 + 160, y + 14);
+    this.content.addChild(hallButton, aimButton);
+    // The sweep runs on the gallery's clock (`heroTime` advances in onUpdate).
+    this.audioSweep = () => {
+      if (sweepAt < 0) return;
+      const k = (this.heroTime - sweepAt) / AIM_SWEEP_S;
+      if (k > 1) {
+        audio.setAimTone(null);
+        sweepAt = -1;
+      } else audio.setAimTone(Math.max(0, k));
+    };
+    y += 40;
+    const note = label(t('gallery_audio_note'), 10, UI_PALETTE.textMuted);
+    note.style.wordWrap = true;
+    note.style.wordWrapWidth = width;
+    note.position.set(0, y);
+    this.content.addChild(note);
+    return y + note.height + 10;
+  }
+
   private buildComing(tab: GalleryTab, width: number): number {
     const coming = COMING[tab];
     const text = label(coming ? `${t('gallery_stage')} ${coming.stage}\n\n${t(coming.key)}` : '', 12, UI_PALETTE.textMuted);
@@ -688,6 +743,8 @@ const HERO_ZOOM = 2;
 const SHOT_LOOP_S = 2.2;
 /** Period of the looping contact samples (s). */
 const CONTACT_LOOP_S = 1.8;
+/** Length of the aiming-tone sweep in the sound console (s). */
+const AIM_SWEEP_S = 1.6;
 
 interface HeroSample {
   player: Player;

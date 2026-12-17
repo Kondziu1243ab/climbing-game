@@ -94,6 +94,7 @@ export class Engine {
     });
 
     mountElement.appendChild(this.app.canvas);
+    this.audio.installUnlock();
     // Our own rAF loop drives the ticker through the frame gate (60 fps on 120 Hz screens).
     // Pixi's `maxFPS` would give ~40 fps there (it truncates the elapsed time to whole ms).
     this.app.ticker.stop();
@@ -135,6 +136,7 @@ export class Engine {
 
   public setScene(scene: Scene): void {
     if (this.currentScene) {
+      this.audio.stopAll();
       this.currentScene.onExit();
       this.app.stage.removeChild(this.currentScene.container);
       this.currentScene.destroy();

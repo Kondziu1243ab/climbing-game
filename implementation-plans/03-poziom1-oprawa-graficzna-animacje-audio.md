@@ -551,9 +551,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **M6** Warianty reduced-motion dla wszystkich efektów migających i wstrząsów. `[V]`
 
 ### Etap N — Muzyka i dźwięk
-- [ ] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
-- [ ] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
-- [ ] **N3** Podpięcie nowych hooków (celowanie z tonem, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
+- [x] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
+- [x] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
+- [x] **N3** Podpięcie nowych hooków (celowanie z tonem, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
 - [ ] **N4** Ambient per sekcja z crossfade’em przy przejściach. `[A]`
 - [ ] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
 - [ ] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
@@ -858,3 +858,16 @@ Start poziomu: ~0,7–1,2 s.
 - **Pixi `ticker.maxFPS` się nie nadaje:** obcina czas między klatkami do pełnych milisekund, więc na ekranie 120 Hz dwa odświeżenia (16,66 ms) liczy jako 16 ms < 16,67 ms i przepuszcza co trzecie odświeżenie (~40 fps).
 - **`engine/FrameGate`** (czysta logika z testem): sumuje prawdziwy czas z tolerancją 3 ms i przenosi resztę. 60 Hz → każda klatka, 120 Hz → co druga (równo), 90/144 Hz → średnio ok. 60, długa przerwa → jedna klatka, nie seria.
 - `Engine` zatrzymuje wbudowaną pętlę tickera i wywołuje `app.ticker.update(now)` z własnego `requestAnimationFrame` tylko w przepuszczonych klatkach. Render, fizyka i `PerfMonitor` widzą więc tylko prawdziwe klatki gry. Smoke przechodzi.
+
+### N1–N3 — syntezowany dźwięk (2026-12-17)
+
+- **`WebAudioBackend`** pod fasadą `AudioManager` (API bez zmian, doszły `startLoop`/`stopLoop`, `setAimTone`, `setMuffle`, `stopAll`):
+  - `AudioContext` powstaje i wznawia się przy pierwszym `pointerdown`/`keydown`; wcześniej każde wywołanie jest cichym no-opem, a bez Web Audio (testy) nic nie rzuca;
+  - szyny `music` i `ambient` przez wspólny LPF (na razie otwarty; bullet-time go przymyka), `sfx` czysty;
+  - `VoiceLimiter`: max 12 głosów i ten sam dźwięk nie częściej niż co 40 ms;
+  - ustawienia (wyciszenie, głośność muzyki i efektów) w `localStorage` (`audioSettings`, test z podstawionym magazynem).
+- **`sfxSynth`:** receptury jako dane (warstwy oscylatora i filtrowanego szumu, obwiednia, glissando, powtórzenia) dla wszystkich 36 `SoundId`; test kompletności i zakresów. Sprawdzone renderem offline w Chromium (szczyt 0,08–0,47, nic nie przesterowuje). Telegraphy (dysza, siatka, zacisk, syrena) podgłośnione, żeby były wyraźne.
+- **Pętla `hall_machines`** (buczenie silnika z pulsem LFO i dudnieniem) gra, gdy Oktuś jest w hali lub do 500 px od niej i hala pracuje; cichnie po zwarciu czujnika.
+- **Nowe hooki (N3):** ton celowania rosnący z siłą naciągu, bullet-time (`bullet_in`, przymknięcie LPF, `bullet_out` po beacie na zegarze świata), szkło i membrana (głośność od prędkości uderzenia), stuknięcie w szybę i klik panelu (reakcje naukowców), drzwi i pompy śluzy, wyłączenie hali, sting porażki i nowej sekcji, `ui_back`.
+- **Galeria → Audio:** konsola ze wszystkimi `SoundId`, przełącznik pętli hali i przemiatanie tonu celowania.
+- Muzyka nadal cicha: warstwy `MusicDirector` to N5 (po przeglądzie R, zgodnie z kolejnością).
