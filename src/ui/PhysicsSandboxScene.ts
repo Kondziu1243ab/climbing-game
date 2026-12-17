@@ -8,6 +8,7 @@ import { SANDBOX_MAP } from '../levels/sandbox/sandboxMap';
 import { LabSurfacesView } from '../levels/level1-laboratorium/view/LabSurfacesView';
 import { JetView } from '../levels/level1-laboratorium/view/hazards/JetView';
 import { NetArmView } from '../levels/level1-laboratorium/view/hazards/NetArmView';
+import { InkCloudView } from '../levels/level1-laboratorium/view/hazards/InkCloudView';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
@@ -53,6 +54,7 @@ export class PhysicsSandboxScene extends GameplayScene {
       this.useSurfacesArt(new LabSurfacesView(config.level, engine.textures, this.worldClock, C.WORLD_WIDTH));
       this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
       this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, LAB_MACHINES_GROUP));
+      this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
     }
 
     const runtime = this.runtime;

@@ -545,7 +545,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap M — Efekty specjalne
 - [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
 - [x] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
-- [ ] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
+- [x] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
 - [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
 - [ ] **M5** Efekty ekranowe: błysk trafienia, winieta alarmu i pościgu, piana i fala finału. `[V]`
 - [ ] **M6** Warianty reduced-motion dla wszystkich efektów migających i wstrząsów. `[V]`
@@ -943,3 +943,9 @@ Start poziomu: ~0,7–1,2 s.
   - nieszczelne kołnierze rur, które co 2,5–6 s puszczają serię bąbelków;
   - pojedyncze bąbelki dryfujące w całym kanale (~1,4/s).
 - Wszystko idzie do puli `WorldVfx` (wspólny budżet jakości). Źródła emitują tylko w paśmie kamery i nie zbierają zaległości. Pozycje kratek i nieszczelności są w `LEVEL1_BACKDROP` (S1–S2 w pionowym wycinku). Kołnierze pokrywają się z rurami warstwy bliskiej paralaksy.
+
+### M3 — atrament (2026-12-17)
+
+- **`InkCloudView`** (`ink`): chmura ze strzału to 6 miękkich kłębów (`hazard/ink-cloud`, ciemny rdzeń, słaby cyjanowy brzeg). Kłęby rozjeżdżają się na zewnątrz i rosną, a chmura blednie z `strength`, więc tusz się rozpływa zamiast znikać kółkiem. Zasięg wizualny trzyma się promienia, który oślepia czujniki. Kształt jest losowany per chmura, sprite'y pochodzą ze stałej puli (6 chmur).
+- **Rozbryzg na soczewce:** zdarzenia `netBlinded` i `sensorTripped` wołają `WorldVfx.inkSplash`: ciemne kłęby we wszystkie strony i cyjanowe błyski mokrego tuszu (`add`). Przy czujniku grupowym rozbryzg jest większy. Plama na soczewce została z K3.
+- Pierwsza wersja kłębów miała mocny cyjanowy brzeg i wyglądała jak bańki. Brzeg osłabiony do 5%.

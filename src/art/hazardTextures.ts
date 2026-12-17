@@ -34,7 +34,11 @@ export interface HazardTextures {
   inkBlot: Texture;
   /** Thin cable (stretched and rotated). */
   cable: Texture;
+  /** Soft puff of an ink cloud (radius `INK_PUFF_R`): dark core, faint cyan rim. */
+  inkPuff: Texture;
 }
+
+export const INK_PUFF_R = 32;
 
 export const TUBE_SLICE = 3;
 export const HOOP_W = 14;
@@ -173,6 +177,17 @@ export function hazardTextures(factory: TextureFactory): HazardTextures {
       build: () => new Graphics().circle(-1.5, 1, 7.5).circle(3, -2.5, 4.5).circle(-4, -4, 3).fill({ color: HERO_FX.ink }).circle(1, -1, 2.5).fill({ color: HERO_FX.inkGlow, alpha: 0.35 }),
       frame: new Rectangle(-10, -10, 20, 20),
     },
+    {
+      key: 'hazard/ink-cloud',
+      build: () => {
+        const g = new Graphics();
+        // The rim first: a faint cyan edge, so dark ink still reads on the dark water.
+        g.circle(0, 0, INK_PUFF_R).fill({ color: HERO_FX.inkGlow, alpha: 0.05 });
+        for (let i = 0; i < 8; i++) g.circle(0, 0, INK_PUFF_R - 1 - i * 3.6).fill({ color: HERO_FX.ink, alpha: 0.12 + i * 0.04 });
+        return g;
+      },
+      frame: new Rectangle(-INK_PUFF_R - 1, -INK_PUFF_R - 1, INK_PUFF_R * 2 + 2, INK_PUFF_R * 2 + 2),
+    },
     { key: 'hazard/cable', build: () => new Graphics().rect(0, 0, 8, 3).fill({ color: W }), frame: new Rectangle(0, 0, 8, 3) },
   ]);
   const get = (k: string) => t.get(k)!;
@@ -191,5 +206,6 @@ export function hazardTextures(factory: TextureFactory): HazardTextures {
     lens: get('hazard/lens'),
     inkBlot: get('hazard/ink-blot'),
     cable: get('hazard/cable'),
+    inkPuff: get('hazard/ink-cloud'),
   };
 }

@@ -85,6 +85,26 @@ export class WorldVfx {
     });
   }
 
+  /** Ink splashing over a lens it hit (net sensor, group sensor): a burst in every direction. */
+  public inkSplash(x: number, y: number, size = 1): void {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + this.rand() * 0.8;
+      cloud(this.spawnNormal, this.rand, x, y, {
+        frame: VFX_FRAME.soft,
+        tint: HERO_FX.ink,
+        dirX: Math.cos(a),
+        dirY: Math.sin(a),
+        speed: 170 * size,
+        count: 2,
+        grow: 1.8,
+        life: 0.9,
+        alpha: 0.85,
+      });
+    }
+    // A cyan glint of the wet ink.
+    sparks(this.spawnGlow, this.rand, x, y, Math.round(4 * size), { frame: VFX_FRAME.mote, tint: HERO_FX.inkGlow, speed: 120, life: 0.5 });
+  }
+
   /** Steam or pump puff (airlock, machines). */
   public puff(x: number, y: number, dirX: number, dirY: number, tint: number, count = 4): void {
     cloud(this.spawnNormal, this.rand, x, y, { frame: VFX_FRAME.puff, tint, dirX, dirY, speed: 90, count, grow: 2, life: 1.2, alpha: 0.5 });

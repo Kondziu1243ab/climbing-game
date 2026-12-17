@@ -183,8 +183,15 @@ export abstract class GameplayScene extends Scene {
         contact: (contact) => this.handleContact(contact),
         attached: (contact) => this.handleAttached(contact),
         hit: (collider) => this.handleHit(collider),
-        netBlinded: () => this.engine.audio.playSfx('sensor_blind'),
-        sensorTripped: () => this.handleSensorTripped(),
+        netBlinded: (net) => {
+          this.engine.audio.playSfx('sensor_blind');
+          // Ink splashes over the lens (M3).
+          if (net.sensorPosition) this.vfx.inkSplash(net.sensorPosition.x, net.sensorPosition.y);
+        },
+        sensorTripped: (sensor) => {
+          this.vfx.inkSplash(sensor.pos.x, sensor.pos.y, 1.6);
+          this.handleSensorTripped();
+        },
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
         shrimp: () => {
