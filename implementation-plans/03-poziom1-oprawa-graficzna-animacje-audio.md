@@ -513,7 +513,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap J — Środowisko i tła
 - [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
-- [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
+- [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]` _Pionowy wycinek: system warstw i S1–S2 zrobione; S3 → S5 po przeglądzie R._
 - [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
 - [ ] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
@@ -889,3 +889,14 @@ Start poziomu: ~0,7–1,2 s.
 - **Paski BHP** (`surface/hazard-stripes`) to osobna tekstura, nie w atlasie: `TilingSprite` przełącza swoje źródło na próbkowanie `repeat`. Poziom 1 nie ma brył `HAZARD`.
 - **Greybox:** `GreyboxWorldView.surfaces` (bryły, membrany, etykiety sekcji) jest greyboxem slotu `surfaces`. Strefy, krewetki i wrogowie animują się w obu trybach (sztukę dostaną w K8). Woda kanału przeszła do slotu `backdrop` (J2).
 - Układ detali (`surfaceLayout`) to czyste funkcje z testami: wszystko leży w obrysie bryły, a strzałka wskazuje kierunek wybicia.
+
+### J2 (S1–S2) — paralaksa (2026-12-17)
+
+- **`LabParallaxView`** to sztuka slotu `backdrop`: zastępuje greyboxową wodę kanału.
+  - Woda jest gradientem palety sekcji (`bgTop` → `bgBottom`) na paśmie widocznym na ekranie, mieszanym na granicach sekcji (`sectionPaletteAt`).
+  - Trzy warstwy: `far` 0,18, `mid` 0,5 i `near` 1. Każda jest podbarwiona swoim tokenem palety (`far`, `mid`, `structure`), więc białe kawałki atlasu `backdrop` przyjmują kolor sekcji.
+  - Warstwy mają alfę 0,4 / 0,55 / 0,8. Pierwsza wersja z pełną alfą zagłuszała trasę (zasada trzech planów).
+- **Dane** (`level1Parallax.ts`): element podaje świat Y, na którym zrównuje się z kamerą. Warstwa przesuwa się o `kamera · (1 − f)`, a element leży w niej na `y · f`. Testy sprawdzają wyrównanie, wolniejszy dryf i to, że wszystko leży w kanale i w S1–S2.
+- **S1:** ogromne okno na ocean z ramą (9-slice) i szprosami, dwie kratownice wieży, kładki, wirówka, rury zasilające z kołnierzami, tablica `3000 m · QUARANTINE`. **S2:** dryfujące refleksy światła, wysokie akwaria w chromowanych ramach (cień ryby, wodorosty), wirówka, kładka, kratownica, tablica `2850 m · AQUARIUM COLUMN`.
+- Preset `low` (2 warstwy paralaksy) pomija warstwę środkową. Tablice to osobne tekstury (`backdrop/sign/<tekst>`), niepodbarwiane.
+- Istniejące okna z naukowcami, zbiorniki i panele zostają w świecie (współczynnik 1): skrypt i spojrzenie bohatera opierają się na ich pozycjach. Lepszą oprawę dostaną w J5 i L.

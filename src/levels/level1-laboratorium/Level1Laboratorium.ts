@@ -17,6 +17,8 @@ import { HALL, HALL_GROUP } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
+import { LabParallaxView } from './view/LabParallaxView';
+import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
@@ -45,6 +47,8 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  /** Water and the three parallax layers (art look of the `backdrop` slot). */
+  private readonly parallax: LabParallaxView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
   private readonly tint = new Graphics();
   private readonly tintState = { alpha: 0 };
@@ -68,6 +72,7 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
+    this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
@@ -85,7 +90,8 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.backdrop.back);
+    this.worldBack.addChild(this.parallax.container, this.backdrop.back);
+    this.views.register('backdrop', 'art', this.parallax.container);
     this.worldDecor.addChild(this.backdrop.decor);
     this.ui.addChild(this.overlay);
     super.onEnter(ctx);
@@ -94,6 +100,7 @@ export class Level1Laboratorium extends GameplayScene {
 
   public override destroy(): void {
     this.backdrop.destroy();
+    this.parallax.destroy();
     this.overlay.destroy();
     super.destroy();
   }
@@ -214,6 +221,7 @@ export class Level1Laboratorium extends GameplayScene {
     if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
+    if (this.views.shown('backdrop') === 'art') this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
     const look = this.runtime.station.look;
     // Alarm states pulse the red wash (gently when reduced motion is preferred).
     const depth = prefersReducedMotion() ? 0.08 : 0.3;
