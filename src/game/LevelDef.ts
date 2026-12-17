@@ -1,0 +1,74 @@
+import type { PatrolPath } from '../entities/enemies/PatrolEnemy';
+import type { PulseTiming } from '../entities/enemies/PulsingHazard';
+import type { RectShape, Shape, SurfaceType, Vec2 } from '../physics/types';
+
+/**
+ * A playable map written as plain data (levels and the physics sandbox share this format).
+ * World X: 0..WORLD_WIDTH. Y grows downward; the climb goes toward negative Y.
+ */
+
+export interface SolidDef {
+  shape: Shape;
+  surface: SurfaceType;
+  bounceSpeed?: number;
+}
+
+export type ZoneDef =
+  | { kind: 'directional'; rect: RectShape; force: Vec2 }
+  | { kind: 'radial'; center: Vec2; radius: number; radialStrength: number; tangentialStrength: number };
+
+export interface EnemyDef {
+  path: PatrolPath;
+  radius?: number;
+}
+
+export interface PulsingDef {
+  shape: Shape;
+  timing: PulseTiming;
+}
+
+export interface SectionDef {
+  /** Short id, also used as an i18n key suffix by the scene that shows the map. */
+  id: string;
+  /** Y of the section bottom (larger) and top (smaller). */
+  bottom: number;
+  top: number;
+  /** Where the debug teleport puts the player (standing on a SAFE_STICKY surface). */
+  spawn: Vec2;
+  spawnNormal: Vec2;
+}
+
+export interface CheckpointDef {
+  id: string;
+  /** Respawn point, resting on a SAFE_STICKY surface. */
+  spawn: Vec2;
+  spawnNormal: Vec2;
+  /** The checkpoint activates once the player is attached at or above this Y. */
+  activateY: number;
+}
+
+/** Depth counter key point: world Y ↔ metres. The counter interpolates linearly between stops. */
+export interface DepthStop {
+  y: number;
+  meters: number;
+}
+
+export interface LevelDef {
+  solids: SolidDef[];
+  zones: ZoneDef[];
+  enemies: EnemyDef[];
+  pulsing: PulsingDef[];
+  shrimps: Vec2[];
+  sections: SectionDef[];
+  /** Ordered bottom → top. The first one is the level start. */
+  checkpoints: CheckpointDef[];
+  /** Touching this solid (it must also be listed in `solids`) finishes the run. */
+  finish?: RectShape;
+  /** Lowest world Y the camera may show at the bottom of the screen. */
+  floorY: number;
+  topY: number;
+  /** Ordered bottom → top (decreasing Y). */
+  depth: DepthStop[];
+  /** Eaten shrimps come back after this many seconds; null keeps them eaten until a restart. */
+  shrimpRespawnS: number | null;
+}

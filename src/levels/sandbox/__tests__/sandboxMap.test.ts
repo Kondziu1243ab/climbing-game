@@ -2,36 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import { PhysicsWorld } from '../../../physics/PhysicsWorld';
 import type { PhysicsBody } from '../../../physics/types';
+import { staticWorldFor, validateLevel } from '../../../game/levelValidation';
 import { SANDBOX_MAP } from '../sandboxMap';
 
 function worldFromMap(): PhysicsWorld {
-  const world = new PhysicsWorld();
-  SANDBOX_MAP.solids.forEach((s, i) =>
-    world.addCollider({ id: `s${i}`, shape: s.shape, surface: s.surface, enabled: true, bounceSpeed: s.bounceSpeed }),
-  );
-  return world;
+  return staticWorldFor(SANDBOX_MAP);
 }
 
 describe('sandbox map', () => {
-  it.each(SANDBOX_MAP.sections.map((s) => [s.id, s] as const))('spawn of "%s" rests on a sticky surface, away from hazards', (_id, section) => {
-    const world = worldFromMap();
-    const body: PhysicsBody = {
-      position: { x: section.spawn.x, y: section.spawn.y - 2 },
-      velocity: { x: 0, y: 0 },
-      mass: 1,
-      radius: C.PLAYER_PHYSICS_R,
-      state: 'SWIMMING',
-      surfaceNormal: { x: 0, y: -1 },
-      speedMultiplier: 1,
-      impulseMultiplier: 1,
-      canAttach: true,
-    };
-    for (let i = 0; i < 30 && body.state !== 'ATTACHED'; i++) world.step(body, C.FIXED_DT);
-    expect(body.state).toBe('ATTACHED');
-    expect(Math.abs(body.position.y - section.spawn.y)).toBeLessThan(1);
-    expect(world.findHazardOverlap(section.spawn, C.PLAYER_PICKUP_R)).toBeNull();
-    expect(section.spawn.y).toBeLessThanOrEqual(section.bottom);
-    expect(section.spawn.y).toBeGreaterThan(section.top);
+  it('passes the structural level checks (spawns, checkpoints, depth, sections)', () => {
+    expect(validateLevel(SANDBOX_MAP)).toEqual([]);
   });
 });
 

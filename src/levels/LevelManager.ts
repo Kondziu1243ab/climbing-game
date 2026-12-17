@@ -1,3 +1,4 @@
+import type { Engine } from '../engine/Engine';
 import type { Scene } from '../engine/Scene';
 import { Level1Laboratorium } from './level1-laboratorium/Level1Laboratorium';
 import { Level2RowOceaniczny } from './level2-row-oceaniczny/Level2RowOceaniczny';
@@ -16,10 +17,13 @@ export const LEVEL_ORDER: readonly LevelMetadata[] = [
  * Resolves level scenes and depth-range metadata across the 3000 m -> 0 m climb.
  */
 export class LevelManager {
-  public createLevelScene(id: LevelId): Scene {
+  /**
+   * @param onExit where the level's back button (and later the end of the level) leads.
+   */
+  public createLevelScene(id: LevelId, engine: Engine, onExit: () => void): Scene {
     switch (id) {
       case 'level1-laboratorium':
-        return new Level1Laboratorium();
+        return new Level1Laboratorium(engine, onExit);
       case 'level2-row-oceaniczny':
         return new Level2RowOceaniczny();
       case 'level3-rafa':

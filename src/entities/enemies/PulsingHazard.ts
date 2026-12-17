@@ -31,6 +31,12 @@ export class PulsingHazard {
     this.update(0);
   }
 
+  /** Back to the initial phase (checkpoint restart). */
+  public reset(): void {
+    this.time = this.timing.offset ?? 0;
+    this.update(0);
+  }
+
   public update(dt: number): void {
     const { warning, active, off } = this.timing;
     const cycle = warning + active + off;

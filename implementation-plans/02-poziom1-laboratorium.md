@@ -211,11 +211,11 @@ src/
 Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logika + testy Vitest, `[V]` = widok greybox, `[P]` = sprawdzane w poligonie/piaskownicy.
 
 ### Etap A — Fundament (runtime, dane, przepływ)
-- [ ] **A1** Wydzielić `GameplayRuntime` + `GameplayView` z `PhysicsSandboxScene`. Piaskownica działa identycznie (regresja: ręczny przelot + istniejące testy).
-- [ ] **A2** `LevelDef` + `LevelBuilder` (rozszerzenie `SandboxMapDef`: sekcje z głębokościami, checkpointy, triggery, nowe typy obiektów). Mapa piaskownicy przechodzi na nowy format. `[L]`
-- [ ] **A3** `depthMapping` (odcinkami per sekcja) + licznik głębokości w HUD z poziomu. `[L]`
-- [ ] **A4** `checkpoints` + porażka (HP 0) + restart od checkpointu z resetem encji. `LevelFailOverlay` (greybox). `[L][V]`
-- [ ] **A5** `Level1Laboratorium` ładuje `level1Map` (na start pusty szyb + 1 checkpoint) i działa z Playground, `#level1` i „Uciekaj” na ekranie startowym. Narzędzia debug z §4.2.
+- [x] **A1** Wydzielić `GameplayRuntime` + `GameplayView` z `PhysicsSandboxScene`. Piaskownica działa identycznie (regresja: ręczny przelot + istniejące testy).
+- [x] **A2** `LevelDef` + `LevelBuilder` (rozszerzenie `SandboxMapDef`: sekcje z głębokościami, checkpointy, triggery, nowe typy obiektów). Mapa piaskownicy przechodzi na nowy format. `[L]`
+- [x] **A3** `depthMapping` (odcinkami per sekcja) + licznik głębokości w HUD z poziomu. `[L]`
+- [x] **A4** `checkpoints` + porażka (HP 0) + restart od checkpointu z resetem encji. `LevelFailOverlay` (greybox). `[L][V]`
+- [x] **A5** `Level1Laboratorium` ładuje `level1Map` (na start pusty szyb + 1 checkpoint) i działa z Playground, `#level1` i „Uciekaj” na ekranie startowym. Narzędzia debug z §4.2.
 
 ### Etap B — Mechaniki Etapu 1 (każda: logika → test → widok → poligon)
 - [ ] **B1** Poligon mechanik: `labMechanicsMap` + wejście z Playground / `#lab-sandbox`. `[P]`
@@ -274,6 +274,8 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 
 ## 7. Pytania do akceptacji
 
+> **Decyzje (po akceptacji):** pytania 1–4 zaakceptowane zgodnie z propozycjami (chmura atramentu w miejscu startu strzału; siatka w stałym rytmie, czujnik ją wyłącza; po finale overlay i powrót / pusty Etap 2; tryb bez checkpointów jako flaga). Pytanie 5 (forma poligonu) otwarte do etapu B1.
+
 1. **Interpretacja oślepiania czujnika:** chmura atramentu zostaje w miejscu startu każdego strzału (także ze ściany), więc trzeba wystrzelić się *obok* czujnika. Czy wolisz osobny gest lub przycisk „wyrzut atramentu”?
 2. **Czujnik a rytm siatki:** siatka chodzi stale w swoim rytmie (przewidywalność), a czujnik służy tylko do jej wyłączenia atramentem. Alternatywa: siatka wysuwa się dopiero, gdy czujnik „zobaczy” gracza w zasięgu.
 3. **Po finale:** overlay „Etap ukończony”, a „Dalej” prowadzi do (pustego jeszcze) Etapu 2. Czy na razie wracamy do Playground / menu?
@@ -288,4 +290,10 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 
 ## 9. Uwagi z implementacji
 
-*(uzupełniane w trakcie)*
+### Etap A (zrobione)
+- **Podział kodu:** logika rozgrywki w `src/game/` (`GameplayRuntime`, `LevelDef`, `checkpoints`, `depthMapping`, `levelValidation`) — bez PixiJS, z testami. Prezentacja w `src/ui/gameplay/` (`GameplayScene` — bazowa scena dla poziomów i piaskownicy, `GreyboxWorldView` i `DebugOverlay` przeniesione z `ui/sandbox/`). Odchylenie od §2: widoki trafiły do `ui/gameplay/` zamiast `game/`, by `game/` zostało czystą logiką.
+- `PhysicsSandboxScene` jest podklasą `GameplayScene` (zostały w niej tylko panel narzędzi i reguła „każda sekcja = checkpoint”).
+- Checkpoint aktywuje się dopiero, gdy gracz jest przyssany powyżej linii aktywacji (bezpieczny moment). Teleport debug do sekcji ustawia tymczasowy punkt respawnu.
+- Restart (porażka, `R`) przywraca pełne HP i atrament oraz resetuje przeciwników, zagrożenia pulsujące i krewetki. W poziomach krewetki nie odradzają się same (`shrimpRespawnS: null`), w piaskownicy po 6 s jak dotąd. Po restarcie kamera przeskakuje do gracza.
+- `level1Map`: 5 sekcji (1800 / 3000 / 3000 / 2200 / 2400 px = 12 400 px), licznik głębokości trafia w 2850 / 2600 / 2350 / 2180 / 2000 m. Przeszkody to tymczasowy zygzak półek — do zastąpienia w etapie C. CP1 na starcie Sekcji 3, CP2 na starcie Sekcji 5 (miejsce kieszeni).
+- Wejścia: „Uciekaj” na ekranie startowym, Playground → poziom 1 → Uruchom, `#level1`, `#level1-s1`…`#level1-s5`. Klawisze: `1–5` sekcje, `6` checkpoint przed pościgiem, reszta jak w piaskownicy.

@@ -102,6 +102,16 @@ const TRANSLATIONS = {
     sandbox_section_enemies: 'PRZECIWNICY • odrzut i nietykalność',
     sandbox_section_tunnel: 'TEST TUNELOWANIA • 1250 px/s w szybę 4 px',
     sandbox_section_finish: 'META',
+    // Levels
+    level_keys: 'D debug • R restart od punktu • 1–5 sekcje • 6 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie',
+    level_fail_hp: 'KONIEC SIŁ — powrót do punktu kontrolnego',
+    level_checkpoint: 'PUNKT KONTROLNY',
+    level1_complete: 'ETAP 1 UKOŃCZONY!',
+    level1_section_quarantine: 'KWARANTANNA',
+    level1_section_aquariums: 'KOLUMNA AKWARIÓW',
+    level1_section_filtration: 'WIEŻA FILTRACJI',
+    level1_section_lockdown: 'WĘZEŁ BLOKADY',
+    level1_section_shaft: 'SZYB WENTYLACYJNY',
   },
   en: {
     // Start screen
@@ -200,6 +210,16 @@ const TRANSLATIONS = {
     sandbox_section_enemies: 'ENEMIES • knockback and invulnerability',
     sandbox_section_tunnel: 'TUNNELLING TEST • 1250 px/s into 4 px glass',
     sandbox_section_finish: 'FINISH',
+    // Levels
+    level_keys: 'D debug • R restart at checkpoint • 1–5 sections • 6 before the chase • I ink • G god • T slow • P pause • M controls',
+    level_fail_hp: 'OUT OF STAMINA — back to checkpoint',
+    level_checkpoint: 'CHECKPOINT',
+    level1_complete: 'STAGE 1 COMPLETE!',
+    level1_section_quarantine: 'QUARANTINE',
+    level1_section_aquariums: 'AQUARIUM COLUMN',
+    level1_section_filtration: 'FILTRATION TOWER',
+    level1_section_lockdown: 'LOCKDOWN HUB',
+    level1_section_shaft: 'VENTILATION SHAFT',
   },
 } as const;
 

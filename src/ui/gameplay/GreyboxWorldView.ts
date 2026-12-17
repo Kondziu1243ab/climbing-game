@@ -3,7 +3,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { PatrolEnemy } from '../../entities/enemies/PatrolEnemy';
 import type { PulsingHazard } from '../../entities/enemies/PulsingHazard';
 import { SHRIMP_RADIUS, type Shrimp } from '../../entities/Shrimp';
-import type { SandboxMapDef, SolidDef, ZoneDef } from '../../levels/sandbox/sandboxMap';
+import type { LevelDef, SolidDef, ZoneDef } from '../../game/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Collider, RectShape, Shape, SurfaceType } from '../../physics/types';
 
@@ -21,11 +21,11 @@ function drawShape(g: Graphics, shape: Shape): Graphics {
 }
 
 /**
- * Placeholder graphics for the physics sandbox: blocks coloured by surface type,
+ * Greybox graphics shared by levels and the physics sandbox: blocks coloured by surface type,
  * spikes, force zones with moving markers, enemies, a pulsing laser, shrimps and section labels.
  * Static geometry is drawn once; animation only changes transforms, tint and alpha.
  */
-export class SandboxWorldView extends Container {
+export class GreyboxWorldView extends Container {
   private readonly zonesLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
@@ -43,7 +43,7 @@ export class SandboxWorldView extends Container {
   private elapsed = 0;
 
   constructor(
-    map: SandboxMapDef,
+    map: LevelDef,
     padColliders: Collider[],
     pulsing: PulsingHazard[],
     shrimps: Shrimp[],
@@ -66,7 +66,7 @@ export class SandboxWorldView extends Container {
       this.drawSolid(solid);
     }
     for (const collider of padColliders) this.drawPad(collider);
-    this.drawFinishFlag(map.finish);
+    if (map.finish) this.drawFinishFlag(map.finish);
 
     for (const hazard of pulsing) {
       const view = drawShape(new Graphics(), hazard.collider.shape).fill({ color: 0xffffff });
@@ -315,7 +315,7 @@ export class SandboxWorldView extends Container {
     this.labelsLayer.addChild(g);
   }
 
-  private drawSections(map: SandboxMapDef, sectionLabel: (id: string, index: number) => string): void {
+  private drawSections(map: LevelDef, sectionLabel: (id: string, index: number) => string): void {
     const lines = new Graphics();
     map.sections.forEach((section, index) => {
       for (let x = 0; x < C.WORLD_WIDTH; x += 16) {

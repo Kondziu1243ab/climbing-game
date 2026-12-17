@@ -173,7 +173,9 @@ export class PlaygroundScene extends Scene {
     this.isLeaving = true;
     this.engine.audio.playSfx('ui_click');
     const level = LEVEL_ORDER[this.selectedLevelIndex];
-    this.engine.setScene(this.engine.levels.createLevelScene(level.id));
+    const engine = this.engine;
+    const onBack = this.onBack;
+    engine.setScene(engine.levels.createLevelScene(level.id, engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
   private handleSandbox(): void {

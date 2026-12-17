@@ -11,7 +11,14 @@ export class Shrimp {
   public collected = false;
   private respawnTimer = 0;
 
-  constructor(public readonly position: Vec2) {}
+  /**
+   * @param respawnS seconds until an eaten shrimp comes back (sandbox); null keeps it eaten
+   * until `reset()` (levels reset shrimps on a checkpoint restart).
+   */
+  constructor(
+    public readonly position: Vec2,
+    private readonly respawnS: number | null = SHRIMP_RESPAWN_S,
+  ) {}
 
   public overlaps(center: Vec2, pickupRadius: number): boolean {
     if (this.collected) return false;
@@ -23,7 +30,12 @@ export class Shrimp {
 
   public collect(): void {
     this.collected = true;
-    this.respawnTimer = SHRIMP_RESPAWN_S;
+    this.respawnTimer = this.respawnS ?? Number.POSITIVE_INFINITY;
+  }
+
+  public reset(): void {
+    this.collected = false;
+    this.respawnTimer = 0;
   }
 
   public update(dt: number): void {

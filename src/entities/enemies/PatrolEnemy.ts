@@ -18,9 +18,18 @@ export class PatrolEnemy {
     public readonly path: PatrolPath,
     radius = 18,
   ) {
-    const start = path.kind === 'line' ? path.from : { x: path.center.x + path.radius, y: path.center.y };
-    this.shape = { kind: 'circle', x: start.x, y: start.y, r: radius };
+    this.shape = { kind: 'circle', x: 0, y: 0, r: radius };
     this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: true };
+    this.reset();
+  }
+
+  /** Back to the start of the path (checkpoint restart). */
+  public reset(): void {
+    this.t = 0;
+    this.direction = 1;
+    const start = this.path.kind === 'line' ? this.path.from : { x: this.path.center.x + this.path.radius, y: this.path.center.y };
+    this.shape.x = start.x;
+    this.shape.y = start.y;
   }
 
   public get position(): Vec2 {
