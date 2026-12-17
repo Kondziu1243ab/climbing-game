@@ -73,7 +73,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Original Oktuś: round head, five tentacles, two friendly eyes.
   {
     id: 'oktus',
-    name: { pl: 'OKTUŚ', en: 'OKTUŚ' },
+    name: { pl: 'OKTUŚ', en: 'OCTOPUS' },
     palette: {
       glowOuter: 0x22d3ee,
       glowInner: 0x3ae8ff,

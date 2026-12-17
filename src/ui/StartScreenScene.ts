@@ -46,6 +46,8 @@ const PILL_HEIGHT = 40;
 const PILL_GAP = 10;
 /** Horizontal padding between the screen edge and the header elements. */
 const MARGIN = 16;
+/** Extra space between the title and the screen edges, so it never touches them. */
+const TITLE_MARGIN = 32;
 const LANG_BUTTON_WIDTH = 72;
 /** Y of the depth badge inside the header; the language/mute row sits above it. */
 const HEADER_BADGE_Y = 30;
@@ -985,7 +987,7 @@ export class StartScreenScene extends Scene {
   /** Shrinks the title so it always fits inside the screen with a margin on both sides. */
   private fitTitle(): void {
     this.titleText.scale.set(1);
-    const availableWidth = (this.stageWidth - MARGIN * 2) / this.topHeader.scale.x;
+    const availableWidth = (this.stageWidth - TITLE_MARGIN * 2) / this.topHeader.scale.x;
     this.titleText.scale.set(Math.min(1, availableWidth / this.titleText.width));
   }
 }
