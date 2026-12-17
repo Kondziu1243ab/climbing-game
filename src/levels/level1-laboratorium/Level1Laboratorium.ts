@@ -18,6 +18,7 @@ import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
 import { LabParallaxView } from './view/LabParallaxView';
+import { LabLighting } from './view/LabLighting';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
@@ -47,6 +48,8 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
+  private readonly lighting: LabLighting;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
   private readonly parallax: LabParallaxView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
@@ -72,6 +75,7 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
+    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
@@ -92,7 +96,11 @@ export class Level1Laboratorium extends GameplayScene {
     this.screenBack.addChild(this.tint);
     this.worldBack.addChild(this.parallax.container, this.backdrop.back);
     this.views.register('backdrop', 'art', this.parallax.container);
-    this.worldDecor.addChild(this.backdrop.decor);
+    this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
+    this.screenFront.addChild(this.lighting.screen);
+    // Greybox light: the flat wash behind the world and the simple beacons.
+    this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
+    this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
     this.ui.addChild(this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
@@ -101,6 +109,7 @@ export class Level1Laboratorium extends GameplayScene {
   public override destroy(): void {
     this.backdrop.destroy();
     this.parallax.destroy();
+    this.lighting.destroy();
     this.overlay.destroy();
     super.destroy();
   }
@@ -210,6 +219,7 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override layoutExtra(width: number, height: number): void {
     this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
+    this.lighting.layout(width, height);
     this.overlay.layout(width, height);
   }
 
@@ -222,6 +232,9 @@ export class Level1Laboratorium extends GameplayScene {
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     if (this.views.shown('backdrop') === 'art') this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+    if (this.views.shown('lighting') === 'art') {
+      this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion());
+    }
     const look = this.runtime.station.look;
     // Alarm states pulse the red wash (gently when reduced motion is preferred).
     const depth = prefersReducedMotion() ? 0.08 : 0.3;

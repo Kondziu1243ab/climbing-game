@@ -79,6 +79,8 @@ export abstract class GameplayScene extends Scene {
   private readonly bg = new Graphics();
   /** Screen-space layer between the background and the world (station tint, alarm light). */
   protected readonly screenBack = new Container();
+  /** Screen-space layer over the world, under the HUD (station light wash, vignette, screen effects). */
+  protected readonly screenFront = new Container();
   /** Full-screen black used by the lights flicker and the finale fade. */
   private readonly fade = new Graphics();
   private readonly fadeState = { flicker: 0, fade: 0 };
@@ -396,6 +398,7 @@ export abstract class GameplayScene extends Scene {
       this.bg,
       this.screenBack,
       this.world,
+      this.screenFront,
       ...(this.chaseView ? [this.chaseView.screen] : []),
       this.pullIndicator,
       this.hudBg,

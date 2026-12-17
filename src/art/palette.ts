@@ -140,6 +140,20 @@ export const STATION_LIGHT: Record<StationStateId, StationLight> = {
   PURGE: { color: STATION_LOOKS.PURGE.color, wash: STATION_LOOKS.PURGE.tint, vignette: 0.2, alarm: false },
 };
 
+/** Lamps and screen light (plan 03, J4). */
+export const LIGHT_PALETTE = {
+  /** Clinical cool white of the lab lamps. */
+  lamp: 0xe0f2fe,
+  /** Weak, warm light of a failing lamp (WARNING). */
+  lampWarm: 0xfde68a,
+  /** Alarm red of lamps and beacons. */
+  alarm: 0xef4444,
+  /** Beacon housing when off. */
+  beaconOff: 0x334155,
+  /** Darkness of the vignette. */
+  vignette: 0x000000,
+} as const;
+
 // ---------------------------------------------------------------------------
 // Surfaces, hazards, hero, UI
 // ---------------------------------------------------------------------------

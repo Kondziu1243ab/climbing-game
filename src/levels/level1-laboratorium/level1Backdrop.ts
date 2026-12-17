@@ -48,6 +48,8 @@ export interface LabBackdropDef {
   portholes: { x: number; y: number }[];
   /** Label on the prologue tank. */
   tankLabel: { x: number; y: number; text: string };
+  /** Ceiling lamps casting a cone of light downwards (art lighting, J4). */
+  lamps: { x: number; y: number }[];
 }
 
 export const LEVEL1_BACKDROP: LabBackdropDef = {
@@ -131,4 +133,30 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
     { x: 225, y: -13480 },
   ],
   tankLabel: { x: (TANK.left + TANK.right) / 2, y: -70, text: 'ABYSS-08 · 3000 m' },
+  lamps: [
+    // S1
+    { x: 110, y: -330 },
+    { x: 340, y: -870 },
+    { x: 110, y: -1450 },
+    // S2
+    { x: 330, y: -2150 },
+    { x: 130, y: -2560 },
+    { x: 330, y: -3250 },
+    { x: 120, y: -3800 },
+    { x: 320, y: -4450 },
+    // S3
+    { x: 225, y: -5400 },
+    { x: 120, y: -6300 },
+    { x: 330, y: -7000 },
+    // Machine hall
+    { x: 130, y: -8300 },
+    { x: 320, y: -9100 },
+    { x: 225, y: -9900 },
+    // S4
+    { x: 120, y: -10700 },
+    { x: 330, y: -11300 },
+    // S5
+    { x: 225, y: -13000 },
+    { x: 225, y: -14500 },
+  ],
 };

@@ -515,7 +515,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
 - [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]` _Pionowy wycinek: system warstw i S1–S2 zrobione; S3 → S5 po przeglądzie R._
 - [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
-- [ ] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
+- [x] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
 
 ### Etap K — Przeszkody
@@ -900,3 +900,18 @@ Start poziomu: ~0,7–1,2 s.
 - **S1:** ogromne okno na ocean z ramą (9-slice) i szprosami, dwie kratownice wieży, kładki, wirówka, rury zasilające z kołnierzami, tablica `3000 m · QUARANTINE`. **S2:** dryfujące refleksy światła, wysokie akwaria w chromowanych ramach (cień ryby, wodorosty), wirówka, kładka, kratownica, tablica `2850 m · AQUARIUM COLUMN`.
 - Preset `low` (2 warstwy paralaksy) pomija warstwę środkową. Tablice to osobne tekstury (`backdrop/sign/<tekst>`), niepodbarwiane.
 - Istniejące okna z naukowcami, zbiorniki i panele zostają w świecie (współczynnik 1): skrypt i spojrzenie bohatera opierają się na ich pozycjach. Lepszą oprawę dostaną w J5 i L.
+
+### J4 — światło stanu stacji (2026-12-17)
+
+- **`LabLighting`** to sztuka slotu `lighting`. W greyboxie zostaje płaski wash za światem i proste koguty z `LabBackdropView`.
+  - **Świat** (pod blackoutem): lampy sufitowe ze stożkami `add`, koguty z dwiema obracającymi się smugami `add` i poświatą. Wszystkie sprite'y `add` leżą razem, więc `normal` i `add` się nie przeplatają (jeden przełącznik blend mode).
+  - **Ekran** (nowa warstwa `GameplayScene.screenFront`, nad światem i pod HUD): wash stanu jako `multiply`, który barwi bez rozjaśniania i pulsuje w stanach alarmowych, oraz winieta z jednego gradientu. Winieta jest mocna u góry i u dołu, a słaba po bokach (35%), bo tam leżą krawędzie ścian.
+- **Wygląd jako czyste funkcje** (`lightingLooks`, testy):
+  - `NOMINAL`/`ANOMALY`/`PURGE`: lampy świecą równo na biało;
+  - `WARNING`: ciepłe, słabsze, z krótkimi zanikami z deterministycznego szumu;
+  - alarmy: przygaszona czerwień;
+  - `BLACKOUT`: zgaszone.
+
+  Koguty kręcą się tylko w alarmie. Przy reduced-motion nie ma migotania, koguty obracają się wolno, a puls jest płytki.
+- Rozmieszczenie lamp to `LEVEL1_BACKDROP.lamps` (cały poziom). Koguty biorą istniejące pozycje `beacons`.
+- Tekstury: atlas `light` (`light/cone`, `lamp`, `halo`, `beam`, `beacon`), wypieczone miękkie kształty zamiast filtrów blur. Pasy winiety biorą `backdrop/gradient`. Kolory z nowego `LIGHT_PALETTE`.
