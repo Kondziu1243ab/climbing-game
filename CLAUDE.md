@@ -17,10 +17,11 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 - `src/` — kod źródłowy gry:
   - `engine/` — rdzeń silnika (`Engine`, `Scene`, `Camera`, `InputManager`)
   - `physics/` — fizyka, stałe i kolizje (`PhysicsWorld`, `collision`, `slingshot`)
-  - `entities/` — obiekty gry (`Player`, `PlayerView`, `Shrimp`, `enemies/`)
-  - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/`, `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapa testowa piaskownicy (`sandbox/`)
+  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`)
+  - `entities/` — obiekty gry (`Player`, `PlayerView`, `Shrimp`, `enemies/`, `hazards/` — zagrożenia laboratorium: dysze, siatki, kable, zaciski, pościg grodzi, `CycleTimeline`, `labConstants`)
+  - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/`, `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1)
   - `audio/` — warstwa dźwięku (`AudioManager`)
-  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki, dostępna z Playground lub pod `#sandbox`; `sandbox/` — jej widoki i debug)
+  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DebugOverlay`)
 - `assets/` — zasoby gry
 - `designs/` — projekty i założenia
 - `implementation-plans/` — plany implementacji

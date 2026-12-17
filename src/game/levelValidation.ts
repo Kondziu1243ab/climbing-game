@@ -8,7 +8,14 @@ import type { LevelDef } from './LevelDef';
 export function staticWorldFor(level: LevelDef): PhysicsWorld {
   const world = new PhysicsWorld();
   level.solids.forEach((s, i) =>
-    world.addCollider({ id: `s${i}`, shape: s.shape, surface: s.surface, enabled: true, bounceSpeed: s.bounceSpeed }),
+    world.addCollider({
+      id: `s${i}`,
+      shape: s.shape,
+      surface: s.surface,
+      enabled: true,
+      bounceSpeed: s.bounceSpeed,
+      bounceDirection: s.bounceDirection,
+    }),
   );
   return world;
 }

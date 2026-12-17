@@ -16,8 +16,21 @@ export const SURFACE_COLORS: Record<SurfaceType, { fill: number; stroke: number 
   HAZARD: { fill: 0x991b1b, stroke: 0xf87171 },
 };
 
-function drawShape(g: Graphics, shape: Shape): Graphics {
-  return shape.kind === 'rect' ? g.rect(shape.x, shape.y, shape.w, shape.h) : g.circle(shape.x, shape.y, shape.r);
+export function drawShape(g: Graphics, shape: Shape): Graphics {
+  switch (shape.kind) {
+    case 'rect':
+      return g.rect(shape.x, shape.y, shape.w, shape.h);
+    case 'circle':
+      return g.circle(shape.x, shape.y, shape.r);
+    case 'capsule': {
+      const angle = Math.atan2(shape.by - shape.ay, shape.bx - shape.ax);
+      return g
+        .moveTo(shape.ax + Math.cos(angle + Math.PI / 2) * shape.r, shape.ay + Math.sin(angle + Math.PI / 2) * shape.r)
+        .arc(shape.ax, shape.ay, shape.r, angle + Math.PI / 2, angle + (Math.PI * 3) / 2)
+        .arc(shape.bx, shape.by, shape.r, angle - Math.PI / 2, angle + Math.PI / 2)
+        .closePath();
+    }
+  }
 }
 
 /**
@@ -26,6 +39,11 @@ function drawShape(g: Graphics, shape: Shape): Graphics {
  * Static geometry is drawn once; animation only changes transforms, tint and alpha.
  */
 export class GreyboxWorldView extends Container {
+  /**
+   * Things that keep their own light during a blackout (hazards, shrimps, enemies).
+   * Not a child of this view: the scene places it above the blackout overlay.
+   */
+  public readonly lit = new Container();
   private readonly zonesLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
@@ -116,15 +134,8 @@ export class GreyboxWorldView extends Container {
       this.enemiesLayer.addChild(view);
     }
 
-    this.addChild(
-      this.zonesLayer,
-      this.solidsLayer,
-      this.padsLayer,
-      this.pulsingLayer,
-      this.shrimpsLayer,
-      this.enemiesLayer,
-      this.labelsLayer,
-    );
+    this.addChild(this.zonesLayer, this.solidsLayer, this.padsLayer, this.labelsLayer);
+    this.lit.addChild(this.pulsingLayer, this.shrimpsLayer, this.enemiesLayer);
   }
 
   public update(dt: number): void {
@@ -173,6 +184,7 @@ export class GreyboxWorldView extends Container {
 
   public override destroy(): void {
     gsap.killTweensOf([...this.padViews.values()]);
+    this.lit.destroy({ children: true });
     super.destroy({ children: true });
   }
 

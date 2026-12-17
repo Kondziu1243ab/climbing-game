@@ -51,8 +51,8 @@ export class Level1Laboratorium extends GameplayScene {
     return t('level_keys');
   }
 
-  protected override onFail(_reason: FailReason): void {
-    this.showMessage(t('level_fail_hp'), 0xfca5a5);
+  protected override onFail(reason: FailReason): void {
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'level_fail_hp'), 0xfca5a5);
   }
 
   protected override onCheckpoint(index: number): void {

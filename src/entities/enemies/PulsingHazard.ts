@@ -1,4 +1,5 @@
 import type { Collider, Shape } from '../../physics/types';
+import { CycleTimeline, type CyclePhase } from '../hazards/CycleTimeline';
 
 export type PulsePhase = 'warning' | 'active' | 'off';
 
@@ -10,16 +11,23 @@ export interface PulseTiming {
   offset?: number;
 }
 
+const PHASE_NAMES: Record<CyclePhase, PulsePhase> = {
+  rest: 'off',
+  telegraph: 'warning',
+  active: 'active',
+  recover: 'off',
+};
+
 /**
  * Hazard with a telegraphed cycle (§7.3 Telegraphing Rule): warning → active → off.
- * Deals damage only in the active phase.
+ * Deals damage only in the active phase. Built on the shared CycleTimeline.
  */
 export class PulsingHazard {
   public readonly collider: Collider;
   public phase: PulsePhase = 'off';
   /** 0..1 progress through the current phase. */
   public phaseProgress = 0;
-  private time: number;
+  private readonly timeline: CycleTimeline;
 
   constructor(
     id: string,
@@ -27,31 +35,25 @@ export class PulsingHazard {
     public readonly timing: PulseTiming,
   ) {
     this.collider = { id, shape, surface: 'HAZARD', enabled: false };
-    this.time = timing.offset ?? 0;
-    this.update(0);
+    // Starts at the warning: rest is empty, "off" is the recover phase.
+    this.timeline = new CycleTimeline({ rest: 0, telegraph: timing.warning, active: timing.active, recover: timing.off, offset: timing.offset });
+    this.sync();
   }
 
   /** Back to the initial phase (checkpoint restart). */
   public reset(): void {
-    this.time = this.timing.offset ?? 0;
-    this.update(0);
+    this.timeline.reset();
+    this.sync();
   }
 
   public update(dt: number): void {
-    const { warning, active, off } = this.timing;
-    const cycle = warning + active + off;
-    this.time = (this.time + dt) % cycle;
+    this.timeline.update(dt);
+    this.sync();
+  }
 
-    if (this.time < warning) {
-      this.phase = 'warning';
-      this.phaseProgress = this.time / warning;
-    } else if (this.time < warning + active) {
-      this.phase = 'active';
-      this.phaseProgress = (this.time - warning) / active;
-    } else {
-      this.phase = 'off';
-      this.phaseProgress = (this.time - warning - active) / off;
-    }
+  private sync(): void {
+    this.phase = PHASE_NAMES[this.timeline.phase];
+    this.phaseProgress = this.timeline.progress;
     this.collider.enabled = this.phase === 'active';
   }
 }

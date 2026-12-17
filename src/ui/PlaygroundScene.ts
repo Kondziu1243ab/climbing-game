@@ -6,7 +6,7 @@ import { DIFFICULTY_ORDER } from '../engine/difficulty';
 import { getOctopusSkinName, getSelectedOctopusSkin } from '../entities/skins';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
 import { LEVEL_ORDER } from '../levels/LevelManager';
-import { PhysicsSandboxScene } from './PhysicsSandboxScene';
+import { PhysicsSandboxScene, type SandboxVariant } from './PhysicsSandboxScene';
 import { PillButton } from './PillButton';
 import { OctopusPreview } from './OctopusPreview';
 
@@ -54,6 +54,7 @@ export class PlaygroundScene extends Scene {
   private readonly levelButtons: PillButton[] = [];
   private readonly launchButton: PillButton;
   private readonly sandboxButton: PillButton;
+  private readonly labPolygonButton: PillButton;
   private readonly octopus = new OctopusPreview();
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
@@ -76,8 +77,10 @@ export class PlaygroundScene extends Scene {
     this.backButton = new PillButton('', () => this.handleBack(), { width: 84, height: 32, fontSize: 11 });
     this.settingsButton = new PillButton('', () => this.toggleSettings(), { width: 200, height: 40 });
     this.launchButton = new PillButton('', () => this.handleLaunch(), { width: 240, height: 48, fontSize: 16 });
-    this.sandboxButton = new PillButton('', () => this.handleSandbox(), { width: 240, height: 48, fontSize: 16 });
+    this.sandboxButton = new PillButton('', () => this.handleSandbox('physics'), { width: 240, height: 48, fontSize: 16 });
     this.sandboxButton.setActive(true);
+    this.labPolygonButton = new PillButton('', () => this.handleSandbox('lab'), { width: 240, height: 48, fontSize: 16 });
+    this.labPolygonButton.setActive(true);
 
     LEVEL_ORDER.forEach((_level, index) => {
       this.levelButtons.push(
@@ -116,6 +119,7 @@ export class PlaygroundScene extends Scene {
       this.levelInfoText,
       this.launchButton,
       this.sandboxButton,
+      this.labPolygonButton,
       this.octopus,
       this.octopusLabel,
       this.settingsPanel,
@@ -151,6 +155,7 @@ export class PlaygroundScene extends Scene {
       this.settingsButton,
       this.launchButton,
       this.sandboxButton,
+      this.labPolygonButton,
       this.settingsPanel,
       ...this.levelButtons,
       ...this.settingRows,
@@ -178,14 +183,14 @@ export class PlaygroundScene extends Scene {
     engine.setScene(engine.levels.createLevelScene(level.id, engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
-  private handleSandbox(): void {
+  private handleSandbox(variant: SandboxVariant): void {
     if (this.isLeaving) return;
     this.isLeaving = true;
     this.engine.audio.playSfx('ui_click');
     const engine = this.engine;
     const onBack = this.onBack;
     engine.setScene(
-      new PhysicsSandboxScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))),
+      new PhysicsSandboxScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack)), variant),
     );
   }
 
@@ -236,6 +241,7 @@ export class PlaygroundScene extends Scene {
     );
     this.launchButton.setLabel(t('playgroundLaunch'));
     this.sandboxButton.setLabel(t('playgroundSandbox'));
+    this.labPolygonButton.setLabel(t('playgroundLabPolygon'));
 
     this.settingRows[0].setLabel(
       `${t('settingDifficulty')}: ${getDifficultyLabel(this.engine.getDifficulty())}`,
@@ -330,6 +336,8 @@ export class PlaygroundScene extends Scene {
     this.launchButton.position.set(centerX, settingsY + 190);
     this.sandboxButton.setBox(Math.min(contentWidth, 260), 48);
     this.sandboxButton.position.set(centerX, settingsY + 248);
+    this.labPolygonButton.setBox(Math.min(contentWidth, 260), 48);
+    this.labPolygonButton.position.set(centerX, settingsY + 306);
 
     // Octopus at the bottom
     this.octopus.scale.set(Math.min(1.8, width / 300));

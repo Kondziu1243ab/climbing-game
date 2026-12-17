@@ -1,6 +1,6 @@
 import { circleVsShape } from './collision';
 import { PHYSICS_CONSTANTS as C } from './constants';
-import type { Collider, Contact, ContactEvent, ForceZone, PhysicsBody, Vec2 } from './types';
+import type { Collider, Contact, ContactEvent, ForceZone, JetForceZone, PhysicsBody, Vec2 } from './types';
 
 export interface StepResult {
   /** Every solid contact resolved during the step (bounces, pads, sliding). */
@@ -17,6 +17,9 @@ export interface StepResult {
 export class PhysicsWorld {
   public readonly forceZones: ForceZone[] = [];
   public readonly colliders: Collider[] = [];
+  /** Simulated seconds (advances with `step`); used for pad cooldowns. */
+  private time = 0;
+  private readonly padBounceTime = new Map<Collider, number>();
 
   public addForceZone(zone: ForceZone): void {
     this.forceZones.push(zone);
@@ -48,6 +51,7 @@ export class PhysicsWorld {
 
     const dtScaled = dt * worldTimeScale;
     if (dtScaled <= 0) return result;
+    this.time += dtScaled;
 
     this.integrateVelocity(body.position, body.velocity, body.mass, body.speedMultiplier, dtScaled);
 
@@ -116,6 +120,24 @@ export class PhysicsWorld {
     return null;
   }
 
+  /**
+   * A moving solid (e.g. a net arm shaft) may slide into an attached body, which `step` does not
+   * resolve. This pushes the body out and detaches it. Returns the contact when that happened.
+   */
+  public resolveAttachedOverlap(body: PhysicsBody): ContactEvent | null {
+    if (body.state !== 'ATTACHED') return null;
+    const hit = this.findDeepestSolidContact(body.position, body.radius);
+    if (!hit || hit.contact.depth <= C.ATTACHED_OVERLAP_TOLERANCE) return null;
+    const n = hit.contact.normal;
+    body.position.x += n.x * hit.contact.depth;
+    body.position.y += n.y * hit.contact.depth;
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.velocity.x = n.x * C.MIN_IMPULSE * 0.5;
+    body.velocity.y = n.y * C.MIN_IMPULSE * 0.5;
+    return { ...hit.contact, collider: hit.collider, impactSpeed: 0 };
+  }
+
   /** Sum of gravity and force zones acting at a point (acceleration for mass 1). */
   public computeAcceleration(position: Vec2, mass = 1): Vec2 {
     let fx = 0;
@@ -126,6 +148,12 @@ export class PhysicsWorld {
         if (zone.contains(position)) {
           fx += zone.force.x;
           fy += zone.force.y;
+        }
+      } else if (zone.kind === 'jet') {
+        const f = jetForce(zone, position);
+        if (f) {
+          fx += f.x;
+          fy += f.y;
         }
       } else {
         const dx = position.x - zone.center.x;
@@ -223,9 +251,21 @@ export class PhysicsWorld {
           break;
 
         case 'BOUNCE_PAD': {
+          const last = this.padBounceTime.get(collider);
+          const coolingDown = last !== undefined && this.time - last < C.PAD_REBOUNCE_COOLDOWN_S;
           const speed = collider.bounceSpeed ?? C.BOUNCE_PAD_SPEED;
-          body.velocity.x = n.x * speed;
-          body.velocity.y = n.y * speed;
+          const dir = collider.bounceDirection ?? n;
+          if (coolingDown) {
+            // Still touching right after a bounce: keep the launch, do not report a second bounce.
+            if (vn < 0) {
+              body.velocity.x -= vn * n.x;
+              body.velocity.y -= vn * n.y;
+            }
+            continue;
+          }
+          this.padBounceTime.set(collider, this.time);
+          body.velocity.x = dir.x * speed;
+          body.velocity.y = dir.y * speed;
           break;
         }
 
@@ -237,4 +277,23 @@ export class PhysicsWorld {
     }
     return false;
   }
+}
+
+/** Force of a jet zone at a point, or null outside it. */
+export function jetForce(zone: JetForceZone, position: Vec2): Vec2 | null {
+  if (!zone.enabled) return null;
+  const dx = position.x - zone.origin.x;
+  const dy = position.y - zone.origin.y;
+  const along = dx * zone.axis.x + dy * zone.axis.y;
+  if (along < 0 || along > zone.length) return null;
+  // Perpendicular (rotate axis by +90°)
+  const px = -zone.axis.y;
+  const py = zone.axis.x;
+  const lateral = dx * px + dy * py;
+  if (Math.abs(lateral) > zone.halfWidth) return null;
+  const pull = -lateral * zone.centering;
+  return {
+    x: zone.axis.x * zone.strength + px * pull,
+    y: zone.axis.y * zone.strength + py * pull,
+  };
 }

@@ -1,6 +1,13 @@
 import { PatrolEnemy } from '../entities/enemies/PatrolEnemy';
 import { PulsingHazard } from '../entities/enemies/PulsingHazard';
 import { Player } from '../entities/Player';
+import { BubbleJet } from '../entities/hazards/BubbleJet';
+import { BulkheadChase } from '../entities/hazards/BulkheadChase';
+import { InkCloud } from '../entities/hazards/InkCloud';
+import { LAB_CONSTANTS as L } from '../entities/hazards/labConstants';
+import { LiveWire } from '../entities/hazards/LiveWire';
+import { NetArm } from '../entities/hazards/NetArm';
+import { SideClamp } from '../entities/hazards/SideClamp';
 import { Shrimp } from '../entities/Shrimp';
 import type { TimeController } from '../engine/TimeController';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
@@ -9,12 +16,13 @@ import { evaluateShot, type ShotOutcome } from '../physics/slingshot';
 import type { Collider, ContactEvent, Vec2 } from '../physics/types';
 import { CheckpointTracker, type RespawnPoint } from './checkpoints';
 import { depthAtY } from './depthMapping';
+import { guardNoDownward, knockbackDirection } from './knockback';
 import type { LevelDef } from './LevelDef';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp';
+export type FailReason = 'no-hp' | 'caught';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -22,7 +30,11 @@ export interface RuntimeEvents {
   noInk?(): void;
   contact?(contact: ContactEvent): void;
   attached?(contact: ContactEvent): void;
-  hit?(): void;
+  hit?(collider: Collider): void;
+  /** A net sensor was blinded by ink. */
+  netBlinded?(net: NetArm): void;
+  chaseStarted?(): void;
+  chaseStopped?(): void;
   shrimp?(shrimp: Shrimp): void;
   /** The player failed; a restart from the active checkpoint follows after `failDelayS`. */
   fail?(reason: FailReason): void;
@@ -63,6 +75,12 @@ export class GameplayRuntime {
   public readonly pulsing: PulsingHazard[] = [];
   public readonly shrimps: Shrimp[] = [];
   public readonly padColliders: Collider[] = [];
+  public readonly jets: BubbleJet[] = [];
+  public readonly nets: NetArm[] = [];
+  public readonly wires: LiveWire[] = [];
+  public readonly clamps: SideClamp[] = [];
+  public readonly inkClouds: InkCloud[] = [];
+  public readonly chase: BulkheadChase | null;
   public readonly checkpoints: CheckpointTracker;
   public finishCollider: Collider | null = null;
 
@@ -90,6 +108,7 @@ export class GameplayRuntime {
     this.events = options.events ?? {};
     this.player = new Player({ maxHp: options.maxHp, inkRestoreMultiplier: options.inkRestoreMultiplier });
     this.checkpoints = new CheckpointTracker(level.checkpoints);
+    this.chase = level.chase ? new BulkheadChase(level.chase) : null;
     this.build();
   }
 
@@ -167,7 +186,16 @@ export class GameplayRuntime {
     const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
     for (const enemy of this.enemies) enemy.update(hazardDt);
     for (const hazard of this.pulsing) hazard.update(worldDt);
+    // Timeline-based hazards carry the difficulty multiplier themselves (keeps telegraphs readable).
+    for (const jet of this.jets) jet.update(worldDt);
+    for (const wire of this.wires) wire.update(worldDt);
+    for (const clamp of this.clamps) clamp.update(worldDt);
     for (const shrimp of this.shrimps) shrimp.update(worldDt);
+    this.updateInkAndNets(worldDt);
+
+    // A net shaft sliding into an attached player pushes it off the wall.
+    const pushed = this.physics.resolveAttachedOverlap(player.body);
+    if (pushed) this.events.contact?.(pushed);
 
     player.update(worldDt);
     const result = this.physics.step(player.body, worldDt);
@@ -177,7 +205,11 @@ export class GameplayRuntime {
     // Damage uses the small hurtbox (§7.1); hazards are not solid.
     if (player.invulnerabilityTimer <= 0) {
       const hit = this.physics.findHazardOverlap(player.body.position, C.PLAYER_HURTBOX_R);
-      if (hit && player.takeHit(hit.contact.normal)) this.onHit();
+      if (hit) {
+        let dir = knockbackDirection(hit.collider.knockback, hit.contact.normal, player.body.position);
+        if (this.inNoDownwardZone(player.body.position.y)) dir = guardNoDownward(dir, L.KNOCKBACK_MIN_UP);
+        if (player.takeHit(dir)) this.onHit(hit.collider);
+      }
     }
 
     for (const shrimp of this.shrimps) {
@@ -189,6 +221,7 @@ export class GameplayRuntime {
     }
 
     this.updateSection();
+    if (this.updateChase(dt)) return;
     const activated = this.checkpoints.update(player.body.position.y, player.state === 'ATTACHED');
     if (activated !== null) this.events.checkpoint?.(activated);
 
@@ -221,6 +254,12 @@ export class GameplayRuntime {
     for (const enemy of this.enemies) enemy.reset();
     for (const hazard of this.pulsing) hazard.reset();
     for (const shrimp of this.shrimps) shrimp.reset();
+    for (const jet of this.jets) jet.reset();
+    for (const net of this.nets) net.reset();
+    for (const wire of this.wires) wire.reset();
+    for (const clamp of this.clamps) clamp.reset();
+    this.inkClouds.length = 0;
+    this.chase?.reset();
     this.updateSection(true);
     this.events.respawn?.(point);
   }
@@ -260,6 +299,7 @@ export class GameplayRuntime {
         surface: solid.surface,
         enabled: true,
         bounceSpeed: solid.bounceSpeed,
+        bounceDirection: solid.bounceDirection,
       });
       if (solid.surface === 'BOUNCE_PAD') this.padColliders.push(collider);
       if (solid.shape === level.finish) this.finishCollider = collider;
@@ -290,11 +330,77 @@ export class GameplayRuntime {
       this.physics.addCollider(hazard.collider);
     });
     for (const position of level.shrimps) this.shrimps.push(new Shrimp(position, level.shrimpRespawnS));
+
+    const speed = this.options.hazardSpeedMultiplier;
+    (level.jets ?? []).forEach((def, i) => {
+      const jet = new BubbleJet(`jet-${i}`, def, speed);
+      this.jets.push(jet);
+      this.physics.addForceZone(jet.zone);
+    });
+    (level.nets ?? []).forEach((def, i) => {
+      const net = new NetArm(`net-${i}`, def, speed);
+      this.nets.push(net);
+      this.physics.addCollider(net.housing);
+      this.physics.addCollider(net.shaft);
+      this.physics.addCollider(net.head);
+    });
+    (level.wires ?? []).forEach((def, i) => {
+      const wire = new LiveWire(`wire-${i}`, def, speed);
+      this.wires.push(wire);
+      this.physics.addCollider(wire.collider);
+    });
+    (level.clamps ?? []).forEach((def, i) => {
+      const clamp = new SideClamp(`clamp-${i}`, def, speed);
+      this.clamps.push(clamp);
+      this.physics.addCollider(clamp.left);
+      this.physics.addCollider(clamp.right);
+    });
+  }
+
+  /** Ink clouds age; a cloud touching a net sensor blinds it (§3.4). */
+  private updateInkAndNets(dt: number): void {
+    for (const cloud of this.inkClouds) cloud.update(dt);
+    for (let i = this.inkClouds.length - 1; i >= 0; i--) {
+      if (!this.inkClouds[i].alive) this.inkClouds.splice(i, 1);
+    }
+    for (const net of this.nets) {
+      if (net.sensorPosition && !net.blinded) {
+        const sensor = net.sensorPosition;
+        if (this.inkClouds.some((cloud) => cloud.touchesCircle(sensor, L.SENSOR_RADIUS))) {
+          net.blind();
+          this.events.netBlinded?.(net);
+        }
+      }
+      net.update(dt);
+    }
+  }
+
+  /** Bulkhead chase in REAL time (immune to aim slow-motion). Returns true when it caught the player. */
+  private updateChase(realDt: number): boolean {
+    const chase = this.chase;
+    if (!chase || this.finished) {
+      chase?.stop();
+      return false;
+    }
+    const result = chase.update(realDt, this.player.body.position.y);
+    if (result === 'started') this.events.chaseStarted?.();
+    else if (result === 'stopped') this.events.chaseStopped?.();
+    else if (result === 'caught') {
+      chase.stop();
+      this.fail('caught');
+      return true;
+    }
+    return false;
+  }
+
+  private inNoDownwardZone(y: number): boolean {
+    return (this.level.noDownwardKnockback ?? []).some((z) => y <= z.bottom && y >= z.top);
   }
 
   private applyRelease(pull: Vec2): void {
     const outcome = this.player.tryLaunch(pull, this.options.getMaxDrag());
     if (outcome.kind === 'launch') {
+      this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
       this.events.launch?.(outcome);
     } else if (outcome.kind === 'no-ink') {
       // Throttle the feedback when the player keeps tapping with an empty tank.
@@ -313,9 +419,10 @@ export class GameplayRuntime {
     }
   }
 
-  private onHit(): void {
+  private onHit(collider: Collider): void {
     this.options.time.triggerHitstop(C.HITSTOP_S);
-    this.events.hit?.();
+    this.chase?.onPlayerHit();
+    this.events.hit?.(collider);
   }
 
   private updateSection(force = false): void {

@@ -1,4 +1,9 @@
 import type { PatrolPath } from '../entities/enemies/PatrolEnemy';
+import type { BubbleJetDef } from '../entities/hazards/BubbleJet';
+import type { ChaseDef } from '../entities/hazards/BulkheadChase';
+import type { LiveWireDef } from '../entities/hazards/LiveWire';
+import type { NetArmDef } from '../entities/hazards/NetArm';
+import type { SideClampDef } from '../entities/hazards/SideClamp';
 import type { PulseTiming } from '../entities/enemies/PulsingHazard';
 import type { RectShape, Shape, SurfaceType, Vec2 } from '../physics/types';
 
@@ -11,7 +16,11 @@ export interface SolidDef {
   shape: Shape;
   surface: SurfaceType;
   bounceSpeed?: number;
+  /** BOUNCE_PAD: launch direction instead of the surface normal (angled membranes). */
+  bounceDirection?: Vec2;
 }
+
+export type { BubbleJetDef, ChaseDef, LiveWireDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
   | { kind: 'directional'; rect: RectShape; force: Vec2 }
@@ -71,4 +80,13 @@ export interface LevelDef {
   depth: DepthStop[];
   /** Eaten shrimps come back after this many seconds; null keeps them eaten until a restart. */
   shrimpRespawnS: number | null;
+
+  // --- Level 1 mechanics (all optional) ---
+  jets?: BubbleJetDef[];
+  nets?: NetArmDef[];
+  wires?: LiveWireDef[];
+  clamps?: SideClampDef[];
+  chase?: ChaseDef;
+  /** Y ranges where a hit never throws the player downward (chase sections). */
+  noDownwardKnockback?: { top: number; bottom: number }[];
 }

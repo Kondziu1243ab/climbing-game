@@ -17,10 +17,14 @@ import { StartScreenScene } from './ui/StartScreenScene';
   const toMenu = () => engine.setScene(new StartScreenScene(engine));
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
-  // Dev shortcuts: `#sandbox` opens the physics sandbox, `#level1` (or `#level1-s3`) Level 1.
+  // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1.
   const hash = window.location.hash;
   if (hash === '#sandbox') {
     engine.setScene(new PhysicsSandboxScene(engine, toPlayground));
+    return;
+  }
+  if (hash === '#lab-sandbox') {
+    engine.setScene(new PhysicsSandboxScene(engine, toPlayground, 'lab'));
     return;
   }
   const level1 = /^#level1(?:-s([1-5]))?$/.exec(hash);

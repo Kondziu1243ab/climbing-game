@@ -218,17 +218,17 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 - [x] **A5** `Level1Laboratorium` ładuje `level1Map` (na start pusty szyb + 1 checkpoint) i działa z Playground, `#level1` i „Uciekaj” na ekranie startowym. Narzędzia debug z §4.2.
 
 ### Etap B — Mechaniki Etapu 1 (każda: logika → test → widok → poligon)
-- [ ] **B1** Poligon mechanik: `labMechanicsMap` + wejście z Playground / `#lab-sandbox`. `[P]`
-- [ ] **B2** `CycleTimeline` (fazy, offset, mnożnik trudności, minimum telegraphu, zdarzenia faz). `PulsingHazard` na nim. `[L]`
-- [ ] **B3** Dysze: `JetZone` (oś, centrowanie, skos) + `BubbleJet` ciągła i pulsacyjna + debug „zasięgu pędu”. `[L][V][P]`
-- [ ] **B4** Membrany: `bounceDirection`, `bounceCooldown`, test „brak odnowienia atramentu”. `[L][V][P]`
-- [ ] **B5** Kolizja kapsuły (`CapsuleShape` vs okrąg) + `LiveWire`: zwisający, bramka, wahadło. Iskry gracza przy porażeniu. `[L][V][P]`
-- [ ] **B6** `knockbackRule` (`normal` / `toward-center` / `up-inward` / wektor) + nadpisanie strefowe „nigdy w dół”. `[L]`
-- [ ] **B7** `NetArm` (ruchoma głowica `HAZARD` + trzon `NON_STICKY`, overshoot, para naprzemienna). `[L][V][P]`
-- [ ] **B8** `InkCloud` (po strzale) + `Sensor` (oślepienie → siatka schowana, panel „NO SIGNAL”). `[L][V][P]`
-- [ ] **B9** `SideClamp` + walidacja prześwitu. `[L][V][P]`
-- [ ] **B10** `BulkheadChase` (czas rzeczywisty, rubber-banding, slowdown po trafieniu, porażka) + blokada dołu kamery + wskaźnik bliskości w HUD. Mini-pościg w poligonie. `[L][V][P]`
-- [ ] **B11** Blackout overlay (ciemność + światło Oktusia + zagrożenia ponad overlayem, wariant ograniczonych błysków). `[V][P]`
+- [x] **B1** Poligon mechanik: `labMechanicsMap` + wejście z Playground / `#lab-sandbox`. `[P]`
+- [x] **B2** `CycleTimeline` (fazy, offset, mnożnik trudności, minimum telegraphu, zdarzenia faz). `PulsingHazard` na nim. `[L]`
+- [x] **B3** Dysze: `JetZone` (oś, centrowanie, skos) + `BubbleJet` ciągła i pulsacyjna + debug „zasięgu pędu”. `[L][V][P]`
+- [x] **B4** Membrany: `bounceDirection`, `bounceCooldown`, test „brak odnowienia atramentu”. `[L][V][P]`
+- [x] **B5** Kolizja kapsuły (`CapsuleShape` vs okrąg) + `LiveWire`: zwisający, bramka, wahadło. Iskry gracza przy porażeniu. `[L][V][P]`
+- [x] **B6** `knockbackRule` (`normal` / `toward-center` / `up-inward` / wektor) + nadpisanie strefowe „nigdy w dół”. `[L]`
+- [x] **B7** `NetArm` (ruchoma głowica `HAZARD` + trzon `NON_STICKY`, overshoot, para naprzemienna). `[L][V][P]`
+- [x] **B8** `InkCloud` (po strzale) + `Sensor` (oślepienie → siatka schowana, panel „NO SIGNAL”). `[L][V][P]`
+- [x] **B9** `SideClamp` + walidacja prześwitu. `[L][V][P]`
+- [x] **B10** `BulkheadChase` (czas rzeczywisty, rubber-banding, slowdown po trafieniu, porażka) + blokada dołu kamery + wskaźnik bliskości w HUD. Mini-pościg w poligonie. `[L][V][P]`
+- [x] **B11** Blackout overlay (ciemność + światło Oktusia + zagrożenia ponad overlayem, wariant ograniczonych błysków). `[V][P]`
 
 ### Etap C — Budowa trasy (greybox, sekcja po sekcji, od razu grywalna)
 - [ ] **C1** Prolog + Sekcja 1: zbiornik, zygzak przyczepnych ścian, krewetki na torze lotu, pierwsza dysza (bezpieczny wylot), pierwszy kabel na środkowej wyspie.
@@ -297,3 +297,10 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 - Restart (porażka, `R`) przywraca pełne HP i atrament oraz resetuje przeciwników, zagrożenia pulsujące i krewetki. W poziomach krewetki nie odradzają się same (`shrimpRespawnS: null`), w piaskownicy po 6 s jak dotąd. Po restarcie kamera przeskakuje do gracza.
 - `level1Map`: 5 sekcji (1800 / 3000 / 3000 / 2200 / 2400 px = 12 400 px), licznik głębokości trafia w 2850 / 2600 / 2350 / 2180 / 2000 m. Przeszkody to tymczasowy zygzak półek — do zastąpienia w etapie C. CP1 na starcie Sekcji 3, CP2 na starcie Sekcji 5 (miejsce kieszeni).
 - Wejścia: „Uciekaj” na ekranie startowym, Playground → poziom 1 → Uruchom, `#level1`, `#level1-s1`…`#level1-s5`. Klawisze: `1–5` sekcje, `6` checkpoint przed pościgiem, reszta jak w piaskownicy.
+
+### Etap B (zrobione)
+- **Kod:** czysta logika zagrożeń w `src/entities/hazards/` (`CycleTimeline`, `BubbleJet`, `InkCloud`, `NetArm`, `LiveWire`, `SideClamp`, `BulkheadChase`, `labConstants` — wszystkie liczby strojenia w jednym miejscu), reguły odrzutu w `src/game/knockback.ts`. Fizyka dostała `CapsuleShape`, strefę `jet`, `bounceDirection` + cooldown ponownego odbicia membrany oraz wypychanie przyssanego gracza przez ruchome bryły (`resolveAttachedOverlap`).
+- **Widoki:** `src/ui/gameplay/LabHazardsView` (warstwy `unlit` pod zaciemnieniem i `lit` nad nim), `BlackoutOverlay` (krąg światła wokół gracza; przy `prefers-reduced-motion` płynne wygaszenie zamiast migotania), `ChaseView` (łuna i grodzie w świecie + trójkąt bliskości na ekranie). `GreyboxWorldView.lit` trzyma krewetki, przeciwników i zagrożenia pulsujące nad zaciemnieniem. Porażenie prądem = niebiesko-biały migoczący błysk Oktusia.
+- **Chmura atramentu** zostaje 14 px za punktem wystrzału (promień 52 px, 1,1 s); oślepia czujnik, którego soczewka jest w zasięgu ok. 60 px od środka chmury — trzeba odbić się blisko czujnika. Oślepiona siatka chowa się i czeka do następnej fazy spoczynku (4 s). Panel „NO SIGNAL” jest na razie tylko zmianą wyglądu soczewki.
+- **Pościg** liczy się w czasie rzeczywistym (slow-mo celowania go nie spowalnia). Gdy trwa, kamera nie pokazuje więcej niż 80 px poniżej linii grodzi. Złapanie → komunikat „Złapana w śluzie!” i restart od checkpointu.
+- **Poligon:** `src/levels/sandbox/labMechanicsMap.ts`, osobny przycisk „POLIGON ETAPU 1” w Playground i `#lab-sandbox`. 8 sekcji (dysze, membrany, kable, siatki z czujnikami, szyb z zaciskami, zaciemnienie, mini-pościg, meta), każda jest checkpointem. Klawisze `1–8` sekcje, `B` (lub narzędzie) ręczne zaciemnienie; w sekcji 6 włącza się samo. Test mapy sprawdza prześwit zacisków (≥ 2,5 R) i to, że żadne zagrożenie w żadnej fazie cyklu nie sięga spawnu sekcji.

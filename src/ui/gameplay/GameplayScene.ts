@@ -10,18 +10,23 @@ import type { LevelDef } from '../../game/LevelDef';
 import { t } from '../../i18n';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { maxDragPx } from '../../physics/slingshot';
-import type { ContactEvent } from '../../physics/types';
+import type { Collider, ContactEvent } from '../../physics/types';
 import { Hud } from '../Hud';
 import { PillButton } from '../PillButton';
 import { TrajectoryDots } from '../TrajectoryDots';
+import { BlackoutOverlay } from './BlackoutOverlay';
+import { ChaseView } from './ChaseView';
 import { DebugOverlay } from './DebugOverlay';
 import { GreyboxWorldView } from './GreyboxWorldView';
+import { LabHazardsView } from './LabHazardsView';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
 const SIDE_MARGIN = 16;
 /** World height that always fits on screen (smaller screens zoom out). */
 const MIN_VISIBLE_WORLD_H = 760;
+/** During the chase the screen bottom never shows more than this below the cut-off line. */
+const CHASE_CAMERA_MARGIN = 80;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -55,6 +60,10 @@ export abstract class GameplayScene extends Scene {
   /** World-space layer drawn above the player (VFX, overlays). */
   protected readonly worldFront = new Container();
   protected readonly worldView: GreyboxWorldView;
+  protected readonly labHazards: LabHazardsView;
+  /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
+  protected readonly blackout = new BlackoutOverlay();
+  protected readonly chaseView: ChaseView | null;
   private readonly trajectory = new TrajectoryDots();
   protected readonly playerView = new PlayerView();
   private readonly pullIndicator = new Graphics();
@@ -98,12 +107,18 @@ export abstract class GameplayScene extends Scene {
         noInk: () => this.handleNoInk(),
         contact: (contact) => this.handleContact(contact),
         attached: (contact) => this.handleAttached(contact),
-        hit: () => this.handleHit(),
+        hit: (collider) => this.handleHit(collider),
+        netBlinded: () => this.engine.audio.playSfx('ink_empty'),
+        chaseStarted: () => this.onChaseStarted(),
+        chaseStopped: () => this.onChaseStopped(),
         shrimp: () => this.engine.audio.playSfx('shrimp_pickup'),
         fail: (reason) => this.onFail(reason),
         respawn: (point) => this.onRespawn(point),
         checkpoint: (index) => this.onCheckpoint(index),
-        section: (index) => this.hud.setSection(this.hudSectionLabel(index)),
+        section: (index) => {
+          this.hud.setSection(this.hudSectionLabel(index));
+          this.onSection(index);
+        },
         finish: () => this.onFinish(),
       },
     });
@@ -117,6 +132,8 @@ export abstract class GameplayScene extends Scene {
       this.runtime.enemies,
       (_id, index) => `${(index + 1) % 10} · ${this.sectionName(index)}`,
     );
+    this.labHazards = new LabHazardsView(this.runtime);
+    this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
   }
 
@@ -141,9 +158,12 @@ export abstract class GameplayScene extends Scene {
     return t('playgroundBack');
   }
 
-  protected onFail(_reason: FailReason): void {
-    this.showMessage(t('sandbox_dead'), 0xfca5a5);
+  protected onFail(reason: FailReason): void {
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), 0xfca5a5);
   }
+
+  /** The player entered another section (also fired on teleports and respawns). */
+  protected onSection(_index: number): void {}
 
   protected onRespawn(_point: RespawnPoint): void {
     this.engine.input.cancelDrag();
@@ -163,6 +183,18 @@ export abstract class GameplayScene extends Scene {
 
   protected onLaunch(_outcome: LaunchOutcome): void {}
 
+  protected onChaseStarted(): void {
+    this.engine.camera.addShake(6);
+  }
+
+  protected onChaseStopped(): void {}
+
+  /** Turns the lab blackout on or off (flickering lamps unless reduced motion is preferred). */
+  protected setBlackout(active: boolean): void {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.blackout.setActive(active, Boolean(reduced));
+  }
+
   /** Called on a press on empty screen space, before the slingshot drag starts. */
   protected onScreenPointerDown(): void {}
 
@@ -179,7 +211,10 @@ export abstract class GameplayScene extends Scene {
   /** Extra line(s) for the debug panel. */
   protected debugExtra(): string {
     const r = this.runtime;
-    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}`;
+    const chase = r.chase && r.chase.state !== 'idle'
+      ? `\nchase     ${r.chase.state}  gap ${r.chase.gap(r.player.body.position.y).toFixed(0)}  v ${r.chase.speed.toFixed(0)}`
+      : '';
+    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}`;
   }
 
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
@@ -196,13 +231,27 @@ export abstract class GameplayScene extends Scene {
     this.engine.audio.playMusic(this.config.musicTrack);
     this.engine.time.reset();
 
-    this.world.addChild(this.worldBack, this.worldView, this.trajectory, this.playerView, this.worldFront, this.debug.world);
+    // Static geometry and unlit hazard parts are covered by the blackout; lit parts sit above it.
+    this.world.addChild(
+      this.worldBack,
+      this.worldView,
+      this.labHazards.unlit,
+      this.blackout,
+      this.worldView.lit,
+      this.labHazards.lit,
+      ...(this.chaseView ? [this.chaseView.world] : []),
+      this.trajectory,
+      this.playerView,
+      this.worldFront,
+      this.debug.world,
+    );
     this.messageText.anchor.set(0.5);
     this.messageText.alpha = 0;
     this.hintText.anchor.set(0.5, 1);
     this.container.addChild(
       this.bg,
       this.world,
+      ...(this.chaseView ? [this.chaseView.screen] : []),
       this.pullIndicator,
       this.hudBg,
       this.hud,
@@ -247,6 +296,9 @@ export abstract class GameplayScene extends Scene {
   public override destroy(): void {
     this.playerView.destroy();
     this.worldView.destroy();
+    this.labHazards.destroy();
+    this.blackout.destroy();
+    this.chaseView?.destroy();
     this.hud.destroy();
     this.debug.destroy();
     super.destroy();
@@ -283,7 +335,13 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
-    camera.maxY = this.level.floorY - ((1 - C.CAMERA_PLAYER_SCREEN_Y) * this.viewHeight) / this.worldScale;
+    const belowPlayer = ((1 - C.CAMERA_PLAYER_SCREEN_Y) * this.viewHeight) / this.worldScale;
+    camera.maxY = this.level.floorY - belowPlayer;
+    const chase = this.runtime.chase;
+    if (chase && chase.state === 'running') {
+      // The camera never shows the area below the cut-off line: the closing doors push it up.
+      camera.maxY = Math.min(camera.maxY, chase.lineY + CHASE_CAMERA_MARGIN - belowPlayer);
+    }
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
     this.world.position.set(
@@ -293,6 +351,9 @@ export abstract class GameplayScene extends Scene {
 
     // Views
     this.worldView.update(dt);
+    this.labHazards.update(dt, this.debug.visible);
+    this.blackout.sync(player.body.position.x, player.body.position.y);
+    this.chaseView?.update(dt, player.body.position.y);
     const lookTarget = launch
       ? this.world.toGlobal({
           x: player.body.position.x + launch.direction.x * 120,
@@ -335,9 +396,9 @@ export abstract class GameplayScene extends Scene {
     this.engine.audio.playSfx('attach_suction');
   }
 
-  private handleHit(): void {
-    this.engine.camera.addShake(9);
-    this.playerView.playHit();
+  private handleHit(collider: Collider): void {
+    this.engine.camera.addShake(collider.tag === 'electric' ? 12 : 9);
+    this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
     this.engine.audio.playSfx('hurt');
   }
 
@@ -518,6 +579,7 @@ export abstract class GameplayScene extends Scene {
     this.hintText.style.wordWrapWidth = Math.min(width - 24, 520);
     this.hintText.position.set(width / 2, height - 10);
     this.messageText.position.set(width / 2, height * 0.38);
+    this.chaseView?.layout(width, height);
     this.layoutExtra(width, height, hudBottom);
     this.refreshTexts();
   }

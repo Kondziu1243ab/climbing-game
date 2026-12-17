@@ -26,6 +26,8 @@ export class PlayerView extends Container {
   private readonly octopus = new OctopusPreview();
   private readonly squash = { x: 1, y: 1 };
   private readonly flash = { amount: 0 };
+  /** Colour the octopus is tinted toward during a hit flash (red; blue-white for electric shocks). */
+  private flashColor = { r: 255, g: 77, b: 77 };
   private elapsed = 0;
 
   constructor() {
@@ -65,8 +67,8 @@ export class PlayerView extends Container {
     // Invulnerability blink and hit flash
     this.alpha = player.invulnerabilityTimer > 0 && Math.floor(this.elapsed * 16) % 2 === 0 ? 0.35 : 1;
     const f = this.flash.amount;
-    const gb = Math.round(255 * (1 - f * 0.7));
-    this.octopus.tint = (255 << 16) | (gb << 8) | gb;
+    const mix = (target: number) => Math.round(255 + (target - 255) * f);
+    this.octopus.tint = (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
 
     if (lookTarget) {
       this.octopus.lookAt(lookTarget.x, lookTarget.y);
@@ -89,9 +91,16 @@ export class PlayerView extends Container {
     );
   }
 
-  public playHit(): void {
+  /** @param kind 'electric' flickers blue-white sparks instead of the usual red flash. */
+  public playHit(kind: 'normal' | 'electric' = 'normal'): void {
     gsap.killTweensOf(this.flash);
-    gsap.fromTo(this.flash, { amount: 1 }, { amount: 0, duration: 0.35, ease: 'power2.out' });
+    if (kind === 'electric') {
+      this.flashColor = { r: 120, g: 190, b: 255 };
+      gsap.fromTo(this.flash, { amount: 1 }, { amount: 0.25, duration: 0.06, repeat: 5, yoyo: true, ease: 'none', onComplete: () => { this.flash.amount = 0; } });
+    } else {
+      this.flashColor = { r: 255, g: 77, b: 77 };
+      gsap.fromTo(this.flash, { amount: 1 }, { amount: 0, duration: 0.35, ease: 'power2.out' });
+    }
   }
 
   public playNoInk(): void {

@@ -71,7 +71,7 @@ describe('GameplayRuntime', () => {
   it('applies a queued release on the next step and reports the launch', () => {
     let launches = 0;
     const runtime = makeRuntime({ launch: () => launches++ });
-    runtime.queueRelease({ x: 0, y: 150 }); // slingshot: pull down → shoot up
+    runtime.queueRelease({ x: 0, y: -150 }); // pull = launch direction (dragStart − dragCurrent): up
     expect(runtime.player.state).toBe('ATTACHED');
     runtime.fixedUpdate(C.FIXED_DT);
     expect(launches).toBe(1);
@@ -82,7 +82,7 @@ describe('GameplayRuntime', () => {
   it('ignores releases while controls are locked (cutscenes)', () => {
     const runtime = makeRuntime();
     runtime.controlsLocked = true;
-    runtime.queueRelease({ x: 0, y: 150 });
+    runtime.queueRelease({ x: 0, y: -150 });
     runtime.fixedUpdate(C.FIXED_DT);
     expect(runtime.player.state).toBe('ATTACHED');
     expect(runtime.aimPreview()).toBeNull();
