@@ -14,7 +14,6 @@ import {
   toggleLanguage,
 } from '../i18n';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
-import { HeroPlaygroundScene } from './HeroPlaygroundScene';
 import { OctopusPreview } from './OctopusPreview';
 
 interface Bubble {
@@ -79,7 +78,6 @@ export class StartScreenScene extends Scene {
   private readonly muteIcon = new Graphics();
   private readonly langButton = new Container();
   private langLabel!: Text;
-  private readonly testHeroButton = new Container();
   private readonly ctaContainer = new Container();
   private readonly ctaBg = new Graphics();
   private readonly ctaGlow = new Graphics();
@@ -223,8 +221,6 @@ export class StartScreenScene extends Scene {
       this.octopus.scale,
       this.alarmOverlay,
       this.muteButton,
-      this.testHeroButton,
-      this.testHeroButton.scale,
       this.ctaContainer,
       this.ctaGlow,
     ]);
@@ -451,43 +447,8 @@ export class StartScreenScene extends Scene {
     this.langButton.cursor = 'pointer';
     this.langButton.on('pointertap', this.handleToggleLanguage, this);
 
-    // Small "Test Hero" pill button (top-left, opposite mute button)
-    const testHeroBg = new Graphics()
-      .roundRect(-38, -13, 76, 26, 13)
-      .fill({ color: 0x0d263b, alpha: 0.85 })
-      .stroke({ width: 1.3, color: 0x3a5f78 });
-
-    const testHeroLabel = new Text({
-      text: 'TEST HERO',
-      style: {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: 10,
-        fontWeight: '700',
-        fill: 0x7dd3fc,
-        letterSpacing: 0.8,
-      },
-    });
-    testHeroLabel.anchor.set(0.5);
-
-    this.testHeroButton.addChild(testHeroBg, testHeroLabel);
-    this.testHeroButton.eventMode = 'static';
-    this.testHeroButton.cursor = 'pointer';
-    this.testHeroButton.on('pointerdown', (e) => {
-      e.stopPropagation();
-      if (!this.isLaunching) {
-        gsap.to(this.testHeroButton.scale, { x: 0.94, y: 0.94, duration: 0.08 });
-      }
-    });
-    this.testHeroButton.on('pointerup', () => {
-      gsap.to(this.testHeroButton.scale, { x: 1, y: 1, duration: 0.12 });
-    });
-    this.testHeroButton.on('pointerupoutside', () => {
-      gsap.to(this.testHeroButton.scale, { x: 1, y: 1, duration: 0.12 });
-    });
-    this.testHeroButton.on('pointertap', this.handleTestHeroClick, this);
-
     this.topHeader.addChild(depthBadgeBg, depthBadgeText, this.titleText, this.subtitleText);
-    this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton, this.testHeroButton);
+    this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton);
   }
 
   private drawMuteIcon(): void {
@@ -686,12 +647,6 @@ export class StartScreenScene extends Scene {
     this.drawMuteIcon();
   };
 
-  private handleTestHeroClick = (): void => {
-    if (this.isLaunching) return;
-    this.engine.audio.playSfx('ui_click');
-    this.engine.setScene(new HeroPlaygroundScene(this.engine));
-  };
-
   private handleStartClick = (): void => {
     if (this.isLaunching) return;
     this.isLaunching = true;
@@ -702,7 +657,7 @@ export class StartScreenScene extends Scene {
 
     this.launchTimeline = gsap.timeline({
       onComplete: () => {
-        const level1 = this.engine.levels.createLevelScene('level1-laboratorium', this.engine);
+        const level1 = this.engine.levels.createLevelScene('level1-laboratorium');
         this.engine.setScene(level1);
       },
     });
@@ -711,7 +666,7 @@ export class StartScreenScene extends Scene {
     this.launchTimeline
       .to(this.ctaContainer.scale, { x: 1.05, y: 1.05, duration: 0.12, ease: 'power1.out' })
       .to(
-        [this.topHeader, this.bottomControls, this.muteButton, this.testHeroButton],
+        [this.topHeader, this.bottomControls, this.muteButton],
         {
           alpha: 0,
           y: '+=16',
@@ -723,7 +678,6 @@ export class StartScreenScene extends Scene {
       .call(
         () => {
           this.drawStatusLed(0xff334b);
-          this.octopus.heroView.setEyeExpressionOverride('surprised');
         },
         undefined,
         0.1,
@@ -761,14 +715,6 @@ export class StartScreenScene extends Scene {
           ease: 'power2.out',
         },
         0.28,
-      )
-      .call(
-        () => {
-          this.octopus.heroView.setEyeExpressionOverride(null);
-          this.octopus.heroView.setAnimationState('SWIMMING');
-        },
-        undefined,
-        0.46,
       )
       .to(
         this.octopus.scale,
@@ -892,8 +838,6 @@ export class StartScreenScene extends Scene {
     // Responsive scale if viewport is narrower than 380 px
     const uiScale = this.stageWidth < 380 ? this.stageWidth / 380 : 1;
     this.topHeader.scale.set(uiScale);
-    this.testHeroButton.scale.set(uiScale);
-    this.testHeroButton.position.set(10 + 38 * uiScale, topPad + 13);
     this.bottomControls.scale.set(uiScale);
   }
 }

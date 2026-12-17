@@ -13,9 +13,3 @@ export interface LevelMetadata {
   endDepthMeters: number;
   musicTrack: MusicTrackId;
 }
-
-export interface LevelLaunchOptions {
-  startAltitudePx?: number;
-  section?: number;
-  skipPrologue?: boolean;
-}

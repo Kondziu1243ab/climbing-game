@@ -1,5 +1,4 @@
 import { Scene, type SceneContext } from '../../engine/Scene';
-import { LevelPlaceholderOverlay } from '../LevelPlaceholderOverlay';
 import type { LevelMetadata } from '../types';
 
 /**
@@ -15,15 +14,7 @@ export class Level3Rafa extends Scene {
     musicTrack: 'level3_reef',
   };
 
-  private placeholder: LevelPlaceholderOverlay | null = null;
-
-  public onEnter(ctx: SceneContext): void {
-    this.placeholder = new LevelPlaceholderOverlay(Level3Rafa.metadata);
-    this.container.addChild(this.placeholder);
-    this.placeholder.layout(ctx);
-  }
-
-  public onResize(width: number, height: number): void {
-    this.placeholder?.layout({ width, height });
+  public onEnter(_ctx: SceneContext): void {
+    // TODO: Initialize coral walls, sea currents, and god rays.
   }
 }
