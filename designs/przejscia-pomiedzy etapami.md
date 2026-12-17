@@ -21,12 +21,13 @@ Aby zachować płynne doświadczenie ciągłej wspinaczki (`3000 m → 0 m`) bez
 ## 2. Zestawienie Przejść Między Etapami
 
 ### 2.1. Etap 1 → Etap 2 (`2000 m`: Zawór Odpływowy „ABYSS” → Próg Otchłani)
-* **Wyzwalacz:** `altitudePx >= 15,000 px` w [Etapie 1](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-eventow-mechanik.md).
+* **Wyzwalacz:** przyssanie do Awaryjnego Zaworu Odpływowego na szczycie szybu w [Etapie 1](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-eventow-mechanik.md) (w obecnej mapie ok. `16 400 px`; pierwotny cel długości to `15 000 px`).
 * **Czas trwania:** `~1.8 s` (+ `0.4 s` adaptacji wzroku na starcie Etapu 2).
 * **Przebieg fizyczny i kamerowy:**
   * Zatrzymanie pościgu grodzi (`bulkheadActive = false`) i wyciszenie alarmów.
   * Wyrzut Oktusia na `~280 px` ponad zawór, lekkie oddalenie kamery (`zoom: 1.0 → 0.90`), zatrzaśnięcie zaworu za plecami i osadzenie na pierwszej bazaltowej półce `SAFE_STICKY` (`altitudePx = 40 px` w Etapie 2).
 * **Zmiana wizualna:** Przejście palety z chłodnego cyjanu i czerwieni alarmu w głęboką czerń Rowu Oceanicznego; aktywacja Lightmapy oraz bioluminescencji Oktusia (`~170 px`).
+* **Dopóki Etapu 2 nie ma:** po wyrzucie i wygaszeniu do czerni pokazuje się ekran ukończenia etapu, a „Dalej” prowadzi do zaślepki Etapu 2.
 
 ### 2.2. Etap 2 → Etap 3 (`1000 m`: Krawędź Kanionu Mureny → Krawędź Zmierzchu)
 * **Wyzwalacz:** `altitudePx >= 15,000 px` w [Etapie 2](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/opis-eventow-mechanik.md).

@@ -23,7 +23,7 @@ Ekran startowy nie jest oderwanym od gry menu — od pierwszej sekundy wprowadza
   * Główny przycisk CTA: **„Uciekaj”** (wyraźny, wysoki kontrast, delikatna animacja pulsowania).
   * Drugorzędne, kompaktowe przyciski pod spodem lub w rogach:
     * **Wybór etapu** (odblokowane etapy `1–4`, aby gracz mógł wrócić do ulubionej strefy),
-    * **Ustawienia** (głośność efektów/muzyki, wibracje, kierunek sterowania procą: *Klasyczna proca* / *Bezpośredni*).
+    * **Ustawienia** (głośność efektów/muzyki, wibracje).
 
 ### 1.3. Sekwencja Rozpoczęcia Gry (Seamless Transition)
 * Po kliknięciu **„Uciekaj”** UI płynnie znika, w laboratorium zapala się czerwone światło alarmowe, pokrywa zbiornika uchyla się z falą bąbelków, a kamera płynnie przejmuje kontrolę i oddaje graczowi pierwszy strzał procy w Etapie 1 — bez czarnego ekranu ładowania.

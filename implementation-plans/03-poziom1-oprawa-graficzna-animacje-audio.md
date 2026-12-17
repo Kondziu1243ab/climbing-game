@@ -96,6 +96,7 @@ Współrzędne w px świata (y rośnie w dół; start na 0, meta na −16 400).
    - Ruchome części to `Sprite`, `NineSliceSprite` i `TilingSprite`, przesuwane i obracane, a nie rysowane od nowa co klatkę.
    - Kod jest gotowy na podmianę tekstur na rysowane assety bez zmiany logiki widoków.
    - **Grafika docelowo może być rysowana** (decyzja H5, §7 pkt 1). Proceduralny wektor to szybki start i stały fallback. Każdy element ma klucz tekstury, który rysowany plik (od grafika albo z narzędzi) może podmienić, bez zmian w rozgrywce. Kolejne etapy nie mogą tego blokować: żadnych wyglądów „tylko z kodu” bez klucza, a proporcje i kotwice zapisujemy tak, żeby dało się je przekazać grafikowi (Etap Q).
+   - **Co przeżyje podmianę grafiki, a co nie** (przegląd planu, §7). Animacje, VFX, światło, dźwięk, logika UI i mapowania „stan → wygląd” zostają niezależnie od źródła grafiki, więc robimy je w pełni. Wygląd zależny od assetów (tekstury powierzchni, tła, wygląd postaci) poza pionowym wycinkiem trzymamy na poziomie „ładnego greyboxu”, dopóki pilotaż stylu (R4) nie zdecyduje, co zostaje w kodzie.
 5. **Paleta jako tokeny.** Kolory per sekcja i per stan stacji w jednym module (`art/palette.ts`), zgodnie z tabelą z designu grafiki. Żadnych kolorów „na sztywno” w widokach.
 6. **GSAP tylko do warstwy wizualnej**, według zasad z §2.2:
    - animacje świata chodzą na wspólnym zegarze, który staje przy pauzie i podpowiedzi;
@@ -278,7 +279,8 @@ Bazą jest istniejący `OctopusPreview` i `PlayerView`. Dokładamy warstwy z des
 | **Atrament na ciele** | Plamki bioluminescencji: pełny blask (70–100%), słabnące pulsowanie (1–35%), zgaszone i bledszy korpus przy 0%. Rezerwa po utknięciu: krótki „zryw” blasku |
 | **Przyssany** | Spłaszczenie do ściany, macki rozłożone, oddech |
 | **Celowanie** | Ściśnięcie przeciwnie do wektora strzału, proporcjonalne do siły. Macki napięte jak cięciwa, oczy zmrużone i skierowane w cel |
-| **Strzał i lot** | Stretch wzdłuż ruchu (jest), stożek atramentu + 3–6 bąbelków, macki falują za głową |
+| **Strzał i lot** | Stretch wzdłuż ruchu (jest), stożek atramentu + 3–6 bąbelków, macki falują za głową. Macki jako `MeshRope`: naprawdę się wyginają (dziś to sztywne kształty, które się tylko obracają), nie są przerysowywane co klatkę, a rysowaną mackę z Etapu Q podajemy jako teksturę-pasek |
+| **Opadanie** | Przy szybkim opadaniu lekkie zaniepokojenie: szersze oczy, macki unoszą się nad głowę (design bohatera, stan `SWIMMING`) |
 | **Dysza** | Wibracja ciała, szybsze macki, wirujące bąbelki wokół płaszcza |
 | **Szkło** | Squash przy uderzeniu, zaskoczone oczy, ślad przyssawek na tafli |
 | **Membrana** | Mocniejszy squash, błysk odnowienia atramentu |
@@ -399,10 +401,10 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 | **Karta sekcji** | Przy wejściu w sekcję: krótki pasek z nazwą i głębokością (np. „2600 m — WIEŻA FILTRACJI”), znika sam |
 | **Toasty** | Checkpoint (ikona + akord), „czujnik oślepiony — maszyny wyłączone” (zamiast samego tekstu) |
 | **TipBubble** | Dymek w stylu UI, animacja wejścia i wyjścia, mini-ilustracja zasady |
-| **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek trasy 3000 → 2000 m** ze znacznikiem, „Spróbuj ponownie” w strefie kciuka |
+| **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek całej trasy 3000 → 0 m** z powiększonym odcinkiem bieżącego etapu (znaczniki checkpointów i miejsca porażki), „Spróbuj ponownie” w strefie kciuka, „Menu główne” jako przycisk drugorzędny |
 | **Ekran ukończenia** | Panel niezasłaniający sceny finału, statystyki (czas, skoki, krewetki, trafienia, rekord), animacja liczników |
-| **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu |
-| **Ekran startowy → gra** | Płynne przejście wg designu: UI znika, czerwone światło w laboratorium, pokrywa się uchyla, kamera przejmuje kontrolę, bez czarnego ekranu |
+| **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu. Bez opcji odwrócenia celowania (decyzja z przeglądu, §7) |
+| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Dziś `StartScreenScene` rysuje własny zbiornik i własnego Oktusia, osobno od prologu. Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
 | **Ładowanie** | Preloader z postępem (tekstury i audio), własne fonty serwowane z projektu |
 
 ### 3.10. Wydajność — budżety i pomiar
@@ -410,7 +412,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 **Urządzenie docelowe (decyzja H5): Samsung Galaxy S20 FE** jako minimum.
 - Ekran 412×915 CSS px, DPR 2,625; gra obcina rozdzielczość do 2 (preset `high`), więc bufor ma ok. 824×1830 px.
 - Snapdragon 865 / Exynos 990 (Adreno 650 / Mali-G77): GPU z zapasem, ograniczeniem jest raczej CPU (JS) i fill-rate pełnoekranowych filtrów przy DPR 2.
-- **Ekran 120 Hz:** `requestAnimationFrame` może tykać 120 razy na sekundę, a wtedy budżet to 8,3 ms i bateria szybciej się kończy. Fizyka i tak ma stały krok, więc ograniczamy render do 60 fps (`ticker.maxFPS = 60`, zadanie P3) i budżet liczymy dla 60 fps.
+- **Ekran 120 Hz:** `requestAnimationFrame` może tykać 120 razy na sekundę, a wtedy budżet to 8,3 ms i bateria szybciej się kończy. Fizyka i tak ma stały krok, więc ograniczamy render do 60 fps (`ticker.maxFPS = 60`, część zadania P3, robiona od razu po etapie I) i budżet liczymy dla 60 fps.
 - `npm run perf` emuluje ten telefon: 412×915, DPR 2,625, CPU ×4 (od H5; pomiar H1 był na 390×844).
 
 **Budżety (do potwierdzenia na prawdziwym S20 FE, P6):**
@@ -503,9 +505,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
   Test: po pauzie podpowiedzi animacje świata stoją, a po restarcie nie zostają aktywne tweeny. `[L][V]`
 
 ### Etap I — Bohater
-- [ ] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
+- [x] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
 - [ ] **I2** Celowanie: squash przeciwnie do strzału, napięte macki, zmrużone oczy w cel. `[V][G]`
-- [ ] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. `[V]`
+- [ ] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. Macki jako `MeshRope` (stała liczba punktów, tekstura-pasek z `TextureFactory`, grubość z `texture.height`), żeby się wyginały i dały podmienić na rysowane (Q4). Zaniepokojenie przy szybkim opadaniu. `[V][G]`
 - [ ] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
 - [ ] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
 
@@ -563,19 +565,19 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **O2** Trajektoria i wskaźnik siły, wskaźnik pościgu z ikoną grodzi. `[V]`
 - [ ] **O3** Karta sekcji, toasty (checkpoint, czujnik). `[V]`
 - [ ] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
-- [ ] **O5** Ekran porażki z paskiem trasy i nagłówkiem zależnym od przyczyny. `[V][S]`
+- [ ] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
 - [ ] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
-- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu). `[V]`
-- [ ] **O8** Płynne przejście ekran startowy → prolog bez czarnego ekranu. `[V][S]`
+- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
+- [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
 - [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
 ### Etap P — Testy wydajności i optymalizacja
 - [ ] **P1** Pomiar po oprawie vs bazowy (H1): tabela per sekcja i ciężki moment w §9. `[P]`
 - [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki, potem batching, `prepare`, filtry). Przegląd kodu oprawy z listą „Pitfalls” skilla `pixijs`. `[P]`
-- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). `[L][P]`
+- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). Limit 60 fps robimy wcześniej, zaraz po etapie I, osobnym commitem (zob. kolejność). `[L][P]`
 - [ ] **P4** Test wycieków: 20 restartów, stałe liczby obiektów, tekstur, tweenów i pamięci. `[P]`
 - [ ] **P5** Budżety rozmiaru: bundle JS, tekstury, audio. Raport w §9. `[P]`
-- [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. `[P]`
+- [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. To test końcowy; wstępny tą samą procedurą robimy już po wycinku (R3). `[P]`
 - [ ] **P7** Końcowa regresja: `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`, `npm run perf`.
 
 ### Etap Q — Rysowane assety (podmiana grafiki proceduralnej)
@@ -588,13 +590,22 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 - [ ] **Q6** Źródło każdego assetu w manifeście (autor, narzędzie, licencja). Pilotaż narzędzi (Figma MCP: ilustracje wektorowe i obrazy; ewentualnie Blender MCP do renderów postaci z wielu klatek; generatory obrazów do tła i konceptów) na jednym elemencie, z kryteriami: spójność z paletą, czytelność na telefonie, licencja. `[G]`
 - [ ] **Q7** Budżet tekstur na S20 FE (pamięć GPU, rozmiar pobrania, kompresja WebP) i ponowny pomiar P1/P5 po podmianie. `[P]`
 
-**Kolejność:**
-1. **H** (fundament i pomiar bazowy).
-2. **Pionowy wycinek:** Prolog + Sekcje 1–2 w pełnej oprawie, czyli I1–I4, J1–J2 (S1–S2), J4, K1–K3, L2–L3, L7, M1–M3, N1–N2, O1. Na tym zatwierdzamy styl, zanim oprawimy resztę.
-3. Dalej J/K/L dla S3, śluzy, hali, S4 i S5.
-4. Równolegle N (audio może iść od razu po H) i O.
-5. Na koniec P (pomiar w trakcie jest od H1, więc regresje wydajności widać od razu).
-6. Q (rysowane assety) po zatwierdzeniu stylu na wycinku, kawałkami i równolegle z P. Końcowa regresja P7 obejmuje już podmienione assety.
+### Etap R — Przegląd po pionowym wycinku
+Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (przegląd planu, §7). Sprawdzamy rozgrywkę, wydajność na telefonie i styl, zanim włożymy pracę w Sekcje 3–5.
+- [ ] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
+- [ ] **R2** Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
+- [ ] **R3** Wstępny test wycinka na prawdziwym S20 FE (procedura P6, `?perf`): kontener nie ma GPU, więc tylko telefon pokaże prawdziwy czas klatki. Wynik w §9; przy przekroczeniu budżetu optymalizacje z P2 przed dalszą oprawą. `[P]`
+- [ ] **R4** Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
+
+**Kolejność** (zmieniona po przeglądzie, §7):
+1. **H** (fundament i pomiar bazowy). Zrobione.
+2. **I** (bohater). Zaraz po nim dwa tanie kroki: limit 60 fps z P3 i syntezowane placeholdery dźwięku **N1–N3** (gra jest dziś cicha, a dźwięk dużo daje w odczuciu gry).
+3. **Pionowy wycinek:** Prolog + Sekcje 1–2 w pełnej oprawie, czyli J1–J2 (S1–S2), J4, K1–K3, L2–L3, L7, M1–M3, O1.
+4. **R** (przegląd po wycinku): czas przejścia, playtest S3–S5 i hali, test na S20 FE, specyfikacja i manifest assetów (Q1–Q2) oraz pilotaż stylu (Q6).
+5. Dalej J/K/L dla S3, śluzy, hali, S4 i S5. Wygląd zależny od assetów (tekstury powierzchni, tła, wygląd postaci) tylko do poziomu „ładnego greyboxu”, dopóki R4 nie zdecyduje o stylu; animacje, VFX, światło, dźwięk i UI w pełni (§1 pkt 4).
+6. Równolegle reszta N (N4–N8) i O.
+7. Na koniec P (pomiar w trakcie jest od H1, więc regresje wydajności widać od razu).
+8. Q3–Q5 i Q7 (podmiana na rysowane assety) kawałkami, równolegle z P. Końcowa regresja P7 obejmuje już podmienione assety.
 
 ---
 
@@ -611,6 +622,8 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 - **Źródła i licencje assetów** (muzyka, ewentualne grafiki): tylko własne, zamówione albo z jasną licencją (np. CC0), z zapisem źródła w manifeście.
 - **Spójność grafiki z różnych źródeł** (kod, grafik, narzędzia AI): wspólna paleta z `palette.ts`, specyfikacja z Q1 i przegląd w galerii obok siebie. Jeden element w nowym stylu sprawdzamy w grze, zanim zamówimy resztę.
 - **Rozrost zakresu.** Najpierw pionowy wycinek (S1–S2), potem reszta poziomu. Pomysły spoza designu (np. operator hali) tylko po akceptacji.
+- **Podwójna praca przy podmianie grafiki.** Dopracowana grafika z kodu, którą potem zastąpi rysowana, to stracony czas. Dlatego specyfikacja i manifest assetów (Q1–Q2) oraz pilotaż stylu idą zaraz po wycinku (Etap R), a poza wycinkiem wygląd zależny od assetów czeka na decyzję o stylu.
+- **Długość poziomu.** Po hali i wydłużeniu szybu poziom ma 16 400 px (cel ok. 15 000 px, 1,5–2 min). Pomiar R1 i playtest R2 robimy, zanim oprawimy Sekcje 3–5, żeby nie oprawiać odcinków, które może trzeba będzie skrócić.
 
 ---
 
@@ -635,6 +648,20 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 5. **Greybox `V`:** zostaje w buildzie dev (i `perf`).
 6. **Kopuła „ABYSS”** w finale: tak (L10).
 7. **Operator hali:** tak. Dopisany do designu (`opis-fabuly-poziomu.md`, `opis-eventow-mechanik.md`), logika i greybox zrobione w H5, oprawa w L11.
+
+**Decyzje po przeglądzie planu i designów (2026-12-17, w trakcie etapu I)**; użytkownik przyjął propozycje poza jedną:
+1. **Kolejność** (§5): po etapie I limit 60 fps i placeholdery dźwięku (N1–N3); po pionowym wycinku nowy **Etap R** (czas przejścia, playtest S3–S5 i hali, wstępny test na S20 FE, specyfikacja assetów i pilotaż stylu). Poza wycinkiem wygląd zależny od assetów czeka na decyzję o stylu (§1 pkt 4).
+2. **Macki jako `MeshRope`** (I3), żeby się wyginały i dały podmienić na rysowane. Do I3 doszło zaniepokojenie przy opadaniu (design bohatera).
+3. **Ekran startowy jako nakładka na prologu poziomu** (O8): jeden zbiornik i jeden Oktuś.
+4. **Ekran porażki zgodnie z designem** (O5): pasek całej trasy 3000 → 0 m z powiększonym odcinkiem etapu i przycisk „Menu główne”.
+5. **Bez opcji odwrócenia celowania** (decyzja użytkownika: niepotrzebna). Usunięta też z designów.
+6. **Designy zsynchronizowane z grą:**
+   - membrany odnawiają atrament (zmiana po playteście);
+   - rezerwa atramentu po utknięciu i przycisk ↻ w HUD;
+   - Sekcja 3b na wykresie pacingu i w beatach fabuły;
+   - wyzwalacz przejścia 1 → 2 to zawór, nie stała wysokość;
+   - prezentacja scenek z naukowcami (decyzja 3 powyżej);
+   - ograniczenie błysków przez systemowe `prefers-reduced-motion` zamiast opcji (decyzja z planu 02, E4).
 
 ---
 

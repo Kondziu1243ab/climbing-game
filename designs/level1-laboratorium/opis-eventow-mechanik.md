@@ -27,11 +27,11 @@ Rdzeń fizyki pozostaje bez zmian. Etap 1 wprowadza:
 
 ### 2.2. Elastyczne Membrany (`BOUNCE_PAD`)
 * Odbijają bohatera mocno wzdłuż swojej normalnej, bez zużycia atramentu i bez przyssania.
-* W Etapie 1 **nie odnawiają atramentu** — atrament wraca tylko na ścianach `SAFE_STICKY` i od krewetek, więc planowanie lądowań ma znaczenie.
+* W Etapie 1 **każde odbicie odnawia atrament w pełni** (zmiana po pierwszym playteście: bez tego gracz potrafił utknąć bez atramentu między membranami a szkłem). Membrana jest więc wyrzutnią i „stacją tankowania” w locie, a planowanie lądowań dotyczy szkła i zagrożeń.
 * Krótka blokada ponownego odbicia zapobiega podwójnemu odbiciu w jednej kolizji.
 
 ### 2.3. Pancerne Szkło (`NON_STICKY`)
-Sprężyste odbicie bez obrażeń i bez odnowienia atramentu.
+Sprężyste odbicie bez obrażeń i bez odnowienia atramentu. Jeśli bohater utknie na szkle bez atramentu, po chwili dostaje rezerwę na jeden strzał (zob. [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md) §6).
 
 ### 2.4. Oślepianie Czujników Atramentem (czujnik grupowy)
 * Czujnik **nie siedzi pod łapą siatki** (nikt celowo nie wskakuje pod ramię). Stoi w **strategicznym miejscu sceny** — przy półce, na której gracz może się przyssać — i jest połączony kablami ze **wszystkimi ramionami swojej grupy** (np. całej części laboratorium albo całej hali).
@@ -55,6 +55,11 @@ Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w k
 * Wejście do Sekcji 2: stan ostrzegawczy (bursztynowe pulsowanie), budzą się pierwsze siatki.
 * Sekcja 4: stan alarmowy (czerwone koguty).
 * Bezpieczna kieszeń na końcu Sekcji 4: główny badacz wciska przycisk blokady — krótka chwila napięcia (syrena, ciągły szkarłat), po czym otwiera się wejście do szybu.
+
+### Event 2 — Prezentacja scenek z naukowcami
+* Przy każdej scence z naukowcami czas na chwilę zwalnia (*beat*), a kadr lekko przesuwa się w stronę okna, żeby gracz zdążył ją zauważyć. Sterowanie nie jest blokowane.
+* Dwie kluczowe decyzje ludzi — **odcięcie zasilania (blackout)** i **uderzenie w przycisk blokady (lockdown)** — dostają krótkie pełne zatrzymanie kadru z najazdem kamery na okno. Świat wtedy stoi, więc nic nie zagraża graczowi.
+* Scenka nigdy nie zasłania trasy i nie zatrzymuje gry oknem dialogowym (zasada „zero tekstu blokującego”).
 
 ### Event 2a: Śluza do Hali Maszyn (przejście Sekcja 3 → 3b)
 * Oktuś wpływa do wąskiej śluzy; **dolne drzwi zatrzaskują się za nim**, sterowanie jest na krótko zablokowane, pompy wyrównują ciśnienie (bąbelki), stacja pokazuje „AIRLOCK CYCLE”.

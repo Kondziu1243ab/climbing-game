@@ -43,7 +43,7 @@ Fizyka ma dawać wrażenie **responsywnego, zręcznościowego pływania pod wod�
 
 ## 5. Sterowanie: Proca i Celowanie
 
-* **Dotyk gdziekolwiek:** Gest zaczyna się w dowolnym punkcie ekranu. Kierunek wystrzału jest przeciwny do przeciągnięcia (klasyczna proca). W ustawieniach warto dać opcję odwrócenia sterowania.
+* **Dotyk gdziekolwiek:** Gest zaczyna się w dowolnym punkcie ekranu. Kierunek wystrzału jest przeciwny do przeciągnięcia (klasyczna proca).
 * **Martwa strefa:** Zbyt krótkie przeciągnięcie anuluje strzał bez kosztu — gracz może bezpiecznie się wycofać.
 * **Siła strzału:** Rośnie z długością przeciągnięcia (liczoną względem szerokości ekranu, by sterowanie było takie samo na różnych telefonach) po krzywej, która ułatwia średnie skoki bez naciągania palca do krawędzi.
 * **Ze ściany:** Wystrzał krótko blokuje ponowne przyssanie, by bohater nie przykleił się od razu do tej samej ściany.
@@ -58,7 +58,8 @@ Fizyka ma dawać wrażenie **responsywnego, zręcznościowego pływania pod wod�
 * **Atrament** to paliwo ruchu: ogranicza liczbę strzałów wykonanych bez dotknięcia bezpiecznej ściany. Pełny zbiornik ma wystarczać na **kilka strzałów** (mniej przy pełnej sile, więcej przy krótkich korektach).
 * Koszt strzału rośnie nieznacznie z jego siłą. Zbiornik i koszty muszą być zestrojone tak, by deklarowana liczba „pełnych strzałów” była prawdziwa (ewentualny słabszy ostatni strzał opisuje reguła przebaczenia poniżej).
 * **Reguła przebaczenia:** Jeśli atrament jest niski, ale niezerowy, gracz może wykonać ostatni, proporcjonalnie słabszy strzał za całą resztę. Przy zerze strzał jest zablokowany, z wyraźnym sygnałem wizualnym i dźwiękowym.
-* **Odnowienie:** przyssanie do bezpiecznej ściany (pełne) oraz **krewetki** — zjedzone w locie przywracają sporą część zapasu i na chwilę podtrzymują lot, nagradzając ryzykowne i precyzyjne trasy.
+* **Rezerwa po utknięciu:** Jeśli bohater stoi w miejscu bez atramentu (np. na szkle), po chwili dostaje rezerwę na jeden strzał, sygnalizowaną pulsowaniem paska atramentu i blaskiem ciała. Gracz nigdy nie utyka bez wyjścia.
+* **Odnowienie:** przyssanie do bezpiecznej ściany (pełne), odbicie od membrany (w etapach, które tak ustalają, np. w Etapie 1) oraz **krewetki** — zjedzone w locie przywracają sporą część zapasu i na chwilę podtrzymują lot, nagradzając ryzykowne i precyzyjne trasy.
 * Etapy mogą nadać atramentowi dodatkowe role środowiskowe (światło, odstraszanie, ogłuszanie).
 
 ---
@@ -98,9 +99,8 @@ Każde dynamiczne zagrożenie ma czytelne ostrzeżenie wizualne **i** dźwiękow
 
 ## 9. Dostępność i Komfort
 
-* **Ograniczenie błysków:** Opcja redukująca stroboskopowe alarmy, błyski łuków i wstrząsy kamery (ruch ekranu, migotanie czerwieni).
+* **Ograniczenie błysków:** Bez osobnej opcji w grze: gra respektuje systemowe ustawienie ograniczenia ruchu (`prefers-reduced-motion`) i wtedy łagodzi stroboskopowe alarmy, błyski łuków i wstrząsy kamery (ruch ekranu, migotanie czerwieni).
 * **Nie tylko kolor:** Typy powierzchni i ostrzeżenia odróżniają się także kształtem, fakturą, ikoną lub dźwiękiem (wsparcie dla osób z zaburzeniami widzenia barw).
-* **Sterowanie:** Opcja odwrócenia kierunku celowania.
 * **Audio:** Niezależna głośność muzyki i efektów; każde ostrzeżenie dźwiękowe ma odpowiednik wizualny i odwrotnie.
 
 ---
