@@ -377,11 +377,17 @@ export class LevelHud extends Container {
     this.heartsGfx.clear();
     for (let i = 0; i < maxHp; i++) {
       const filled = i < hp;
-      const x = i * 16;
+      const x = i * 17;
+      // Cute mini-heart / glowing life icon
       this.heartsGfx
-        .circle(x, 0, 5.5)
+        .circle(x - 2.6, -1.5, 3.2)
+        .circle(x + 2.6, -1.5, 3.2)
+        .poly([x - 5.5, -0.5, x + 5.5, -0.5, x, 5.5])
         .fill(filled ? 0xf43f5e : 0x1e293b)
-        .stroke({ width: 1.5, color: filled ? 0xfda4af : 0x475569 });
+        .stroke({ width: 1.2, color: filled ? 0xfda4af : 0x475569 });
+      if (filled) {
+        this.heartsGfx.circle(x - 2.5, -2.5, 1.1).fill({ color: 0xffe4e6, alpha: 0.85 });
+      }
     }
   }
 
@@ -408,11 +414,16 @@ export class LevelHud extends Container {
 
   private buildChaseWarning(): void {
     const bg = new Graphics()
-      .roundRect(-90, -14, 180, 28, 14)
-      .fill({ color: 0x7f1d1d, alpha: 0.88 })
-      .stroke({ width: 1.5, color: 0xff3b30 });
+      .roundRect(-96, -14, 192, 28, 14)
+      .fill({ color: 0x7f1d1d, alpha: 0.9 })
+      .stroke({ width: 1.5, color: 0xff3b30 })
+      // Discreet warning triangle + bulkhead icon
+      .poly([-78, 5, -72, -6, -66, 5])
+      .fill(0xffd13b)
+      .rect(68, -5, 10, 10)
+      .stroke({ width: 1.5, color: 0xfecaca });
     const txt = new Text({
-      text: '▲ GRODZIE TUŻ POD TOBĄ ▲',
+      text: 'GRODZIE TUŻ POD TOBĄ',
       style: { fontFamily: 'system-ui, sans-serif', fontSize: 10.5, fontWeight: '800', fill: 0xfecaca },
     });
     txt.anchor.set(0.5);

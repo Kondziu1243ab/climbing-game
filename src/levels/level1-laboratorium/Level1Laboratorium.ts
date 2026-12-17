@@ -18,6 +18,7 @@ import { HighVoltageCable } from './entities/HighVoltageCable';
 import { FeedPipe, ShrimpEntity } from './entities/ShrimpEntity';
 import { LabBackground } from './LabBackground';
 import { LabScriptedEvents } from './LabScriptedEvents';
+import { loadLabTextures } from './LabTextures';
 import { createLevel1Data } from './level1Data';
 import { altToY, yToAlt, type GameOverReason, type GameStateMode, type Level1Data } from './types';
 
@@ -80,6 +81,7 @@ export class Level1Laboratorium extends Scene {
   private mode: GameStateMode = 'PROLOGUE';
   private elapsedRunS = 0;
   private elapsedVisualS = 0;
+  private jetSwirlTimer = 0;
   private checkpointReached = false;
   private tutorialDismissed = false;
   private shrimpsCollected = 0;
@@ -97,6 +99,7 @@ export class Level1Laboratorium extends Scene {
       onBulkheadSlam: () => {
         this.engine.camera.addShake(2.5);
         this.engine.audio.playSfx('bulkhead_slam');
+        this.spawnBulkheadSparks(altToY(this.bulkheadChase.bulkheadAltitude));
       },
       onBulkheadCaught: () => {
         this.triggerGameOver('bulkhead_caught');
@@ -149,6 +152,12 @@ export class Level1Laboratorium extends Scene {
   }
 
   public onEnter(ctx: SceneContext): void {
+    void loadLabTextures().then(() => {
+      if (!this.container.destroyed) {
+        this.background.applyLoadedTextures();
+      }
+    });
+
     this.engine.physics.resetTuning();
     this.engine.physics.clearForceZones();
     this.engine.audio.playMusic('level1_lab');
@@ -267,6 +276,14 @@ export class Level1Laboratorium extends Scene {
     const hasFlow = Math.hypot(envForce.x, envForce.y) > 20;
     this.hero.updateVisuals(dt, hasFlow ? envForce : undefined);
 
+    if (hasFlow && this.hero.body.state === 'SWIMMING') {
+      this.jetSwirlTimer += dt * wts;
+      if (this.jetSwirlTimer >= 0.06) {
+        this.jetSwirlTimer = 0;
+        this.hero.vfx.emitJetSwirlBubble(this.hero.body.position);
+      }
+    }
+
     for (const jet of this.jets) jet.updateVisuals(dt, wts);
     for (const net of this.nets) net.updateVisuals();
     for (const shrimp of this.shrimps) shrimp.update(dt, wts);
@@ -354,7 +371,7 @@ export class Level1Laboratorium extends Scene {
 
   private buildWorldGraph(): void {
     // 1. Screen backdrop behind everything
-    this.container.addChild(this.background.getBackdropGraphics());
+    this.container.addChild(this.background.getBackdropContainer());
 
     // 2. World container (scaled & camera-tracked)
     this.container.addChild(this.worldContainer);
@@ -559,10 +576,12 @@ export class Level1Laboratorium extends Scene {
 
   private spawnSuckerMark(point: Vec2): void {
     const mark = new Graphics()
-      .circle(0, 0, 5)
-      .stroke({ width: 1.5, color: 0x7adbf0, alpha: 0.7 })
-      .circle(-5, 4, 3)
-      .stroke({ width: 1.2, color: 0x7adbf0, alpha: 0.55 });
+      .circle(0, 0, 5.2)
+      .stroke({ width: 1.5, color: 0x7adbf0, alpha: 0.72 })
+      .circle(-6, 4.5, 3.2)
+      .stroke({ width: 1.2, color: 0x7adbf0, alpha: 0.58 })
+      .circle(5, 5, 2.6)
+      .stroke({ width: 1.1, color: 0xbae6fd, alpha: 0.5 });
     mark.position.set(point.x, point.y);
     this.suckerMarksLayer.addChild(mark);
 
@@ -575,6 +594,50 @@ export class Level1Laboratorium extends Scene {
       },
     });
     this.suckerTweens.push(tw);
+
+    // 2 tiny rising bubbles from glass impact
+    for (let i = 0; i < 2; i++) {
+      const b = new Graphics()
+        .circle(0, 0, 1.8 + i * 0.6)
+        .fill({ color: 0xe0f2fe, alpha: 0.6 })
+        .stroke({ width: 0.8, color: 0x7dd3fc });
+      b.position.set(point.x + (i === 0 ? -4 : 5), point.y);
+      this.suckerMarksLayer.addChild(b);
+
+      const btw = gsap.to(b, {
+        y: point.y - 22 - i * 10,
+        alpha: 0,
+        duration: 0.55,
+        ease: 'power2.out',
+        onComplete: () => {
+          b.destroy();
+        },
+      });
+      this.suckerTweens.push(btw);
+    }
+  }
+
+  private spawnBulkheadSparks(y: number): void {
+    for (let i = 0; i < 8; i++) {
+      const spark = new Graphics()
+        .circle(0, 0, 2.2)
+        .fill({ color: i % 2 === 0 ? 0xffd13b : 0xff7a29, alpha: 0.95 });
+      spark.blendMode = 'add';
+      spark.position.set(225 + (Math.random() - 0.5) * 40, y);
+      this.suckerMarksLayer.addChild(spark);
+
+      const tw = gsap.to(spark, {
+        x: spark.x + (Math.random() - 0.5) * 140,
+        y: y - 15 - Math.random() * 55,
+        alpha: 0,
+        duration: 0.35 + Math.random() * 0.2,
+        ease: 'power2.out',
+        onComplete: () => {
+          spark.destroy();
+        },
+      });
+      this.suckerTweens.push(tw);
+    }
   }
 
   private resolveInitialAltitude(): number {

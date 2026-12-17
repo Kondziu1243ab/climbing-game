@@ -87,6 +87,12 @@ export const LEVEL1_CONSTANTS = {
     ALARM_RED: 0xff3b30,
     ELECTRIC_BLUE: 0x7dd3fc,
     ELECTRIC_CORE: 0xf0f9ff,
+    HAZARD_YELLOW: 0xffd13b,
+    HAZARD_DARK: 0x14181f,
+    COPPER_PIPE: 0x354754,
+    VALVE_ORANGE: 0xd9822b,
+    LAB_COAT_DIM: 0x8ea4b4,
+    OCEAN_GLOW: 0x1e7a9c,
   },
 } as const;
 
@@ -97,14 +103,14 @@ export interface SectionPalette {
 }
 
 export const LEVEL1_SECTION_PALETTES: readonly SectionPalette[] = [
-  // Section 1: Cold cyan quarantine
-  { top: 0x081826, bottom: 0x0d263b, accent: 0x38bdf8 },
-  // Section 2: Aquarium lab
-  { top: 0x071a2c, bottom: 0x0c2438, accent: 0x52b7d8 },
-  // Section 3: Filtration & amber pressure
-  { top: 0x0a1c28, bottom: 0x10222f, accent: 0xfbbf24 },
-  // Section 4: Lockdown alarm
-  { top: 0x161220, bottom: 0x0c1322, accent: 0xff4d4d },
-  // Section 5: Main vent shaft pursuit
-  { top: 0x14101a, bottom: 0x070b14, accent: 0xff3b30 },
+  // Section 1: Cold cyan quarantine (3000 - 2850 m)
+  { top: 0x081826, bottom: 0x0d263b, accent: 0x3ae8ff },
+  // Section 2: Aquarium lab (2850 - 2600 m)
+  { top: 0x091928, bottom: 0x122b40, accent: 0xffae33 },
+  // Section 3: Filtration & amber pressure (2600 - 2350 m)
+  { top: 0x0b1a26, bottom: 0x152533, accent: 0xffd13b },
+  // Section 4: Lockdown alarm (2350 - 2180 m)
+  { top: 0x111521, bottom: 0x1c1929, accent: 0xff334b },
+  // Section 5: Main vent shaft pursuit (2180 - 2000 m)
+  { top: 0x14101a, bottom: 0x070b14, accent: 0xff2442 },
 ];

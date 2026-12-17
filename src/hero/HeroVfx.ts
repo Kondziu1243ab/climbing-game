@@ -309,6 +309,78 @@ export class HeroVfx extends Container {
       drag: 0,
     });
 
+    if (kind === 'electric') {
+      // 2-3 flashing blue-white electric arcs wrapping Oktuś for 0.18 s
+      for (let arc = 0; arc < 3; arc++) {
+        const arcGfx = new Graphics();
+        const a0 = (arc / 3) * Math.PI * 2 + Math.random() * 0.6;
+        const r = 17 + Math.random() * 4;
+        arcGfx.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        for (let s = 1; s <= 3; s++) {
+          const a = a0 + s * 0.55;
+          const rr = r + (Math.random() - 0.5) * 8;
+          arcGfx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        arcGfx.stroke({ width: 2.2, color: 0x7dd3fc, alpha: 0.95 });
+        arcGfx.stroke({ width: 1, color: 0xf0f9ff, alpha: 1 });
+        arcGfx.blendMode = 'add';
+        arcGfx.position.set(position.x, position.y);
+        this.addChild(arcGfx);
+
+        this.particles.push({
+          gfx: arcGfx,
+          x: position.x,
+          y: position.y,
+          vx: 0,
+          vy: 0,
+          age: 0,
+          lifetime: 0.18,
+          startScale: 0.95,
+          endScale: 1.15,
+          startAlpha: 1,
+          endAlpha: 0,
+          gravityY: 0,
+          drag: 0,
+        });
+      }
+    }
+
+    if (kind === 'electric') {
+      // 2-3 flashing blue-white electric arcs wrapping Oktuś for 0.18 s
+      for (let arc = 0; arc < 3; arc++) {
+        const arcGfx = new Graphics();
+        const a0 = (arc / 3) * Math.PI * 2 + Math.random() * 0.6;
+        const r = 17 + Math.random() * 4;
+        arcGfx.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        for (let s = 1; s <= 3; s++) {
+          const a = a0 + s * 0.55;
+          const rr = r + (Math.random() - 0.5) * 8;
+          arcGfx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        arcGfx.stroke({ width: 2.2, color: 0x7dd3fc, alpha: 0.95 });
+        arcGfx.stroke({ width: 1, color: 0xf0f9ff, alpha: 1 });
+        arcGfx.blendMode = 'add';
+        arcGfx.position.set(position.x, position.y);
+        this.addChild(arcGfx);
+
+        this.particles.push({
+          gfx: arcGfx,
+          x: position.x,
+          y: position.y,
+          vx: 0,
+          vy: 0,
+          age: 0,
+          lifetime: 0.18,
+          startScale: 0.95,
+          endScale: 1.15,
+          startAlpha: 1,
+          endAlpha: 0,
+          gravityY: 0,
+          drag: 0,
+        });
+      }
+    }
+
     const baseAngle = Math.atan2(normal.y, normal.x);
     const sparkCount = kind === 'electric' ? 8 : 6;
     for (let i = 0; i < sparkCount; i++) {
@@ -400,6 +472,36 @@ export class HeroVfx extends Container {
       endAlpha: 0,
       gravityY: -65,
       drag: 1.8,
+    });
+  }
+
+  public emitJetSwirlBubble(position: Vec2): void {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 12 + Math.random() * 8;
+    const r = 1.6 + Math.random() * 2.2;
+    const gfx = new Graphics()
+      .circle(0, 0, r)
+      .fill({ color: 0xbae6fd, alpha: 0.28 })
+      .stroke({ width: 1, color: 0xe0f2fe, alpha: 0.8 });
+    const x = position.x + Math.cos(angle) * dist;
+    const y = position.y + Math.sin(angle) * dist;
+    gfx.position.set(x, y);
+    this.addChild(gfx);
+
+    this.particles.push({
+      gfx,
+      x,
+      y,
+      vx: -Math.sin(angle) * 32,
+      vy: -55 + Math.cos(angle) * 18,
+      age: 0,
+      lifetime: 0.28 + Math.random() * 0.15,
+      startScale: 0.85,
+      endScale: 1.2,
+      startAlpha: 0.85,
+      endAlpha: 0,
+      gravityY: -95,
+      drag: 1.5,
     });
   }
 

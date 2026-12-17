@@ -1,16 +1,18 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { DirectionalForceZone, PhysicsBody, Vec2 } from '../../../physics/types';
 import { LEVEL1_CONSTANTS } from '../constants';
+import { getLabBubbleTexture, getLabGlowDiscTexture } from '../LabTextures';
 import { altToY, type BubbleJetDef } from '../types';
 
 type JetState = 'OFF' | 'TELEGRAPH' | 'ACTIVE';
 
 interface JetBubble {
-  gfx: Graphics;
+  sprite: Sprite;
   progress: number; // 0..1 along length
   lateral: number;  // -halfW..halfW
   speed: number;
-  size: number;
+  baseScale: number;
+  isLarge: boolean;
 }
 
 /**
@@ -25,6 +27,8 @@ export class BubbleJet extends Container {
   public readonly forceZone: DirectionalForceZone;
 
   private readonly nozzleGfx = new Graphics();
+  private readonly ledGfx = new Graphics();
+  private readonly nozzleGlow: Sprite;
   private readonly streamBgGfx = new Graphics();
   private readonly bubblesContainer = new Container();
   private readonly bubbles: JetBubble[] = [];
@@ -60,11 +64,18 @@ export class BubbleJet extends Container {
     this.position.set(this.nozzlePos.x, this.nozzlePos.y);
     this.rotation = rad;
 
+    this.nozzleGlow = new Sprite(getLabGlowDiscTexture());
+    this.nozzleGlow.anchor.set(0.5);
+    this.nozzleGlow.blendMode = 'add';
+    this.nozzleGlow.tint = 0x38bdf8;
+    this.nozzleGlow.scale.set(def.width / 22, 0.9);
+    this.nozzleGlow.position.set(0, -6);
+
     this.drawNozzle();
     this.drawStreamBg();
     this.initBubbles();
 
-    this.addChild(this.streamBgGfx, this.bubblesContainer, this.nozzleGfx);
+    this.addChild(this.streamBgGfx, this.nozzleGlow, this.bubblesContainer, this.nozzleGfx, this.ledGfx);
   }
 
   public setDifficultyMultiplier(mult: number): void {
@@ -146,27 +157,46 @@ export class BubbleJet extends Container {
     if (this.state === 'ACTIVE') {
       this.streamBgGfx.alpha = 0.24;
       this.nozzleGfx.alpha = 1;
+      this.nozzleGfx.x = Math.sin(this.telegraphPulse * 3.1) * 0.8;
+      this.nozzleGlow.alpha = 0.65;
+      this.ledGfx.tint = 0x3ae8ff;
+      this.ledGfx.alpha = 1;
     } else if (this.state === 'TELEGRAPH') {
       this.streamBgGfx.alpha = 0.08 + Math.abs(Math.sin(this.telegraphPulse)) * 0.1;
-      this.nozzleGfx.alpha = 0.85 + Math.sin(this.telegraphPulse) * 0.15;
+      this.nozzleGfx.alpha = 0.9;
+      this.nozzleGfx.x = 0;
+      this.nozzleGlow.alpha = 0.2 + Math.abs(Math.sin(this.telegraphPulse)) * 0.35;
+      this.ledGfx.tint = 0xffae33;
+      this.ledGfx.alpha = 0.5 + 0.5 * Math.sin(this.telegraphPulse * 1.5);
     } else {
       this.streamBgGfx.alpha = 0.03;
-      this.nozzleGfx.alpha = 0.6;
+      this.nozzleGfx.alpha = 0.65;
+      this.nozzleGfx.x = 0;
+      this.nozzleGlow.alpha = 0.08;
+      this.ledGfx.tint = 0x334155;
+      this.ledGfx.alpha = 0.6;
     }
 
-    for (const b of this.bubbles) {
+    for (let i = 0; i < this.bubbles.length; i++) {
+      const b = this.bubbles[i];
       if (this.state === 'ACTIVE') {
         b.progress += b.speed * scaledDt;
-        b.gfx.visible = true;
-        b.gfx.alpha = 0.65 * (1 - b.progress * 0.55);
+        b.sprite.visible = true;
+        b.sprite.alpha = 0.78 * (1 - b.progress * 0.55);
+        b.sprite.scale.set(b.baseScale * (1 + b.progress * 0.15));
       } else if (this.state === 'TELEGRAPH') {
-        // A few warning bubbles escape near the grille
-        b.progress += b.speed * 0.22 * scaledDt;
-        if (b.progress > 0.22) b.progress = 0;
-        b.gfx.visible = true;
-        b.gfx.alpha = 0.45 * (1 - b.progress * 3);
+        // 3 larger slow warning bubbles escape near the grille
+        if (b.isLarge && i < 6) {
+          b.progress += b.speed * 0.24 * scaledDt;
+          if (b.progress > 0.24) b.progress = 0;
+          b.sprite.visible = true;
+          b.sprite.alpha = 0.65 * (1 - b.progress * 3.2);
+          b.sprite.scale.set(b.baseScale * 1.15);
+        } else {
+          b.sprite.visible = false;
+        }
       } else {
-        b.gfx.visible = false;
+        b.sprite.visible = false;
       }
 
       if (b.progress >= 1) {
@@ -175,28 +205,32 @@ export class BubbleJet extends Container {
       }
 
       const wobble = Math.sin(b.progress * 16 + b.lateral) * 3;
-      b.gfx.position.set(b.lateral + wobble, -b.progress * this.def.length);
+      b.sprite.position.set(b.lateral + wobble, -b.progress * this.def.length);
     }
   }
 
   private drawNozzle(): void {
     const w = this.def.width;
+    // Flared steel bell housing
     this.nozzleGfx
-      .roundRect(-w * 0.54, -8, w * 1.08, 16, 4)
+      .poly([-w * 0.6, 6, -w * 0.52, -9, w * 0.52, -9, w * 0.6, 6])
       .fill(0x1e293b)
       .stroke({ width: 2, color: 0x52b7d8 });
 
-    // Grille slats + cyan glow
+    // Grille slats + cyan interior core
     this.nozzleGfx
-      .rect(-w * 0.4, -3, w * 0.8, 6)
-      .fill({ color: 0x38bdf8, alpha: 0.75 });
+      .rect(-w * 0.42, -5, w * 0.84, 7)
+      .fill({ color: 0x38bdf8, alpha: 0.8 });
 
-    for (let x = -w * 0.35; x <= w * 0.35; x += 9) {
+    for (let x = -w * 0.36; x <= w * 0.36; x += 8) {
       this.nozzleGfx
-        .moveTo(x, -6)
-        .lineTo(x, 6)
-        .stroke({ width: 1.5, color: 0x0f172a });
+        .moveTo(x, -7)
+        .lineTo(x, 4)
+        .stroke({ width: 1.6, color: 0x0f172a });
     }
+
+    // Base status LED
+    this.ledGfx.circle(-w * 0.44, 1, 2.8).fill(0xffffff);
   }
 
   private drawStreamBg(): void {
@@ -216,23 +250,26 @@ export class BubbleJet extends Container {
   }
 
   private initBubbles(): void {
-    const count = Math.max(10, Math.round(this.def.length / 22));
+    const tex = getLabBubbleTexture();
+    const count = Math.max(12, Math.round(this.def.length / 20));
     for (let i = 0; i < count; i++) {
-      const size = 2.2 + Math.random() * 3.4;
-      const gfx = new Graphics()
-        .circle(0, 0, size)
-        .fill({ color: 0xe0f2fe, alpha: 0.7 })
-        .stroke({ width: 1, color: 0x7dd3fc, alpha: 0.85 });
+      const isLarge = i % 3 === 0;
+      // 4-7 px small & 8-14 px large on a 16 px logical texture
+      const baseScale = isLarge ? 0.52 + Math.random() * 0.34 : 0.26 + Math.random() * 0.18;
+      const sprite = new Sprite(tex);
+      sprite.anchor.set(0.5);
+      sprite.scale.set(baseScale);
 
       const bubble: JetBubble = {
-        gfx,
+        sprite,
         progress: Math.random(),
         lateral: (Math.random() - 0.5) * (this.def.width - 10),
-        speed: 0.85 + Math.random() * 0.65,
-        size,
+        speed: isLarge ? 0.75 + Math.random() * 0.45 : 0.95 + Math.random() * 0.65,
+        baseScale,
+        isLarge,
       };
       this.bubbles.push(bubble);
-      this.bubblesContainer.addChild(gfx);
+      this.bubblesContainer.addChild(sprite);
     }
   }
 }

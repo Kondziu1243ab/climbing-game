@@ -138,24 +138,33 @@ export class SluiceClamp extends Container {
     const w = this.maxBoltWidth + 12;
     this.leftBolt
       .roundRect(-w, -14, w, 28, 4)
-      .fill(0x334155)
-      .stroke({ width: 2, color: 0xef4444 });
-    this.leftBolt.rect(-6, -11, 6, 22).fill(0xff3b30);
+      .fill(0x273444)
+      .stroke({ width: 2, color: 0xef4444 })
+      .rect(-w + 8, -10, w - 16, 20)
+      .fill(0x1b2634);
+    this.leftBolt.rect(-7, -12, 7, 24).fill(0xff3b30);
 
     this.rightBolt
       .roundRect(0, -14, w, 28, 4)
-      .fill(0x334155)
-      .stroke({ width: 2, color: 0xef4444 });
-    this.rightBolt.rect(0, -11, 6, 22).fill(0xff3b30);
+      .fill(0x273444)
+      .stroke({ width: 2, color: 0xef4444 })
+      .rect(8, -10, w - 16, 20)
+      .fill(0x1b2634);
+    this.rightBolt.rect(0, -12, 7, 24).fill(0xff3b30);
   }
 
   private drawGuide(): void {
+    // Guide rail + pulsing red/amber telegraph line
     this.guideLine
       .moveTo(this.def.leftWallX, 0)
       .lineTo(this.def.leftWallX + this.maxBoltWidth, 0)
       .moveTo(this.def.rightWallX, 0)
       .lineTo(this.def.rightWallX - this.maxBoltWidth, 0)
-      .stroke({ width: 2, color: 0xfbbf24, alpha: 0.7 });
+      .stroke({ width: 2.5, color: 0xff3b30, alpha: 0.8 })
+      .circle(this.def.leftWallX + 8, 0, 3.5)
+      .fill(0xff3b30)
+      .circle(this.def.rightWallX - 8, 0, 3.5)
+      .fill(0xff3b30);
     this.guideLine.visible = false;
   }
 }
@@ -188,13 +197,20 @@ export class BulkheadChase extends Container {
     this.redGlow.blendMode = 'add';
     this.cutoffBar
       .rect(0, 0, LEVEL1_CONSTANTS.WORLD_WIDTH, 900)
-      .fill({ color: 0x0b0f17, alpha: 0.94 })
-      .rect(0, 0, LEVEL1_CONSTANTS.WORLD_WIDTH, 8)
+      .fill({ color: 0x0b0f17, alpha: 0.96 })
+      .rect(0, 0, LEVEL1_CONSTANTS.WORLD_WIDTH, 10)
       .fill(0xff3b30);
 
+    // Hazard chevron stripe along rising bulkhead edge
+    for (let x = 0; x < LEVEL1_CONSTANTS.WORLD_WIDTH; x += 28) {
+      this.cutoffBar
+        .poly([x, 12, x + 14, 12, x + 22, 24, x + 8, 24])
+        .fill({ color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, alpha: 0.85 });
+    }
+
     this.redGlow
-      .rect(0, -44, LEVEL1_CONSTANTS.WORLD_WIDTH, 48)
-      .fill({ color: 0xff3b30, alpha: 0.35 });
+      .rect(0, -54, LEVEL1_CONSTANTS.WORLD_WIDTH, 58)
+      .fill({ color: 0xff3b30, alpha: 0.32 });
 
     // Visual bulkhead doors every 350 px across Section 5
     for (
@@ -204,8 +220,18 @@ export class BulkheadChase extends Container {
     ) {
       const c = new Container();
       c.y = altToY(alt);
-      const left = new Graphics().rect(0, -12, 160, 24).fill(0x1e293b).stroke({ width: 2, color: 0x475569 });
-      const right = new Graphics().rect(0, -12, 160, 24).fill(0x1e293b).stroke({ width: 2, color: 0x475569 });
+      const left = new Graphics()
+        .rect(0, -13, 160, 26)
+        .fill(0x1b2330)
+        .stroke({ width: 2, color: 0x475569 })
+        .rect(152, -11, 6, 22)
+        .fill(0xff3b30);
+      const right = new Graphics()
+        .rect(0, -13, 160, 26)
+        .fill(0x1b2330)
+        .stroke({ width: 2, color: 0x475569 })
+        .rect(2, -11, 6, 22)
+        .fill(0xff3b30);
       left.x = -80;
       right.x = LEVEL1_CONSTANTS.WORLD_WIDTH - 80;
       c.addChild(left, right);

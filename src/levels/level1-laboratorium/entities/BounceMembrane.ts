@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { GlowFilter } from 'pixi-filters/glow';
 import { Container, Graphics } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { resolveCircleObb, type ObbRect } from '../../shared/LevelCollision';
@@ -40,6 +41,16 @@ export class BounceMembrane extends Container {
 
     this.drawPad();
     this.drawRing();
+
+    this.padGfx.filters = [
+      new GlowFilter({
+        color: 0x22d3ee,
+        outerStrength: 1.4,
+        innerStrength: 0.2,
+        distance: 8,
+        quality: 0.25,
+      }),
+    ];
 
     this.padContainer.addChild(this.padGfx);
     this.addChild(this.ringGfx, this.padContainer);
@@ -139,17 +150,28 @@ export class BounceMembrane extends Container {
     const hw = this.def.w * 0.5;
     const hh = this.def.h * 0.5;
 
-    // Steel base housing
+    // Steel base housing + hydraulic side pistons
     this.padGfx
-      .roundRect(-hw - 4, -hh + 4, this.def.w + 8, this.def.h, 6)
+      .roundRect(-hw - 6, -hh + 4, this.def.w + 12, this.def.h, 6)
       .fill(0x1e293b)
-      .stroke({ width: 1.5, color: 0x475569 });
+      .stroke({ width: 1.5, color: 0x475569 })
+      .rect(-hw + 6, hh - 2, 8, 6)
+      .fill(0x64748b)
+      .rect(hw - 14, hh - 2, 8, 6)
+      .fill(0x64748b);
 
-    // Mint elastic membrane cushion
+    // Mint elastic membrane cushion + dark rubber strap
     this.padGfx
       .roundRect(-hw, -hh, this.def.w, this.def.h, 8)
       .fill(LEVEL1_CONSTANTS.COLORS.BOUNCE_PAD_DARK)
-      .stroke({ width: 2.5, color: LEVEL1_CONSTANTS.COLORS.BOUNCE_PAD_MINT });
+      .stroke({ width: 2.5, color: LEVEL1_CONSTANTS.COLORS.BOUNCE_PAD_MINT })
+      .rect(-hw + 4, -2, this.def.w - 8, 4)
+      .fill({ color: 0x062e26, alpha: 0.55 });
+
+    // Glossy gel highlight along top surface
+    this.padGfx
+      .roundRect(-hw + 8, -hh + 2.5, Math.max(8, this.def.w - 16), 3, 2)
+      .fill({ color: 0xa7f3d0, alpha: 0.45 });
 
     // Directional chevron arrows pointing along local -Y (normal)
     const count = Math.max(1, Math.floor(this.def.w / 28));
@@ -160,7 +182,7 @@ export class BounceMembrane extends Container {
         .moveTo(x - 6, 3)
         .lineTo(x, -4)
         .lineTo(x + 6, 3)
-        .stroke({ width: 2, color: 0xa7f3d0 });
+        .stroke({ width: 2.2, color: 0xa7f3d0 });
     }
   }
 

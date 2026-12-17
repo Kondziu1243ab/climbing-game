@@ -1,3 +1,4 @@
+import { GlowFilter } from 'pixi-filters/glow';
 import { Container, Graphics } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { PHYSICS_CONSTANTS } from '../../../physics/constants';
@@ -51,6 +52,15 @@ export class HighVoltageCable extends Container {
 
     this.glowGfx.blendMode = 'add';
     this.arcGfx.blendMode = 'add';
+    this.arcGfx.filters = [
+      new GlowFilter({
+        color: 0x38bdf8,
+        outerStrength: 2.2,
+        innerStrength: 0.5,
+        distance: 10,
+        quality: 0.25,
+      }),
+    ];
 
     this.addChild(this.glowGfx, this.cableGfx, this.arcGfx, this.sparkGfx);
     this.redrawCableBody();
@@ -182,29 +192,31 @@ export class HighVoltageCable extends Container {
   private redrawCableBody(): void {
     this.cableGfx.clear();
 
-    // Junction boxes
+    // Junction boxes with BHP warning border
     this.cableGfx
-      .roundRect(this.anchorA.x - 7, this.anchorA.y - 7, 14, 14, 3)
-      .fill(0x1e293b)
-      .stroke({ width: 1.5, color: 0xfbbf24 });
+      .roundRect(this.anchorA.x - 8, this.anchorA.y - 8, 16, 16, 3)
+      .fill(0x14181f)
+      .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW })
+      .circle(this.anchorA.x, this.anchorA.y, 2.5)
+      .fill(this.state === 'ACTIVE' ? 0x7dd3fc : this.state === 'TELEGRAPH' ? 0xffd13b : 0x34d399);
 
     if (this.def.variant === 'spanned') {
       this.cableGfx
-        .roundRect(this.currentEnd.x - 7, this.currentEnd.y - 7, 14, 14, 3)
-        .fill(0x1e293b)
-        .stroke({ width: 1.5, color: 0xfbbf24 });
+        .roundRect(this.currentEnd.x - 8, this.currentEnd.y - 8, 16, 16, 3)
+        .fill(0x14181f)
+        .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW });
     }
 
-    // Thick black/yellow insulated cable
+    // Thick black/yellow BHP insulated cable
     this.cableGfx
       .moveTo(this.anchorA.x, this.anchorA.y)
       .lineTo(this.currentEnd.x, this.currentEnd.y)
-      .stroke({ width: 6, color: 0x18181b, cap: 'round' });
+      .stroke({ width: 6.5, color: LEVEL1_CONSTANTS.COLORS.HAZARD_DARK, cap: 'round' });
 
     this.cableGfx
       .moveTo(this.anchorA.x, this.anchorA.y)
       .lineTo(this.currentEnd.x, this.currentEnd.y)
-      .stroke({ width: 2, color: 0xfacc15, cap: 'round', alpha: 0.75 });
+      .stroke({ width: 2.2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, cap: 'round', alpha: 0.85 });
 
     // Exposed copper core at hanging tip
     if (this.def.variant !== 'spanned') {
@@ -221,19 +233,22 @@ export class HighVoltageCable extends Container {
       LEVEL1_CONSTANTS.MIN_TELEGRAPH_S,
       LEVEL1_CONSTANTS.CABLE_TELEGRAPH_S,
     );
-    const t = Math.min(1, this.timer / teleDur);
+    const rawT = Math.min(1, this.timer / teleDur);
+    // 2-3 accelerating charge pulses along cable
+    const t = (rawT * 2.5) % 1;
     const pulseX = this.anchorA.x + (this.currentEnd.x - this.anchorA.x) * t;
     const pulseY = this.anchorA.y + (this.currentEnd.y - this.anchorA.y) * t;
 
-    // Traveling warning pulse along cable
     this.sparkGfx
-      .circle(pulseX, pulseY, 7)
-      .fill({ color: 0xfef08a, alpha: 0.8 });
+      .circle(pulseX, pulseY, 8)
+      .fill({ color: 0xfef08a, alpha: 0.55 })
+      .circle(pulseX, pulseY, 4)
+      .fill({ color: 0xffffff, alpha: 0.95 });
 
-    // Tip warning sparks
-    for (let i = 0; i < 3; i++) {
+    // Tip warning sparks (2-4 sparks)
+    for (let i = 0; i < 4; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 5 + Math.random() * 11;
+      const dist = 5 + Math.random() * 12;
       this.sparkGfx
         .moveTo(this.currentEnd.x, this.currentEnd.y)
         .lineTo(
@@ -256,11 +271,11 @@ export class HighVoltageCable extends Container {
       .stroke({
         width: LEVEL1_CONSTANTS.CABLE_VISUAL_GLOW_RADIUS * 1.4,
         color: 0x38bdf8,
-        alpha: 0.22,
+        alpha: 0.24,
         cap: 'round',
       });
 
-    // Procedural jagged lightning polyline (4 segments)
+    // Procedural jagged lightning polyline (4 segments) + secondary micro-branch
     const segments = 4;
     const dx = this.currentEnd.x - this.anchorA.x;
     const dy = this.currentEnd.y - this.anchorA.y;
@@ -275,9 +290,16 @@ export class HighVoltageCable extends Container {
       const px = this.anchorA.x + dx * frac + nx * jitter;
       const py = this.anchorA.y + dy * frac + ny * jitter;
       this.arcGfx.lineTo(px, py);
+
+      if (i === 2) {
+        this.sparkGfx
+          .moveTo(px, py)
+          .lineTo(px + nx * ((Math.random() - 0.5) * 26), py + ny * ((Math.random() - 0.5) * 26))
+          .stroke({ width: 1.2, color: 0x7dd3fc, alpha: 0.85 });
+      }
     }
     this.arcGfx.lineTo(this.currentEnd.x, this.currentEnd.y);
-    this.arcGfx.stroke({ width: 4, color: 0x7dd3fc, alpha: 0.9 });
+    this.arcGfx.stroke({ width: 4.2, color: 0x7dd3fc, alpha: 0.92 });
     this.arcGfx.stroke({ width: 1.8, color: 0xf0f9ff, alpha: 1 });
   }
 }

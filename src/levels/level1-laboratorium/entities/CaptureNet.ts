@@ -313,17 +313,41 @@ export class CaptureNet extends Container {
       .fill(LEVEL1_CONSTANTS.COLORS.SAFE_STEEL_DARK)
       .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.SAFE_RIM_CYAN });
 
+    // Port nozzle accent + rivets
+    const portX = this.dirX > 0 ? 11 : -15;
+    this.housingGfx
+      .rect(portX, -8, 4, 16)
+      .fill(LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW)
+      .circle(x + 9, 15, 1.8)
+      .fill({ color: 0x52b7d8, alpha: 0.6 });
+
     const ledX = this.dirX > 0 ? 7 : -7;
-    this.ledGfx.circle(ledX, -13, 3.5).fill(0xffffff);
+    this.ledGfx.circle(ledX, -13, 3.8).fill(0xffffff);
   }
 
   private drawRangePreview(): void {
     const reach = this.def.reach;
-    const x = this.dirX > 0 ? 0 : -reach;
+    const xStart = this.dirX > 0 ? 0 : -reach;
+    const xEnd = this.dirX > 0 ? reach : 0;
+
     this.rangePreviewGfx
-      .rect(x, -21, reach, 42)
-      .fill({ color: 0xff3b30, alpha: 0.08 })
-      .stroke({ width: 1.5, color: 0xfbbf24, alpha: 0.65 });
+      .rect(xStart, -20, reach, 40)
+      .fill({ color: 0xff3b30, alpha: 0.08 });
+
+    // Dashed range outline
+    for (let dx = 0; dx < reach - 4; dx += 12) {
+      const segStart = xStart + dx;
+      const segEnd = Math.min(xEnd, segStart + 7);
+      this.rangePreviewGfx
+        .moveTo(segStart, -20)
+        .lineTo(segEnd, -20)
+        .moveTo(segStart, 20)
+        .lineTo(segEnd, 20);
+    }
+    this.rangePreviewGfx
+      .moveTo(this.dirX > 0 ? reach : -reach, -20)
+      .lineTo(this.dirX > 0 ? reach : -reach, 20)
+      .stroke({ width: 1.5, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, alpha: 0.78 });
     this.rangePreviewGfx.visible = false;
   }
 
@@ -332,18 +356,24 @@ export class CaptureNet extends Container {
     const shaftLen = Math.max(10, reach - 20);
     const sx = this.dirX > 0 ? 0 : -shaftLen;
 
-    // Telescope shaft
+    // Segmented telescopic shaft
     this.shaftGfx
       .rect(sx, -5, shaftLen, 10)
       .fill(0x475569)
       .stroke({ width: 1.5, color: 0x94a3b8 });
+    for (let j = 18; j < shaftLen - 8; j += 22) {
+      const jx = this.dirX > 0 ? j : -j;
+      this.shaftGfx.rect(jx - 1.5, -6, 3, 12).fill(0x94a3b8);
+    }
 
-    // Semi-circular net hoop head at tip
+    // Net hoop head at tip with red danger rim
     const tipX = this.dirX * (reach - 14);
     this.headGfx
       .circle(tipX, 0, 20)
-      .fill({ color: 0xff3b30, alpha: 0.16 })
-      .stroke({ width: 3, color: 0xf87171 });
+      .fill({ color: 0xff3b30, alpha: 0.18 })
+      .stroke({ width: 3.5, color: 0xf87171 })
+      .circle(tipX, 0, 22)
+      .stroke({ width: 1.2, color: 0xff3b30, alpha: 0.45 });
 
     // Crossed net mesh lines
     for (let offset = -12; offset <= 12; offset += 8) {
@@ -352,7 +382,7 @@ export class CaptureNet extends Container {
         .lineTo(tipX + 12, offset)
         .moveTo(tipX + offset, -12)
         .lineTo(tipX + offset, 12)
-        .stroke({ width: 1, color: 0xfecaca, alpha: 0.7 });
+        .stroke({ width: 1.1, color: 0xfecaca, alpha: 0.78 });
     }
   }
 
