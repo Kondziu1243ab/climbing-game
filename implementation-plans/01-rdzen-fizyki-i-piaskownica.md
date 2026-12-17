@@ -178,9 +178,14 @@ Po każdym etapie commit na gałęzi roboczej.
 
 ---
 
-## 8. Pytania otwarte do decyzji
+## 8. Decyzje (po akceptacji planu)
 
-1. **Kształty kolizji:** czy na start wystarczą prostokąty + okręgi, czy potrzebne są też **ukośne ściany / wielokąty** (np. skały w rowie oceanicznym)? Proponuję dodać je w kolejnym planie.
-2. **Panel strojenia na żywo** (suwaki dla grawitacji, oporu, impulsów itp. w piaskownicy) — dodać teraz czy później?
-3. **Testy jednostkowe:** dodać `vitest` (dev dependency) do testów czystych funkcji fizyki (`collision.ts`, `slingshot.ts`, `trajectory.ts`)?
-4. **Przełącznik kierunku sterowania** (proca vs bezpośrednie wskazanie, opcja dostępności z §5.1) — w tym zakresie czy później?
+1. **Kształty kolizji:** tylko prostokąty + okręgi (wielokąty ewentualnie w kolejnym planie).
+2. **Panel strojenia na żywo:** odłożony na później.
+3. **Testy jednostkowe:** `vitest` dodany (`npm test`), testy w katalogach `__tests__` obok kodu.
+4. **Przełącznik kierunku sterowania:** zrobiony teraz (Playground → Ustawienia → Sterowanie, w piaskownicy przycisk w Narzędziach i klawisz `M`).
+
+## 9. Uwagi z implementacji
+
+- **Niespójność w spec (§6.1):** „3 pełne strzały” przy `INK_MAX = 100` i `INK_COST_MAX = 34` daje 102 > 100 — trzeci pełny strzał jest przez zasadę przebaczenia osłabiony do ~94%. Wartości ze spec pozostawione; do decyzji przy strojeniu (np. `INK_COST_MAX = 33`).
+- Szybkie wejście do piaskownicy: `http://localhost:5173/#sandbox`.

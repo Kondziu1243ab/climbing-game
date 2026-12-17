@@ -6,6 +6,7 @@ import { DIFFICULTY_ORDER } from '../engine/difficulty';
 import { getOctopusSkinName, getSelectedOctopusSkin } from '../entities/skins';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
 import { LEVEL_ORDER } from '../levels/LevelManager';
+import { PhysicsSandboxScene } from './PhysicsSandboxScene';
 import { PillButton } from './PillButton';
 import { OctopusPreview } from './OctopusPreview';
 
@@ -15,7 +16,7 @@ const MAX_CONTENT_WIDTH = 420;
 const LEVEL_GAP = 8;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
-const SETTING_ROWS = 3;
+const SETTING_ROWS = 4;
 
 /**
  * Test playground opened from the start screen.
@@ -52,6 +53,7 @@ export class PlaygroundScene extends Scene {
   private readonly settingRows: PillButton[] = [];
   private readonly levelButtons: PillButton[] = [];
   private readonly launchButton: PillButton;
+  private readonly sandboxButton: PillButton;
   private readonly octopus = new OctopusPreview();
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
@@ -74,6 +76,8 @@ export class PlaygroundScene extends Scene {
     this.backButton = new PillButton('', () => this.handleBack(), { width: 84, height: 32, fontSize: 11 });
     this.settingsButton = new PillButton('', () => this.toggleSettings(), { width: 200, height: 40 });
     this.launchButton = new PillButton('', () => this.handleLaunch(), { width: 240, height: 48, fontSize: 16 });
+    this.sandboxButton = new PillButton('', () => this.handleSandbox(), { width: 240, height: 48, fontSize: 16 });
+    this.sandboxButton.setActive(true);
 
     LEVEL_ORDER.forEach((_level, index) => {
       this.levelButtons.push(
@@ -111,6 +115,7 @@ export class PlaygroundScene extends Scene {
       ...this.levelButtons,
       this.levelInfoText,
       this.launchButton,
+      this.sandboxButton,
       this.octopus,
       this.octopusLabel,
       this.settingsPanel,
@@ -145,6 +150,7 @@ export class PlaygroundScene extends Scene {
       this.backButton,
       this.settingsButton,
       this.launchButton,
+      this.sandboxButton,
       this.settingsPanel,
       ...this.levelButtons,
       ...this.settingRows,
@@ -168,6 +174,17 @@ export class PlaygroundScene extends Scene {
     this.engine.audio.playSfx('ui_click');
     const level = LEVEL_ORDER[this.selectedLevelIndex];
     this.engine.setScene(this.engine.levels.createLevelScene(level.id));
+  }
+
+  private handleSandbox(): void {
+    if (this.isLeaving) return;
+    this.isLeaving = true;
+    this.engine.audio.playSfx('ui_click');
+    const engine = this.engine;
+    const onBack = this.onBack;
+    engine.setScene(
+      new PhysicsSandboxScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))),
+    );
   }
 
   private selectLevel(index: number): void {
@@ -195,6 +212,8 @@ export class PlaygroundScene extends Scene {
     } else if (index === 1) {
       const nextMuted = !this.engine.audio.getSettings().muted;
       this.engine.audio.setMuted(nextMuted);
+    } else if (index === 2) {
+      this.engine.input.toggleAimMode();
     } else {
       toggleLanguage();
     }
@@ -214,6 +233,7 @@ export class PlaygroundScene extends Scene {
       `${t('playgroundSettings')} ${this.settingsOpen ? '▴' : '▾'}`,
     );
     this.launchButton.setLabel(t('playgroundLaunch'));
+    this.sandboxButton.setLabel(t('playgroundSandbox'));
 
     this.settingRows[0].setLabel(
       `${t('settingDifficulty')}: ${getDifficultyLabel(this.engine.getDifficulty())}`,
@@ -222,6 +242,9 @@ export class PlaygroundScene extends Scene {
       `${t('settingSound')}: ${muted ? t('soundOffShort') : t('soundOnShort')}`,
     );
     this.settingRows[2].setLabel(
+      `${t('settingAimMode')}: ${t(this.engine.input.getAimMode() === 'slingshot' ? 'aimMode_slingshot' : 'aimMode_direct')}`,
+    );
+    this.settingRows[3].setLabel(
       `${t('settingLanguage')}: ${language === 'en' ? '🇬🇧 EN' : '🇵🇱 PL'}`,
     );
 
@@ -303,6 +326,8 @@ export class PlaygroundScene extends Scene {
 
     this.launchButton.setBox(Math.min(contentWidth, 260), 48);
     this.launchButton.position.set(centerX, settingsY + 190);
+    this.sandboxButton.setBox(Math.min(contentWidth, 260), 48);
+    this.sandboxButton.position.set(centerX, settingsY + 248);
 
     // Octopus at the bottom
     this.octopus.scale.set(Math.min(1.8, width / 300));
