@@ -1,5 +1,6 @@
 import './style.css';
 import './anim/gsapSetup';
+import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './debug/flags';
 import { Engine } from './engine/Engine';
 import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';
@@ -20,7 +21,11 @@ import { StartScreenScene } from './ui/StartScreenScene';
   if (DEBUG_TOOLS) {
     Object.assign(window, { __engine: engine, __perf: engine.perf });
     window.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'f' && !e.repeat) engine.perf.setVisible(!engine.perf.visible);
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+      if (key === 'f') engine.perf.setVisible(!engine.perf.visible);
+      // Q cycles the graphics quality (auto → high → low), shown in the performance overlay.
+      if (key === 'q') engine.setQuality(nextQuality(engine.getQuality()));
     });
   }
 

@@ -42,6 +42,8 @@ export class PerfMonitor {
     text: '',
     style: { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 10, fill: 0xe2e8f0, lineHeight: 13 },
   });
+  /** Extra line for the overlay (quality preset). */
+  public info: (() => string) | null = null;
   private frameStart = 0;
   private sinceRefresh = 0;
 
@@ -66,6 +68,11 @@ export class PerfMonitor {
   /** Starts a new measurement window. */
   public reset(): void {
     this.stats.reset();
+  }
+
+  /** Frame statistics alone (cheap: no scene walk). */
+  public frameSummary(): FrameSummary {
+    return this.stats.summary();
   }
 
   public snapshot(): PerfSnapshot {
@@ -121,6 +128,7 @@ export class PerfMonitor {
       `      p50   p95   max   ms`,
       `hitch ${s.spikes}  tween ${s.tweens}  tex ${s.textures}`,
       `obj   ${s.objects}  drawn ${s.drawn}`,
+      ...(this.info ? [this.info()] : []),
     ].join('\n');
     const w = this.label.width + 12;
     const h = this.label.height + 10;

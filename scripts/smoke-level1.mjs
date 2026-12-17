@@ -36,6 +36,14 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
+// Fixed quality: without a GPU the auto preset would lower the resolution during the run.
+await page.addInitScript(() => {
+  try {
+    window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+  } catch {
+    // about:blank has no storage
+  }
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => {

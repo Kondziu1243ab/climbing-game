@@ -462,7 +462,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 2. **Klawisze w poziomie:**
    - `V` greybox ↔ oprawa;
    - `F` monitor wydajności (`P` zostaje pauzą);
-   - `Q` zmiana presetu jakości;
+   - `Q` zmiana presetu jakości (auto → high → low), widoczna w monitorze `F`;
    - `N` wyciszenie (`M` zostaje przełącznikiem sterowania);
    - dotychczasowe klawisze bez zmian.
 3. **Smoke:** zrzuty sekcji zostają, a dochodzą zrzuty kluczowych momentów (śluza, hala po wyłączeniu, blackout, lockdown, pościg, kopuła w finale) jako przegląd wizualny w każdym PR.
@@ -481,7 +481,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap H — Fundament oprawy i pomiar bazowy
 - [x] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
-- [ ] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
+- [x] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
 - [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
 - [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
@@ -685,3 +685,25 @@ Start poziomu: ~0,7–1,2 s.
   - `AnimClock.test.ts`, 8 testów: ruch tylko przy `advance`, stoi w pauzie, start w bieżącym czasie, `delay` i callbacki, etykiety, sprzątanie, niezależność od tickera GSAP, `killTweensOf`;
   - `gsapSetup.test.ts`: easingi;
   - smoke: „w zatrzymanym kadrze podpowiedzi zegar świata stoi”.
+
+### H2 — paleta, fabryka tekstur, jakość (2026-12-17)
+
+- **`src/art/palette.ts`** (czyste dane i funkcje, testy):
+  - helpery: `lerpColor`, `shade`, `toHex`;
+  - tokeny sekcji `SECTION_PALETTES` (tło, trzy plany, dwa akcenty, konstrukcje) według tabeli z designu §2;
+  - `sectionPaletteAt(sections, y)` miesza palety w paśmie 400 px wokół granicy sekcji, więc kolory nie skaczą;
+  - `STATION_LIGHT` (kolor, siła tintu i winiety, alarm), pochodna `STATION_LOOKS`, więc jedno źródło prawdy dla paneli;
+  - `SURFACE_PALETTE` (baza, rant, cień, detal, kontakt) dla czterech typów powierzchni;
+  - `HAZARD_PALETTE` (diody telegraphu, prąd, siatki, pasy BHP, łuna pościgu), `HERO_FX`, `UI_PALETTE`.
+  - Odcienie są robocze: stroimy je w galerii (H4) i przy etapie J.
+- **`src/art/TextureFactory.ts`** (`engine.textures`, jedna na grę):
+  - `bake(key, build, frame?)`: jedna tekstura na kawałek;
+  - `atlas(name, entries)`: wiele małych kawałków w jednym źródle tekstury, dzięki czemu sprite’y z jednego atlasu batchują się razem;
+  - ułożenie półkowe w `atlasPacking.ts` (czysta funkcja, testy), limit 2048 px logicznych = 4096 px przy DPR 2;
+  - tekstury dostają `defaultAnchor` na początku układu współrzędnych rysunku, więc sprite w (x, y) pokazuje grafikę tam, gdzie narysowałby ją `Graphics`;
+  - fabryka jest właścicielem tekstur: `release(key)` / `releaseAll(prefix)`, a widoki nigdy nie robią `destroy(true)`.
+- **`src/art/quality.ts`:**
+  - presety `high` / `low` / `auto` (`maxResolution`, `particles`, `filters`, `parallaxLayers`);
+  - `AutoQuality` schodzi o stopień, gdy p95 klatki > 20 ms przez 3 s (najpierw rozdzielczość 2 → 1,5, potem filtry i cząsteczki, na końcu `low`), z 2 s na ustalenie się. W sesji nigdy nie wraca w górę, bo przełączanie tam i z powrotem jest bardziej widoczne niż odrobinę miększy obraz.
+  - Wybór zapisany w `localStorage`. `Engine.getQualitySettings()` i `setQuality()` ustawiają rozdzielczość przez `renderer.resize` (zdarzenie `resize`, więc sceny się przeliczają).
+  - Smoke i `npm run perf` ustawiają `high`. Bez GPU `auto` obniżyłby rozdzielczość w trakcie pomiaru.

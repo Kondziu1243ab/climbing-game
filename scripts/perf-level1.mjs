@@ -57,6 +57,14 @@ const url = server.resolvedUrls.local[0];
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+// Fixed quality: the auto preset would lower the resolution mid-run and change what is measured.
+await context.addInitScript(() => {
+  try {
+    window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+  } catch {
+    // about:blank has no storage
+  }
+});
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

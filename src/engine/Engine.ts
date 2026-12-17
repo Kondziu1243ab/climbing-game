@@ -1,4 +1,6 @@
 import { Application } from 'pixi.js';
+import { AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
+import { TextureFactory } from '../art/TextureFactory';
 import { AudioManager } from '../audio/AudioManager';
 import { PerfMonitor } from '../debug/PerfMonitor';
 import { LevelManager } from '../levels/LevelManager';
@@ -31,6 +33,12 @@ export class Engine {
 
   /** Frame times and object counts (plan 03, H1); created in `init`. */
   public perf!: PerfMonitor;
+  /** Baked procedural art shared by every scene (plan 03, H2); created in `init`. */
+  public textures!: TextureFactory;
+
+  private quality: QualityId = loadSavedQuality();
+  private readonly autoQuality = new AutoQuality();
+  private qualityTimer = 0;
 
   private difficulty: DifficultyId = loadSavedDifficulty();
   private currentScene: Scene | null = null;
@@ -49,6 +57,30 @@ export class Engine {
     saveDifficulty(difficulty);
   }
 
+  public getQuality(): QualityId {
+    return this.quality;
+  }
+
+  /** Current graphics settings (for `auto`: its current step). */
+  public getQualitySettings(): QualitySettings {
+    return qualitySettings(this.quality, this.autoQuality);
+  }
+
+  public setQuality(quality: QualityId): void {
+    this.quality = quality;
+    saveQuality(quality);
+    this.autoQuality.reset();
+    this.applyQuality();
+  }
+
+  /** Renderer resolution from the screen's DPR and the quality limit. */
+  private applyQuality(): void {
+    const resolution = Math.min(window.devicePixelRatio || 1, this.getQualitySettings().maxResolution);
+    const renderer = this.app.renderer;
+    // `resize` (unlike setting `resolution`) emits the renderer's resize event, so scenes re-layout.
+    if (renderer.resolution !== resolution) renderer.resize(this.app.screen.width, this.app.screen.height, resolution);
+  }
+
   public async init(mountElement: HTMLElement): Promise<void> {
     await this.app.init({
       resizeTo: mountElement,
@@ -60,6 +92,9 @@ export class Engine {
 
     mountElement.appendChild(this.app.canvas);
     this.perf = new PerfMonitor(this.app);
+    this.perf.info = () => `quality ${this.quality}${this.quality === 'auto' ? ` #${this.autoQuality.level}` : ''}`;
+    this.textures = new TextureFactory(this.app.renderer);
+    this.applyQuality();
 
     this.app.renderer.on('resize', (width: number, height: number) => {
       this.currentScene?.onResize(width, height);
@@ -75,6 +110,15 @@ export class Engine {
       }
 
       this.currentScene?.onUpdate(frameDt);
+
+      // Auto quality judges the recent frame times once a second.
+      this.qualityTimer += ticker.deltaMS / 1000;
+      if (this.qualityTimer >= 1) {
+        if (this.quality === 'auto' && this.autoQuality.update(this.qualityTimer, this.perf.frameSummary().frameP95)) {
+          this.applyQuality();
+        }
+        this.qualityTimer = 0;
+      }
     });
   }
 
