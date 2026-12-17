@@ -44,6 +44,16 @@ const LOGICAL_WIDTH: number = PHYSICS_CONSTANTS.WORLD_WIDTH;
 const PILL_WIDTH = 112;
 const PILL_HEIGHT = 40;
 const PILL_GAP = 10;
+/** Horizontal padding between the screen edge and the header elements. */
+const MARGIN = 16;
+const LANG_BUTTON_WIDTH = 72;
+/** Y of the depth badge inside the header; the language/mute row sits above it. */
+const HEADER_BADGE_Y = 30;
+
+function formatLanguageLabel(lang: string): string {
+  return lang === 'en' ? '🇬🇧 EN' : '🇵🇱 PL';
+}
+
 const SKIN_ARROW_OFFSET = 132;
 const SKIN_ARROW_RADIUS = 18;
 /** Chevron pointing right; mirrored for the left arrow. */
@@ -486,7 +496,7 @@ export class StartScreenScene extends Scene {
 
   private buildTopHeader(): void {
     const depthBadgeBg = new Graphics()
-      .roundRect(-92, 0, 184, 26, 13)
+      .roundRect(-112, 0, 224, 26, 13)
       .fill({ color: 0x0b2236, alpha: 0.85 })
       .stroke({ width: 1, color: 0x3ae8ff, alpha: 0.45 });
 
@@ -521,7 +531,7 @@ export class StartScreenScene extends Scene {
       },
     });
     this.titleText.anchor.set(0.5);
-    this.titleText.position.set(0, 56);
+    this.titleText.position.set(0, HEADER_BADGE_Y + 50);
 
     this.subtitleText = new Text({
       text: t('gameSubtitle'),
@@ -533,7 +543,7 @@ export class StartScreenScene extends Scene {
       },
     });
     this.subtitleText.anchor.set(0.5);
-    this.subtitleText.position.set(0, 86);
+    this.subtitleText.position.set(0, HEADER_BADGE_Y + 80);
 
     // Mute toggle button
     const muteBg = new Graphics()
@@ -549,12 +559,12 @@ export class StartScreenScene extends Scene {
 
     // Language toggle button (PL / EN)
     const langBg = new Graphics()
-      .roundRect(-22, -13, 44, 26, 13)
+      .roundRect(-LANG_BUTTON_WIDTH / 2, -13, LANG_BUTTON_WIDTH, 26, 13)
       .fill({ color: 0x0d263b, alpha: 0.85 })
       .stroke({ width: 1.3, color: 0x3a5f78 });
 
     this.langLabel = new Text({
-      text: getLanguage().toUpperCase(),
+      text: formatLanguageLabel(getLanguage()),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 11,
@@ -569,7 +579,11 @@ export class StartScreenScene extends Scene {
     this.langButton.cursor = 'pointer';
     this.langButton.on('pointertap', this.handleToggleLanguage, this);
 
-    this.topHeader.addChild(depthBadgeBg, depthBadgeText, this.titleText, this.subtitleText);
+    const depthBadge = new Container();
+    depthBadge.addChild(depthBadgeBg, depthBadgeText);
+    depthBadge.position.set(0, HEADER_BADGE_Y);
+
+    this.topHeader.addChild(depthBadge, this.titleText, this.subtitleText);
     this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton);
   }
 
@@ -708,12 +722,13 @@ export class StartScreenScene extends Scene {
     if (this.isLaunching) return;
     this.engine.audio.playSfx('ui_click');
     const next = toggleLanguage();
-    this.langLabel.text = next.toUpperCase();
+    this.langLabel.text = formatLanguageLabel(next);
     this.applyLanguage();
   };
 
   private applyLanguage(): void {
     this.titleText.text = t('gameTitle');
+    this.fitTitle();
     this.subtitleText.text = t('gameSubtitle');
     this.difficultyHeadingText.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');
@@ -956,12 +971,21 @@ export class StartScreenScene extends Scene {
     const topPad = Math.max(24, height * 0.05);
     this.topHeader.position.set(centerX, topPad);
     this.muteButton.position.set(this.stageWidth - 28, topPad + 14);
-    this.langButton.position.set(this.stageWidth - 76, topPad + 14);
+    // Language button sits on the left, mute on the right, both above the depth badge
+    this.langButton.position.set(MARGIN + LANG_BUTTON_WIDTH / 2, topPad + 13);
     this.bottomControls.position.set(centerX, height - 102);
 
     // Responsive scale if viewport is narrower than 380 px
     const uiScale = this.stageWidth < 380 ? this.stageWidth / 380 : 1;
     this.topHeader.scale.set(uiScale);
     this.bottomControls.scale.set(uiScale);
+    this.fitTitle();
+  }
+
+  /** Shrinks the title so it always fits inside the screen with a margin on both sides. */
+  private fitTitle(): void {
+    this.titleText.scale.set(1);
+    const availableWidth = (this.stageWidth - MARGIN * 2) / this.topHeader.scale.x;
+    this.titleText.scale.set(Math.min(1, availableWidth / this.titleText.width));
   }
 }
