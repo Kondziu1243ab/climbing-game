@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
+import { SURFACE_PALETTE } from '../../art/palette';
 import { HeroFx } from '../../entities/HeroFx';
 import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
@@ -36,6 +37,8 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
+/** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
+const GLASS_REACT_SPEED = 160;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -123,6 +126,8 @@ export abstract class GameplayScene extends Scene {
   private readonly restartButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
   private hintVisible = true;
+  /** Time until glass may trigger the bump reaction again (s, world time). */
+  private glassCooldown = 0;
 
   // Layout
   protected viewWidth = 1;
@@ -475,6 +480,7 @@ export abstract class GameplayScene extends Scene {
       : null;
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null);
     this.heroFx.update(worldDt);
+    this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
@@ -508,14 +514,25 @@ export abstract class GameplayScene extends Scene {
   }
 
   private handleContact(contact: ContactEvent): void {
-    if (contact.collider.surface === 'BOUNCE_PAD') {
+    const surface = contact.collider.surface;
+    if (surface === 'BOUNCE_PAD') {
       this.worldView.pulsePad(contact.collider);
       this.engine.camera.addShake(2);
+      this.playerView.playMembrane(contact.impactSpeed);
+      this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
+      for (let i = 0; i < 3; i++) this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 60, contact.normal.y * 60);
+    } else if (surface === 'NON_STICKY' && contact.impactSpeed > GLASS_REACT_SPEED && this.glassCooldown <= 0) {
+      // Sliding along glass sends a contact every step: react to real bumps only, once in a while.
+      this.glassCooldown = 0.3;
+      this.playerView.playGlass(contact.impactSpeed);
+      this.heroFx.suctionMarks(contact.point, contact.normal, SURFACE_PALETTE.NON_STICKY.contact);
     }
   }
 
   private handleAttached(contact: ContactEvent): void {
     this.playerView.playAttach(contact.impactSpeed);
+    this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE[contact.collider.surface].contact, Math.min(1, contact.impactSpeed / 700));
+    this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 40, contact.normal.y * 40, 0.5);
     this.engine.audio.playSfx('attach_suction');
   }
 

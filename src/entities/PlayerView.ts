@@ -51,6 +51,8 @@ export class PlayerView extends Container {
   private flashColor = { r: 255, g: 77, b: 77 };
   /** Short glow flare on top of the ink level (stranded reserve, shrimp, membrane). */
   private readonly boost = { v: 0 };
+  /** Wide-eyed surprise on top of the rest (glass, shocks): 0 = none. */
+  private readonly surprise = { v: 0 };
   private elapsed = 0;
   /** Smoothed worry of a fast fall (0..1) and flight trail of the tentacles (0..1). */
   private worry = 0;
@@ -169,8 +171,9 @@ export class PlayerView extends Container {
     );
     this.octopus.setTentacleTrail(trail);
     this.octopus.setTentacleFlare(this.worry);
-    this.octopus.setLids(now.squint * (1 - this.worry));
-    this.octopus.setEyeScale(1 + 0.28 * this.worry);
+    const wide = Math.max(this.worry * 0.28, this.surprise.v);
+    this.octopus.setLids(now.squint * (1 - Math.min(1, this.worry + this.surprise.v * 3)));
+    this.octopus.setEyeScale(1 + wide);
   }
 
   public playLaunch(): void {
@@ -186,6 +189,36 @@ export class PlayerView extends Container {
       { x: 1 + 0.35 * k + 0.1, y: 1 - 0.3 * k - 0.08 },
       { x: 1, y: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' },
     );
+  }
+
+  /**
+   * Bump into glass (design §3.3, NON_STICKY): a squash against the pane and wide, surprised eyes.
+   * The suction marks on the glass are the scene's effect (`HeroFx.suctionMarks`).
+   */
+  public playGlass(impactSpeed: number): void {
+    const k = Math.min(impactSpeed / 900, 1);
+    gsap.killTweensOf([this.squash, this.surprise]);
+    this.clock.fromTo(
+      this.squash,
+      { x: 1 + 0.28 * k + 0.08, y: 1 - 0.24 * k - 0.06 },
+      { x: 1, y: 1, duration: 0.4, ease: 'elastic.out(1, 0.55)' },
+    );
+    this.clock.fromTo(this.surprise, { v: 0.2 + 0.2 * k }, { v: 0, duration: 0.8, ease: 'power2.out' });
+  }
+
+  /**
+   * Bounce off a membrane (design §3.3, BOUNCE_PAD): a stronger squash than an attach and the
+   * flare of the ink refill (every bounce refills the ink).
+   */
+  public playMembrane(impactSpeed: number): void {
+    const k = Math.min(impactSpeed / 900, 1);
+    gsap.killTweensOf(this.squash);
+    this.clock.fromTo(
+      this.squash,
+      { x: 1 + 0.5 * k + 0.15, y: 1 - 0.42 * k - 0.1 },
+      { x: 1, y: 1, duration: 0.55, ease: 'elastic.out(1.1, 0.4)' },
+    );
+    this.playInkFlash(1);
   }
 
   /** @param kind 'electric' flickers blue-white sparks instead of the usual red flash. */
@@ -208,7 +241,8 @@ export class PlayerView extends Container {
 
   /** Back to rest (restart, respawn): no flares, flashes or squash left over. */
   public reset(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost]);
+    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise]);
+    this.surprise.v = 0;
     this.worry = 0;
     this.trail = 0;
     this.squash.x = 1;
@@ -228,7 +262,7 @@ export class PlayerView extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost, this.octopus]);
+    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.octopus]);
     // Every Graphics of the octopus owns its context (none is shared): free them too.
     super.destroy({ children: true, context: true });
   }

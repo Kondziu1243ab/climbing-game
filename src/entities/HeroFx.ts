@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { bubbleTexture, inkPuffTexture } from '../art/heroTextures';
+import { bubbleTexture, inkPuffTexture, ringTexture, suctionMarksTexture } from '../art/heroTextures';
 import type { TextureFactory } from '../art/TextureFactory';
 import type { Vec2 } from '../physics/types';
 
@@ -11,22 +11,56 @@ import type { Vec2 } from '../physics/types';
  * the world (tips, debug pause). `ParticlePool` (M1) can take this over later; the API stays.
  */
 export class HeroFx extends Container {
+  private readonly marks: Particle[];
   private readonly ink: Particle[];
+  private readonly rings: Particle[];
   private readonly bubbles: Particle[];
+  private readonly pools: Particle[][];
 
   constructor(textures: TextureFactory) {
     super();
-    // Ink under the bubbles; both under the hero (the scene adds this before `PlayerView`).
+    // Back to front: marks on the glass, ink, rings, bubbles; all under the hero (the scene adds
+    // this before `PlayerView`).
+    this.marks = makePool(this, suctionMarksTexture(textures), MARK_POOL);
     this.ink = makePool(this, inkPuffTexture(textures), INK_POOL);
+    this.rings = makePool(this, ringTexture(textures), RING_POOL);
     this.bubbles = makePool(this, bubbleTexture(textures), BUBBLE_POOL);
+    this.pools = [this.marks, this.ink, this.rings, this.bubbles];
   }
 
   /** Number of particles alive (tests, perf overlay). */
   public get active(): number {
     let n = 0;
-    for (const p of this.ink) if (p.life > 0) n++;
-    for (const p of this.bubbles) if (p.life > 0) n++;
+    for (const pool of this.pools) for (const p of pool) if (p.life > 0) n++;
     return n;
+  }
+
+  /**
+   * A ring spreading over the surface at a contact (`normal` points away from it): flattened along
+   * the surface, tinted with the surface's contact colour (suction ring, membrane bounce).
+   */
+  public ring(point: Vec2, normal: Vec2, color: number, strength = 1): void {
+    const p = take(this.rings);
+    if (!p) return;
+    p.spawn(point.x + normal.x * 2, point.y + normal.y * 2, 0, 0, 0.42 + 0.15 * strength, 0.35, 1.1 + 0.7 * strength, 0.95);
+    p.drag = 0;
+    p.rise = 0;
+    // Lie along the surface: the ring is squashed across the normal.
+    p.sprite.rotation = Math.atan2(normal.y, normal.x);
+    p.flatten = 0.45;
+    p.sprite.tint = color;
+  }
+
+  /** Suction marks left on glass, fading over ~1.5 s. */
+  public suctionMarks(point: Vec2, normal: Vec2, color: number): void {
+    const p = take(this.marks);
+    if (!p) return;
+    p.spawn(point.x + normal.x, point.y + normal.y, 0, 0, MARK_LIFE_S, 1, 1, 0.75);
+    p.drag = 0;
+    p.rise = 0;
+    // x of the texture runs along the surface, y away from it.
+    p.sprite.rotation = Math.atan2(-normal.x, normal.y);
+    p.sprite.tint = color;
   }
 
   /**
@@ -75,14 +109,12 @@ export class HeroFx extends Container {
 
   public update(dt: number): void {
     if (dt <= 0) return;
-    for (const p of this.ink) p.step(dt);
-    for (const p of this.bubbles) p.step(dt);
+    for (const pool of this.pools) for (const p of pool) p.step(dt);
   }
 
   /** Restart / respawn: nothing left over. */
   public clear(): void {
-    for (const p of this.ink) p.kill();
-    for (const p of this.bubbles) p.kill();
+    for (const pool of this.pools) for (const p of pool) p.kill();
   }
 
   public override destroy(): void {
@@ -93,6 +125,12 @@ export class HeroFx extends Container {
 
 const INK_POOL = 24;
 const BUBBLE_POOL = 32;
+const RING_POOL = 6;
+/** White multiplies nothing: the texture's own colours. */
+const NO_TINT = 0xffffff;
+const MARK_POOL = 8;
+/** How long suction marks stay on glass (plan 03, I4: ~1.5 s). */
+export const MARK_LIFE_S = 1.5;
 
 class Particle {
   public life = 0;
@@ -100,6 +138,8 @@ class Particle {
   /** Upward acceleration (bubbles, px/s²). */
   public rise = 0;
   public wobble = 0;
+  /** Scale across the sprite's x axis relative to along it (rings lying on a surface). */
+  public flatten = 1;
   private age = 0;
   private vx = 0;
   private vy = 0;
@@ -124,6 +164,8 @@ class Particle {
     this.scaleTo = scaleTo;
     this.alphaFrom = alpha;
     this.wobble = 0;
+    this.flatten = 1;
+    this.sprite.tint = NO_TINT;
     this.sprite.visible = true;
     this.step(0);
   }
@@ -143,7 +185,8 @@ class Particle {
     const s = this.sprite;
     s.x += (this.vx + (this.rise > 0 ? Math.sin(this.wobble) * 14 : 0)) * dt;
     s.y += this.vy * dt;
-    s.scale.set(this.scaleFrom + (this.scaleTo - this.scaleFrom) * (1 - (1 - k) * (1 - k)));
+    const scale = this.scaleFrom + (this.scaleTo - this.scaleFrom) * (1 - (1 - k) * (1 - k));
+    s.scale.set(scale * this.flatten, scale);
     // Quick fade-in, slow fade-out.
     s.alpha = this.alphaFrom * Math.min(1, k * 8) * (1 - k * k);
   }

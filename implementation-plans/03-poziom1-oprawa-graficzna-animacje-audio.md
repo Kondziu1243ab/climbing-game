@@ -508,7 +508,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
 - [x] **I2** Celowanie: squash przeciwnie do strzału, napięte macki, zmrużone oczy w cel. `[V][G]`
 - [x] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. Macki jako `MeshRope` (stała liczba punktów, tekstura-pasek z `TextureFactory`, grubość z `texture.height`), żeby się wyginały i dały podmienić na rysowane (Q4). Zaniepokojenie przy szybkim opadaniu. `[V][G]`
-- [ ] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
+- [x] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
 - [ ] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
 
 ### Etap J — Środowisko i tła

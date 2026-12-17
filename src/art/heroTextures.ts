@@ -75,3 +75,34 @@ export function bubbleTexture(factory: TextureFactory): Texture {
     new Rectangle(-7.5, -7.5, 15, 15),
   );
 }
+
+/** White ring (tinted per surface): the suction ring of an attach, the bounce ring of a membrane. */
+export function ringTexture(factory: TextureFactory): Texture {
+  return factory.bake(
+    'hero/fx/ring',
+    () => new Graphics().circle(0, 0, 12).stroke({ width: 2.4, color: HERO_FX.glint, alpha: 0.9 }).circle(0, 0, 9).stroke({ width: 1, color: HERO_FX.glint, alpha: 0.35 }),
+    new Rectangle(-14, -14, 28, 28),
+  );
+}
+
+/**
+ * Suction marks left on glass (white, tinted): two short rows of small rings along the surface
+ * (x is the tangent, y points away from the glass).
+ */
+export function suctionMarksTexture(factory: TextureFactory): Texture {
+  return factory.bake(
+    'hero/fx/suction-marks',
+    () => {
+      const g = new Graphics();
+      for (let row = 0; row < 2; row++) {
+        for (let i = -2; i <= 2; i++) {
+          const x = i * 4.6 + row * 2.3;
+          const r = 1.9 - Math.abs(i) * 0.25 - row * 0.3;
+          g.circle(x, row * 3.4, r).stroke({ width: 0.9, color: HERO_FX.glint, alpha: 0.85 });
+        }
+      }
+      return g;
+    },
+    new Rectangle(-13, -3.5, 26, 9),
+  );
+}

@@ -451,6 +451,63 @@ export class ArtGalleryScene extends Scene {
     });
     place(fallCycle, cx(3), flightY);
     y += rowH;
+
+    // Contact: a looping attach (suction ring), a bump into a glass wall on the left (surprised
+    // eyes, suction marks) and a membrane bounce (strong squash, ink flare).
+    y = this.addHeading('gallery_hero_contact', y);
+    const contactY = y + rowH * 0.45;
+    const R = C.PLAYER_PHYSICS_R;
+    const contacts: { key: TranslationKey; normal: Vec2; play: (s: HeroSample, at: Vec2) => void }[] = [
+      {
+        key: 'gallery_hero_attach',
+        normal: { x: 0, y: -1 },
+        play: (s, at) => {
+          s.view.playAttach(600);
+          fx.ring(at, { x: 0, y: -1 }, SURFACE_PALETTE.SAFE_STICKY.contact, 0.85);
+          fx.bubble(at.x, at.y, 0, -40, 0.5);
+        },
+      },
+      {
+        key: 'gallery_hero_glass',
+        normal: { x: 1, y: 0 },
+        play: (s, at) => {
+          s.view.playGlass(700);
+          fx.suctionMarks(at, { x: 1, y: 0 }, SURFACE_PALETTE.NON_STICKY.contact);
+        },
+      },
+      {
+        key: 'gallery_hero_membrane',
+        normal: { x: 0, y: -1 },
+        play: (s, at) => {
+          s.view.playMembrane(800);
+          fx.ring(at, { x: 0, y: -1 }, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
+          for (let k = 0; k < 3; k++) fx.bubble(at.x, at.y, 0, -60);
+        },
+      },
+    ];
+    contacts.forEach(({ key, normal, play }, i) => {
+      const px = cx(i);
+      // Contact point on the surface under (or left of) the body, in fx space.
+      const at = { x: (px - normal.x * R * HERO_ZOOM) / HERO_ZOOM, y: (contactY - normal.y * R * HERO_ZOOM) / HERO_ZOOM };
+      let next = 0.3 + i * 0.4;
+      const sample: HeroSample = this.addHero(px, contactY, t(key), (p) => (p.body.surfaceNormal = { ...normal }), {
+        pose: (_p, time) => {
+          if (time < next) return;
+          next = time + CONTACT_LOOP_S;
+          play(sample, at);
+        },
+      });
+      place(sample, px, contactY);
+      // The surface itself: a short bar under / beside the sample.
+      const color = SURFACE_PALETTE[key === 'gallery_hero_glass' ? 'NON_STICKY' : key === 'gallery_hero_membrane' ? 'BOUNCE_PAD' : 'SAFE_STICKY'];
+      const bar = new Graphics();
+      if (normal.x !== 0) bar.rect(-3, -R * HERO_ZOOM * 1.4, 3, R * HERO_ZOOM * 2.8);
+      else bar.rect(-R * HERO_ZOOM * 1.4, 0, R * HERO_ZOOM * 2.8, 4);
+      bar.fill({ color: color.base }).stroke({ width: 1, color: color.rim });
+      bar.position.set(at.x * HERO_ZOOM, at.y * HERO_ZOOM);
+      this.content.addChildAt(bar, 0);
+    });
+    y += rowH;
     return y + 10;
   }
 
@@ -565,6 +622,8 @@ function sampleAtlasEntries(): AtlasEntry[] {
 const HERO_ZOOM = 2;
 /** Period of the looping shot sample (s). */
 const SHOT_LOOP_S = 2.2;
+/** Period of the looping contact samples (s). */
+const CONTACT_LOOP_S = 1.8;
 
 interface HeroSample {
   player: Player;
