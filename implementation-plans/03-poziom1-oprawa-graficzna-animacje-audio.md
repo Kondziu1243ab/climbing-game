@@ -521,7 +521,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap K — Przeszkody
 - [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
 - [x] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
-- [ ] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
+- [x] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [ ] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
@@ -923,3 +923,14 @@ Start poziomu: ~0,7–1,2 s.
   - **Strumień:** bąbelki w dwóch rozmiarach z puli `WorldVfx` (wspólny budżet jakości), `RateEmitter` proporcjonalny do długości i siły strumienia. Bąbelki przyspieszają w strefie i rozpraszają się na końcu (kołysanie, wzrost).
   - **Telegraph:** kilka dużych, wolnych bąbelków i drżąca kratka. Po wygaśnięciu zostaje resztka bąbelków (`recover`).
   - Dysze poza pasmem kamery nie emitują i nie zbierają zaległości.
+
+### K3 — siatki i ramiona hali (2026-12-17)
+
+- **`NetArmView`** (`nets`):
+  - **Obudowa** z opaską BHP na czole. W hali to śliska, lakierowana obudowa z panelami i połyskiem. Drży w telegraphie (`housingShake`).
+  - **Teleskop i głowica:** trzy segmenty dzielą długość trzonu, a obręcz z napiętą siatką (w hali pomarańczowy chwytak) stoi dokładnie tam, gdzie hitbox głowicy. Overshoot pochodzi z logiki (`extension`), więc wygląd nigdy nie odjeżdża od kolizji. Obręcz jest czerwona, gdy razi.
+  - **Telegraph:** przerywany obrys zasięgu rośnie od bursztynu do czerwieni (`netLook`). Ramiona hali dodają snop światła z czujnika (`add`).
+  - **Dioda i soczewka:** czerwone oko pulsuje, a oślepione zakrywa plama tuszu.
+  - **Wyłączenie przez czujnik grupowy:** dioda gaśnie, z obudowy lecą iskry (`WorldVfx`), a głowica opada bezwładnie (`EASES.limpDrop` na zegarze świata). Ramiona grupy gasną kolejno (`shutdownDelay`). Po restarcie z wyłączoną grupą poza końcowa ustawia się bez animacji.
+- Poza zakresem K3: „łapanie” siatki przy porażce. Czujnik grupowy i jego kable to K4 (nadal greybox).
+- Poligon Etapu 1 dostał tę samą oprawę dysz i siatek (stanowisko maszyn w wyglądzie hali).

@@ -18,6 +18,7 @@ import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
 import { JetView } from './view/hazards/JetView';
+import { NetArmView } from './view/hazards/NetArmView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LEVEL1_PARALLAX } from './level1Parallax';
@@ -80,6 +81,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
+    this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {

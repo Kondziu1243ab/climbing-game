@@ -194,6 +194,8 @@ export const HAZARD_PALETTE = {
   bubble: 0xbae6fd,
   /** Nets and arms. */
   net: 0xcbd5e1,
+  /** Industrial robot arms of the machine hall. */
+  armIndustrial: 0xf59e0b,
   housing: 0x475569,
   /** Switched off by the group sensor. */
   offline: 0x334155,
