@@ -1,11 +1,11 @@
-# AGENTS.md
+# CLAUDE.md
 
 Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite).
 
 ## Stos technologiczny i skille
 
-- **Gra i rendering:** PixiJS v8 (`pixi.js`) — przed pisaniem lub zmianą kodu PixiJS zapoznaj się ze skillem [pixijs](.agents/skills/pixijs/SKILL.md).
-- **Animacje:** GSAP (`gsap`) — do animacji używamy GSAP; przed użyciem zapoznaj się ze skillem [gsap-core](.agents/skills/gsap-core/SKILL.md) (oraz w razie potrzeby z pozostałymi skillami `gsap-*` w `.agents/skills/`).
+- **Gra i rendering:** PixiJS v8 (`pixi.js`) — przed pisaniem lub zmianą kodu PixiJS zapoznaj się ze skillem [pixijs](.claude/skills/pixijs/SKILL.md).
+- **Animacje:** GSAP (`gsap`) — do animacji używamy GSAP; przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (oraz w razie potrzeby z pozostałymi skillami `gsap-*` w `.claude/skills/`).
 
 ## Struktura folderów
 
@@ -22,4 +22,4 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 
 ## Aktualizacja tego pliku
 
-W przypadku zmian architektonicznych (np. dodania nowych modułów, zmiany struktury folderów lub głównych bibliotek) agent może wprowadzać poprawki do `AGENTS.md`, **po uprzednim zapytaniu użytkownika o zgodę**.
+W przypadku zmian architektonicznych (np. dodania nowych modułów, zmiany struktury folderów lub głównych bibliotek) agent może wprowadzać poprawki do `CLAUDE.md`, **po uprzednim zapytaniu użytkownika o zgodę**.
