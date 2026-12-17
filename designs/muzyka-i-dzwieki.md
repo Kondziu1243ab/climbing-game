@@ -36,6 +36,12 @@ Muzyka zmienia się płynnie między etapami i reaguje na napięcie danej sekcji
 
 ---
 
+### 2.1. Motyw Przewodni „Wolności”
+* Krótki, prosty motyw (kilka nut), który **przewija się przez całą grę**: w Etapie 1 brzmi sterylnie i niepewnie (synth, zimne tembry), w Rowie jako samotny, szklany dźwięk, w Rafie ciepło i kolorowo (marimba/kalimba), w Etapie 4 jako podniosły motyw finałowy, a w Epilogu na gitarze lub pianinie.
+* Po ukończeniu każdej sekcji trasy może zabrzmieć krótki sting z fragmentem motywu.
+* **Blackout w Etapie 1:** muzyka niemal cichnie, zostaje niski puls i pojedyncze dźwięki motywu spleciony z blaskiem Oktusia; powrót zasilania wraca w narastającym motywie alarmowym.
+* **Oślepienie czujnika:** krótki, „gasnący” dźwięk soczewki i cichy sygnał braku sygnału.
+
 ## 3. Uniwersalne SFX Bohatera i Fizyki
 
 Spójne dla całej gry, powiązane bezpośrednio z maszyną stanów z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md) i [design-bohatera.md](file:///c:/dev/climbing-game/designs/design-bohatera.md):

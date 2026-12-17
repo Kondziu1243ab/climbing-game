@@ -41,6 +41,12 @@ Naukowcy nie są przeciwnikami, z którymi gracz walczy bezpośrednio — znajdu
 
 ---
 
+### 3.1. Wątek Młodego Badacza
+Nie wszyscy naukowcy są zimni. W galerii obserwacyjnej (Sekcja 2) **młody badacz** zamiast uruchamiać pułapki odkłada notatki i cofa się od panelu, patrząc na Oktusia z zachwytem i niepokojem. W Sekcji 4, gdy główny badacz uderza w przycisk blokady, młodszy próbuje go powstrzymać i zostaje odsunięty. To jeden ludzki kontrapunkt: ucieczka jest tragedią także dla części ludzi, a nie tylko starciem dobra ze złem.
+
+### 3.2. Blackout i Własne Światło
+W Sekcji 4 naukowcy odcinają zasilanie, by spowolnić ucieczkę. Przez chwilę jedynym stałym światłem jest bioluminescencja Oktusia — zapowiedź ciemności Rowu i pierwsza wskazówka, że ten blask jest jego siłą, nie tylko cechą okazu.
+
 ## 4. Przebieg Fabularny Etapu (5 Beatów Narracyjnych)
 
 ### Beat 0 — Prolog: Przebudzenie w Zbiorniku (`3000 m`)

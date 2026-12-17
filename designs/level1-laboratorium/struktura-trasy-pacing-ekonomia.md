@@ -36,6 +36,7 @@
 * **Lekcja:** *Nie do każdej ściany można się przyssać.*
 * **Szkło:** Jedna ściana z pancernego szkła, przeciwległa i środkowa wyspa ze stali — gracz widzi, że odbicie od szkła nadal pozwala na korektę.
 * **Pierwsza siatka:** Pojedyncza, o wyraźnym rytmie; potem dwie naprzemienne z przesunięciem faz.
+* **Pierwszy czujnik:** Siatka z widocznym czujnikiem, który można oślepić atramentem — bezpieczna, opcjonalna lekcja. Cenny atrament kontra pewność rytmu.
 * **Rozwidlenie:** *Tor bezpieczny* (szerszy, więcej stali, jedna siatka) kontra *tor szybki i ryzykowny* (szkło + przewód, ale krewetki w linii lotu pozwalające przelecieć odcinek bez przyssania).
 
 ### Sekcja 3: Strefa Filtracji i Wieża Ciśnień
@@ -47,6 +48,7 @@
 ### Sekcja 4: Węzeł Alarmowy i Korytarz Blokady
 * **Strefa mieszana:** Szkło, przewód wahadłowy i rytmiczna siatka; atrament wymaga świadomego zarządzania (krewetka w środku odcinka).
 * **Kaskada odbić:** Dwie membrany i ciągła dysza prowadzą stromo w górę wzdłuż czerwonych lamp.
+* **Blackout:** Krótka sekwencja półmroku (Event 2b) w środku sekcji, gdy gracz leci w świetle własnej bioluminescencji i diod zagrożeń. Wymaga uważności, ale nie wprowadza nowych niebezpieczeństw.
 * **Bezpieczna kieszeń:** Krótka, całkowicie bezpieczna komora ze ścianami przyczepnymi i krewetkami. To **moment oddechu** tuż przed alarmem `LOCKDOWN` i otwarciem szybu. Tu leży drugi checkpoint.
 
 ### Sekcja 5: Główny Szyb Wentylacyjny

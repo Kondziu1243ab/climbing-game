@@ -26,6 +26,12 @@ W laboratorium nie ma jeszcze dzikich drapieżników — przeciwnikiem jest **za
 * **Warianty:** standardowa (Sekcje 2–3); parami, naprzemiennie, tworząc slalom (Sekcja 4).
 * **Kontra gracza:** skok w oknie spoczynku albo przejście środkiem / drugą ścianą.
 
+### 2.4. Czujnik Siatki i Atrament jako Narzędzie
+* Każda siatka (od Sekcji 2) ma na obudowie widoczny **czujnik z soczewką** — to on „widzi” bohatera i uruchamia wysunięcie.
+* **Atrament rozbryźnięty w pobliżu czujnika oślepia go**: siatka na jakiś czas przestaje reagować (pozostaje schowana), a panel naukowców w tle na chwilę pokazuje brak sygnału.
+* To **opcjonalna nagroda za odwagę**, nie wymóg: każdą siatkę nadal da się ominąć rytmem. Użycie atramentu kosztuje paliwo ruchu, więc gracz sam waży ryzyko.
+* Pierwszy czujnik uczy mechaniki w bezpiecznych warunkach, z wyraźnym podpowiedzianym celem. W Etapie 2 ta sama idea (atrament jako światło i broń) rozwija się w pełni.
+
 ---
 
 ## 3. Uszkodzony Przewód Pod Napięciem

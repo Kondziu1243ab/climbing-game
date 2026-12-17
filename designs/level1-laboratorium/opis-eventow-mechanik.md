@@ -33,6 +33,10 @@ Rdzeń fizyki pozostaje bez zmian. Etap 1 wprowadza:
 ### 2.3. Pancerne Szkło (`NON_STICKY`)
 Sprężyste odbicie bez obrażeń i bez odnowienia atramentu.
 
+### 2.4. Oślepianie Czujników Atramentem
+* Atrament wystrzelony w pobliżu czujnika siatki oślepia go na ograniczony czas — siatka zostaje schowana. Efekt jest czytelny (soczewka gaśnie, dioda zmienia stan) i zawsze opcjonalny.
+* Mechanika jest wprowadzona w Sekcji 2 w bezpiecznym układzie, a później pojawia się jako skrót lub oszczędność w trudniejszych miejscach.
+
 ---
 
 ## 3. Skryptowane Eventy Poziomu
@@ -44,9 +48,15 @@ Sprężyste odbicie bez obrażeń i bez odnowienia atramentu.
 ### Event 2: Reakcje Naukowców i Stan Stacji (tło narracyjne)
 Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w kodzie):
 * Początek Sekcji 1: naukowiec przy konsoli zauważa Oktusia.
+* Sekcja 2: młody badacz cofa się od panelu, zamiast uruchamiać pułapki (zob. [opis-fabuly-poziomu.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-fabuly-poziomu.md)).
 * Wejście do Sekcji 2: stan ostrzegawczy (bursztynowe pulsowanie), budzą się pierwsze siatki.
 * Sekcja 4: stan alarmowy (czerwone koguty).
 * Bezpieczna kieszeń na końcu Sekcji 4: główny badacz wciska przycisk blokady — krótka chwila napięcia (syrena, ciągły szkarłat), po czym otwiera się wejście do szybu.
+
+### Event 2b: Blackout (Sekcja 4)
+* **Przebieg:** Naukowcy odcinają część zasilania, by spowolnić uciekiniera: światła migoczą i na krótką chwilę gasną. W ciemności widać głównie **bioluminescencję Oktusia** oraz własne światła ostrzegawcze zagrożeń.
+* **Zasady uczciwości:** W czasie blackoutu nie pojawiają się nowe rodzaje zagrożeń, wszystkie aktywne przeszkody pozostają czytelne (ich diody i iskry świecą same), a trasa jest wcześniej zaplanowana tak, by dało się ją przejść w półmroku. Zasilanie wraca w czerwonym świetle alarmu.
+* **Funkcja:** Zapowiedź ciemności Etapu 2 i pierwsze doświadczenie „własnego światła” jako przewodnika.
 
 ### Event 3: Pościg Grodzi (Sekcja 5)
 * **Aktywacja:** Po wyjściu z bezpiecznej kieszeni, gdy gracz wchodzi w głąb szybu. Linia grodzi startuje poza dolną krawędzią ekranu, z bezpiecznym zapasem.

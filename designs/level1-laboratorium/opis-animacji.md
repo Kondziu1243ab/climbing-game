@@ -25,6 +25,8 @@ Animacje zapętlone lub wyzwalane, gdy kamera mija sekcję:
 * **Sekcja 1 (obserwator przy konsoli):** idle — kiwanie głową nad notatnikiem; reakcja — gwałtowny obrót głowy ku szybowi, odłożenie notatnika, kilka kroków do szyby.
 * **Sekcja 2 (galeria, dwie osoby):** jedna stuka w szybę, druga naciska podświetlony panel — wizualnie zsynchronizowane z uruchomieniem siatek.
 * **Sekcja 3 (technik na kładce):** bieg wzdłuż schodów za bulajami, szarpanie czerwonego zaworu.
+* **Sekcja 2 (młody badacz):** odkłada notatki, cofa się o krok od panelu z rękami przy ciele i patrzy na Oktusia szeroko otwartymi oczami.
+* **Sekcja 4 (młody badacz):** próbuje chwycić rękę głównego badacza i zostaje odsunięty.
 * **Sekcja 4 (główny badacz):** podniesienie osłony przycisku, mocne uderzenie w czerwony przycisk — w tej samej chwili zapalają się koguty w całym szybie.
 
 ---
@@ -36,6 +38,7 @@ Animacje zapętlone lub wyzwalane, gdy kamera mija sekcję:
 * **Ostrzeżenie:** Dioda przyspiesza i zmienia kolor z bursztynu w czerwień, obudowa drży, rośnie przerywany obrys zasięgu.
 * **Wysunięcie:** Szybkie, z lekkim *overshootem* dla wrażenia masy i sprężystości.
 * **Powrót:** Gładkie wsunięcie.
+* **Oślepiony czujnik:** Soczewka zalana atramentem, dioda gaśnie, siatka pozostaje schowana; na tle panel z napisem braku sygnału.
 
 ### 3.2. Przewód pod Napięciem
 * **Spoczynek:** Kabel kołysze się lekko w prądzie wody.
@@ -57,6 +60,7 @@ Animacje zapętlone lub wyzwalane, gdy kamera mija sekcję:
 * **Krewetki:** Szybkie ruchy odnóży i łagodna pionowa lewitacja. Zebranie: znikają w rozbłysku turkusowego pierścienia, a drobne iskry bioluminescencji lecą ku bohaterowi.
 * **Membrany (`BOUNCE_PAD`):** Idle — subtelne „oddychanie”; odbicie — wyraźne wgniecenie i sprężysty wyskok z pierścieniem wody.
 * **Oświetlenie alarmowe:** Obrotowe lampy rzucają okresowe czerwone i bursztynowe rozbłyski po ścianach szybu.
+* **Blackout:** Lampy migoczą coraz mocniej i gasną; widoczne zostają diody zagrożeń i błękitny blask Oktusia, który na chwilę mocniej pulsuje. Powrót zasilania jest czerwony, z lekkim „rozbłyskiem” lamp.
 * **Zbiornik startowy:** Pokrywa odskakuje, uwalniając jednorazową kolumnę bąbelków.
 
 ---
