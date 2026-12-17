@@ -95,6 +95,7 @@ Współrzędne w px świata (y rośnie w dół; start na 0, meta na −16 400).
    - Kształty rysujemy raz w `Graphics` i wypiekamy do tekstur (`generateTexture`, atlas).
    - Ruchome części to `Sprite`, `NineSliceSprite` i `TilingSprite`, przesuwane i obracane, a nie rysowane od nowa co klatkę.
    - Kod jest gotowy na podmianę tekstur na rysowane assety bez zmiany logiki widoków.
+   - **Grafika docelowo może być rysowana** (decyzja H5, §7 pkt 1). Proceduralny wektor to szybki start i stały fallback. Każdy element ma klucz tekstury, który rysowany plik (od grafika albo z narzędzi) może podmienić, bez zmian w rozgrywce. Kolejne etapy nie mogą tego blokować: żadnych wyglądów „tylko z kodu” bez klucza, a proporcje i kotwice zapisujemy tak, żeby dało się je przekazać grafikowi (Etap Q).
 5. **Paleta jako tokeny.** Kolory per sekcja i per stan stacji w jednym module (`art/palette.ts`), zgodnie z tabelą z designu grafiki. Żadnych kolorów „na sztywno” w widokach.
 6. **GSAP tylko do warstwy wizualnej**, według zasad z §2.2:
    - animacje świata chodzą na wspólnym zegarze, który staje przy pauzie i podpowiedzi;
@@ -305,9 +306,9 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 | **Technik** (`runLevers`) | Bieg po schodach równolegle do szybu (cykl kroków), dobiega do czerwonego zaworu, 2–3 szarpnięcia, bucha para. Potem pętla szarpania | Panel `PRESSURE SURGE` |
 | **Operator** (`cutPower`) | Ręka na dźwigni, mocne pociągnięcie w dół, iskra na rozdzielnicy, światło w oknie gaśnie | Start blackoutu. Przy powrocie zasilania czerwone światło na twarzy |
 | **Szef + młody** (`pressButton` / `restrain`) | Szef podnosi osłonę przycisku → młody łapie go za rękę → szef go odsuwa → **uderzenie w czerwony przycisk** → młody patrzy na Oktusia (kontakt wzrokowy) | W chwili uderzenia zapalają się **wszystkie koguty w szybie naraz**, panele `LOCKDOWN`, syrena |
-| _(propozycja)_ **Operator hali** | Za szybą sterowni hali uderza w konsolę, gdy czujnik zostaje oślepiony; potem bezradnie rozkłada ręce | Trip czujnika hali. Wymaga dopisania do designu (pytanie 7) |
+| **Operator hali** (`slamConsole`) | Za szybą sterowni hali (prawa ściana, na wysokości czujnika) dwa razy uderza w konsolę, ekran konsoli miga i zapala się na czerwono; cofa się i bezradnie rozkłada ręce, kręcąc głową | Sygnał skryptu `sensor:hall` (zwarcie czujnika hali). Krótki beat i przygaśnięcie świateł. W designie od H5; logika i greybox gotowe |
 
-**Beat (zwolnienie czasu)** przy scenach już działa. Forma prezentacji scen to otwarte pytanie z poprzedniej rozmowy (§7, pytanie 3): zwolnienie, freeze z najazdem kamery albo wariant mieszany.
+**Beat (zwolnienie czasu)** przy scenach już działa. Forma prezentacji (decyzja H5, §7 pkt 3): **mieszana**. Freeze z najazdem kamery tylko przy blackoucie i lockdownie; przy pozostałych scenach krótkie zwolnienie i lekkie przesunięcie kadru w stronę okna (L9).
 
 ### 3.6. Eventy skryptowane — oprawa
 
@@ -406,9 +407,15 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 
 ### 3.10. Wydajność — budżety i pomiar
 
-**Budżety (do potwierdzenia na urządzeniu, pytanie 4):**
+**Urządzenie docelowe (decyzja H5): Samsung Galaxy S20 FE** jako minimum.
+- Ekran 412×915 CSS px, DPR 2,625; gra obcina rozdzielczość do 2 (preset `high`), więc bufor ma ok. 824×1830 px.
+- Snapdragon 865 / Exynos 990 (Adreno 650 / Mali-G77): GPU z zapasem, ograniczeniem jest raczej CPU (JS) i fill-rate pełnoekranowych filtrów przy DPR 2.
+- **Ekran 120 Hz:** `requestAnimationFrame` może tykać 120 razy na sekundę, a wtedy budżet to 8,3 ms i bateria szybciej się kończy. Fizyka i tak ma stały krok, więc ograniczamy render do 60 fps (`ticker.maxFPS = 60`, zadanie P3) i budżet liczymy dla 60 fps.
+- `npm run perf` emuluje ten telefon: 412×915, DPR 2,625, CPU ×4 (od H5; pomiar H1 był na 390×844).
+
+**Budżety (do potwierdzenia na prawdziwym S20 FE, P6):**
 - 60 fps (16,7 ms na klatkę);
-- **p95 czasu klatki ≤ 20 ms** przy emulacji słabszego telefonu (CPU throttling ×4, ekran 390×844, DPR 2);
+- **p95 czasu klatki ≤ 20 ms** przy emulacji (CPU throttling ×4, ekran 412×915, DPR 2,625 → 2);
 - brak przycięć > 50 ms poza ładowaniem;
 - pamięć JS i liczba tekstur stabilne po 20 restartach;
 - start poziomu ≤ 3 s na „Fast 4G”;
@@ -484,7 +491,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
 - [x] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [x] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
-- [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
+- [x] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku. Przy okazji: scenka operatora hali w designie i w greyboxie (logika gotowa, oprawa w L11), profil `npm run perf` = S20 FE.
 - [x] **H6** Porządek GSAP (§2.2):
   - `worldClock` / `uiClock`: świat staje w zatrzymanym kadrze podpowiedzi;
   - `gsap.context()` per scena i widok;
@@ -530,7 +537,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
 - [ ] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
 - [ ] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
-- [ ] **L11** _(jeśli zaakceptowane)_ Operator hali reagujący na wyłączenie maszyn + dopisek w designie. `[V]`
+- [ ] **L11** Operator hali w pełnej oprawie (sterownia, konsola z czerwonym ekranem, rig technika). Logika, design i greybox zrobione w H5. `[V][G]`
 - [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
@@ -565,11 +572,21 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap P — Testy wydajności i optymalizacja
 - [ ] **P1** Pomiar po oprawie vs bazowy (H1): tabela per sekcja i ciężki moment w §9. `[P]`
 - [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki, potem batching, `prepare`, filtry). Przegląd kodu oprawy z listą „Pitfalls” skilla `pixijs`. `[P]`
-- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu). `[L][P]`
+- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). `[L][P]`
 - [ ] **P4** Test wycieków: 20 restartów, stałe liczby obiektów, tekstur, tweenów i pamięci. `[P]`
 - [ ] **P5** Budżety rozmiaru: bundle JS, tekstury, audio. Raport w §9. `[P]`
-- [ ] **P6** Test na prawdziwym telefonie (ręcznie, z `PerfMonitor`): wynik w §9. `[P]`
+- [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. `[P]`
 - [ ] **P7** Końcowa regresja: `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`, `npm run perf`.
+
+### Etap Q — Rysowane assety (podmiana grafiki proceduralnej)
+Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje fallbackiem. Etap rusza po zatwierdzeniu stylu na pionowym wycinku i może iść kawałkami (najpierw bohater i naukowcy, potem otoczenie), równolegle z P.
+- [ ] **Q1** Specyfikacja dla grafika generowana z kodu (`npm run art:spec`): lista kluczy tekstur z `TextureFactory` (wymiary w px logicznych i @2x, kotwica, slot, paleta sekcji), do tego wypieczone PNG obecnej grafiki jako szablony do obrysowania. Dokument `designs/level1-laboratorium/specyfikacja-assetow.md`. `[L]`
+- [ ] **Q2** Manifest assetów i ładowanie per poziom (`Assets` bundle). `TextureFactory` najpierw szuka pliku pod kluczem, a gdy go nie ma, wypieka wersję proceduralną. Brak pliku nigdy nie psuje gry. Test: klucz z plikiem, bez pliku, zły rozmiar (ostrzeżenie w dev). `[L][S]`
+- [ ] **Q3** Formaty: PNG/WebP w atlasach (spritesheet JSON z packera), SVG dla prostych kształtów (ładowane jako tekstura w zadanej rozdzielczości). Kotwice i pivoty z manifestu. `[V]`
+- [ ] **Q4** Animacja rysowanych postaci: rig cut-out (osobne rysunki głowy, tułowia, ramion i macek na istniejących osiach GSAP) jako domyślny, `AnimatedSprite` dla krótkich animacji klatkowych (np. mrugnięcie, wybuch atramentu). Oktuś i `ScientistRig` przyjmują tekstury części z manifestu. `[V][G]`
+- [ ] **Q5** Galeria: przełącznik „proceduralne / rysowane” per klucz i podgląd świeżego pliku w buildzie dev (przeciągnij i upuść PNG na galerię). `[G]`
+- [ ] **Q6** Źródło każdego assetu w manifeście (autor, narzędzie, licencja). Pilotaż narzędzi (Figma MCP: ilustracje wektorowe i obrazy; ewentualnie Blender MCP do renderów postaci z wielu klatek; generatory obrazów do tła i konceptów) na jednym elemencie, z kryteriami: spójność z paletą, czytelność na telefonie, licencja. `[G]`
+- [ ] **Q7** Budżet tekstur na S20 FE (pamięć GPU, rozmiar pobrania, kompresja WebP) i ponowny pomiar P1/P5 po podmianie. `[P]`
 
 **Kolejność:**
 1. **H** (fundament i pomiar bazowy).
@@ -577,6 +594,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 3. Dalej J/K/L dla S3, śluzy, hali, S4 i S5.
 4. Równolegle N (audio może iść od razu po H) i O.
 5. Na koniec P (pomiar w trakcie jest od H1, więc regresje wydajności widać od razu).
+6. Q (rysowane assety) po zatwierdzeniu stylu na wycinku, kawałkami i równolegle z P. Końcowa regresja P7 obejmuje już podmienione assety.
 
 ---
 
@@ -591,6 +609,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - **Ciche błędy PixiJS** (np. puste `ParticleContainer` bez `boundsArea`, `NineSlice` skalowany przez `scale`, `destroy(true)` na atlasie): przegląd z listą „Pitfalls” skilla przy każdym zadaniu.
 - **Audio na iOS:** odblokowanie kontekstu, przełącznik wyciszenia, format AAC. Testujemy na prawdziwym urządzeniu.
 - **Źródła i licencje assetów** (muzyka, ewentualne grafiki): tylko własne, zamówione albo z jasną licencją (np. CC0), z zapisem źródła w manifeście.
+- **Spójność grafiki z różnych źródeł** (kod, grafik, narzędzia AI): wspólna paleta z `palette.ts`, specyfikacja z Q1 i przegląd w galerii obok siebie. Jeden element w nowym stylu sprawdzamy w grze, zanim zamówimy resztę.
 - **Rozrost zakresu.** Najpierw pionowy wycinek (S1–S2), potem reszta poziomu. Pomysły spoza designu (np. operator hali) tylko po akceptacji.
 
 ---
@@ -607,6 +626,15 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 5. **Greybox jako przełącznik** debug (`V`) zostaje na stałe? (**rekomendacja**: tak, w buildzie dev.)
 6. **Przejście do Etapu 2:** robimy już ujęcie kopuły „ABYSS” z zewnątrz (**rekomendacja**, jest w designie), czy na razie zostaje fade do czerni?
 7. **Operator hali** (nowa scenka przy wyłączeniu maszyn): dopisać do designu i zrobić?
+
+**Decyzje (H5, 2026-12-17)**; użytkownik zaakceptował rekomendacje i dodał dwie rzeczy:
+1. **Styl:** hybryda. Na start proceduralny wektor wypiekany do tekstur, ale architektura otwarta na rysowane assety (od grafika albo z narzędzi), które docelowo mają podnieść jakość. Podmiana w Etapie Q, zasada w §1 pkt 4.
+2. **Audio:** (a) syntezowane placeholdery teraz, docelowe pliki później (N7).
+3. **Scenki:** (c) mieszane, czyli freeze z najazdem przy blackoucie i lockdownie, przy reszcie krótkie zwolnienie i przesunięcie kadru (L9).
+4. **Urządzenie:** minimum **Samsung Galaxy S20 FE** (§3.10). Profil `npm run perf` przestawiony na ten telefon.
+5. **Greybox `V`:** zostaje w buildzie dev (i `perf`).
+6. **Kopuła „ABYSS”** w finale: tak (L10).
+7. **Operator hali:** tak. Dopisany do designu (`opis-fabuly-poziomu.md`, `opis-eventow-mechanik.md`), logika i greybox zrobione w H5, oprawa w L11.
 
 ---
 
@@ -753,3 +781,31 @@ Start poziomu: ~0,7–1,2 s.
   - Efekty (M), Audio (N), Oktuś (I).
 - Po zamknięciu galeria zwalnia swoje tekstury z fabryki (`releaseAll('gallery/')`).
 - **Smoke:** galeria wypieka sample, przechodzi przez wszystkie zakładki bez błędów, zwalnia tekstury po wyjściu. Zrzuty `40-gallery-textures.png` i `41-gallery-palette.png`.
+
+### H5 — decyzje, operator hali, profil S20 FE (2026-12-17)
+
+- **Decyzje z §7** wpisane pod pytaniami (hybryda grafiki z Etapem Q, placeholdery audio, scenki mieszane, S20 FE, greybox w dev, kopuła ABYSS, operator hali).
+- **Operator hali (greybox):**
+  - `GameplayRuntime.tripSensor` podnosi sygnał skryptu `sensor:<grupa>` (`ScriptSignal` = `'finish' | sensor:${string}`);
+  - trigger `hall-operator` w `level1Script` (beat 0,6 s, reakcja `slamConsole`, przygaśnięcie świateł);
+  - okno sterowni w `LEVEL1_BACKDROP` (prawa strona hali, na wysokości czujnika), reakcja `slamConsole` w `LabBackdropView` na zegarze świata: dwa uderzenia w konsolę, czerwony ekran, cofnięcie i rozłożone ręce;
+  - restart nie odtwarza scenki (sygnały nie są „minięte”), bo czujnik i maszyny też wracają do pracy;
+  - testy: scenka raz, tylko czujnik hali, restart; spójność obsady (każdy naukowiec ze skryptu stoi w oknie tła); smoke sprawdza pozę operatora (zrzut `19b-hall-operator.png`).
+- **`?perf`** w adresie włącza overlay wydajności w buildach dev i `perf` (telefon nie ma klawisza `F`).
+- **Pomiar na profilu S20 FE** (412×915, DPR 2,625 → 2, CPU ×4; SwiftShader, więc znaczące są tylko kolumny CPU, ms p50/p95):
+
+| Scenariusz | CPU p50 | CPU p95 |
+| :-- | --: | --: |
+| przelot całego poziomu | 11,0 | 28,9 |
+| S1 kwarantanna | 6,8 | 11,1 |
+| S2 akwaria | 8,8 | 15,5 |
+| S3 filtracja | 6,6 | 16,4 |
+| S4 hala maszyn | 8,7 | 15,6 |
+| S5 blokada | 10,0 | 12,8 |
+| S6 szyb | 6,1 | 8,4 |
+| hala: zoom-out | 9,1 | 17,5 |
+| zaciemnienie | 4,4 | 6,6 |
+| pościg | 8,4 | 19,3 |
+| finał | 7,3 | 23,0 |
+
+  Wyniki są w tym samym rzędzie co po H3 na 390×844. Większy ekran nie zmienia kosztu CPU (culling pasmowy liczy tylko wysokość kadru). Przelot i finał mają wyższe p95 (skoki pojedynczych klatek); przyczynę sprawdzimy w P2.

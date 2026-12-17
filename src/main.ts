@@ -21,6 +21,8 @@ import { StartScreenScene } from './ui/StartScreenScene';
   // smoke and perf scripts and for console debugging; `F` toggles the performance overlay.
   if (DEBUG_TOOLS) {
     Object.assign(window, { __engine: engine, __perf: engine.perf });
+    // Phones have no keyboard: `?perf` in the address shows the overlay from the start.
+    if (new URLSearchParams(window.location.search).has('perf')) engine.perf.setVisible(true);
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const key = e.key.toLowerCase();

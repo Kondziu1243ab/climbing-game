@@ -3,7 +3,7 @@
  *
  * Builds the game in the `perf` mode (production code with the debug hooks `window.__engine` and
  * `window.__perf`), serves it with `vite preview` and opens `#level1` in headless Chromium as a
- * slower phone: 390×844 CSS px, DPR 2, CPU throttled through the DevTools protocol. It then visits
+ * target phone (Samsung Galaxy S20 FE): 412×915 CSS px, DPR 2.625 (the game caps it at 2), CPU throttled through the DevTools protocol. It then visits
  * every section and each heavy moment (hall zoom-out, blackout, chase, finale) plus a fly-through of
  * the whole level, and reads the PerfMonitor after each one.
  *
@@ -56,7 +56,7 @@ const server = await preview({ mode: 'perf', logLevel: 'warn', build: { outDir: 
 const url = server.resolvedUrls.local[0];
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
 // Fixed quality: the auto preset would lower the resolution mid-run and change what is measured.
 await context.addInitScript(() => {
   try {
@@ -191,7 +191,7 @@ console.table(
 const report = {
   date: new Date().toISOString(),
   cpuThrottling: CPU,
-  viewport: { width: 390, height: 844, deviceScaleFactor: 2 },
+  viewport: { width: 412, height: 915, deviceScaleFactor: 2.625 },
   levelStartMs: startMs,
   gpu,
   budget: BUDGET,

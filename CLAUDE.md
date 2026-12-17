@@ -5,25 +5,33 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 ## Stos technologiczny i skille
 
 - **Gra i rendering:** PixiJS v8 (`pixi.js`) — przed pisaniem lub zmianą kodu PixiJS zapoznaj się ze skillem [pixijs](.claude/skills/pixijs/SKILL.md).
-- **Animacje:** GSAP (`gsap`) — do animacji używamy GSAP; przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (oraz w razie potrzeby z pozostałymi skillami `gsap-*` w `.claude/skills/`).
+- **Animacje:** GSAP (`gsap`) — do animacji używamy GSAP; przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (oraz w razie potrzeby z pozostałymi skillami `gsap-*` w `.claude/skills/`). Animacje **świata** idą na `GameplayScene.worldClock` (`AnimClock` — staje przy pauzie, podpowiedzi i debug), animacje **UI** na globalnej osi GSAP. Pluginy GSAP rejestruje tylko `anim/gsapSetup.ts`.
+- **Grafika:** hybryda — proceduralny wektor rysowany kodem i wypiekany do tekstur przez `TextureFactory` (każdy element pod kluczem), docelowo podmieniany na rysowane assety (plan 03, Etap Q). Kolory tylko z `art/palette.ts`.
+- **Urządzenie docelowe (minimum):** Samsung Galaxy S20 FE (412×915 CSS px, DPR 2,625 obcinane do 2, ekran 120 Hz).
 
 ## Testy
 
 - **Testy jednostkowe:** Vitest (`npm test`) — testy leżą w katalogach `__tests__` obok testowanego kodu. Logika fizyki i encji (`physics/`, `entities/Player`) jest czystym TypeScriptem bez PixiJS, więc da się ją testować bez przeglądarki.
 - Przed zakończeniem pracy uruchom `npm run typecheck` oraz `npm test`.
+- **Smoke w przeglądarce:** `npm run smoke` (Playwright: przejście Etapu 1, zrzuty do `smoke-output/`).
+- **Wydajność:** `npm run perf` (build w trybie `perf` + Playwright z emulacją S20 FE i CPU ×4; raport w `perf-output/`). W buildach dev i `perf`: `F` — overlay wydajności (na telefonie parametr `?perf`), `Q` — preset jakości, `V` — greybox/oprawa.
 
 ## Struktura folderów
 
 - `src/` — kod źródłowy gry:
+  - `anim/` — warstwa animacji GSAP (`AnimClock` — zegar animacji świata, `motion` — reduced-motion przez `gsap.matchMedia`, `gsapSetup` — rejestracja pluginów i easingi projektu)
+  - `art/` — oprawa graficzna bez widoków (`palette` — tokeny kolorów sekcji/stanów/zagrożeń/UI, `TextureFactory` — wypiekanie `Graphics` do tekstur i atlasów z kluczami i własnością tekstur, `atlasPacking`, `quality` — presety jakości high/low/auto)
+  - `debug/` — narzędzia debug (`PerfMonitor` — overlay i pomiar klatek, `frameStats`, `flags` — `DEBUG_TOOLS`)
   - `engine/` — rdzeń silnika (`Engine`, `Scene`, `Camera`, `InputManager`)
   - `physics/` — fizyka, stałe i kolizje (`PhysicsWorld`, `collision`, `slingshot`)
-  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami, `hazardSounds` — hooki dźwięków faz zagrożeń; `script/` — skrypt poziomu: `LevelScript` (triggery, przerywniki, odtwarzanie stanu przy restarcie) i `StationState` (nastrój stacji))
+  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami, `hazardSounds` — hooki dźwięków faz zagrożeń; `script/` — skrypt poziomu: `LevelScript` (triggery, sygnały runtime `finish` i `sensor:<grupa>`, przerywniki, odtwarzanie stanu przy restarcie) i `StationState` (nastrój stacji))
   - `entities/` — obiekty gry (`Player`, `PlayerView`, `Shrimp`, `enemies/`, `hazards/` — zagrożenia laboratorium: dysze, siatki, kable, zaciski, pościg grodzi, `GroupSensor` — czujnik grupowy wyłączający atramentem całą grupę ramion i prądów, `CycleTimeline`, `labConstants`)
   - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/` — mapa `level1Map`, skrypt `level1Script` (eksportuje `LEVEL1` = mapa + skrypt), tło `level1Backdrop` i widoki w `view/`; `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1, ze stanowiskiem hali maszyn i czujnika grupowego); Etap 1 ma 6 sekcji, w tym rozszerzenie `machine-hall` (śluza + Hala Maszyn)
   - `audio/` — warstwa dźwięku (`AudioManager`)
   - `save/` — zapis postępu w localStorage (`progress`: ukończone etapy, odblokowania, rekordy czasu)
-  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground; `LevelCompleteOverlay` — podsumowanie ukończonego etapu); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DoorsView` — drzwi sterowane skryptem, `TipBubble` — podpowiedź w zatrzymanym kadrze z dymkiem wskazującym obiekt, `DebugOverlay`)
+  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground; `ArtGalleryScene` — galeria oprawy pod `#art-gallery` (paleta, tekstury, ruch, przeszkody, naukowcy, VFX, audio, bohater); `LevelCompleteOverlay` — podsumowanie ukończonego etapu); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DoorsView` — drzwi sterowane skryptem, `ViewSlots` — przełącznik greybox/oprawa per warstwa, `worldBand` — culling pasmowy według zakresu Y kamery, `TipBubble` — podpowiedź w zatrzymanym kadrze z dymkiem wskazującym obiekt, `DebugOverlay`)
 - `assets/` — zasoby gry
+- `scripts/` — skrypty Playwright (`smoke-level1.mjs`, `perf-level1.mjs`)
 - `designs/` — projekty i założenia
 - `implementation-plans/` — plany implementacji
 

@@ -37,6 +37,7 @@ Naukowcy nie są przeciwnikami, z którymi gracz walczy bezpośrednio — znajdu
 | **`3000 m – 2850 m`** | **Nocna Warta (1 naukowiec przy konsoli)** | Trzyma kubek/notatnik, patrzy w monitory, po chwili zauważa ruch w szybie kwarantanny. Podchodzi bliżej do szyby, jakby nie wierzył własnym oczom. |
 | **`2850 m – 2600 m`** | **Galeria Obserwacyjna (2 naukowców)** | Jedna osoba stuka palcem w szkło, druga gwałtownie klika w panel ścienny — w tym momencie uruchamiają się wysięgniki z siatkami przechwytującymi. Widać wyraźnie, że to ludzie sterują pułapkami. |
 | **`2600 m – 2350 m`** | **Kładka Techniczna (Technik przy zaworach)** | W tle za bulajami widać postać biegnącą po schodach równolegle do szybu i szarpiącą dźwignie ciśnieniowe — to próba odcięcia dysz i zablokowania filtrów. |
+| **`2350 m – 2270 m`** | **Sterownia Hali Maszyn (Operator hali)** | Za szybą sterowni, na wysokości czujnika grupowego, operator pilnuje ramion z siatkami. Gdy Oktuś oślepi czujnik atramentem i maszyny gasną, operator dwa razy uderza pięścią w konsolę (ekran zapala się na czerwono), cofa się i bezradnie rozkłada ręce. Scenka jest nagrodą dla gracza, który zrobił zwiad: widać, że to on przechytrzył ludzi. |
 | **`2350 m – 2180 m`** | **Centrum Kontroli Blokady (Główny Badacz)** | Gdy Oktuś omija strefę wysokiego napięcia, sylwetka w centrum dowodzenia zamyka dłoń na czerwonym przycisku awaryjnym. Na ekranach pojawia się napis `LOCKDOWN` — uruchamia się finałowa sekwencja grodzi. |
 
 ---
