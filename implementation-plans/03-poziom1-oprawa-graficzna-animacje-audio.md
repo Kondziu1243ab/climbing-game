@@ -519,7 +519,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
 
 ### Etap K — Przeszkody
-- [ ] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
+- [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
 - [ ] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
 - [ ] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`

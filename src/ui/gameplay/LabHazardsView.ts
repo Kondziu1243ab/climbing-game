@@ -1,6 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
 import type { BubbleJet } from '../../entities/hazards/BubbleJet';
-import type { CyclePhase } from '../../entities/hazards/CycleTimeline';
 import type { GroupSensor } from '../../entities/hazards/GroupSensor';
 import { LAB_CONSTANTS as L } from '../../entities/hazards/labConstants';
 import type { LiveWire } from '../../entities/hazards/LiveWire';
@@ -10,6 +9,7 @@ import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { RectShape, Vec2 } from '../../physics/types';
 import { SURFACE_COLORS } from './GreyboxWorldView';
+import { diodeLook } from './hazardVisuals';
 import { ALL_WORLD, inBand, type WorldBand } from './worldBand';
 
 const STEEL = 0x64748b;
@@ -18,22 +18,8 @@ const WARN_YELLOW = 0xfacc15;
 const DANGER_RED = 0xef4444;
 const ELECTRIC = 0x93c5fd;
 
-/** Status diode colour per phase: green → blinking amber → red (§4 of the art doc), never colour alone. */
-function diodeColor(phase: CyclePhase, progress: number, t: number): { color: number; alpha: number } {
-  switch (phase) {
-    case 'rest':
-      return { color: 0x4ade80, alpha: 0.55 + 0.25 * Math.sin(t * 2) };
-    case 'telegraph': {
-      const freq = 4 + progress * 12;
-      const on = Math.sin(t * freq * Math.PI) > 0;
-      return { color: progress < 0.5 ? WARN_YELLOW : DANGER_RED, alpha: on ? 1 : 0.25 };
-    }
-    case 'active':
-      return { color: DANGER_RED, alpha: 1 };
-    case 'recover':
-      return { color: WARN_YELLOW, alpha: 0.6 };
-  }
-}
+/** Status diode colour per phase (shared mapping, plan 03 K1): never colour alone. */
+const diodeColor = diodeLook;
 
 function dashedLine(g: Graphics, a: Vec2, b: Vec2, dash = 8, gap = 6): Graphics {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
