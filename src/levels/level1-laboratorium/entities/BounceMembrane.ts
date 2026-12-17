@@ -1,9 +1,10 @@
 import gsap from 'gsap';
 import { GlowFilter } from 'pixi-filters/glow';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { resolveCircleObb, type ObbRect } from '../../shared/LevelCollision';
 import { LEVEL1_CONSTANTS } from '../constants';
+import { getLoadedBounceMembraneTexture } from '../LabTextures';
 import { altToY, type BounceMembraneDef } from '../types';
 
 /**
@@ -17,6 +18,7 @@ export class BounceMembrane extends Container {
   private readonly padContainer = new Container();
   private readonly padGfx = new Graphics();
   private readonly ringGfx = new Graphics();
+  private padSprite: Sprite | null = null;
 
   private bounceCooldown = 0;
   private idleTween: gsap.core.Tween | null = null;
@@ -54,6 +56,7 @@ export class BounceMembrane extends Container {
 
     this.padContainer.addChild(this.padGfx);
     this.addChild(this.ringGfx, this.padContainer);
+    this.applyLoadedTexture();
 
     this.idleTween = gsap.to(this.padContainer.scale, {
       x: 1.03,
@@ -63,6 +66,21 @@ export class BounceMembrane extends Container {
       yoyo: true,
       ease: 'sine.inOut',
     });
+  }
+
+  public applyLoadedTexture(): void {
+    if (this.padSprite) return;
+    const tex = getLoadedBounceMembraneTexture();
+    if (!tex) return;
+
+    const sprite = new Sprite(tex);
+    sprite.anchor.set(0.5);
+    sprite.width = this.def.w + 14;
+    sprite.height = Math.max(this.def.h * 1.9, 32);
+    sprite.filters = this.padGfx.filters ? [...this.padGfx.filters] : null;
+    this.padGfx.visible = false;
+    this.padSprite = sprite;
+    this.padContainer.addChild(sprite);
   }
 
   public fixedUpdate(dt: number, worldTimeScale = 1): void {

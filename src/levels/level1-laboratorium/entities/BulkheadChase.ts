@@ -1,8 +1,9 @@
 import gsap from 'gsap';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { resolveCircleAabb, type AabbRect } from '../../shared/LevelCollision';
 import { LEVEL1_CONSTANTS } from '../constants';
+import { getLoadedSluiceClampTexture } from '../LabTextures';
 import { altToY, type SluiceClampDef } from '../types';
 
 type ClampState = 'OPEN' | 'TELEGRAPH' | 'CLOSED';
@@ -18,6 +19,7 @@ export class SluiceClamp extends Container {
   private readonly leftBolt = new Graphics();
   private readonly rightBolt = new Graphics();
   private readonly guideLine = new Graphics();
+  private appliedTexture = false;
 
   private state: ClampState = 'OPEN';
   private timer = 0;
@@ -42,6 +44,30 @@ export class SluiceClamp extends Container {
 
     this.addChild(this.guideLine, this.leftBolt, this.rightBolt);
     this.syncBoltPositions();
+    this.applyLoadedTexture();
+  }
+
+  public applyLoadedTexture(): void {
+    if (this.appliedTexture) return;
+    const tex = getLoadedSluiceClampTexture();
+    if (!tex) return;
+    this.appliedTexture = true;
+
+    const w = this.maxBoltWidth + 12;
+    const left = new Sprite(tex);
+    left.anchor.set(1, 0.5);
+    left.width = w;
+    left.height = 30;
+    left.position.set(0, 0);
+    this.leftBolt.addChild(left);
+
+    const right = new Sprite(tex);
+    right.anchor.set(1, 0.5);
+    right.width = w;
+    right.height = 30;
+    right.scale.x = -Math.abs(right.scale.x);
+    right.position.set(0, 0);
+    this.rightBolt.addChild(right);
   }
 
   public setDifficultyMultiplier(mult: number): void {

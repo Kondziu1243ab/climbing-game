@@ -1,8 +1,13 @@
 import gsap from 'gsap';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { resolveCircleAabb, type AabbRect } from '../../shared/LevelCollision';
 import { LEVEL1_CONSTANTS } from '../constants';
+import {
+  getLoadedCaptureNetHeadTexture,
+  getLoadedCaptureNetHousingTexture,
+  getLoadedCaptureNetShaftTexture,
+} from '../LabTextures';
 import { altToY, type CaptureNetDef } from '../types';
 
 export type CaptureNetState = 'IDLE' | 'TELEGRAPH' | 'EXTEND' | 'ACTIVE' | 'RETRACT';
@@ -27,6 +32,9 @@ export class CaptureNet extends Container {
   private readonly armContainer = new Container();
   private readonly shaftGfx = new Graphics();
   private readonly headGfx = new Graphics();
+  private housingSprite: Sprite | null = null;
+  private shaftSprite: TilingSprite | null = null;
+  private headSprite: Sprite | null = null;
 
   private state: CaptureNetState = 'IDLE';
   private timer = 0;
@@ -53,10 +61,11 @@ export class CaptureNet extends Container {
     this.drawArm();
 
     this.armContainer.addChild(this.shaftGfx, this.headGfx);
-    this.armContainer.scale.x = 0;
     this.armContainer.visible = false;
+    this.syncArmExtend(0);
 
     this.addChild(this.rangePreviewGfx, this.armContainer, this.housingGfx, this.ledGfx);
+    this.applyLoadedTexture();
 
     this.ledPulseTween = gsap.to(this.ledGfx, {
       alpha: 0.35,
@@ -65,6 +74,56 @@ export class CaptureNet extends Container {
       yoyo: true,
       ease: 'sine.inOut',
     });
+  }
+
+  public applyLoadedTexture(): void {
+    const housingTex = getLoadedCaptureNetHousingTexture();
+    if (housingTex && !this.housingSprite) {
+      const hs = new Sprite(housingTex);
+      hs.anchor.set(0, 0.5);
+      hs.width = 24;
+      hs.height = 48;
+      hs.position.set(this.dirX > 0 ? -4 : 4, 0);
+      if (this.dirX < 0) {
+        hs.scale.x = -Math.abs(hs.scale.x);
+      }
+      this.housingGfx.visible = false;
+      this.housingSprite = hs;
+      this.addChildAt(hs, this.getChildIndex(this.housingGfx));
+    }
+
+    const shaftTex = getLoadedCaptureNetShaftTexture();
+    if (shaftTex && !this.shaftSprite) {
+      const shaftLen = Math.max(10, this.def.reach - 20);
+      const ss = new TilingSprite({
+        texture: shaftTex,
+        width: shaftLen,
+        height: 14,
+      });
+      ss.anchor.set(0, 0.5);
+      ss.position.set(this.dirX > 0 ? 0 : -shaftLen, 0);
+      ss.tileScale.set(0.5, 14 / shaftTex.height);
+      this.shaftGfx.visible = false;
+      this.shaftSprite = ss;
+      this.armContainer.addChildAt(ss, this.armContainer.getChildIndex(this.shaftGfx));
+    }
+
+    if (this.headSprite) return;
+    const tex = getLoadedCaptureNetHeadTexture();
+    if (!tex) return;
+
+    const tipX = this.dirX * (this.def.reach - 16);
+    const sprite = new Sprite(tex);
+    sprite.anchor.set(0.5);
+    sprite.position.set(tipX, 0);
+    sprite.width = 48;
+    sprite.height = 48;
+    if (this.dirX < 0) {
+      sprite.scale.x = -Math.abs(sprite.scale.x);
+    }
+    this.headGfx.visible = false;
+    this.headSprite = sprite;
+    this.armContainer.addChild(sprite);
   }
 
   public setDifficultyMultiplier(mult: number): void {
@@ -78,7 +137,7 @@ export class CaptureNet extends Container {
     this.timer = this.def.phaseOffsetS ?? 0;
     this.extendRatio = 0;
     this.armContainer.visible = false;
-    this.armContainer.scale.x = 0;
+    this.syncArmExtend(0);
     this.rangePreviewGfx.visible = false;
     this.housingGfx.x = 0;
   }
@@ -122,18 +181,14 @@ export class CaptureNet extends Container {
         if (this.timer >= idleDur) {
           this.timer -= idleDur;
           this.state = 'TELEGRAPH';
-          this.rangePreviewGfx.visible = true;
-          this.rangePreviewGfx.scale.x = 0;
           this.callbacks.onTelegraph?.();
         }
         break;
 
       case 'TELEGRAPH':
-        this.rangePreviewGfx.scale.x = Math.min(1, this.timer / teleDur);
         if (this.timer >= teleDur) {
           this.timer -= teleDur;
           this.state = 'EXTEND';
-          this.rangePreviewGfx.visible = false;
           this.housingGfx.x = 0;
           this.playExtendTimeline();
           this.callbacks.onExtend?.();
@@ -261,8 +316,8 @@ export class CaptureNet extends Container {
     this.extendTl?.kill();
     this.retractTween?.kill();
     this.armContainer.visible = true;
-    this.armContainer.scale.x = 0;
     this.extendRatio = 0;
+    this.syncArmExtend(0);
 
     const proxy = { ratio: 0 };
     this.extendTl = gsap.timeline();
@@ -273,7 +328,7 @@ export class CaptureNet extends Container {
         ease: 'power3.out',
         onUpdate: () => {
           this.extendRatio = proxy.ratio;
-          this.armContainer.scale.x = proxy.ratio;
+          this.syncArmExtend(proxy.ratio);
         },
       })
       .to(proxy, {
@@ -282,7 +337,7 @@ export class CaptureNet extends Container {
         ease: 'power1.inOut',
         onUpdate: () => {
           this.extendRatio = proxy.ratio;
-          this.armContainer.scale.x = proxy.ratio;
+          this.syncArmExtend(proxy.ratio);
         },
       });
   }
@@ -298,7 +353,7 @@ export class CaptureNet extends Container {
       ease: 'power2.inOut',
       onUpdate: () => {
         this.extendRatio = proxy.ratio;
-        this.armContainer.scale.x = proxy.ratio;
+        this.syncArmExtend(proxy.ratio);
       },
       onComplete: () => {
         this.armContainer.visible = false;
@@ -325,29 +380,36 @@ export class CaptureNet extends Container {
     this.ledGfx.circle(ledX, -13, 3.8).fill(0xffffff);
   }
 
+  private syncArmExtend(ratio: number): void {
+    const shaftLen = Math.max(1, (this.def.reach - 20) * ratio);
+    if (this.shaftSprite) {
+      this.shaftSprite.width = shaftLen;
+      this.shaftSprite.position.set(this.dirX > 0 ? 0 : -shaftLen, 0);
+    } else {
+      this.shaftGfx.scale.x = ratio;
+    }
+
+    const tipX = this.dirX * (this.def.reach - 16) * ratio;
+    if (this.headSprite) {
+      this.headSprite.x = tipX;
+    } else {
+      this.headGfx.x = tipX - this.dirX * (this.def.reach - 14);
+    }
+  }
+
   private drawRangePreview(): void {
     const reach = this.def.reach;
-    const xStart = this.dirX > 0 ? 0 : -reach;
-    const xEnd = this.dirX > 0 ? reach : 0;
+    const xEnd = this.dirX > 0 ? reach : -reach;
 
+    // Subtle laser-line telegraph instead of noisy background box
     this.rangePreviewGfx
-      .rect(xStart, -20, reach, 40)
-      .fill({ color: 0xff3b30, alpha: 0.08 });
-
-    // Dashed range outline
-    for (let dx = 0; dx < reach - 4; dx += 12) {
-      const segStart = xStart + dx;
-      const segEnd = Math.min(xEnd, segStart + 7);
-      this.rangePreviewGfx
-        .moveTo(segStart, -20)
-        .lineTo(segEnd, -20)
-        .moveTo(segStart, 20)
-        .lineTo(segEnd, 20);
-    }
+      .moveTo(0, 0)
+      .lineTo(xEnd, 0)
+      .stroke({ width: 1.5, color: 0xff3b30, alpha: 0.45 });
     this.rangePreviewGfx
-      .moveTo(this.dirX > 0 ? reach : -reach, -20)
-      .lineTo(this.dirX > 0 ? reach : -reach, 20)
-      .stroke({ width: 1.5, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, alpha: 0.78 });
+      .moveTo(xEnd, -10)
+      .lineTo(xEnd, 10)
+      .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, alpha: 0.7 });
     this.rangePreviewGfx.visible = false;
   }
 

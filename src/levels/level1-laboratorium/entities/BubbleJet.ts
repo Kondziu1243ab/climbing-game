@@ -1,7 +1,11 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { DirectionalForceZone, PhysicsBody, Vec2 } from '../../../physics/types';
 import { LEVEL1_CONSTANTS } from '../constants';
-import { getLabBubbleTexture, getLabGlowDiscTexture } from '../LabTextures';
+import {
+  getLabBubbleTexture,
+  getLabGlowDiscTexture,
+  getLoadedBubbleNozzleTexture,
+} from '../LabTextures';
 import { altToY, type BubbleJetDef } from '../types';
 
 type JetState = 'OFF' | 'TELEGRAPH' | 'ACTIVE';
@@ -28,6 +32,7 @@ export class BubbleJet extends Container {
 
   private readonly nozzleGfx = new Graphics();
   private readonly ledGfx = new Graphics();
+  private nozzleSprite: Sprite | null = null;
   private readonly nozzleGlow: Sprite;
   private readonly streamBgGfx = new Graphics();
   private readonly bubblesContainer = new Container();
@@ -76,6 +81,22 @@ export class BubbleJet extends Container {
     this.initBubbles();
 
     this.addChild(this.streamBgGfx, this.nozzleGlow, this.bubblesContainer, this.nozzleGfx, this.ledGfx);
+    this.applyLoadedTexture();
+  }
+
+  public applyLoadedTexture(): void {
+    if (this.nozzleSprite) return;
+    const tex = getLoadedBubbleNozzleTexture();
+    if (!tex) return;
+
+    const sprite = new Sprite(tex);
+    sprite.anchor.set(0.5, 0.5);
+    sprite.width = this.def.width * 1.1;
+    sprite.height = 30;
+    sprite.position.set(0, 6);
+    this.nozzleGfx.visible = false;
+    this.nozzleSprite = sprite;
+    this.addChildAt(sprite, this.getChildIndex(this.nozzleGfx));
   }
 
   public setDifficultyMultiplier(mult: number): void {

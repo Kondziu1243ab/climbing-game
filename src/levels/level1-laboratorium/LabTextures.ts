@@ -1,6 +1,14 @@
 import { Assets, CanvasSource, Texture } from 'pixi.js';
 import armoredGlassUrl from '../../../assets/level1/armored-glass-tile.png';
+import bounceMembraneUrl from '../../../assets/level1/bounce-membrane.png';
+import bubbleNozzleUrl from '../../../assets/level1/bubble-nozzle.png';
+import cableElectrodeTipUrl from '../../../assets/level1/cable-electrode-tip.png';
+import cableJunctionBoxUrl from '../../../assets/level1/cable-junction-box.png';
+import captureNetHeadUrl from '../../../assets/level1/capture-net-head.png';
+import captureNetHousingUrl from '../../../assets/level1/capture-net-housing.png';
+import captureNetShaftUrl from '../../../assets/level1/capture-net-shaft.png';
 import labPipeUrl from '../../../assets/level1/lab-pipe-tile.png';
+import sluiceClampUrl from '../../../assets/level1/sluice-clamp.png';
 import specimenTankUrl from '../../../assets/level1/specimen-tank.png';
 import steelPlateUrl from '../../../assets/level1/steel-plate-tile.png';
 
@@ -16,6 +24,14 @@ let loadedSteelTexture: Texture | null = null;
 let loadedGlassTexture: Texture | null = null;
 let loadedPipeTexture: Texture | null = null;
 let loadedSpecimenTankTexture: Texture | null = null;
+let loadedBounceMembraneTexture: Texture | null = null;
+let loadedBubbleNozzleTexture: Texture | null = null;
+let loadedCaptureNetHeadTexture: Texture | null = null;
+let loadedCaptureNetHousingTexture: Texture | null = null;
+let loadedCaptureNetShaftTexture: Texture | null = null;
+let loadedSluiceClampTexture: Texture | null = null;
+let loadedCableJunctionBoxTexture: Texture | null = null;
+let loadedCableElectrodeTipTexture: Texture | null = null;
 let loadPromise: Promise<void> | null = null;
 
 /**
@@ -30,6 +46,14 @@ export function loadLabTextures(): Promise<void> {
     armoredGlassUrl,
     labPipeUrl,
     specimenTankUrl,
+    bounceMembraneUrl,
+    bubbleNozzleUrl,
+    captureNetHeadUrl,
+    captureNetHousingUrl,
+    captureNetShaftUrl,
+    sluiceClampUrl,
+    cableJunctionBoxUrl,
+    cableElectrodeTipUrl,
   ])
     .then((res) => {
       const steel = res[steelPlateUrl];
@@ -51,6 +75,18 @@ export function loadLabTextures(): Promise<void> {
       if (tank) {
         loadedSpecimenTankTexture = tank;
       }
+      loadedBounceMembraneTexture = res[bounceMembraneUrl] ?? null;
+      loadedBubbleNozzleTexture = res[bubbleNozzleUrl] ?? null;
+      loadedCaptureNetHeadTexture = res[captureNetHeadUrl] ?? null;
+      loadedCaptureNetHousingTexture = res[captureNetHousingUrl] ?? null;
+      const netShaft = res[captureNetShaftUrl];
+      if (netShaft) {
+        netShaft.source.addressMode = 'repeat';
+        loadedCaptureNetShaftTexture = netShaft;
+      }
+      loadedSluiceClampTexture = res[sluiceClampUrl] ?? null;
+      loadedCableJunctionBoxTexture = res[cableJunctionBoxUrl] ?? null;
+      loadedCableElectrodeTipTexture = res[cableElectrodeTipUrl] ?? null;
     })
     .catch((err) => {
       console.warn('[LabTextures] Failed to preload PNG textures, using procedural fallback:', err);
@@ -65,6 +101,38 @@ export function getLoadedLabPipeTexture(): Texture | null {
 
 export function getLoadedLabSpecimenTankTexture(): Texture | null {
   return loadedSpecimenTankTexture;
+}
+
+export function getLoadedBounceMembraneTexture(): Texture | null {
+  return loadedBounceMembraneTexture;
+}
+
+export function getLoadedBubbleNozzleTexture(): Texture | null {
+  return loadedBubbleNozzleTexture;
+}
+
+export function getLoadedCaptureNetHeadTexture(): Texture | null {
+  return loadedCaptureNetHeadTexture;
+}
+
+export function getLoadedCaptureNetHousingTexture(): Texture | null {
+  return loadedCaptureNetHousingTexture;
+}
+
+export function getLoadedCaptureNetShaftTexture(): Texture | null {
+  return loadedCaptureNetShaftTexture;
+}
+
+export function getLoadedSluiceClampTexture(): Texture | null {
+  return loadedSluiceClampTexture;
+}
+
+export function getLoadedCableJunctionBoxTexture(): Texture | null {
+  return loadedCableJunctionBoxTexture;
+}
+
+export function getLoadedCableElectrodeTipTexture(): Texture | null {
+  return loadedCableElectrodeTipTexture;
 }
 
 /**

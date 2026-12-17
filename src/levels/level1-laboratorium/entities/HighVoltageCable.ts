@@ -1,9 +1,13 @@
 import { GlowFilter } from 'pixi-filters/glow';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { PHYSICS_CONSTANTS } from '../../../physics/constants';
 import { distancePointToSegment } from '../../shared/LevelCollision';
 import { LEVEL1_CONSTANTS } from '../constants';
+import {
+  getLoadedCableElectrodeTipTexture,
+  getLoadedCableJunctionBoxTexture,
+} from '../LabTextures';
 import { altToY, type HighVoltageCableDef } from '../types';
 
 export type CableState = 'SAFE' | 'TELEGRAPH' | 'ACTIVE';
@@ -29,6 +33,9 @@ export class HighVoltageCable extends Container {
   private readonly glowGfx = new Graphics();
   private readonly arcGfx = new Graphics();
   private readonly sparkGfx = new Graphics();
+  private readonly boxASprite: Sprite | null = null;
+  private readonly boxBSprite: Sprite | null = null;
+  private readonly tipSprite: Sprite | null = null;
 
   private state: CableState = 'SAFE';
   private timer = 0;
@@ -63,6 +70,36 @@ export class HighVoltageCable extends Container {
     ];
 
     this.addChild(this.glowGfx, this.cableGfx, this.arcGfx, this.sparkGfx);
+
+    const boxTex = getLoadedCableJunctionBoxTexture();
+    if (boxTex) {
+      this.boxASprite = new Sprite(boxTex);
+      this.boxASprite.anchor.set(0.5);
+      this.boxASprite.width = 20;
+      this.boxASprite.height = 20;
+      this.boxASprite.position.set(this.anchorA.x, this.anchorA.y);
+      this.addChild(this.boxASprite);
+
+      if (def.variant === 'spanned') {
+        this.boxBSprite = new Sprite(boxTex);
+        this.boxBSprite.anchor.set(0.5);
+        this.boxBSprite.width = 20;
+        this.boxBSprite.height = 20;
+        this.boxBSprite.position.set(this.anchorB.x, this.anchorB.y);
+        this.addChild(this.boxBSprite);
+      }
+    }
+
+    const tipTex = getLoadedCableElectrodeTipTexture();
+    if (tipTex && def.variant !== 'spanned') {
+      this.tipSprite = new Sprite(tipTex);
+      this.tipSprite.anchor.set(0.5, 0.25);
+      this.tipSprite.width = 16;
+      this.tipSprite.height = 16;
+      this.tipSprite.position.set(this.currentEnd.x, this.currentEnd.y);
+      this.addChild(this.tipSprite);
+    }
+
     this.redrawCableBody();
   }
 
@@ -192,21 +229,6 @@ export class HighVoltageCable extends Container {
   private redrawCableBody(): void {
     this.cableGfx.clear();
 
-    // Junction boxes with BHP warning border
-    this.cableGfx
-      .roundRect(this.anchorA.x - 8, this.anchorA.y - 8, 16, 16, 3)
-      .fill(0x14181f)
-      .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW })
-      .circle(this.anchorA.x, this.anchorA.y, 2.5)
-      .fill(this.state === 'ACTIVE' ? 0x7dd3fc : this.state === 'TELEGRAPH' ? 0xffd13b : 0x34d399);
-
-    if (this.def.variant === 'spanned') {
-      this.cableGfx
-        .roundRect(this.currentEnd.x - 8, this.currentEnd.y - 8, 16, 16, 3)
-        .fill(0x14181f)
-        .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW });
-    }
-
     // Thick black/yellow BHP insulated cable
     this.cableGfx
       .moveTo(this.anchorA.x, this.anchorA.y)
@@ -218,12 +240,38 @@ export class HighVoltageCable extends Container {
       .lineTo(this.currentEnd.x, this.currentEnd.y)
       .stroke({ width: 2.2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW, cap: 'round', alpha: 0.85 });
 
+    // Junction boxes with BHP warning border (procedural fallback if sprite not loaded)
+    if (!this.boxASprite) {
+      this.cableGfx
+        .roundRect(this.anchorA.x - 8, this.anchorA.y - 8, 16, 16, 3)
+        .fill(0x14181f)
+        .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW });
+    }
+    this.cableGfx
+      .circle(this.anchorA.x, this.anchorA.y, 2.5)
+      .fill(this.state === 'ACTIVE' ? 0x7dd3fc : this.state === 'TELEGRAPH' ? 0xffd13b : 0x34d399);
+
+    if (this.def.variant === 'spanned' && !this.boxBSprite) {
+      this.cableGfx
+        .roundRect(this.currentEnd.x - 8, this.currentEnd.y - 8, 16, 16, 3)
+        .fill(0x14181f)
+        .stroke({ width: 2, color: LEVEL1_CONSTANTS.COLORS.HAZARD_YELLOW });
+    }
+
     // Exposed copper core at hanging tip
     if (this.def.variant !== 'spanned') {
-      this.cableGfx
-        .circle(this.currentEnd.x, this.currentEnd.y, 5)
-        .fill(0xf97316)
-        .stroke({ width: 1.5, color: 0xfef08a });
+      if (this.tipSprite) {
+        this.tipSprite.position.set(this.currentEnd.x, this.currentEnd.y);
+        this.tipSprite.rotation = Math.atan2(
+          this.currentEnd.y - this.anchorA.y,
+          this.currentEnd.x - this.anchorA.x,
+        ) - Math.PI / 2;
+      } else {
+        this.cableGfx
+          .circle(this.currentEnd.x, this.currentEnd.y, 5)
+          .fill(0xf97316)
+          .stroke({ width: 1.5, color: 0xfef08a });
+      }
     }
   }
 
