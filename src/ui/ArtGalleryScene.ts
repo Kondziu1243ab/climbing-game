@@ -1,0 +1,402 @@
+import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
+import { AnimClock } from '../anim/AnimClock';
+import { EASES } from '../anim/gsapSetup';
+import { HAZARD_PALETTE, SECTION_PALETTES, STATION_LIGHT, SURFACE_PALETTE, UI_PALETTE, type SectionPalette } from '../art/palette';
+import type { AtlasEntry } from '../art/TextureFactory';
+import type { Engine } from '../engine/Engine';
+import { Scene, type SceneContext } from '../engine/Scene';
+import { t, type TranslationKey } from '../i18n';
+import { PillButton } from './PillButton';
+
+const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+const MARGIN = 14;
+const MAX_WIDTH = 460;
+/** Key prefix of the textures the gallery bakes (released when it closes). */
+const TEX = 'gallery/';
+
+export type GalleryTab = 'palette' | 'textures' | 'motion' | 'hazards' | 'scientists' | 'vfx' | 'audio' | 'hero';
+export const GALLERY_TABS: readonly GalleryTab[] = ['palette', 'textures', 'motion', 'hazards', 'scientists', 'vfx', 'audio', 'hero'];
+
+/** Tabs whose content arrives in a later stage of plan 03, with that stage. */
+const COMING: Partial<Record<GalleryTab, { stage: string; key: TranslationKey }>> = {
+  hazards: { stage: 'K', key: 'gallery_soon_hazards' },
+  scientists: { stage: 'L', key: 'gallery_soon_scientists' },
+  vfx: { stage: 'M', key: 'gallery_soon_vfx' },
+  audio: { stage: 'N', key: 'gallery_soon_audio' },
+  hero: { stage: 'I', key: 'gallery_soon_hero' },
+};
+
+const label = (text: string, size = 11, color: number = UI_PALETTE.textMuted, mono = false) =>
+  new Text({ text, style: { fontFamily: mono ? MONO : FONT_FAMILY, fontSize: size, fontWeight: '600', fill: color } });
+
+/**
+ * Art gallery (plan 03, H4, §4): every piece of the Level 1 art in isolation, the counterpart of
+ * the mechanics polygon for graphics. Opened from the Playground or with `#art-gallery`
+ * (`#art-gallery-<tab>` opens a tab directly, e.g. for smoke screenshots).
+ *
+ * Now: colour tokens, the texture factory (bake + atlas, checked in a real renderer) and the
+ * project eases on a world clock with pause and slow motion. The other tabs fill up with their
+ * stages (hero I, hazards K, scientists L, VFX M, audio N).
+ */
+export class ArtGalleryScene extends Scene {
+  private readonly bg = new Graphics();
+  private readonly header = new Container();
+  private readonly title = label('', 16, UI_PALETTE.text);
+  private readonly backButton: PillButton;
+  private readonly tabButtons = new Map<GalleryTab, PillButton>();
+  /** Scrollable content of the current tab. */
+  private readonly content = new Container();
+  private readonly contentMask = new Graphics();
+  private readonly hitRect = new Rectangle(0, 0, 1, 1);
+  /** Gallery's own world clock: paused / slowed with the motion tab's buttons. */
+  private readonly clock = new AnimClock();
+  private clockSpeed = 1;
+  private tab: GalleryTab;
+  private width = 1;
+  private height = 1;
+  private contentTop = 0;
+  private contentHeight = 0;
+  private scroll = 0;
+  private drag: { y: number; scroll: number } | null = null;
+
+  constructor(
+    private readonly engine: Engine,
+    private readonly onBack: () => void,
+    initialTab: GalleryTab = 'palette',
+  ) {
+    super();
+    this.tab = initialTab;
+    this.backButton = new PillButton(t('playgroundBack'), () => this.onBack(), { width: 84, height: 30, fontSize: 11 });
+    for (const tab of GALLERY_TABS) {
+      this.tabButtons.set(tab, new PillButton(t(`gallery_tab_${tab}` as TranslationKey), () => this.showTab(tab), { width: 96, height: 28, fontSize: 11 }));
+    }
+  }
+
+  public get currentTab(): GalleryTab {
+    return this.tab;
+  }
+
+  /** Textures the factory holds for the gallery (smoke check). */
+  public get textureCount(): number {
+    return this.engine.textures.has(`${TEX}atlas`) && this.engine.textures.has(`${TEX}panel`) ? 2 : 0;
+  }
+
+  public onEnter(ctx: SceneContext): void {
+    this.engine.audio.playMusic('menu');
+    this.title.text = t('gallery_title');
+    this.title.anchor.set(0.5);
+    this.header.addChild(this.title, this.backButton, ...this.tabButtons.values());
+    this.content.mask = this.contentMask;
+    this.container.addChild(this.bg, this.content, this.contentMask, this.header);
+
+    this.container.eventMode = 'static';
+    this.container.hitArea = this.hitRect;
+    this.container.on('pointerdown', this.handleDown, this);
+    this.container.on('globalpointermove', this.handleMove, this);
+    this.container.on('pointerup', this.handleUp, this);
+    this.container.on('pointerupoutside', this.handleUp, this);
+    this.container.on('wheel', this.handleWheel, this);
+    this.layout(ctx.width, ctx.height);
+    this.showTab(this.tab);
+  }
+
+  public onResize(width: number, height: number): void {
+    this.layout(width, height);
+    this.showTab(this.tab);
+  }
+
+  public onUpdate(dt: number): void {
+    this.clock.advance(dt * this.clockSpeed);
+  }
+
+  public onExit(): void {
+    this.container.removeAllListeners();
+    this.clock.clear();
+  }
+
+  public override destroy(): void {
+    this.clock.destroy();
+    this.clearContent();
+    super.destroy();
+    // The factory owns the textures: free the gallery's once no sprite shows them.
+    this.engine.textures.releaseAll(TEX);
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private showTab(tab: GalleryTab): void {
+    this.tab = tab;
+    for (const [id, button] of this.tabButtons) button.setActive(id === tab);
+    this.clearContent();
+    this.scroll = 0;
+    const width = Math.min(this.width - MARGIN * 2, MAX_WIDTH);
+    let height: number;
+    switch (tab) {
+      case 'palette':
+        height = this.buildPalette(width);
+        break;
+      case 'textures':
+        height = this.buildTextures(width);
+        break;
+      case 'motion':
+        height = this.buildMotion(width);
+        break;
+      default:
+        height = this.buildComing(tab, width);
+    }
+    this.contentHeight = height;
+    this.applyScroll();
+  }
+
+  private clearContent(): void {
+    this.clock.clear();
+    // Sprites only: the textures belong to the factory, so never `destroy(true)` here.
+    for (const child of this.content.removeChildren()) child.destroy({ children: true });
+  }
+
+  /** Colour tokens: sections, station states, surfaces, hazards, UI. */
+  private buildPalette(width: number): number {
+    let y = 0;
+    const heading = (text: string) => {
+      const h = label(text, 11, UI_PALETTE.accent);
+      h.position.set(0, y);
+      this.content.addChild(h);
+      y += 18;
+    };
+    const swatchRow = (name: string, colors: [string, number][]) => {
+      const row = new Container();
+      row.position.set(0, y);
+      const name1 = label(name, 10, UI_PALETTE.text);
+      row.addChild(name1);
+      const size = Math.min(30, (width - 90) / colors.length - 4);
+      colors.forEach(([key, color], i) => {
+        const x = 90 + i * (size + 4);
+        row.addChild(new Graphics().roundRect(x, 0, size, size, 4).fill({ color }).stroke({ width: 1, color: 0xffffff, alpha: 0.15 }));
+        const k = label(key.slice(0, 5), 7, UI_PALETTE.textMuted);
+        k.position.set(x, size + 1);
+        row.addChild(k);
+      });
+      this.content.addChild(row);
+      y += size + 16;
+    };
+
+    heading(t('gallery_palette_sections'));
+    for (const [id, p] of Object.entries(SECTION_PALETTES)) {
+      swatchRow(id, (Object.keys(p) as (keyof SectionPalette)[]).map((k) => [k, p[k]]));
+    }
+    y += 6;
+    heading(t('gallery_palette_station'));
+    const states = Object.entries(STATION_LIGHT);
+    const perRow = width >= 440 ? 4 : 2;
+    const cell = width / perRow;
+    states.forEach(([id, light], i) => {
+      const x = (i % perRow) * cell;
+      const yy = y + Math.floor(i / perRow) * 40;
+      const dot = new Graphics().circle(x + 12, yy + 12, 10).fill({ color: light.color, alpha: 0.4 + light.wash * 2 });
+      if (light.alarm) dot.circle(x + 12, yy + 12, 13).stroke({ width: 2, color: light.color });
+      const name = label(`${id}\nwash ${light.wash}  vig ${light.vignette}`, 8, UI_PALETTE.text, true);
+      name.position.set(x + 28, yy + 2);
+      this.content.addChild(dot, name);
+    });
+    y += Math.ceil(states.length / perRow) * 40 + 6;
+    heading(t('gallery_palette_surfaces'));
+    for (const [id, p] of Object.entries(SURFACE_PALETTE)) swatchRow(id, Object.entries(p));
+    y += 6;
+    heading(t('gallery_palette_hazards'));
+    swatchRow('hazards', Object.entries(HAZARD_PALETTE).slice(0, 7));
+    swatchRow('', Object.entries(HAZARD_PALETTE).slice(7));
+    swatchRow('UI', Object.entries(UI_PALETTE));
+    return y;
+  }
+
+  /** Texture factory in a real renderer: one bake and one atlas, with origin markers. */
+  private buildTextures(width: number): number {
+    const factory = this.engine.textures;
+    const panel = factory.bake(`${TEX}panel`, () => samplePanel(), new Rectangle(-4, -4, 168, 72));
+    const pieces = factory.atlas(`${TEX}atlas`, sampleAtlasEntries());
+
+    let y = 0;
+    const info = label(t('gallery_textures_info'), 10, UI_PALETTE.textMuted);
+    info.style.wordWrap = true;
+    info.style.wordWrapWidth = width;
+    this.content.addChild(info);
+    y += info.height + 12;
+
+    const placed = (texture: Texture, x: number, yy: number, name: string) => {
+      const sprite = new Sprite(texture);
+      sprite.position.set(x, yy);
+      // Crosshair on the sprite position: the drawing's origin must sit exactly here.
+      const cross = new Graphics().moveTo(x - 5, yy).lineTo(x + 5, yy).moveTo(x, yy - 5).lineTo(x, yy + 5).stroke({ width: 1, color: 0xf0abfc });
+      const tag = label(name, 8, UI_PALETTE.textMuted, true);
+      tag.position.set(Math.max(0, x - 20), yy + (texture.height > 40 ? texture.height + 6 : 30));
+      this.content.addChild(sprite, cross, tag);
+    };
+    placed(panel, 4, y + 4, 'bake: panel');
+    y += 100;
+    let x = 30;
+    for (const [key, texture] of pieces) {
+      if (x > width - 30) {
+        x = 30;
+        y += 64;
+      }
+      placed(texture, x, y + 20, key);
+      x += 64;
+    }
+    y += 70;
+    const source = [...pieces.values()][0]?.source;
+    const stats = label(
+      `atlas ${source ? `${source.width}×${source.height} @${source.resolution}` : '-'} • ${pieces.size} ${t('gallery_textures_pieces')} • ${t('gallery_textures_owned')} ${this.engine.textures.count}`,
+      9,
+      UI_PALETTE.text,
+      true,
+    );
+    stats.position.set(0, y);
+    this.content.addChild(stats);
+    return y + 24;
+  }
+
+  /** The project eases on the gallery's world clock, with pause and slow motion. */
+  private buildMotion(width: number): number {
+    let y = 0;
+    const controls: [string, number][] = [['▶ 1×', 1], ['¼×', 0.25], ['❚❚', 0]];
+    controls.forEach(([text, speed], i) => {
+      const button = new PillButton(text, () => {
+        this.clockSpeed = speed;
+        this.clock.setPaused(speed === 0);
+      }, { width: 64, height: 28, fontSize: 12 });
+      button.position.set(40 + i * 72, 14);
+      this.content.addChild(button);
+    });
+    y += 40;
+    const rows: [string, (box: Container, track: number) => void][] = [
+      ['telegraph', (box) => this.clock.to(box, { x: '+=6', duration: 0.9, ease: EASES.telegraph, repeat: -1, repeatDelay: 0.6 })],
+      ['rattle', (box) => this.clock.to(box, { rotation: 0.12, duration: 0.8, ease: EASES.rattle, repeat: -1, repeatDelay: 0.6 })],
+      ['limpDrop', (box) => this.clock.fromTo(box, { y: box.y - 40 }, { y: box.y, duration: 1.2, ease: EASES.limpDrop, repeat: -1, repeatDelay: 0.6 })],
+      ['netShoot', (box, track) => this.clock.fromTo(box, { x: 110 }, { x: 110 + track, duration: 0.5, ease: EASES.netShoot, repeat: -1, repeatDelay: 1 })],
+    ];
+    for (const [name, animate] of rows) {
+      y += name === 'limpDrop' ? 40 : 0;
+      const tag = label(name, 10, UI_PALETTE.text, true);
+      tag.position.set(0, y + 6);
+      const box = new Container();
+      box.addChild(new Graphics().roundRect(-14, -10, 28, 20, 4).fill({ color: HAZARD_PALETTE.housing }).stroke({ width: 1.5, color: HAZARD_PALETTE.stripeA }));
+      box.position.set(110, y + 12);
+      this.content.addChild(tag, box);
+      animate(box, Math.max(60, width - 150));
+      y += 44;
+    }
+    const note = label(t('gallery_motion_note'), 9, UI_PALETTE.textMuted);
+    note.style.wordWrap = true;
+    note.style.wordWrapWidth = width;
+    note.position.set(0, y);
+    this.content.addChild(note);
+    return y + note.height + 10;
+  }
+
+  private buildComing(tab: GalleryTab, width: number): number {
+    const coming = COMING[tab];
+    const text = label(coming ? `${t('gallery_stage')} ${coming.stage}\n\n${t(coming.key)}` : '', 12, UI_PALETTE.textMuted);
+    text.style.wordWrap = true;
+    text.style.wordWrapWidth = width;
+    text.style.lineHeight = 18;
+    this.content.addChild(text);
+    return text.height;
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private layout(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+    this.hitRect.width = width;
+    this.hitRect.height = height;
+    this.bg.clear().rect(0, 0, width, height).fill({ color: SECTION_PALETTES.quarantine.bgBottom });
+
+    const top = Math.max(12, height * 0.02);
+    this.backButton.position.set(MARGIN + 42, top + 15);
+    this.title.position.set(width / 2 + 30, top + 15);
+    const contentWidth = Math.min(width - MARGIN * 2, MAX_WIDTH);
+    const left = (width - contentWidth) / 2;
+    const perRow = 4;
+    const gap = 6;
+    const buttonW = (contentWidth - gap * (perRow - 1)) / perRow;
+    GALLERY_TABS.forEach((tab, i) => {
+      const button = this.tabButtons.get(tab)!;
+      button.setBox(buttonW, 28);
+      button.position.set(left + buttonW / 2 + (i % perRow) * (buttonW + gap), top + 52 + Math.floor(i / perRow) * 34);
+    });
+    this.contentTop = top + 52 + Math.ceil(GALLERY_TABS.length / perRow) * 34 + 4;
+    this.content.x = left;
+    this.contentMask.clear().rect(0, this.contentTop, width, height - this.contentTop).fill({ color: 0xffffff });
+    this.applyScroll();
+  }
+
+  private applyScroll(): void {
+    const visible = this.height - this.contentTop - 12;
+    const min = Math.min(0, visible - this.contentHeight);
+    this.scroll = Math.max(min, Math.min(0, this.scroll));
+    this.content.y = this.contentTop + 6 + this.scroll;
+  }
+
+  private handleDown(e: FederatedPointerEvent): void {
+    if (e.global.y < this.contentTop) return;
+    this.drag = { y: e.global.y, scroll: this.scroll };
+  }
+
+  private handleMove(e: FederatedPointerEvent): void {
+    if (!this.drag) return;
+    this.scroll = this.drag.scroll + (e.global.y - this.drag.y);
+    this.applyScroll();
+  }
+
+  private handleUp(): void {
+    this.drag = null;
+  }
+
+  private handleWheel(e: { deltaY: number }): void {
+    this.scroll -= e.deltaY;
+    this.applyScroll();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sample art for the texture check (the real pieces arrive with stages J and K)
+// ---------------------------------------------------------------------------
+
+/** A riveted teal steel plate with a rubber rim (SAFE_STICKY sample). */
+function samplePanel(): Container {
+  const p = SURFACE_PALETTE.SAFE_STICKY;
+  const g = new Graphics().roundRect(0, 0, 160, 64, 8).fill({ color: p.base }).stroke({ width: 3, color: p.rim, alignment: 1 });
+  for (let x = 14; x + 12 <= 148; x += 24) g.rect(x, 18, 12, 28).fill({ color: p.detail });
+  for (const [x, y] of [[8, 8], [152, 8], [8, 56], [152, 56]]) g.circle(x, y, 2.5).fill({ color: p.dark });
+  return g;
+}
+
+/** Small pieces drawn around their own origin, each with a frame that encloses it. */
+function sampleAtlasEntries(): AtlasEntry[] {
+  const centred = (r: number) => new Rectangle(-r, -r, r * 2, r * 2);
+  const led = (color: number) => () => new Graphics().circle(0, 0, 9).fill({ color, alpha: 0.35 }).circle(0, 0, 5).fill({ color });
+  return [
+    { key: 'led-safe', build: led(HAZARD_PALETTE.ledSafe), frame: centred(10) },
+    { key: 'led-warn', build: led(HAZARD_PALETTE.ledWarn), frame: centred(10) },
+    { key: 'led-danger', build: led(HAZARD_PALETTE.ledDanger), frame: centred(10) },
+    { key: 'bubble', build: () => new Graphics().circle(0, 0, 8).stroke({ width: 1.5, color: HAZARD_PALETTE.bubble }).circle(-3, -3, 2).fill({ color: 0xffffff, alpha: 0.8 }), frame: centred(10) },
+    {
+      key: 'eye',
+      build: () => new Graphics().circle(0, 0, 14).fill({ color: 0x0f172a }).stroke({ width: 2, color: HAZARD_PALETTE.net }).circle(0, 0, 6).fill({ color: HAZARD_PALETTE.ledDanger }),
+      frame: centred(16),
+    },
+    {
+      key: 'stripes',
+      build: () => {
+        const g = new Graphics().rect(0, 0, 40, 12).fill({ color: HAZARD_PALETTE.stripeB });
+        for (let x = -12; x < 40; x += 12) g.poly([x, 12, x + 6, 12, x + 18, 0, x + 12, 0]).fill({ color: HAZARD_PALETTE.stripeA });
+        return g;
+      },
+      frame: new Rectangle(0, 0, 40, 12),
+    },
+    { key: 'rivet', build: () => new Graphics().circle(0, 0, 3).fill({ color: 0x94a3b8 }).circle(-1, -1, 1).fill({ color: 0xe2e8f0 }), frame: centred(4) },
+  ];
+}
+

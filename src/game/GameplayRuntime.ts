@@ -426,6 +426,7 @@ export class GameplayRuntime {
     this.offlineGroups.add(sensor.group);
     for (const net of this.nets) if (net.def.group === sensor.group) net.shutDown();
     this.events.sensorTripped?.(sensor);
+    this.script?.signal(`sensor:${sensor.group}`);
   }
 
   public isGroupOffline(group: string): boolean {

@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
+import type { AnimClock } from '../../../anim/AnimClock';
 import type { ScientistReaction } from '../../../game/script/LevelScript';
 import type { StationLook } from '../../../game/script/StationState';
 import type { LabBackdropDef, ObservationWindow, ScientistKind, ScientistPlacement, WindowProp } from '../level1Backdrop';
@@ -17,6 +18,8 @@ const FIGURE: Record<ScientistKind, { coat: number; scale: number }> = {
 const ARM_DOWN = 1.2;
 const ARM_UP = -0.9;
 const ARM_FORWARD = -0.1;
+/** Arm out to the side (helpless shrug). */
+const ARM_SPREAD = 0.35;
 
 interface ScientistView {
   def: ScientistPlacement;
@@ -46,7 +49,8 @@ export class LabBackdropView {
   private alarm = false;
   private elapsed = 0;
 
-  constructor(def: LabBackdropDef) {
+  /** @param clock world animation clock (the people behind the glass freeze with the world). */
+  constructor(def: LabBackdropDef, private readonly clock: AnimClock) {
     for (const tank of def.tanks) this.drawTank(tank.x, tank.y, tank.label, Boolean(tank.plankton));
     for (const feeder of def.feeders) this.drawFeeder(feeder.x, feeder.y);
     for (const porthole of def.portholes) this.drawPorthole(porthole.x, porthole.y);
@@ -97,7 +101,7 @@ export class LabBackdropView {
         if (vars.head !== undefined) s.head.x = vars.head;
         return null;
       }
-      const tl = gsap.timeline();
+      const tl = this.clock.sequence();
       tl.to(s.figure, { x: target.x, duration, ease }, 0);
       tl.to(s.figure.scale, { x: target.scale, y: target.scale, duration, ease }, 0);
       if (vars.arm !== undefined) tl.to(s.arm, { rotation: vars.arm, duration: duration * 0.6, ease }, 0);
@@ -149,6 +153,26 @@ export class LabBackdropView {
         tl?.to(s.arm, { rotation: ARM_FORWARD + 0.3, duration: 0.1, ease: 'power4.in' }, 0.35);
         if (instant) s.arm.rotation = ARM_FORWARD + 0.3;
         this.setPropOn(s.window, true, instant ? 0 : 0.45);
+        break;
+      }
+      case 'slamConsole': {
+        // Rushes to the console, slams it twice, then steps back and spreads his arms helplessly.
+        if (instant) {
+          pose({ x: propX - 30, arm: ARM_SPREAD, head: -2 });
+          this.setPropOn(s.window, true, 0);
+          break;
+        }
+        const tl = pose({ x: propX - 14, scale: 1.05, arm: ARM_UP, head: 2 }, 0.3);
+        tl?.to(s.arm, { rotation: ARM_FORWARD + 0.4, duration: 0.09, ease: 'power4.in' }, 0.32);
+        tl?.to(s.figure, { y: s.figure.y + 2, duration: 0.05, yoyo: true, repeat: 1 }, 0.41);
+        tl?.to(s.arm, { rotation: ARM_UP, duration: 0.14, ease: 'power2.out' }, 0.5);
+        tl?.to(s.arm, { rotation: ARM_FORWARD + 0.4, duration: 0.09, ease: 'power4.in' }, 0.66);
+        tl?.to(s.figure, { y: s.figure.y + 2, duration: 0.05, yoyo: true, repeat: 1 }, 0.75);
+        tl?.to(s.figure, { x: propX - 30, duration: 0.5, ease: 'power1.inOut' }, 1.0);
+        tl?.to(s.arm, { rotation: ARM_SPREAD, duration: 0.35, ease: 'back.out(2)' }, 1.15);
+        tl?.to(s.head, { x: -2, duration: 0.15, yoyo: true, repeat: 3 }, 1.2);
+        this.flashProp(s.window, 0.4);
+        this.setPropOn(s.window, true, 0.8);
         break;
       }
       case 'restrain': {
@@ -278,13 +302,13 @@ export class LabBackdropView {
       return;
     }
     // A zero-length tween (not a delayed call) so `killTweensOf(prop)` cancels it on restarts.
-    gsap.to(prop, { delay, duration: 0, onComplete: () => void (prop.tint = on ? 0xff6b6b : 0xffffff) });
+    this.clock.to(prop, { delay, duration: 0, onComplete: () => void (prop.tint = on ? 0xff6b6b : 0xffffff) });
   }
 
   private flashProp(window: ObservationWindow, delay: number): void {
     const prop = this.props.get(window);
     if (!prop) return;
-    gsap.fromTo(prop, { alpha: 1 }, { alpha: 0.4, duration: 0.1, yoyo: true, repeat: 5, delay });
+    this.clock.fromTo(prop, { alpha: 1 }, { alpha: 0.4, duration: 0.1, yoyo: true, repeat: 5, delay });
   }
 
   private drawPanel(x: number, y: number): void {

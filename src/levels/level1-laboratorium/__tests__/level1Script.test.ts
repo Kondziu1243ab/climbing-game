@@ -5,6 +5,7 @@ import type { ScriptAction } from '../../../game/script/LevelScript';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { Vec2 } from '../../../physics/types';
 import { AIRLOCK, HALL_GROUP, LAB_GROUP, LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK } from '../level1Map';
+import { LEVEL1_BACKDROP } from '../level1Backdrop';
 import { LEVEL1 } from '../level1Script';
 
 function make(events: RuntimeEvents = {}, intro = true) {
@@ -33,6 +34,13 @@ function place(r: GameplayRuntime, p: Vec2): void {
 const door = (r: GameplayRuntime, id: string) => (r.doors.get(id)!.enabled ? 'closed' : 'open');
 
 describe('level 1 script', () => {
+  it('every scientist the script directs stands in an observation window', () => {
+    const cast = new Set(LEVEL1_BACKDROP.windows.flatMap((w) => w.scientists.map((s) => s.id)));
+    const directed = LEVEL1.script!.flatMap((t) => t.steps).flatMap((s) => (s.type === 'scientist' ? [s.id] : []));
+    expect(directed).toContain('hall-operator');
+    for (const id of directed) expect(cast).toContain(id);
+  });
+
   it('prologue: controls locked, the lid pops open, then the first-shot hint', () => {
     const actions: ScriptAction['type'][] = [];
     const r = make({ scriptAction: (a) => actions.push(a.type) });
@@ -204,6 +212,25 @@ describe('level 1 script', () => {
       expect(groupNets(r, HALL_GROUP).length).toBeGreaterThanOrEqual(8);
       expect(groupNets(r, HALL_GROUP).every((n) => n.offline)).toBe(true);
       expect(suction(r).kind === 'directional' && suction(r).contains(probe)).toBe(false);
+    });
+
+    it('shorting the hall sensor plays the operator scene once; a restart puts him back at his post', () => {
+      const seen: string[] = [];
+      const r = make({ scriptAction: (a, instant) => a.type === 'scientist' && seen.push(`${a.id}:${a.reaction}:${instant}`) }, false);
+      r.teleportToSection(3);
+      run(r, 0.1);
+      expect(seen.filter((x) => x.startsWith('hall-operator'))).toEqual([]);
+      const sensor = r.sensors.find((s) => s.group === HALL_GROUP)!;
+      r.tripSensor(sensor);
+      run(r, 0.5);
+      expect(seen.filter((x) => x.startsWith('hall-operator'))).toEqual(['hall-operator:slamConsole:false']);
+      // The hall's own sensor only: the lab sensor does not wake the operator.
+      expect(LEVEL1.script!.find((t) => t.id === 'hall-operator')!.when).toEqual({ kind: 'signal', name: `sensor:${HALL_GROUP}` });
+      // A restart re-arms the machines (sensor reset) and does not replay the scene.
+      r.teleportToSection(3);
+      run(r, 0.5);
+      expect(seen.filter((x) => x.startsWith('hall-operator'))).toHaveLength(1);
+      expect(sensor.tripped).toBe(false);
     });
 
     it('the airlock shuts behind the player and opens into the hall with the camera pulled back', () => {

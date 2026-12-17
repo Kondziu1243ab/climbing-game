@@ -10,6 +10,7 @@ import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { RectShape, Vec2 } from '../../physics/types';
 import { SURFACE_COLORS } from './GreyboxWorldView';
+import { ALL_WORLD, inBand, type WorldBand } from './worldBand';
 
 const STEEL = 0x64748b;
 const STEEL_DARK = 0x334155;
@@ -74,24 +75,41 @@ export class LabHazardsView {
   private readonly inkG = new Graphics();
   private readonly debugG = new Graphics();
   private elapsed = 0;
+  /** Vertical extent of each hazard's drawing (world Y), for band culling. */
+  private readonly extents = new Map<object, [number, number]>();
+  /** Hazards drawn in the last frame (debug and perf checks). */
+  public drawnCount = 0;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.unlit.addChild(this.staticG);
     this.lit.addChild(this.inkG, this.dynamicG, this.debugG);
     this.drawStatic();
+    this.measureExtents();
   }
 
-  public update(dt: number, showDebug: boolean): void {
+  /**
+   * Redraws the hazards inside `band` (the camera's world Y range). Off-screen hazards are skipped:
+   * their logic still runs in the runtime, only the drawing waits.
+   */
+  public update(dt: number, showDebug: boolean, band: WorldBand = ALL_WORLD): void {
     this.elapsed += dt;
     const g = this.dynamicG.clear();
-    for (const jet of this.runtime.jets) this.drawJet(g, jet);
-    for (const net of this.runtime.nets) this.drawNet(g, net);
-    for (const sensor of this.runtime.sensors) this.drawGroupSensor(g, sensor);
-    for (const wire of this.runtime.wires) this.drawWire(g, wire);
-    for (const clamp of this.runtime.clamps) this.drawClamp(g, clamp);
+    const shown = (hazard: object) => {
+      const extent = this.extents.get(hazard);
+      const visible = !extent || inBand(band, extent[0], extent[1]);
+      if (visible) this.drawnCount++;
+      return visible;
+    };
+    this.drawnCount = 0;
+    for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
+    for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
+    for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
+    for (const wire of this.runtime.wires) if (shown(wire)) this.drawWire(g, wire);
+    for (const clamp of this.runtime.clamps) if (shown(clamp)) this.drawClamp(g, clamp);
 
     const ink = this.inkG.clear();
     for (const cloud of this.runtime.inkClouds) {
+      if (!inBand(band, cloud.position.y - cloud.radius, cloud.position.y + cloud.radius)) continue;
       const s = cloud.strength;
       const r = cloud.radius * (0.55 + 0.45 * (1 - s));
       ink.circle(cloud.position.x, cloud.position.y, r).fill({ color: 0x1e1b4b, alpha: 0.55 * s });
@@ -108,6 +126,34 @@ export class LabHazardsView {
   }
 
   // ---------------------------------------------------------------------------
+
+  /** World Y extents of what each hazard draws (geometry is fixed; only hanging wires sway in X). */
+  private measureExtents(): void {
+    const pad = 24;
+    const set = (hazard: object, ...ys: number[]) => this.extents.set(hazard, [Math.min(...ys) - pad, Math.max(...ys) + pad]);
+    for (const jet of this.runtime.jets) {
+      const { origin, axis, halfWidth, length } = jet.zone;
+      set(jet, origin.y - halfWidth, origin.y + halfWidth, origin.y + axis.y * length - halfWidth, origin.y + axis.y * length + halfWidth);
+    }
+    for (const net of this.runtime.nets) {
+      const h = net.housing.shape as RectShape;
+      const ys = [h.y, h.y + h.h, net.def.y - L.NET_HEAD_H, net.def.y + L.NET_HEAD_H];
+      if (net.sensorPosition) ys.push(net.sensorPosition.y - L.SENSOR_RADIUS, net.sensorPosition.y + L.SENSOR_RADIUS);
+      set(net, ...ys);
+    }
+    for (const sensor of this.runtime.sensors) {
+      // The cables run to every housing of the group.
+      const ys = [sensor.pos.y - L.GROUP_SENSOR_RADIUS - 10, sensor.pos.y + L.GROUP_SENSOR_RADIUS + 10];
+      for (const net of this.runtime.nets) {
+        if (net.def.group !== sensor.group) continue;
+        const h = net.housing.shape as RectShape;
+        ys.push(h.y + h.h / 2);
+      }
+      set(sensor, ...ys);
+    }
+    for (const wire of this.runtime.wires) set(wire, wire.a.y, wire.b.y);
+    for (const clamp of this.runtime.clamps) set(clamp, clamp.def.y - 12, clamp.def.y + clamp.def.height + 12);
+  }
 
   private drawStatic(): void {
     const g = this.staticG;

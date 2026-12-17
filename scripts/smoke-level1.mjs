@@ -36,6 +36,14 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
+// Fixed quality: without a GPU the auto preset would lower the resolution during the run.
+await page.addInitScript(() => {
+  try {
+    window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+  } catch {
+    // about:blank has no storage
+  }
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => {
@@ -101,12 +109,14 @@ try {
   // Group-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
   await place(380, -3100);
   await page.waitForTimeout(500);
-  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y })`);
+  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y, clock: window.__engine.currentScene.worldClock.time })`);
   let tipS = await tipState();
   check(tipS.open && tipS.paused, 'sensor tip: game frozen, bubble open');
   await page.screenshot({ path: `${OUT}/05-sensor-tip.png` });
   await page.waitForTimeout(300);
-  check(Math.abs((await tipState()).y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  const frozen = await tipState();
+  check(Math.abs(frozen.y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  check(frozen.clock === tipS.clock, 'sensor tip: world animations (doors, scientists, lights) stand still');
   await page.mouse.click(210, 400);
   await page.waitForTimeout(300);
   tipS = await tipState();
@@ -142,6 +152,12 @@ try {
   hall = await hallState();
   check(hall.offline && hall.armed === 0, 'a shot beside the hall sensor shuts every hall arm down');
   await page.screenshot({ path: `${OUT}/19-hall-sensor-tripped.png` });
+  // The hall operator behind the control-room glass slams the console, then spreads his arms.
+  await page.waitForTimeout(1400);
+  const operator = await page.evaluate(`(() => { const s = window.__engine.currentScene.backdrop.scientists.get('hall-operator');
+    return { moved: s.figure.x - s.baseX, arm: s.arm.rotation, fired: ${RT}.script.hasFired('hall-operator') }; })()`);
+  check(operator.fired && operator.moved > 20 && Math.abs(operator.arm - 0.35) < 0.2, `hall operator scene played (moved ${operator.moved.toFixed(0)} px)`);
+  await page.screenshot({ path: `${OUT}/19b-hall-operator.png` });
 
   // Failure in the bulkhead chase → restart at checkpoint 2 (the last checkpoint)
   await page.keyboard.press('7');
@@ -189,6 +205,26 @@ try {
   await page.waitForTimeout(300);
   s = await state();
   check(s.locked && !s.lidOpen && s.station === 'NOMINAL' && !s.finished, '"Replay" restarts the level with the prologue');
+
+  // Art gallery (plan 03, H4): every tab opens, the texture factory bakes in a real renderer and
+  // frees the gallery's textures when it closes
+  await page.goto('about:blank');
+  await page.goto(`${url}#art-gallery-textures`);
+  await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.currentTab');
+  await page.waitForTimeout(400);
+  const baked = await page.evaluate('window.__engine.currentScene.textureCount');
+  check(baked === 2, `art gallery: texture factory baked the sample and the atlas (${baked})`);
+  await page.screenshot({ path: `${OUT}/40-gallery-textures.png` });
+  for (const tab of ['palette', 'motion', 'hazards', 'scientists', 'vfx', 'audio', 'hero']) {
+    await page.evaluate(`window.__engine.currentScene.showTab('${tab}')`);
+    await page.waitForTimeout(150);
+  }
+  await page.evaluate("window.__engine.currentScene.showTab('palette')");
+  await page.screenshot({ path: `${OUT}/41-gallery-palette.png` });
+  await page.evaluate('window.__engine.currentScene.onBack()');
+  await page.waitForTimeout(200);
+  const left = await page.evaluate("window.__engine.textures.has('gallery/atlas') || window.__engine.textures.has('gallery/panel')");
+  check(!left, 'art gallery: its textures are released when it closes');
 } catch (e) {
   failures.push(String(e));
   console.error(e);

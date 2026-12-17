@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Browser smoke test screenshots (npm run smoke)
 smoke-output/
+
+# Performance reports and their build (npm run perf)
+perf-output/

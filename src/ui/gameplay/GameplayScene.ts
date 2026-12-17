@@ -1,5 +1,7 @@
 import gsap from 'gsap';
 import { Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
+import { AnimClock } from '../../anim/AnimClock';
+import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
@@ -23,6 +25,8 @@ import { DebugOverlay } from './DebugOverlay';
 import { DoorsView } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
+import { ViewSlots } from './viewSlots';
+import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -31,11 +35,6 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
-
-/** Whether the player asked the system for less motion (flicker and flash effects are softened). */
-export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-}
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -59,6 +58,12 @@ export abstract class GameplayScene extends Scene {
   protected readonly level: LevelDef;
   private readonly config: GameplaySceneConfig;
 
+  /**
+   * Clock of every world animation (doors, lights, scientists, zoom, scripted effects). It only runs
+   * while the world does, so a freeze-frame tip stops them too. UI animations use GSAP's own clock.
+   */
+  protected readonly worldClock = new AnimClock();
+
   // Display
   private readonly bg = new Graphics();
   /** Screen-space layer between the background and the world (station tint, alarm light). */
@@ -69,8 +74,15 @@ export abstract class GameplayScene extends Scene {
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
   private readonly hudBg = new Graphics();
-  /** World-space container (scrolls with the camera). */
-  protected readonly world = new Container();
+  /**
+   * World-space container (scrolls with the camera). A render group: moving or zooming it is one
+   * matrix, children are not recomputed. Blend modes do not inherit across the group boundary.
+   */
+  protected readonly world = new Container({ isRenderGroup: true });
+  /** Greybox / art look per slot (key `V`). */
+  protected readonly views = new ViewSlots('art');
+  /** World Y range on screen (plus a margin) in the current frame: views skip work outside it. */
+  protected band: WorldBand = ALL_WORLD;
   /** World-space layer drawn behind the level geometry (backgrounds, scenery). */
   protected readonly worldBack = new Container();
   /** World-space layer drawn above the player (VFX, overlays). */
@@ -84,7 +96,7 @@ export abstract class GameplayScene extends Scene {
   /** Phase changes of nearby timed hazards → sound hooks. */
   private readonly hazardSounds: HazardSoundTracker;
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
-  protected readonly blackout = new BlackoutOverlay();
+  protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
   private readonly trajectory = new TrajectoryDots();
   protected readonly playerView = new PlayerView();
@@ -164,7 +176,7 @@ export abstract class GameplayScene extends Scene {
     );
     this.worldView.groupOnline = (group) => !this.runtime.isGroupOffline(group);
     this.labHazards = new LabHazardsView(this.runtime);
-    this.doorsView = new DoorsView(config.level.doors ?? []);
+    this.doorsView = new DoorsView(config.level.doors ?? [], this.worldClock);
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
@@ -264,13 +276,14 @@ export abstract class GameplayScene extends Scene {
     const chase = r.chase && r.chase.state !== 'idle'
       ? `\nchase     ${r.chase.state}  gap ${r.chase.gap(r.player.body.position.y).toFixed(0)}  v ${r.chase.speed.toFixed(0)}`
       : '';
-    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}`;
+    const band = `\nband      ${this.band.top.toFixed(0)}..${this.band.bottom.toFixed(0)}  hazards ${this.labHazards.drawnCount}  view ${this.views.mode}`;
+    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}${band}`;
   }
 
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
 
-  /** Per-frame subclass update (after the camera moved). */
+  /** Per-frame subclass update (after the camera moved); `dt` is world time (0 while frozen). */
   protected updateExtra(_dt: number): void {}
 
   // ---------------------------------------------------------------------------
@@ -320,6 +333,11 @@ export abstract class GameplayScene extends Scene {
       this.tip,
     );
 
+    // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
+    this.views.register('surfaces', 'greybox', this.worldView.channel, this.worldView, this.worldView.lit);
+    this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
+    this.views.register('doors', 'greybox', this.doorsView);
+
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
     this.container.on('pointerdown', this.handlePointerDown, this);
@@ -348,7 +366,8 @@ export abstract class GameplayScene extends Scene {
     this.engine.input.cancelDrag();
     this.engine.time.reset();
     this.engine.time.debugScale = 1;
-    gsap.killTweensOf([this.messageText, this.hintText, this.fadeState, this.zoomState, ...this.worldFront.children]);
+    gsap.killTweensOf([this.messageText, this.hintText]);
+    this.worldClock.clear();
   }
 
   public override destroy(): void {
@@ -360,6 +379,7 @@ export abstract class GameplayScene extends Scene {
     this.chaseView?.destroy();
     this.hud.destroy();
     this.debug.destroy();
+    this.worldClock.destroy();
     super.destroy();
   }
 
@@ -368,6 +388,12 @@ export abstract class GameplayScene extends Scene {
   }
 
   public onUpdate(dt: number): void {
+    // World animations and view motion stop with the world (freeze-frame tips, debug pause).
+    const frozen = this.runtime.paused;
+    const worldDt = frozen ? 0 : dt;
+    this.worldClock.setPaused(frozen);
+    this.worldClock.advance(dt);
+
     const player = this.runtime.player;
     const preview = this.runtime.aimPreview();
     const camera = this.engine.camera;
@@ -409,6 +435,7 @@ export abstract class GameplayScene extends Scene {
       (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
       this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * scale + shake.offsetY,
     );
+    this.band = visibleBand(camera.y, this.viewHeight, scale, C.CAMERA_PLAYER_SCREEN_Y);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
@@ -421,21 +448,21 @@ export abstract class GameplayScene extends Scene {
     }
 
     // Views
-    this.worldView.update(dt);
-    this.labHazards.update(dt, this.debug.visible);
+    if (this.views.shown('surfaces') === 'greybox') this.worldView.update(worldDt);
+    if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
-    this.chaseView?.update(dt, player.body.position.y);
+    this.chaseView?.update(worldDt, player.body.position.y);
     const lookTarget = launch
       ? this.world.toGlobal({
           x: player.body.position.x + launch.direction.x * 120,
           y: player.body.position.y + launch.direction.y * 120,
         })
       : null;
-    this.playerView.sync(player, dt, lookTarget);
+    this.playerView.sync(player, worldDt, lookTarget);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
-    this.updateExtra(dt);
+    this.updateExtra(worldDt);
   }
 
   // ---------------------------------------------------------------------------
@@ -500,10 +527,10 @@ export abstract class GameplayScene extends Scene {
       case 'zoom':
         gsap.killTweensOf(this.zoomState);
         if (instant) this.zoomState.zoom = action.to;
-        else gsap.to(this.zoomState, { zoom: action.to, duration: action.duration, ease: 'sine.inOut' });
+        else this.worldClock.to(this.zoomState, { zoom: action.to, duration: action.duration, ease: 'sine.inOut' });
         break;
       case 'fade':
-        gsap.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
+        this.worldClock.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
         break;
       case 'controls':
         if (action.locked) this.engine.input.cancelDrag();
@@ -535,15 +562,14 @@ export abstract class GameplayScene extends Scene {
   /** The station lights dip (prologue tremor); a soft dim when reduced motion is preferred. */
   private flickerLights(): void {
     gsap.killTweensOf(this.fadeState, 'flicker');
+    const tl = this.worldClock.sequence();
     if (prefersReducedMotion()) {
-      gsap.timeline().to(this.fadeState, { flicker: 0.45, duration: 0.3 }).to(this.fadeState, { flicker: 0, duration: 0.5 });
+      tl.to(this.fadeState, { flicker: 0.45, duration: 0.3 }).to(this.fadeState, { flicker: 0, duration: 0.5 });
       return;
     }
-    gsap
-      .timeline()
-      .to(this.fadeState, { flicker: 0.7, duration: 0.05 })
+    tl.to(this.fadeState, { flicker: 0.7, duration: 0.05 })
       .to(this.fadeState, { flicker: 0.15, duration: 0.08 })
-      .to(this.fadeState, { flicker: 0.6, duration: 0.05, delay: 0.1 })
+      .to(this.fadeState, { flicker: 0.6, duration: 0.05 }, '+=0.1')
       .to(this.fadeState, { flicker: 0.5, duration: 0.25 })
       .to(this.fadeState, { flicker: 0, duration: 0.3 });
   }
@@ -554,7 +580,7 @@ export abstract class GameplayScene extends Scene {
       const b = new Graphics().circle(0, 0, 3 + Math.random() * 6).stroke({ width: 1.5, color: 0xbae6fd, alpha: 0.8 });
       b.position.set(x + (Math.random() - 0.5) * 60, y + Math.random() * 20);
       this.worldFront.addChild(b);
-      gsap.to(b, {
+      this.worldClock.to(b, {
         y: b.y - 120 - Math.random() * 140,
         x: b.x + (Math.random() - 0.5) * 50,
         alpha: 0,
@@ -640,6 +666,9 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'm':
         this.engine.input.toggleAimMode();
+        break;
+      case 'v':
+        this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), 0xe2e8f0, 0.8);
         break;
       case 'escape':
         this.handleBack();

@@ -61,6 +61,12 @@ Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w k
 * Po chwili **górne drzwi się odsuwają** i kamera płynnie **oddala się** (duży zoom out) — hala jest widoczna w szerokim planie. Na szczycie hali kamera wraca do normalnego przybliżenia.
 * Restart z punktu kontrolnego w śluzie zastaje ją już przepompowaną (dolne drzwi zamknięte, górne otwarte, kamera oddalona).
 
+### Event 2a': Operator hali (zwarcie czujnika hali)
+* **Wyzwalacz:** chmura atramentu zwiera czujnik grupowy hali (ramiona chowają się, prąd zasysający zamiera).
+* **Przebieg:** krótkie zwolnienie czasu (beat), operator za szybą sterowni uderza w konsolę, ekran konsoli zapala się na czerwono, światła hali krótko przygasają; operator cofa się i bezradnie rozkłada ręce.
+* **Restart:** czujnik i maszyny wracają do pracy, więc operator wraca na stanowisko; scenka zagra ponownie po kolejnym zwarciu czujnika.
+* **Zasady:** scenka nie blokuje sterowania i nie zasłania trasy (okno sterowni jest w tle, poza półkami).
+
 ### Event 2b: Blackout (Sekcja 4)
 * **Przebieg:** Naukowcy odcinają część zasilania, by spowolnić uciekiniera: światła migoczą i na krótką chwilę gasną. W ciemności widać głównie **bioluminescencję Oktusia** oraz własne światła ostrzegawcze zagrożeń.
 * **Zasady uczciwości:** W czasie blackoutu nie pojawiają się nowe rodzaje zagrożeń, wszystkie aktywne przeszkody pozostają czytelne (ich diody i iskry świecą same), a trasa jest wcześniej zaplanowana tak, by dało się ją przejść w półmroku. Zasilanie wraca w czerwonym świetle alarmu.

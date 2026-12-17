@@ -3,7 +3,7 @@
 > **Źródła:** [`glowny-opis-fabuly.md`](../designs/glowny-opis-fabuly.md), [`physics-main-mechanics.md`](../designs/physics-main-mechanics.md), komplet [`designs/level1-laboratorium/`](../designs/level1-laboratorium/) (fabuła, trasa/pacing/ekonomia, przeciwnicy, eventy, animacje, grafika), [`przejscia-pomiedzy etapami.md`](../designs/przejscia-pomiedzy%20etapami.md) §2.1.
 > **Poprzedni plan:** [`01-rdzen-fizyki-i-piaskownica.md`](01-rdzen-fizyki-i-piaskownica.md). Rdzeń fizyki, proca, stany gracza, kolizje (prostokąt i okrąg), pola sił, krewetki, HUD i piaskownica już działają.
 > **Cel:** Grywalny od początku do końca Etap 1. Pięć sekcji, wszystkie mechaniki i przeszkody z designu, eventy skryptowane (prolog, reakcje stacji, blackout, blokada, pościg grodzi, wyrzut przez zawór), punkty kontrolne, porażka, restart i zapis ukończenia.
-> **Priorytet:** **rozgrywka i przebieg akcji.** Grafika to greybox: proste kształty `Graphics` z kodowaniem typu powierzchni oraz placeholdery naukowców i paneli. Animacje są tylko tak rozbudowane, jak wymaga tego czytelność (telegraphing). Docelowa oprawa wizualna i dźwiękowa to osobny plan.
+> **Priorytet:** **rozgrywka i przebieg akcji.** Grafika to greybox: proste kształty `Graphics` z kodowaniem typu powierzchni oraz placeholdery naukowców i paneli. Animacje są tylko tak rozbudowane, jak wymaga tego czytelność (telegraphing). Docelowa oprawa wizualna i dźwiękowa to osobny plan: [`03-poziom1-oprawa-graficzna-animacje-audio.md`](03-poziom1-oprawa-graficzna-animacje-audio.md).
 
 ---
 
@@ -286,7 +286,7 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 
 ## 8. Poza zakresem tego planu
 
-Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czytelnością), muzyka i pliki SFX, pełne przejście 1 → 2 z Lightmapą Etapu 2, ekran końcowy całej gry, menu wyboru etapu.
+Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czytelnością), muzyka i pliki SFX, pełne przejście 1 → 2 z Lightmapą Etapu 2, ekran końcowy całej gry, menu wyboru etapu. Oprawę Etapu 1 (grafika, animacje, VFX, audio, UI, wydajność) prowadzi plan [03](03-poziom1-oprawa-graficzna-animacje-audio.md).
 
 ## 9. Uwagi z implementacji
 
