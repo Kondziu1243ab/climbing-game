@@ -6,6 +6,7 @@ import { PHYSICS_CONSTANTS } from '../physics/constants';
 export class Camera {
   public x = PHYSICS_CONSTANTS.WORLD_WIDTH / 2;
   public y = 0;
+  public zoom = 1;
   public shakeIntensity = 0;
 
   public follow(targetY: number, dt: number, aimLookAheadY = 0): void {

@@ -1,4 +1,5 @@
 import { Scene, type SceneContext } from '../../engine/Scene';
+import { LevelPlaceholderOverlay } from '../LevelPlaceholderOverlay';
 import type { LevelMetadata } from '../types';
 
 /**
@@ -14,7 +15,15 @@ export class Level4Statki extends Scene {
     musicTrack: 'level4_surface',
   };
 
-  public onEnter(_ctx: SceneContext): void {
-    // TODO: Initialize ship hulls, anchors, fishing nets, and surface waves.
+  private placeholder: LevelPlaceholderOverlay | null = null;
+
+  public onEnter(ctx: SceneContext): void {
+    this.placeholder = new LevelPlaceholderOverlay(Level4Statki.metadata);
+    this.container.addChild(this.placeholder);
+    this.placeholder.layout(ctx);
+  }
+
+  public onResize(width: number, height: number): void {
+    this.placeholder?.layout({ width, height });
   }
 }

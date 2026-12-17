@@ -13,7 +13,24 @@ export type SoundId =
   | 'shrimp_pickup'
   | 'hurt'
   | 'ink_empty'
-  | 'ui_click';
+  | 'ui_click'
+  | 'bullet_time_in'
+  | 'bullet_time_out'
+  | 'bounce_non_sticky'
+  | 'bounce_pad'
+  | 'jet_loop'
+  | 'jet_telegraph'
+  | 'net_telegraph'
+  | 'net_extend'
+  | 'net_retract'
+  | 'cable_telegraph'
+  | 'cable_arc'
+  | 'bulkhead_siren'
+  | 'bulkhead_slam'
+  | 'valve_purge'
+  | 'checkpoint'
+  | 'game_over'
+  | 'prologue_quake';
 
 export interface AudioSettings {
   muted: boolean;
