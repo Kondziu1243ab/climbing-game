@@ -574,7 +574,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap P — Testy wydajności i optymalizacja
 - [ ] **P1** Pomiar po oprawie vs bazowy (H1): tabela per sekcja i ciężki moment w §9. `[P]`
 - [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki, potem batching, `prepare`, filtry). Przegląd kodu oprawy z listą „Pitfalls” skilla `pixijs`. `[P]`
-- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). Limit 60 fps robimy wcześniej, zaraz po etapie I, osobnym commitem (zob. kolejność). `[L][P]`
+- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). Limit 60 fps robimy wcześniej, zaraz po etapie I, osobnym commitem (zob. kolejność): zrobiony (`FrameGate`, §9). `[L][P]`
 - [ ] **P4** Test wycieków: 20 restartów, stałe liczby obiektów, tekstur, tweenów i pamięci. `[P]`
 - [ ] **P5** Budżety rozmiaru: bundle JS, tekstury, audio. Raport w §9. `[P]`
 - [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. To test końcowy; wstępny tą samą procedurą robimy już po wycinku (R3). `[P]`
@@ -852,3 +852,9 @@ Start poziomu: ~0,7–1,2 s.
 - **Stany specjalne (I5):** dysza (drżenie, szybsze macki, wirujące bąbelki), porażenie (iskry, szerokie oczy), trafienie (skurcz, czerwony błysk), porażka (opadanie i blaknięcie przez 1 s, bąbelki), beat (macki zwalniają, zerknięcie w najbliższe okno: `LabBackdropView.windowNear`), pokrywa zbiornika (zdziwienie, drżenie), finał (`launchPlayer`: mocny stretch, rozejrzenie się, mocniejszy blask). W spoczynku oczy śledzą ostatni dotyk przez 1,6 s.
 - **Galeria:** zakładka Oktuś ma wiersze blasku, celowania, strzału i lotu, kontaktu oraz stanów specjalnych w pętlach.
 - Smoke przechodzi w całości; typecheck i 216 testów zielone.
+
+### Limit 60 fps (część P3, 2026-12-17)
+
+- **Pixi `ticker.maxFPS` się nie nadaje:** obcina czas między klatkami do pełnych milisekund, więc na ekranie 120 Hz dwa odświeżenia (16,66 ms) liczy jako 16 ms < 16,67 ms i przepuszcza co trzecie odświeżenie (~40 fps).
+- **`engine/FrameGate`** (czysta logika z testem): sumuje prawdziwy czas z tolerancją 3 ms i przenosi resztę. 60 Hz → każda klatka, 120 Hz → co druga (równo), 90/144 Hz → średnio ok. 60, długa przerwa → jedna klatka, nie seria.
+- `Engine` zatrzymuje wbudowaną pętlę tickera i wywołuje `app.ticker.update(now)` z własnego `requestAnimationFrame` tylko w przepuszczonych klatkach. Render, fizyka i `PerfMonitor` widzą więc tylko prawdziwe klatki gry. Smoke przechodzi.
