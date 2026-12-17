@@ -236,6 +236,12 @@ export class LabHazardsView {
     // Sensor lens: a red "eye"; ink-covered and dark when blinded.
     if (net.sensorPosition) {
       const s = net.sensorPosition;
+      const hx = h.x + h.w / 2;
+      const hy = h.y + h.h / 2;
+      if (Math.hypot(s.x - hx, s.y - hy) > h.h / 2 + L.SENSOR_RADIUS) {
+        // Separate sensor: a cable back to the arm's housing.
+        g.moveTo(s.x, s.y).lineTo(hx, hy).stroke({ width: 2, color: STEEL_DARK });
+      }
       g.circle(s.x, s.y, L.SENSOR_RADIUS).fill({ color: 0x0f172a }).stroke({ width: 2, color: 0xcbd5e1 });
       if (net.blinded) {
         g.circle(s.x - 2, s.y + 1, L.SENSOR_RADIUS * 0.8).fill({ color: 0x312e81, alpha: 0.95 });
@@ -294,26 +300,28 @@ export class LabHazardsView {
     const tl = clamp.timeline;
     const { y, height } = clamp.def;
     const out = clamp.boltOut;
-    const W = C.WORLD_WIDTH;
+    const left = clamp.leftX;
+    const right = clamp.rightX;
 
     // Rails on the walls
-    g.rect(0, y - 6, 8, height + 12).fill({ color: STEEL_DARK });
-    g.rect(W - 8, y - 6, 8, height + 12).fill({ color: STEEL_DARK });
+    g.rect(left, y - 6, 8, height + 12).fill({ color: STEEL_DARK });
+    g.rect(right - 8, y - 6, 8, height + 12).fill({ color: STEEL_DARK });
 
     if (tl.phase === 'telegraph') {
       const color = tl.progress < 0.5 ? WARN_YELLOW : DANGER_RED;
-      const lx = clamp.boltLength;
+      const lx = left + clamp.boltLength;
+      const rx = right - clamp.boltLength;
       dashedLine(g, { x: lx, y: y - 4 }, { x: lx, y: y + height + 4 }).stroke({ width: 2, color });
-      dashedLine(g, { x: W - lx, y: y - 4 }, { x: W - lx, y: y + height + 4 }).stroke({ width: 2, color });
+      dashedLine(g, { x: rx, y: y - 4 }, { x: rx, y: y + height + 4 }).stroke({ width: 2, color });
       const on = Math.sin(this.elapsed * (6 + tl.progress * 10) * Math.PI) > 0;
-      g.circle(4, y - 10, 4).fill({ color: DANGER_RED, alpha: on ? 1 : 0.2 });
-      g.circle(W - 4, y - 10, 4).fill({ color: DANGER_RED, alpha: on ? 1 : 0.2 });
+      g.circle(left + 4, y - 10, 4).fill({ color: DANGER_RED, alpha: on ? 1 : 0.2 });
+      g.circle(right - 4, y - 10, 4).fill({ color: DANGER_RED, alpha: on ? 1 : 0.2 });
     }
     if (out > 1) {
       for (const side of [0, 1]) {
-        const x = side === 0 ? 0 : W - out;
+        const x = side === 0 ? left : right - out;
         g.rect(x, y, out, height).fill({ color: STEEL }).stroke({ width: 1, color: 0xcbd5e1, alignment: 1 });
-        const faceX = side === 0 ? out - L.CLAMP_FACE_W : W - out;
+        const faceX = side === 0 ? left + out - L.CLAMP_FACE_W : right - out;
         for (let yy = y; yy < y + height; yy += 10) {
           g.rect(faceX, yy, L.CLAMP_FACE_W, 5).fill({ color: WARN_YELLOW });
           g.rect(faceX, yy + 5, L.CLAMP_FACE_W, 5).fill({ color: 0x111827 });

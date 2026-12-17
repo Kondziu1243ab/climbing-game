@@ -1,0 +1,119 @@
+import { TimeController } from '../engine/TimeController';
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import type { Vec2 } from '../physics/types';
+import { GameplayRuntime } from './GameplayRuntime';
+import type { LevelDef } from './LevelDef';
+import { aimAt, type ReachNode } from './reachability';
+
+/**
+ * Plays a route found by `checkSectionRoute` in the real gameplay runtime, with every timed
+ * hazard running. Like a careful player, before each shot it may wait on the wall (in steps of
+ * `waitStepS`, up to `maxWaitS`) for a moment when the shot lands where planned without a hit.
+ *
+ * Before each shot it re-aims from where it really landed (`aimAt`). The runtime is
+ * deterministic, so each candidate wait is tried by replaying the section from its spawn with the
+ * waits chosen so far.
+ */
+
+export interface ReplayOptions {
+  maxWaitS?: number;
+  waitStepS?: number;
+  /** How close the landing must be to the planned attach point. */
+  tolerance?: number;
+}
+
+export interface ReplayResult {
+  /** Shots that landed safely, out of `path.length - 1`. */
+  landed: number;
+  shots: number;
+  /** Chosen wait before each landed shot (s). */
+  waits: number[];
+  /** Simulated time of the clean run (s). */
+  timeS: number;
+  /** First shot no wait could make safe (index into the path), or null. */
+  blockedAt: number | null;
+  /** What went wrong with the blocked shot when fired without waiting. */
+  reason?: string;
+}
+
+const MAX_DRAG = 200;
+/** Ink refills 0.15 s after attaching; a player never shoots faster than this. */
+const SETTLE_STEPS = 15;
+const MAX_FLIGHT_STEPS = 60 * 4;
+
+function pullFor(dir: Vec2, power: number): Vec2 {
+  const raw = Math.pow(power, 1 / C.POWER_CURVE_EXPONENT);
+  const len = C.MIN_DRAG_PX + raw * (MAX_DRAG - C.MIN_DRAG_PX) + 0.01;
+  return { x: dir.x * len, y: dir.y * len };
+}
+
+interface Attempt {
+  ok: boolean;
+  timeS: number;
+  reason?: string;
+}
+
+function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitSteps: number[], tolerance: number): Attempt {
+  let hit: string | null = null;
+  const runtime = new GameplayRuntime(level, {
+    time: new TimeController(),
+    getPull: () => null,
+    getMaxDrag: () => MAX_DRAG,
+    maxHp: 99,
+    inkRestoreMultiplier: 1,
+    hazardSpeedMultiplier: 1,
+    events: { hit: (collider) => (hit ??= `hit by ${collider.id} at y=${Math.round(runtime.player.body.position.y)}`) },
+  });
+  runtime.respawn();
+  runtime.teleportToSection(sectionIndex);
+  let steps = 0;
+  const tick = () => {
+    runtime.fixedUpdate(C.FIXED_DT);
+    steps++;
+  };
+  for (let i = 0; i < waitSteps.length; i++) {
+    const node = path[i + 1];
+    for (let k = 0; k < SETTLE_STEPS + waitSteps[i]; k++) tick();
+    if (hit) return { ok: false, timeS: 0, reason: `while waiting: ${hit}` };
+    if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'not attached before the shot' };
+    // Re-aim from where the player really landed (a few px off the plan changes a lot).
+    const body = runtime.player.body;
+    const from = { position: { ...body.position }, normal: { ...body.surfaceNormal } };
+    const shot = aimAt(level, sectionIndex, from, node.position, node.shot!) ?? node.shot!;
+    runtime.queueRelease(pullFor(shot.direction, shot.power));
+    tick();
+    for (let k = 0; k < MAX_FLIGHT_STEPS && runtime.player.body.state !== 'ATTACHED'; k++) tick();
+    const p = runtime.player.body.position;
+    if (hit) return { ok: false, timeS: 0, reason: hit };
+    if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'never attached' };
+    if (Math.hypot(p.x - node.position.x, p.y - node.position.y) > tolerance) {
+      return { ok: false, timeS: 0, reason: `landed at ${Math.round(p.x)},${Math.round(p.y)}` };
+    }
+  }
+  return { ok: true, timeS: steps * C.FIXED_DT };
+}
+
+export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNode[], options: ReplayOptions = {}): ReplayResult {
+  const maxWait = Math.round((options.maxWaitS ?? 4) / C.FIXED_DT);
+  const waitStep = Math.max(1, Math.round((options.waitStepS ?? 0.1) / C.FIXED_DT));
+  const tolerance = options.tolerance ?? 30;
+  const waits: number[] = [];
+  let timeS = 0;
+  for (let n = 1; n < path.length; n++) {
+    let chosen: number | null = null;
+    for (let w = 0; w <= maxWait; w += waitStep) {
+      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance);
+      if (result.ok) {
+        chosen = w;
+        timeS = result.timeS;
+        break;
+      }
+    }
+    if (chosen === null) {
+      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance).reason;
+      return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, blockedAt: n, reason };
+    }
+    waits.push(chosen);
+  }
+  return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, blockedAt: null };
+}

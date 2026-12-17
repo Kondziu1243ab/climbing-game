@@ -16,7 +16,7 @@ export interface NetArmDef {
   /** Start offset (s); a partner net uses half the cycle. */
   offset?: number;
   /** Has a lens that ink can blind (§2.4 of the enemies doc). */
-  sensor?: boolean;
+  sensor?: boolean | Vec2;
   /** Housing surface (default SAFE_STICKY: the housing is part of the wall). */
   housingSurface?: Exclude<SurfaceType, 'HAZARD' | 'BOUNCE_PAD'>;
 }
@@ -74,9 +74,12 @@ export class NetArm {
       knockback: { kind: 'toward-center' },
       tag: 'net',
     };
-    this.sensorPosition = def.sensor
-      ? { x: wallX + this.dir * (L.NET_HOUSING_W / 2), y: def.y - L.NET_HOUSING_H / 2 + L.SENSOR_RADIUS + 3 }
-      : null;
+    this.sensorPosition =
+      typeof def.sensor === 'object'
+        ? { ...def.sensor }
+        : def.sensor
+          ? { x: wallX + this.dir * (L.NET_HOUSING_W / 2), y: def.y - L.NET_HOUSING_H / 2 + L.SENSOR_RADIUS + 3 }
+          : null;
 
     const timing: CycleTiming = def.timing ?? L.NET_TIMING;
     this.timeline = new CycleTimeline({ ...timing, offset: def.offset ?? timing.offset }, speedMultiplier);

@@ -10,6 +10,9 @@ export interface SideClampDef {
   height: number;
   /** Free gap left in the middle when closed (px). */
   gap: number;
+  /** Channel walls the bolts come out of (default: the world edges). */
+  left?: number;
+  right?: number;
   timing?: CycleTiming;
   offset?: number;
 }
@@ -29,11 +32,16 @@ export class SideClamp {
   public readonly boltLength: number;
   private readonly leftFace: RectShape;
   private readonly rightFace: RectShape;
+  /** Channel walls (x of the left and right wall faces). */
+  public readonly leftX: number;
+  public readonly rightX: number;
 
   constructor(id: string, public readonly def: SideClampDef, speedMultiplier = 1) {
-    this.boltLength = Math.max(0, (C.WORLD_WIDTH - def.gap) / 2);
-    this.leftFace = { kind: 'rect', x: 0, y: def.y, w: L.CLAMP_FACE_W, h: def.height };
-    this.rightFace = { kind: 'rect', x: C.WORLD_WIDTH - L.CLAMP_FACE_W, y: def.y, w: L.CLAMP_FACE_W, h: def.height };
+    this.leftX = def.left ?? 0;
+    this.rightX = def.right ?? C.WORLD_WIDTH;
+    this.boltLength = Math.max(0, (this.rightX - this.leftX - def.gap) / 2);
+    this.leftFace = { kind: 'rect', x: this.leftX, y: def.y, w: L.CLAMP_FACE_W, h: def.height };
+    this.rightFace = { kind: 'rect', x: this.rightX - L.CLAMP_FACE_W, y: def.y, w: L.CLAMP_FACE_W, h: def.height };
     const common = { surface: 'HAZARD' as const, enabled: false, knockback: { kind: 'up-inward' as const }, tag: 'clamp' as const };
     this.left = { id: `${id}-left`, shape: this.leftFace, ...common };
     this.right = { id: `${id}-right`, shape: this.rightFace, ...common };
@@ -72,8 +80,8 @@ export class SideClamp {
         break;
     }
     const out = this.boltOut;
-    this.leftFace.x = Math.max(0, out - L.CLAMP_FACE_W);
-    this.rightFace.x = Math.min(C.WORLD_WIDTH - L.CLAMP_FACE_W, C.WORLD_WIDTH - out);
+    this.leftFace.x = this.leftX + Math.max(0, out - L.CLAMP_FACE_W);
+    this.rightFace.x = this.rightX - Math.max(L.CLAMP_FACE_W, out);
     const dangerous = this.closure > 0.1;
     this.left.enabled = dangerous;
     this.right.enabled = dangerous;
