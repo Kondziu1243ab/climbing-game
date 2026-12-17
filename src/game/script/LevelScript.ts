@@ -26,7 +26,8 @@ export type ScriptCondition =
   /** A gameplay signal from the runtime. */
   | { kind: 'signal'; name: ScriptSignal };
 
-export type ScriptSignal = 'finish';
+/** `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink. */
+export type ScriptSignal = 'finish' | `sensor:${string}`;
 
 export type ScientistReaction =
   | 'idle'
@@ -37,7 +38,9 @@ export type ScientistReaction =
   | 'runLevers'
   | 'cutPower'
   | 'pressButton'
-  | 'restrain';
+  | 'restrain'
+  /** Slams the console in anger, then spreads the arms helplessly (the hall operator). */
+  | 'slamConsole';
 
 export type ScriptAction =
   | { type: 'station'; state: StationStateId; panel?: string }

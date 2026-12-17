@@ -152,6 +152,12 @@ try {
   hall = await hallState();
   check(hall.offline && hall.armed === 0, 'a shot beside the hall sensor shuts every hall arm down');
   await page.screenshot({ path: `${OUT}/19-hall-sensor-tripped.png` });
+  // The hall operator behind the control-room glass slams the console, then spreads his arms.
+  await page.waitForTimeout(1400);
+  const operator = await page.evaluate(`(() => { const s = window.__engine.currentScene.backdrop.scientists.get('hall-operator');
+    return { moved: s.figure.x - s.baseX, arm: s.arm.rotation, fired: ${RT}.script.hasFired('hall-operator') }; })()`);
+  check(operator.fired && operator.moved > 20 && Math.abs(operator.arm - 0.35) < 0.2, `hall operator scene played (moved ${operator.moved.toFixed(0)} px)`);
+  await page.screenshot({ path: `${OUT}/19b-hall-operator.png` });
 
   // Failure in the bulkhead chase → restart at checkpoint 2 (the last checkpoint)
   await page.keyboard.press('7');

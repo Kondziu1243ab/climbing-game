@@ -18,6 +18,8 @@ const FIGURE: Record<ScientistKind, { coat: number; scale: number }> = {
 const ARM_DOWN = 1.2;
 const ARM_UP = -0.9;
 const ARM_FORWARD = -0.1;
+/** Arm out to the side (helpless shrug). */
+const ARM_SPREAD = 0.35;
 
 interface ScientistView {
   def: ScientistPlacement;
@@ -151,6 +153,26 @@ export class LabBackdropView {
         tl?.to(s.arm, { rotation: ARM_FORWARD + 0.3, duration: 0.1, ease: 'power4.in' }, 0.35);
         if (instant) s.arm.rotation = ARM_FORWARD + 0.3;
         this.setPropOn(s.window, true, instant ? 0 : 0.45);
+        break;
+      }
+      case 'slamConsole': {
+        // Rushes to the console, slams it twice, then steps back and spreads his arms helplessly.
+        if (instant) {
+          pose({ x: propX - 30, arm: ARM_SPREAD, head: -2 });
+          this.setPropOn(s.window, true, 0);
+          break;
+        }
+        const tl = pose({ x: propX - 14, scale: 1.05, arm: ARM_UP, head: 2 }, 0.3);
+        tl?.to(s.arm, { rotation: ARM_FORWARD + 0.4, duration: 0.09, ease: 'power4.in' }, 0.32);
+        tl?.to(s.figure, { y: s.figure.y + 2, duration: 0.05, yoyo: true, repeat: 1 }, 0.41);
+        tl?.to(s.arm, { rotation: ARM_UP, duration: 0.14, ease: 'power2.out' }, 0.5);
+        tl?.to(s.arm, { rotation: ARM_FORWARD + 0.4, duration: 0.09, ease: 'power4.in' }, 0.66);
+        tl?.to(s.figure, { y: s.figure.y + 2, duration: 0.05, yoyo: true, repeat: 1 }, 0.75);
+        tl?.to(s.figure, { x: propX - 30, duration: 0.5, ease: 'power1.inOut' }, 1.0);
+        tl?.to(s.arm, { rotation: ARM_SPREAD, duration: 0.35, ease: 'back.out(2)' }, 1.15);
+        tl?.to(s.head, { x: -2, duration: 0.15, yoyo: true, repeat: 3 }, 1.2);
+        this.flashProp(s.window, 0.4);
+        this.setPropOn(s.window, true, 0.8);
         break;
       }
       case 'restrain': {

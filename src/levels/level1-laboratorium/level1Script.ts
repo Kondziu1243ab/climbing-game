@@ -1,6 +1,6 @@
 import type { ScriptTrigger } from '../../game/script/LevelScript';
 import type { LevelDef } from '../../game/LevelDef';
-import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
+import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, HALL_GROUP, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
 
 /**
  * Level 1 script: route milestones → station mood, scientists' reactions and cutscenes
@@ -85,6 +85,19 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
   { id: 's3b-hall', when: { kind: 'above', y: AIRLOCK.top }, steps: [{ type: 'station', state: 'WARNING', panel: 'MACHINE HALL' }] },
   { id: 's3b-hall-exit', when: { kind: 'above', y: HALL.top + 60 }, steps: [{ type: 'zoom', to: 1, duration: 1 }] },
+
+  // The hall sensor is shorted by ink: the machines stop and the operator in the control room
+  // slams his console, then spreads his arms (plan 03 §3.5). Not replayed on restarts: the
+  // sensor resets with them, so the hall is running again and the operator is back at his post.
+  {
+    id: 'hall-operator',
+    when: { kind: 'signal', name: `sensor:${HALL_GROUP}` },
+    steps: [
+      { type: 'beat', scale: 0.5, duration: 0.6 },
+      { type: 'scientist', id: 'hall-operator', reaction: 'slamConsole', at: 0.15 },
+      { type: 'flicker', at: 0.45 },
+    ],
+  },
 
   // Section 4: red alarm, then the scientists cut the power (the blackout stretch).
   { id: 's4-alarm', when: { kind: 'above', y: -10200 }, steps: [{ type: 'station', state: 'ALARM' }] },
