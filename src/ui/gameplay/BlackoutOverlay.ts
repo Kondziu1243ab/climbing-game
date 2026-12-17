@@ -50,11 +50,17 @@ export class BlackoutOverlay extends Container {
 
   /**
    * @param reducedFlashes smooth fade instead of flickering lamps (accessibility).
+   * @param instant jump to the end state (restarts).
    */
-  public setActive(active: boolean, reducedFlashes = false): void {
-    if (active === this.active) return;
+  public setActive(active: boolean, reducedFlashes = false, instant = false): void {
+    if (active === this.active && !instant) return;
     this.active = active;
     gsap.killTweensOf(this.state);
+    if (instant) {
+      this.state.darkness = active ? MAX_DARKNESS : 0;
+      this.visible = active;
+      return;
+    }
     if (active) {
       this.visible = true;
       if (reducedFlashes) {

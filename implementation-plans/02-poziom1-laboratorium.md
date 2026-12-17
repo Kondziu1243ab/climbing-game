@@ -240,12 +240,12 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 - [ ] **C7** _(automatyczna część zrobiona, zostaje ręczne granie i strojenie długości)_ Przejście testowe „bez krewetek” i „z rozwidleniem w obu wariantach” (ręcznie + checklista w PR). Pomiar czasu przejścia, korekta długości w kierunku ok. 15 000 px.
 
 ### Etap D — Eventy, narracja i finał
-- [ ] **D1** `LevelScript` + `StationState` (triggery wysokości i stref, akcje, reset do stanu checkpointu). `[L]`
-- [ ] **D2** Prolog jako `Cutscene` (lock, wstrząs, pokrywa, podpowiedź pierwszego strzału tylko raz w sesji).
-- [ ] **D3** Warstwa tła greybox: okna z naukowcami (5 scen z §3.14), panele statusu, puste zbiorniki `#04/#06/#07`, podajniki `FEED`, koguty alarmowe, tint stanu stacji.
-- [ ] **D4** Podpięcie reakcji naukowców i stanów pod kamienie milowe `level1Script` (konsola S1, galeria S2 zsynchronizowana z siatkami, technik S3, blackout S4, lockdown w kieszeni).
-- [ ] **D5** Lockdown → otwarcie szybu → uzbrojenie i start pościgu.
-- [ ] **D6** Finał: zawór, `Cutscene` wyrzutu (auto-lot, zoom 0.9, zatrzaśnięcie, fade do czerni), `save/progress` (ukończenie, odblokowanie Etapu 2, rekord czasu), `LevelCompleteOverlay` (czas, skoki, krewetki, trafienia; „Dalej” → Etap 2 placeholder / „Powtórz”).
+- [x] **D1** `LevelScript` + `StationState` (triggery wysokości i stref, akcje, reset do stanu checkpointu). `[L]`
+- [x] **D2** Prolog jako `Cutscene` (lock, wstrząs, pokrywa, podpowiedź pierwszego strzału tylko raz w sesji).
+- [x] **D3** Warstwa tła greybox: okna z naukowcami (5 scen z §3.14), panele statusu, puste zbiorniki `#04/#06/#07`, podajniki `FEED`, koguty alarmowe, tint stanu stacji.
+- [x] **D4** Podpięcie reakcji naukowców i stanów pod kamienie milowe `level1Script` (konsola S1, galeria S2 zsynchronizowana z siatkami, technik S3, blackout S4, lockdown w kieszeni).
+- [x] **D5** Lockdown → otwarcie szybu → uzbrojenie i start pościgu.
+- [x] **D6** Finał: zawór, `Cutscene` wyrzutu (auto-lot, zoom 0.9, zatrzaśnięcie, fade do czerni), `save/progress` (ukończenie, odblokowanie Etapu 2, rekord czasu), `LevelCompleteOverlay` (czas, skoki, krewetki, trafienia; „Dalej” → Etap 2 placeholder / „Powtórz”).
 
 ### Etap E — Integracja i warstwa systemowa
 - [ ] **E1** Mnożniki trudności (`hazardSpeedMultiplier` → `CycleTimeline` i tempo pościgu, `maxHp`, `inkRestoreMultiplier`).
@@ -313,3 +313,16 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 - **Testy danych (C6):** walidacja struktury, spawny i checkpointy nigdy w zasięgu zagrożeń (10 s symulacji), prześwit zacisków, zwężanie kanału, w blackoucie tylko znane typy zagrożeń, wylot pierwszej dyszy bez kabla w zasięgu pędu, pościg uzbrojony w szybie i zatrzymany przed zaworem, krewetki poza bryłami.
 - **Czas przejścia (bot, bez czasu celowania):** S1 9,6 s · S2 24,2 s · S3 22,8 s · S4 15,3 s · S5 8,1 s ≈ 80 s. Z celowaniem (ok. 0,5–1 s na każdy z ~48 strzałów) wychodzi ok. 2 min, czyli górna granica celu — długości nie zmieniam przed ręcznym graniem.
 - **Do ręcznego sprawdzenia (C7):** tor szybki rozwidlenia (bot go nie używa, bo wymaga krewetek), flipery w S3 (bot woli drabinkę półek), strzał w bok nad prawą dyszą w S3, odczucie tempa pościgu.
+
+### Etap D (zrobione)
+- **Skrypt poziomu:** `src/game/script/LevelScript.ts` (czysta logika) — triggery `start` / `above` / `enter` / `after` / `signal`, każdy raz, z krokami opóźnionymi `at`. Osobnej klasy `Cutscene` nie ma: przerywnik to trigger, którego kroki blokują sterowanie (`controls`), robią swoje w czasie i oddają sterowanie. Skrypt liczy się w czasie rzeczywistym (slow-mo celowania go nie spowalnia), a zegar przejścia nie biegnie, gdy sterowanie jest zablokowane.
+- **Restart od checkpointu:** `resetTo(spawnY)` uznaje za odpalone wszystkie triggery minięte w drodze do tego punktu i natychmiast odtwarza ich trwałe skutki (stan stacji, drzwi, zaciemnienie, końcowe pozy naukowców, uzbrojenie pościgu); efekty chwilowe (wstrząs, bąbelki, podpowiedź, finał) pomija. CP2 = `LOCKDOWN`, szyb otwarty, pościg uzbrojony.
+- **Stan stacji:** `src/game/script/StationState.ts` — `NOMINAL → ANOMALY → WARNING (BREACH / PRESSURE SURGE / HIGH VOLTAGE) → ALARM → BLACKOUT → ALARM (EMERGENCY POWER) → LOCKDOWN → CHASE → PURGE`; każdy stan ma tekst paneli, kolor, siłę podbarwienia i koguty.
+- **Drzwi:** nowe pole `LevelDef.doors` (pokrywa zbiornika, gródź nad kieszenią, zawór = meta, właz w suficie). Kolidery dodaje runtime, skrypt je otwiera i zamyka, `DoorsView` animuje (pokrywa odskakuje, gródź chowa się w ścianę, zawór rozsuwa skrzydła). Bot trasy widzi drzwi zamknięte w chwili startu danej sekcji.
+- **Pościg** ma flagę `requiresArm`: rusza dopiero po uzbrojeniu przez lockdown (walidacja pilnuje, że skrypt go uzbraja).
+- **Dane:** `level1Script.ts` (`LEVEL1` = mapa + skrypt; tego używają scena i testy), `level1Backdrop.ts` (rozmieszczenie tła). Widok: `view/LabBackdropView.ts` — 5 okien z naukowcami (nocna warta, galeria ×3, technik na kładce, operator zasilania, główny badacz + młody badacz), 13 paneli statusu, zbiorniki `#04 #06 #07`, tuby `FEED`, bulaje, 8 kogutów (warstwa `worldDecor` nad ścianami, pod zaciemnieniem). Podbarwienie ekranu stanem stacji pulsuje w alarmie (łagodniej przy `prefers-reduced-motion`).
+- **Prolog:** blokada → przygaśnięcie świateł i wstrząs → pokrywa odskakuje z bąbelkami (0,85 s) → sterowanie (1,25 s) → podpowiedź „Przeciągnij i puść” tylko raz w sesji. Bez prologu przy restartach i starcie z `#level1-sN`.
+- **Lockdown:** wejście do kieszeni (y −9640) → `LOCKDOWN`, przycisk, młody badacz próbuje powstrzymać szefa, po 1,8 s gródź się otwiera i pościg zostaje uzbrojony; startuje po minięciu y −10260.
+- **Finał:** przyssanie do zaworu → stop pościgu, `PURGE`, blokada sterowania, zawór i właz się otwierają, wyrzut w górę (1000 px/s, prowadzony do środka zaworu, bez przyssania), zoom 0,9, zatrzaśnięcie, wygaszenie do czerni, `complete`. Zapis w `src/save/progress.ts` (localStorage: ukończone, odblokowane, rekord czasu; rekord tylko z przejścia bez restartów i teleportów) i `LevelCompleteOverlay` (czas, skoki, krewetki, trafienia, rekord; „Powtórz” / „Dalej” → zaślepka Etapu 2 z powrotem do menu).
+- **Inne:** woda kanału (`GreyboxWorldView.channel`) leży teraz pod warstwą `worldBack`, inaczej tło było niewidoczne. W trybie dev silnik jest dostępny jako `window.__engine` (smoke testy w przeglądarce).
+- **Testy:** `LevelScript` + `StationState` (8), skrypt poziomu w runtime (9: prolog, blokada strzału, pokrywa, nastrój stacji, zaciemnienie, lockdown, gródź blokuje drogę, odtworzenie CP2, finał do `complete`), zapis postępu (4). Smoke test Playwright: prolog, sekcje, zaciemnienie, lockdown, CP2, finał i ekran ukończenia bez błędów w konsoli.

@@ -4,7 +4,8 @@ import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { launchSpeed } from '../physics/slingshot';
 import type { PhysicsBody, Vec2 } from '../physics/types';
-import type { LevelDef } from './LevelDef';
+import type { DoorDef, LevelDef, SolidDef } from './LevelDef';
+import { LevelScript } from './script/LevelScript';
 
 /**
  * Route checker for level data ("no dead ends", "beatable without shrimps").
@@ -60,11 +61,20 @@ const DEFAULTS: Required<ReachOptions> = {
   maxNodes: 1500,
 };
 
-/** Physics world of the level between two heights: static solids and constant jets. */
-function routeWorld(level: LevelDef, top: number, bottom: number): { world: PhysicsWorld; finishId: string | null } {
+/** Doors closed when the player restarts at `spawnY` (the script's state replayed up to there). */
+export function closedDoorsAt(level: LevelDef, spawnY: number): DoorDef[] {
+  const open = new Map((level.doors ?? []).map((d) => [d.id, Boolean(d.open)]));
+  new LevelScript(level.script ?? [], (action) => {
+    if (action.type === 'door') open.set(action.id, action.open);
+  }).resetTo(spawnY, false);
+  return (level.doors ?? []).filter((d) => !open.get(d.id));
+}
+
+/** Physics world of the level between two heights: static solids, closed doors and constant jets. */
+function routeWorld(level: LevelDef, top: number, bottom: number, spawnY: number): { world: PhysicsWorld; finishId: string | null } {
   const world = new PhysicsWorld();
   let finishId: string | null = null;
-  level.solids.forEach((s, i) => {
+  [...level.solids, ...closedDoorsAt(level, spawnY)].forEach((s: SolidDef, i) => {
     const shape = s.shape;
     if (shape.kind === 'rect' && (shape.y > bottom || shape.y + shape.h < top)) return;
     const id = `s${i}`;
@@ -165,7 +175,7 @@ export function checkSectionRoute(level: LevelDef, sectionIndex: number, options
   const section = level.sections[sectionIndex];
   const isLast = sectionIndex === level.sections.length - 1;
   // Include some geometry above the top (the next section's landing) and below the bottom.
-  const { world, finishId } = routeWorld(level, section.top - 500, section.bottom + 400);
+  const { world, finishId } = routeWorld(level, section.top - 500, section.bottom + 400, section.spawn.y);
   const fallLimitY = section.bottom + 300;
 
   const key = (p: Vec2, n: Vec2) =>
@@ -228,7 +238,7 @@ export function aimAt(
 ): { direction: Vec2; power: number } | null {
   const opts = DEFAULTS;
   const section = level.sections[sectionIndex];
-  const { world } = routeWorld(level, section.top - 500, section.bottom + 400);
+  const { world } = routeWorld(level, section.top - 500, section.bottom + 400, section.spawn.y);
   const fallLimitY = section.bottom + 300;
   const minSin = Math.sin((C.MIN_LAUNCH_ANGLE_FROM_WALL_DEG * Math.PI) / 180);
   const baseAngle = Math.atan2(hint.direction.y, hint.direction.x);

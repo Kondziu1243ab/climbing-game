@@ -1,0 +1,115 @@
+import type { ScriptTrigger } from '../../game/script/LevelScript';
+import type { LevelDef } from '../../game/LevelDef';
+import { CHASE_TRIGGER_Y, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
+
+/**
+ * Level 1 script: route milestones → station mood, scientists' reactions and cutscenes
+ * (`opis-eventow-mechanik.md` §3, `opis-fabuly-poziomu.md` §3–4, plan §3.11–3.14).
+ * Triggers are listed bottom → top; `after` triggers follow the trigger they wait for.
+ */
+
+/** Y of the entry into the safe pocket at the end of section 4. */
+const POCKET_ENTRY_Y = -9640;
+/** How long the lockdown keeps the shaft closed (the tension beat). */
+const LOCKDOWN_OPEN_DELAY_S = 1.8;
+const VALVE_X = LEVEL1_MAP.finish!.x + LEVEL1_MAP.finish!.w / 2;
+const VALVE_Y = LEVEL1_MAP.finish!.y;
+
+export const LEVEL1_SCRIPT: ScriptTrigger[] = [
+  // Prologue: a tremor, the lights dip, the tank lid pops open, control is handed over.
+  {
+    id: 'intro',
+    when: { kind: 'start' },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'flicker', at: 0.15 },
+      { type: 'shake', amount: 5, at: 0.15 },
+      { type: 'door', id: 'tank-lid', open: true, at: 0.85 },
+      { type: 'bubbles', pos: { x: (TANK.left + TANK.right) / 2, y: TANK.top }, at: 0.85 },
+      { type: 'shake', amount: 3, at: 0.85 },
+      { type: 'controls', locked: false, at: 1.25 },
+      { type: 'hint', at: 1.25 },
+    ],
+  },
+
+  // Section 1: the night watch notices the specimen; the station switches to ANOMALY.
+  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }] },
+  { id: 's1-anomaly', when: { kind: 'above', y: -900 }, steps: [{ type: 'station', state: 'ANOMALY' }] },
+
+  // Section 2: breach warning; the gallery wakes the nets, the young researcher backs away.
+  { id: 's2-breach', when: { kind: 'above', y: -1800 }, steps: [{ type: 'station', state: 'WARNING' }] },
+  {
+    id: 's2-gallery',
+    when: { kind: 'above', y: -2640 },
+    steps: [
+      { type: 'scientist', id: 'gallery-tapper', reaction: 'tapGlass' },
+      { type: 'scientist', id: 'gallery-clicker', reaction: 'pressPanel', at: 0.3 },
+      { type: 'scientist', id: 'gallery-young', reaction: 'backAway', at: 0.6 },
+    ],
+  },
+
+  // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
+  { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
+  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }] },
+  { id: 's3-voltage', when: { kind: 'above', y: -6000 }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
+
+  // Section 4: red alarm, then the scientists cut the power (the blackout stretch).
+  { id: 's4-alarm', when: { kind: 'above', y: -7800 }, steps: [{ type: 'station', state: 'ALARM' }] },
+  {
+    id: 'blackout-on',
+    when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.bottom },
+    steps: [
+      { type: 'scientist', id: 'operator', reaction: 'cutPower' },
+      { type: 'station', state: 'BLACKOUT' },
+      { type: 'blackout', on: true },
+    ],
+  },
+  {
+    id: 'blackout-off',
+    when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.top },
+    steps: [
+      { type: 'blackout', on: false },
+      { type: 'station', state: 'ALARM', panel: 'EMERGENCY POWER' },
+    ],
+  },
+
+  // Safe pocket: the chief slams the lockdown button, the young researcher tries to stop him.
+  // After a short siren beat the shaft opens and the bulkhead chase is armed.
+  {
+    id: 'lockdown',
+    when: { kind: 'above', y: POCKET_ENTRY_Y },
+    steps: [
+      { type: 'station', state: 'LOCKDOWN' },
+      { type: 'scientist', id: 'chief', reaction: 'pressButton' },
+      { type: 'scientist', id: 'young-lockdown', reaction: 'restrain', at: 0.2 },
+      { type: 'shake', amount: 4, at: 0.4 },
+      { type: 'door', id: 'shaft-door', open: true, at: LOCKDOWN_OPEN_DELAY_S },
+      { type: 'armChase', at: LOCKDOWN_OPEN_DELAY_S },
+      { type: 'shake', amount: 6, at: LOCKDOWN_OPEN_DELAY_S },
+    ],
+  },
+  { id: 'chase', when: { kind: 'above', y: CHASE_TRIGGER_Y }, steps: [{ type: 'station', state: 'CHASE' }] },
+
+  // Finale: the valve takes the octopus out of the station (no control), then fade to the trench.
+  {
+    id: 'finale',
+    when: { kind: 'signal', name: 'finish' },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'station', state: 'PURGE' },
+      { type: 'door', id: 'valve', open: true, at: 0.2 },
+      { type: 'door', id: 'valve-hatch', open: true, at: 0.2 },
+      { type: 'bubbles', pos: { x: VALVE_X, y: VALVE_Y }, at: 0.2 },
+      { type: 'launchPlayer', speed: 1000, towardX: VALVE_X, at: 0.35 },
+      { type: 'zoom', to: 0.9, duration: 1.2, at: 0.35 },
+      { type: 'door', id: 'valve', open: false, at: 1.2 },
+      { type: 'door', id: 'valve-hatch', open: false, at: 1.6 },
+      { type: 'shake', amount: 5, at: 1.6 },
+      { type: 'fade', duration: 1, at: 1.7 },
+      { type: 'complete', at: 2.9 },
+    ],
+  },
+];
+
+/** Level 1 as played: the map with its script. */
+export const LEVEL1: LevelDef = { ...LEVEL1_MAP, script: LEVEL1_SCRIPT };

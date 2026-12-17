@@ -9,6 +9,8 @@ export interface ChaseDef {
   /** Optional overrides of LAB_CONSTANTS.CHASE_* for this level. */
   baseSpeed?: number;
   startGap?: number;
+  /** The chase only starts after the level script armed it (`arm()`); default: armed from the start. */
+  requiresArm?: boolean;
 }
 
 export type ChaseState = 'idle' | 'running' | 'stopped';
@@ -23,6 +25,8 @@ export class BulkheadChase {
   public state: ChaseState = 'idle';
   public lineY = Number.POSITIVE_INFINITY;
   public speed = 0;
+  /** Whether crossing `triggerY` starts the chase. */
+  public armed: boolean;
   private slowTimer = 0;
   private readonly baseSpeed: number;
   private readonly startGap: number;
@@ -33,6 +37,11 @@ export class BulkheadChase {
   ) {
     this.baseSpeed = (def.baseSpeed ?? L.CHASE_BASE_SPEED) * speedMultiplier;
     this.startGap = def.startGap ?? L.CHASE_START_GAP;
+    this.armed = !def.requiresArm;
+  }
+
+  public arm(): void {
+    this.armed = true;
   }
 
   public get running(): boolean {
@@ -66,6 +75,7 @@ export class BulkheadChase {
     this.lineY = Number.POSITIVE_INFINITY;
     this.speed = 0;
     this.slowTimer = 0;
+    this.armed = !this.def.requiresArm;
   }
 
   /** Brief slow-down so a hit player can still recover. */
@@ -78,7 +88,7 @@ export class BulkheadChase {
    */
   public update(realDt: number, playerY: number): 'started' | 'caught' | 'stopped' | null {
     if (this.state === 'idle') {
-      if (playerY <= this.def.triggerY) {
+      if (this.armed && playerY <= this.def.triggerY) {
         this.start(playerY);
         return 'started';
       }

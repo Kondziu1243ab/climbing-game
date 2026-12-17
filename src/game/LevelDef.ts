@@ -6,6 +6,7 @@ import type { NetArmDef } from '../entities/hazards/NetArm';
 import type { SideClampDef } from '../entities/hazards/SideClamp';
 import type { PulseTiming } from '../entities/enemies/PulsingHazard';
 import type { RectShape, Shape, SurfaceType, Vec2 } from '../physics/types';
+import type { ScriptTrigger } from './script/LevelScript';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -56,6 +57,20 @@ export interface CheckpointDef {
   activateY: number;
 }
 
+/**
+ * A solid the level script can open and close (tank lid, shaft bulkhead, purge valve).
+ * Doors are not part of `solids`; the runtime adds their colliders itself.
+ */
+export interface DoorDef {
+  id: string;
+  shape: RectShape;
+  surface: SurfaceType;
+  /** Open (no collider) when the level starts. Default: closed. */
+  open?: boolean;
+  /** How the greybox view animates it: a lid flipping up, a slab sliding into the wall, two wings. */
+  style?: 'lid' | 'slide' | 'wings';
+}
+
 /** Depth counter key point: world Y ↔ metres. The counter interpolates linearly between stops. */
 export interface DepthStop {
   y: number;
@@ -71,7 +86,7 @@ export interface LevelDef {
   sections: SectionDef[];
   /** Ordered bottom → top. The first one is the level start. */
   checkpoints: CheckpointDef[];
-  /** Touching this solid (it must also be listed in `solids`) finishes the run. */
+  /** Attaching to this solid (listed in `solids` or `doors`) finishes the run. */
   finish?: RectShape;
   /** Lowest world Y the camera may show at the bottom of the screen. */
   floorY: number;
@@ -89,4 +104,8 @@ export interface LevelDef {
   chase?: ChaseDef;
   /** Y ranges where a hit never throws the player downward (chase sections). */
   noDownwardKnockback?: { top: number; bottom: number }[];
+  /** Solids opened and closed by the script. The finish may be one of them (a valve). */
+  doors?: DoorDef[];
+  /** Scripted events (station mood, scientists, blackout, cutscenes). */
+  script?: ScriptTrigger[];
 }

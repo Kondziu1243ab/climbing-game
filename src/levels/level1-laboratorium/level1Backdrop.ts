@@ -1,0 +1,131 @@
+import { TANK } from './level1Map';
+
+/**
+ * Background story layer of Level 1 (greybox, plan §3.14): observation windows with the
+ * scientists, status panels, the other specimens' tanks, FEED tubes, alarm beacons and portholes.
+ * Pure placement data; `view/LabBackdropView` draws it behind the route, so nothing here collides.
+ */
+
+export type ScientistKind = 'scientist' | 'young' | 'chief' | 'technician';
+export type WindowProp = 'console' | 'panel' | 'levers' | 'lever' | 'button';
+
+export interface ScientistPlacement {
+  /** Id used by the level script's `scientist` actions. */
+  id: string;
+  kind: ScientistKind;
+  /** X inside the window (px from its left edge). */
+  x: number;
+}
+
+export interface ObservationWindow {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  scientists: ScientistPlacement[];
+  /** Machinery in the room, drawn at the right side of the window unless `propX` says otherwise. */
+  prop?: WindowProp;
+  propX?: number;
+}
+
+export interface SpecimenTank {
+  x: number;
+  y: number;
+  label: string;
+  /** A faint glow of plankton (one tank is not quite empty). */
+  plankton?: boolean;
+}
+
+export interface LabBackdropDef {
+  windows: ObservationWindow[];
+  /** Status panels (all show the station state). */
+  panels: { x: number; y: number }[];
+  tanks: SpecimenTank[];
+  feeders: { x: number; y: number }[];
+  /** Rotating alarm beacons (on in ALARM / LOCKDOWN / CHASE). */
+  beacons: { x: number; y: number }[];
+  /** Outer portholes showing the pitch-black ocean (foreshadowing level 2). */
+  portholes: { x: number; y: number }[];
+  /** Label on the prologue tank. */
+  tankLabel: { x: number; y: number; text: string };
+}
+
+export const LEVEL1_BACKDROP: LabBackdropDef = {
+  windows: [
+    // S1: night watch at the console
+    { x: 230, y: -470, w: 150, h: 90, scientists: [{ id: 'night-watch', kind: 'scientist', x: 50 }], prop: 'console', propX: 105 },
+    // S2: observation gallery (the tapper, the one at the panel, the young researcher)
+    {
+      x: 120,
+      y: -2720,
+      w: 210,
+      h: 100,
+      prop: 'panel',
+      propX: 185,
+      scientists: [
+        { id: 'gallery-tapper', kind: 'scientist', x: 40 },
+        { id: 'gallery-clicker', kind: 'scientist', x: 140 },
+        { id: 'gallery-young', kind: 'young', x: 95 },
+      ],
+    },
+    // S3: technical catwalk (a long window, the technician runs to the levers)
+    { x: 60, y: -5650, w: 330, h: 70, scientists: [{ id: 'technician', kind: 'technician', x: 30 }], prop: 'levers', propX: 300 },
+    // S4: power room (the operator cuts the power)
+    { x: 160, y: -9150, w: 130, h: 80, scientists: [{ id: 'operator', kind: 'scientist', x: 45 }], prop: 'lever', propX: 95 },
+    // S4 safe pocket: lockdown control (the chief and the young researcher)
+    {
+      x: 150,
+      y: -9990,
+      w: 150,
+      h: 95,
+      prop: 'button',
+      propX: 120,
+      scientists: [
+        { id: 'chief', kind: 'chief', x: 80 },
+        { id: 'young-lockdown', kind: 'young', x: 35 },
+      ],
+    },
+  ],
+  panels: [
+    { x: 300, y: -250 },
+    { x: 330, y: -1060 },
+    { x: 60, y: -2000 },
+    { x: 225, y: -2860 },
+    { x: 330, y: -4180 },
+    { x: 225, y: -4950 },
+    { x: 225, y: -6150 },
+    { x: 280, y: -7320 },
+    { x: 225, y: -8070 },
+    { x: 225, y: -9520 },
+    { x: 225, y: -9830 },
+    { x: 225, y: -10640 },
+    { x: 225, y: -11640 },
+  ],
+  tanks: [
+    { x: 80, y: -1010, label: '#04' },
+    { x: 300, y: -1210, label: '#06', plankton: true },
+    { x: 70, y: -1390, label: '#07' },
+  ],
+  feeders: [
+    { x: 225, y: -520 },
+    { x: 120, y: -1320 },
+    { x: 225, y: -5230 },
+    { x: 225, y: -6640 },
+  ],
+  beacons: [
+    { x: 30, y: -8000 },
+    { x: 420, y: -8600 },
+    { x: 30, y: -9300 },
+    { x: 420, y: -9700 },
+    { x: 105, y: -10400 },
+    { x: 345, y: -10900 },
+    { x: 105, y: -11400 },
+    { x: 345, y: -11900 },
+  ],
+  portholes: [
+    { x: 225, y: -5900 },
+    { x: 225, y: -7700 },
+    { x: 225, y: -11080 },
+  ],
+  tankLabel: { x: (TANK.left + TANK.right) / 2, y: -70, text: 'ABYSS-08 · 3000 m' },
+};

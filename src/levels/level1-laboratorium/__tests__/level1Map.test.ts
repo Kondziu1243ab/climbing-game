@@ -11,7 +11,8 @@ import { replayRoute } from '../../../game/routeReplay';
 import { closestSegmentT } from '../../../physics/collision';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { PhysicsBody, Vec2 } from '../../../physics/types';
-import { LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP as MAP, SHAFT_LEFT, SHAFT_RIGHT } from '../level1Map';
+import { LEVEL1_BLACKOUT_ZONE, SHAFT_LEFT, SHAFT_RIGHT } from '../level1Map';
+import { LEVEL1 as MAP } from '../level1Script';
 
 const section = (id: string) => MAP.sections.find((s) => s.id === id)!;
 

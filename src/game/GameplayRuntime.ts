@@ -18,6 +18,8 @@ import { CheckpointTracker, type RespawnPoint } from './checkpoints';
 import { depthAtY } from './depthMapping';
 import { guardNoDownward, knockbackDirection } from './knockback';
 import type { LevelDef } from './LevelDef';
+import { LevelScript, type ScriptAction } from './script/LevelScript';
+import { StationState } from './script/StationState';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
@@ -43,6 +45,15 @@ export interface RuntimeEvents {
   checkpoint?(index: number): void;
   section?(index: number): void;
   finish?(): void;
+  /**
+   * A level-script action (station mood, scientists, doors, effects). `instant` marks the replay
+   * after a restart: apply the end state without transitions or effects.
+   */
+  scriptAction?(action: ScriptAction, instant: boolean): void;
+  /** Before a restart replays the script: views go back to the level's initial look. */
+  scriptReset?(): void;
+  /** The finale finished (the script's `complete` action): save progress and show the summary. */
+  complete?(): void;
 }
 
 export interface RuntimeOptions {
@@ -83,16 +94,27 @@ export class GameplayRuntime {
   public readonly chase: BulkheadChase | null;
   public readonly checkpoints: CheckpointTracker;
   public finishCollider: Collider | null = null;
+  /** Script-controlled solids by door id (collider disabled = open). */
+  public readonly doors = new Map<string, Collider>();
+  public readonly station = new StationState();
+  public readonly script: LevelScript | null;
+  /** Lab blackout state set by the script (the view reads it). */
+  public blackout = false;
 
   public sectionIndex = 0;
-  /** World seconds since the run started (paused during failures and after the finish). */
+  /** World seconds since the run started (paused during failures, cutscenes and after the finish). */
   public runTime = 0;
+  /** Restarts (failures, `R`, teleports) since the run started; 0 means a clean full run. */
+  public restarts = 0;
+  private spawned = false;
   public finished = false;
   /** Debug pause; `stepOnce` advances a single fixed step. */
   public paused = false;
   public stepOnce = false;
   /** Cutscenes: shots are ignored while locked. */
   public controlsLocked = false;
+  /** Scripted flight of the finale: the player cannot attach and drifts toward this X. */
+  private scriptedFlightX: number | null = null;
 
   private readonly options: RuntimeOptions;
   private readonly events: RuntimeEvents;
@@ -109,6 +131,7 @@ export class GameplayRuntime {
     this.player = new Player({ maxHp: options.maxHp, inkRestoreMultiplier: options.inkRestoreMultiplier });
     this.checkpoints = new CheckpointTracker(level.checkpoints);
     this.chase = level.chase ? new BulkheadChase(level.chase) : null;
+    this.script = level.script ? new LevelScript(level.script, (action, instant) => this.applyScript(action, instant)) : null;
     this.build();
   }
 
@@ -180,8 +203,11 @@ export class GameplayRuntime {
       if (!this.controlsLocked) this.applyRelease(pull);
     }
 
+    // The script runs on real time (cutscenes are not slowed by aim slow-motion or hitstop).
+    this.script?.update(dt, player.body.position);
+
     if (worldDt <= 0) return;
-    if (!this.finished) this.runTime += worldDt;
+    if (!this.finished && !this.controlsLocked) this.runTime += worldDt;
 
     const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
     for (const enemy of this.enemies) enemy.update(hazardDt);
@@ -198,6 +224,7 @@ export class GameplayRuntime {
     if (pushed) this.events.contact?.(pushed);
 
     player.update(worldDt);
+    if (this.scriptedFlightX !== null) this.steerScriptedFlight();
     const result = this.physics.step(player.body, worldDt);
     for (const contact of result.contacts) this.events.contact?.(contact);
     if (result.attached) this.onAttached(result.attached);
@@ -244,9 +271,14 @@ export class GameplayRuntime {
   // Respawn / checkpoints / sections
   // ---------------------------------------------------------------------------
 
-  /** Restart from the active checkpoint: full HP and ink, hazards and shrimps reset. */
-  public respawn(): void {
+  /**
+   * Restart from the active checkpoint: full HP and ink, hazards and shrimps reset, the level
+   * script replayed up to that point. `intro` plays the level's start cutscene (fresh start only).
+   */
+  public respawn(options: { intro?: boolean } = {}): void {
     const point = this.checkpoints.current;
+    if (this.spawned) this.restarts++;
+    this.spawned = true;
     this.player.respawn(point.spawn, point.spawnNormal);
     this.failTimer = 0;
     this.pendingRelease = null;
@@ -260,6 +292,7 @@ export class GameplayRuntime {
     for (const clamp of this.clamps) clamp.reset();
     this.inkClouds.length = 0;
     this.chase?.reset();
+    this.resetScript(point.spawn.y, options.intro ?? false);
     this.updateSection(true);
     this.events.respawn?.(point);
   }
@@ -280,6 +313,7 @@ export class GameplayRuntime {
 
   public resetRun(): void {
     this.runTime = 0;
+    this.restarts = 0;
     this.finished = false;
     this.player.stats.jumps = 0;
     this.player.stats.shrimps = 0;
@@ -303,6 +337,16 @@ export class GameplayRuntime {
       });
       if (solid.surface === 'BOUNCE_PAD') this.padColliders.push(collider);
       if (solid.shape === level.finish) this.finishCollider = collider;
+    }
+    for (const door of level.doors ?? []) {
+      const collider = this.physics.addCollider({
+        id: `door-${door.id}`,
+        shape: door.shape,
+        surface: door.surface,
+        enabled: !door.open,
+      });
+      this.doors.set(door.id, collider);
+      if (door.shape === level.finish) this.finishCollider = collider;
     }
 
     for (const zone of level.zones) {
@@ -393,6 +437,66 @@ export class GameplayRuntime {
     return false;
   }
 
+  /** Back to the level's initial state, then replay the script up to the restart point. */
+  private resetScript(spawnY: number, intro: boolean): void {
+    this.controlsLocked = false;
+    this.scriptedFlightX = null;
+    this.blackout = false;
+    this.station.reset();
+    for (const door of this.level.doors ?? []) this.doors.get(door.id)!.enabled = !door.open;
+    if (!this.script) return;
+    this.events.scriptReset?.();
+    this.script.resetTo(spawnY, intro);
+  }
+
+  /** Applies the simulation side of a script action and forwards it to the scene. */
+  private applyScript(action: ScriptAction, instant: boolean): void {
+    switch (action.type) {
+      case 'station':
+        this.station.set(action.state, action.panel);
+        break;
+      case 'blackout':
+        this.blackout = action.on;
+        break;
+      case 'door': {
+        const collider = this.doors.get(action.id);
+        if (collider) collider.enabled = !action.open;
+        break;
+      }
+      case 'armChase':
+        this.chase?.arm();
+        break;
+      case 'controls':
+        this.controlsLocked = action.locked;
+        if (action.locked) this.pendingRelease = null;
+        break;
+      case 'launchPlayer': {
+        const body = this.player.body;
+        body.state = 'SWIMMING';
+        body.canAttach = false;
+        body.velocity.x = 0;
+        body.velocity.y = -action.speed;
+        this.scriptedFlightX = action.towardX;
+        break;
+      }
+      default:
+        break;
+    }
+    this.events.scriptAction?.(action, instant);
+    if (action.type === 'complete') {
+      this.paused = true;
+      this.events.complete?.();
+    }
+  }
+
+  /** Keeps the finale flight free (no attaching) and eases it toward the valve's centre. */
+  private steerScriptedFlight(): void {
+    const body = this.player.body;
+    body.canAttach = false;
+    if (body.state === 'ATTACHED') body.state = 'SWIMMING';
+    body.velocity.x = (this.scriptedFlightX! - body.position.x) * 4;
+  }
+
   private inNoDownwardZone(y: number): boolean {
     return (this.level.noDownwardKnockback ?? []).some((z) => y <= z.bottom && y >= z.top);
   }
@@ -416,6 +520,7 @@ export class GameplayRuntime {
     if (contact.collider === this.finishCollider && !this.finished) {
       this.finished = true;
       this.events.finish?.();
+      this.script?.signal('finish');
     }
   }
 

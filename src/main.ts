@@ -13,6 +13,8 @@ import { StartScreenScene } from './ui/StartScreenScene';
 
   const engine = new Engine();
   await engine.init(mount);
+  // Dev builds expose the engine for browser smoke tests and console debugging.
+  if (import.meta.env.DEV) (window as unknown as { __engine: Engine }).__engine = engine;
 
   const toMenu = () => engine.setScene(new StartScreenScene(engine));
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));

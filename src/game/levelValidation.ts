@@ -70,8 +70,23 @@ export function validateLevel(level: LevelDef): string[] {
     if (rest) problems.push(`checkpoint ${cp.id}: spawn ${rest}`);
   });
 
-  if (level.finish && !level.solids.some((s) => s.shape === level.finish)) {
-    problems.push('finish shape is not one of the solids');
+  const doors = level.doors ?? [];
+  if (level.finish && !level.solids.some((s) => s.shape === level.finish) && !doors.some((d) => d.shape === level.finish)) {
+    problems.push('finish shape is not one of the solids or doors');
+  }
+  const doorIds = new Set<string>();
+  for (const door of doors) {
+    if (doorIds.has(door.id)) problems.push(`door ${door.id}: duplicate id`);
+    doorIds.add(door.id);
+  }
+  for (const trigger of level.script ?? []) {
+    for (const step of trigger.steps) {
+      if (step.type === 'door' && !doorIds.has(step.id)) problems.push(`script ${trigger.id}: unknown door ${step.id}`);
+      if (step.type === 'armChase' && !level.chase?.requiresArm) problems.push(`script ${trigger.id}: arms a chase that needs no arming`);
+    }
+  }
+  if (level.chase?.requiresArm && !(level.script ?? []).some((tr) => tr.steps.some((st) => st.type === 'armChase'))) {
+    problems.push('the chase needs arming but no script step arms it');
   }
   if (!(level.topY < level.floorY)) problems.push('topY must be above floorY');
   return problems;

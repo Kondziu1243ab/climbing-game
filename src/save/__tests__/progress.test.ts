@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { loadProgress, recordCompletion, type ProgressStore } from '../progress';
+
+function memoryStore(): ProgressStore & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+}
+
+describe('progress', () => {
+  it('starts with only level 1 unlocked', () => {
+    const progress = loadProgress(memoryStore());
+    expect(progress.unlocked).toEqual(['level1-laboratorium']);
+    expect(progress.levels).toEqual({});
+  });
+
+  it('records a completion, unlocks the next level and keeps the best time', () => {
+    const store = memoryStore();
+    const first = recordCompletion('level1-laboratorium', 120, { next: 'level2-row-oceaniczny', store });
+    expect(first.newRecord).toBe(true);
+    expect(first.progress.unlocked).toContain('level2-row-oceaniczny');
+
+    const slower = recordCompletion('level1-laboratorium', 130, { next: 'level2-row-oceaniczny', store });
+    expect(slower.newRecord).toBe(false);
+    expect(slower.previousBestS).toBe(120);
+
+    const faster = recordCompletion('level1-laboratorium', 95.5, { store });
+    expect(faster.newRecord).toBe(true);
+    const saved = loadProgress(store);
+    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, bestTimeS: 95.5 });
+    expect(saved.unlocked).toEqual(['level1-laboratorium', 'level2-row-oceaniczny']);
+  });
+
+  it('a run with checkpoint restarts completes the level but sets no record', () => {
+    const store = memoryStore();
+    const result = recordCompletion('level1-laboratorium', 50, { fullRun: false, store });
+    expect(result.newRecord).toBe(false);
+    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, bestTimeS: null });
+  });
+
+  it('survives broken or missing storage', () => {
+    const store = memoryStore();
+    store.data.set('ucieczka_z_glebin_progress', '{not json');
+    expect(loadProgress(store).unlocked).toEqual(['level1-laboratorium']);
+    expect(recordCompletion('level1-laboratorium', 10, { store: null }).newRecord).toBe(true);
+  });
+});

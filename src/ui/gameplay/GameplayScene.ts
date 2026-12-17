@@ -7,6 +7,7 @@ import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/LevelDef';
+import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { maxDragPx } from '../../physics/slingshot';
@@ -17,6 +18,7 @@ import { TrajectoryDots } from '../TrajectoryDots';
 import { BlackoutOverlay } from './BlackoutOverlay';
 import { ChaseView } from './ChaseView';
 import { DebugOverlay } from './DebugOverlay';
+import { DoorsView } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
 
@@ -27,6 +29,11 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
+
+/** Whether the player asked the system for less motion (flicker and flash effects are softened). */
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -52,6 +59,13 @@ export abstract class GameplayScene extends Scene {
 
   // Display
   private readonly bg = new Graphics();
+  /** Screen-space layer between the background and the world (station tint, alarm light). */
+  protected readonly screenBack = new Container();
+  /** Full-screen black used by the lights flicker and the finale fade. */
+  private readonly fade = new Graphics();
+  private readonly fadeState = { flicker: 0, fade: 0 };
+  /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
+  private readonly zoomState = { zoom: 1 };
   private readonly hudBg = new Graphics();
   /** World-space container (scrolls with the camera). */
   protected readonly world = new Container();
@@ -61,6 +75,10 @@ export abstract class GameplayScene extends Scene {
   protected readonly worldFront = new Container();
   protected readonly worldView: GreyboxWorldView;
   protected readonly labHazards: LabHazardsView;
+  /** World-space decorations drawn above the level geometry but under the blackout (lamps on walls). */
+  protected readonly worldDecor = new Container();
+  /** Script-driven doors (tank lid, shaft bulkhead, valve). */
+  protected readonly doorsView: DoorsView;
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
   protected readonly blackout = new BlackoutOverlay();
   protected readonly chaseView: ChaseView | null;
@@ -120,6 +138,9 @@ export abstract class GameplayScene extends Scene {
           this.onSection(index);
         },
         finish: () => this.onFinish(),
+        scriptAction: (action, instant) => this.handleScriptAction(action, instant),
+        scriptReset: () => this.handleScriptReset(),
+        complete: () => this.onComplete(),
       },
     });
 
@@ -133,6 +154,7 @@ export abstract class GameplayScene extends Scene {
       (_id, index) => `${(index + 1) % 10} · ${this.sectionName(index)}`,
     );
     this.labHazards = new LabHazardsView(this.runtime);
+    this.doorsView = new DoorsView(config.level.doors ?? []);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
   }
@@ -183,6 +205,20 @@ export abstract class GameplayScene extends Scene {
 
   protected onLaunch(_outcome: LaunchOutcome): void {}
 
+  /** Whether entering the scene plays the level's intro cutscene. */
+  protected introOnEnter(): boolean {
+    return false;
+  }
+
+  /** Level-script actions the base scene does not handle itself (station, scientists, hint). */
+  protected onScriptAction(_action: ScriptAction, _instant: boolean): void {}
+
+  /** A restart is about to replay the script: return script-driven views to the initial look. */
+  protected onScriptReset(): void {}
+
+  /** The finale finished (script `complete`). */
+  protected onComplete(): void {}
+
   protected onChaseStarted(): void {
     this.engine.camera.addShake(6);
   }
@@ -190,9 +226,8 @@ export abstract class GameplayScene extends Scene {
   protected onChaseStopped(): void {}
 
   /** Turns the lab blackout on or off (flickering lamps unless reduced motion is preferred). */
-  protected setBlackout(active: boolean): void {
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    this.blackout.setActive(active, Boolean(reduced));
+  protected setBlackout(active: boolean, instant = false): void {
+    this.blackout.setActive(active, prefersReducedMotion(), instant);
   }
 
   /** Called on a press on empty screen space, before the slingshot drag starts. */
@@ -233,8 +268,11 @@ export abstract class GameplayScene extends Scene {
 
     // Static geometry and unlit hazard parts are covered by the blackout; lit parts sit above it.
     this.world.addChild(
+      this.worldView.channel,
       this.worldBack,
       this.worldView,
+      this.doorsView,
+      this.worldDecor,
       this.labHazards.unlit,
       this.blackout,
       this.worldView.lit,
@@ -247,9 +285,11 @@ export abstract class GameplayScene extends Scene {
     );
     this.messageText.anchor.set(0.5);
     this.messageText.alpha = 0;
+    this.fade.alpha = 0;
     this.hintText.anchor.set(0.5, 1);
     this.container.addChild(
       this.bg,
+      this.screenBack,
       this.world,
       ...(this.chaseView ? [this.chaseView.screen] : []),
       this.pullIndicator,
@@ -258,6 +298,7 @@ export abstract class GameplayScene extends Scene {
       this.debug.screen,
       this.hintText,
       this.messageText,
+      this.fade,
       this.backButton,
       this.ui,
     );
@@ -273,7 +314,7 @@ export abstract class GameplayScene extends Scene {
 
     this.hud.setDepthLabel(t('sandbox_height'));
     this.layout(ctx.width, ctx.height);
-    this.runtime.respawn();
+    this.runtime.respawn({ intro: this.introOnEnter() });
   }
 
   public onResize(width: number, height: number): void {
@@ -290,13 +331,14 @@ export abstract class GameplayScene extends Scene {
     this.engine.input.cancelDrag();
     this.engine.time.reset();
     this.engine.time.debugScale = 1;
-    gsap.killTweensOf([this.messageText, this.hintText]);
+    gsap.killTweensOf([this.messageText, this.hintText, this.fadeState, this.zoomState, ...this.worldFront.children]);
   }
 
   public override destroy(): void {
     this.playerView.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
+    this.doorsView.destroy();
     this.blackout.destroy();
     this.chaseView?.destroy();
     this.hud.destroy();
@@ -335,6 +377,8 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
+    const scale = this.worldScale * this.zoomState.zoom;
+    this.world.scale.set(scale);
     const belowPlayer = ((1 - C.CAMERA_PLAYER_SCREEN_Y) * this.viewHeight) / this.worldScale;
     camera.maxY = this.level.floorY - belowPlayer;
     const chase = this.runtime.chase;
@@ -345,9 +389,10 @@ export abstract class GameplayScene extends Scene {
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
     this.world.position.set(
-      (this.viewWidth - C.WORLD_WIDTH * this.worldScale) / 2 + shake.offsetX,
-      this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * this.worldScale + shake.offsetY,
+      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
+      this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * scale + shake.offsetY,
     );
+    this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
 
     // Views
     this.worldView.update(dt);
@@ -394,6 +439,83 @@ export abstract class GameplayScene extends Scene {
   private handleAttached(contact: ContactEvent): void {
     this.playerView.playAttach(contact.impactSpeed);
     this.engine.audio.playSfx('attach_suction');
+  }
+
+  /** Effects every level shares; the rest goes to `onScriptAction`. */
+  private handleScriptAction(action: ScriptAction, instant: boolean): void {
+    switch (action.type) {
+      case 'door':
+        this.doorsView.setOpen(action.id, action.open, instant);
+        break;
+      case 'blackout':
+        this.setBlackout(action.on, instant);
+        break;
+      case 'shake':
+        this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
+        break;
+      case 'flicker':
+        this.flickerLights();
+        break;
+      case 'bubbles':
+        this.burstBubbles(action.pos.x, action.pos.y);
+        break;
+      case 'zoom':
+        gsap.to(this.zoomState, { zoom: action.to, duration: action.duration, ease: 'sine.inOut' });
+        break;
+      case 'fade':
+        gsap.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
+        break;
+      case 'controls':
+        if (action.locked) this.engine.input.cancelDrag();
+        break;
+      default:
+        break;
+    }
+    this.onScriptAction(action, instant);
+  }
+
+  private handleScriptReset(): void {
+    this.doorsView.reset();
+    this.setBlackout(false, true);
+    gsap.killTweensOf([this.fadeState, this.zoomState]);
+    this.fadeState.flicker = 0;
+    this.fadeState.fade = 0;
+    this.zoomState.zoom = 1;
+    this.onScriptReset();
+  }
+
+  /** The station lights dip (prologue tremor); a soft dim when reduced motion is preferred. */
+  private flickerLights(): void {
+    gsap.killTweensOf(this.fadeState, 'flicker');
+    if (prefersReducedMotion()) {
+      gsap.timeline().to(this.fadeState, { flicker: 0.45, duration: 0.3 }).to(this.fadeState, { flicker: 0, duration: 0.5 });
+      return;
+    }
+    gsap
+      .timeline()
+      .to(this.fadeState, { flicker: 0.7, duration: 0.05 })
+      .to(this.fadeState, { flicker: 0.15, duration: 0.08 })
+      .to(this.fadeState, { flicker: 0.6, duration: 0.05, delay: 0.1 })
+      .to(this.fadeState, { flicker: 0.5, duration: 0.25 })
+      .to(this.fadeState, { flicker: 0, duration: 0.3 });
+  }
+
+  /** A short column of rising bubbles (greybox circles). */
+  private burstBubbles(x: number, y: number): void {
+    for (let i = 0; i < 14; i++) {
+      const b = new Graphics().circle(0, 0, 3 + Math.random() * 6).stroke({ width: 1.5, color: 0xbae6fd, alpha: 0.8 });
+      b.position.set(x + (Math.random() - 0.5) * 60, y + Math.random() * 20);
+      this.worldFront.addChild(b);
+      gsap.to(b, {
+        y: b.y - 120 - Math.random() * 140,
+        x: b.x + (Math.random() - 0.5) * 50,
+        alpha: 0,
+        duration: 0.9 + Math.random() * 0.8,
+        delay: Math.random() * 0.25,
+        ease: 'power1.out',
+        onComplete: () => b.destroy(),
+      });
+    }
   }
 
   private handleHit(collider: Collider): void {
@@ -555,7 +677,8 @@ export abstract class GameplayScene extends Scene {
     this.hitRect.width = width;
     this.hitRect.height = height;
     this.worldScale = Math.min(width / (C.WORLD_WIDTH + SIDE_MARGIN * 2), height / MIN_VISIBLE_WORLD_H);
-    this.world.scale.set(this.worldScale);
+    this.world.scale.set(this.worldScale * this.zoomState.zoom);
+    this.fade.clear().rect(0, 0, width, height).fill({ color: 0x000000 });
 
     const [topColor, bottomColor] = this.config.background ?? [0x03111f, 0x010810];
     const gradient = new FillGradient({

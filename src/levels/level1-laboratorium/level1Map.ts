@@ -1,5 +1,5 @@
 import { LAB_CONSTANTS as L } from '../../entities/hazards/labConstants';
-import type { CheckpointDef, DepthStop, LevelDef, SectionDef, SolidDef } from '../../game/LevelDef';
+import type { CheckpointDef, DepthStop, DoorDef, LevelDef, SectionDef, SolidDef } from '../../game/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { RectShape, Vec2 } from '../../physics/types';
 
@@ -103,8 +103,19 @@ const landing = (section: SectionDef): SolidDef => S(150, section.bottom - LANDI
 export const SHAFT_LEFT = 90;
 export const SHAFT_RIGHT = 360;
 
-/** Emergency purge valve: the finish platform at the top of the shaft. */
+/**
+ * Emergency purge valve: the finish at the top of the shaft (a door: the finale opens it).
+ * The final jet carries the player into it from below.
+ */
 const FINISH = rect(SHAFT_LEFT + 45, TOP_Y + 150, SHAFT_RIGHT - SHAFT_LEFT - 90, 24);
+/** Outer hatch in the shaft ceiling, right above the valve (opens with it in the finale). */
+const HATCH = rect(SHAFT_LEFT + 30, TOP_Y - 40, SHAFT_RIGHT - SHAFT_LEFT - 60, 40);
+
+/** Prologue tank (between its two walls) and the lid the intro cutscene opens. */
+export const TANK = { left: 150, right: 300, top: -130 };
+
+/** Bulkhead above the safe pocket: closed until the lockdown opens the shaft. */
+export const SHAFT_DOOR_Y = -10200;
 
 /**
  * Event 2b: the half-dark stretch in the middle of section 4 (used by the level script in
@@ -112,8 +123,8 @@ const FINISH = rect(SHAFT_LEFT + 45, TOP_Y + 150, SHAFT_RIGHT - SHAFT_LEFT - 90,
  */
 export const LEVEL1_BLACKOUT_ZONE = { top: -9560, bottom: -9020 };
 
-/** Where the bulkhead chase arms and where it stops (the valve). */
-const CHASE_TRIGGER_Y = -10260;
+/** Where the bulkhead chase starts (once the lockdown armed it) and where it stops (the valve). */
+export const CHASE_TRIGGER_Y = -10260;
 const CHASE_STOP_Y = TOP_Y + 260;
 
 // --- Section 1: Quarantine (0 → -1800) ----------------------------------------------
@@ -127,9 +138,9 @@ const section1: SolidDef[] = [
   S(-40, 0, W + 80, 80),
   leftWall(-1800, 0, S1_EDGE_L),
   rightWall(-1800, 0, S1_EDGE_R),
-  // Prologue tank (stage D adds the lid)
-  S(150, -130, 12, 130),
-  S(288, -130, 12, 130),
+  // Prologue tank (the lid is a door)
+  S(TANK.left, TANK.top, 12, -TANK.top),
+  S(TANK.right - 12, TANK.top, 12, -TANK.top),
   // Alternating ledges
   S(S1_EDGE_L, -330, 120, 18),
   S(290, -520, 120, 18),
@@ -259,12 +270,20 @@ const section5: SolidDef[] = [
   landing(sectionById('shaft')),
   leftWall(TOP_Y, -10000, SHAFT_LEFT),
   rightWall(TOP_Y, -10000, SHAFT_RIGHT),
-  S(-40, TOP_Y - 40, W + 80, 40),
+  // Ceiling with the valve hatch (a door) in the middle
+  S(-40, TOP_Y - 40, HATCH.x + 40, 40),
+  S(HATCH.x + HATCH.w, TOP_Y - 40, W + 40 - HATCH.x - HATCH.w, 40),
   M(SHAFT_LEFT, -10700, 14, 120, norm(0.45, -0.89)),
   M(SHAFT_RIGHT - 14, -11330, 14, 120, norm(-0.45, -0.89)),
   S(SHAFT_LEFT, -11060, 50, 18),
   S(SHAFT_RIGHT - 50, -11620, 50, 18),
-  { shape: FINISH, surface: 'SAFE_STICKY' },
+];
+
+const doors: DoorDef[] = [
+  { id: 'tank-lid', shape: rect(TANK.left + 12, TANK.top, TANK.right - TANK.left - 24, 12), surface: 'NON_STICKY', style: 'lid' },
+  { id: 'shaft-door', shape: rect(SHAFT_LEFT, SHAFT_DOOR_Y, SHAFT_RIGHT - SHAFT_LEFT, 20), surface: 'NON_STICKY', style: 'slide' },
+  { id: 'valve', shape: FINISH, surface: 'SAFE_STICKY', style: 'wings' },
+  { id: 'valve-hatch', shape: HATCH, surface: 'SAFE_STICKY', style: 'wings' },
 ];
 
 const solids: SolidDef[] = [...section1, ...section2, ...section3, ...section4, ...section5];
@@ -293,6 +312,7 @@ export const LEVEL1_MAP: LevelDef = {
   depth,
   shrimpRespawnS: null,
   solids,
+  doors,
   zones: [],
   enemies: [],
   pulsing: [],
@@ -385,6 +405,6 @@ export const LEVEL1_MAP: LevelDef = {
     { y: -11460, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 1.6 },
   ],
 
-  chase: { triggerY: CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y },
+  chase: { triggerY: CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
   noDownwardKnockback: [{ top: TOP_Y, bottom: -10000 }],
 };

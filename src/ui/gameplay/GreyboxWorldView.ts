@@ -44,6 +44,11 @@ export class GreyboxWorldView extends Container {
    * Not a child of this view: the scene places it above the blackout overlay.
    */
   public readonly lit = new Container();
+  /**
+   * Water of the play channel. Not a child of this view: the scene places it under its
+   * background scenery layer.
+   */
+  public readonly channel = new Graphics();
   private readonly zonesLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
@@ -71,10 +76,7 @@ export class GreyboxWorldView extends Container {
     super();
 
     // Channel background so the 450 px play area reads on wide screens.
-    const channel = new Graphics()
-      .rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY)
-      .fill({ color: 0x0a2033 });
-    this.addChild(channel);
+    this.channel.rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY).fill({ color: 0x0a2033 });
 
     this.drawSections(map, sectionLabel);
     for (const zone of map.zones) this.drawZone(zone);
@@ -84,7 +86,8 @@ export class GreyboxWorldView extends Container {
       this.drawSolid(solid);
     }
     for (const collider of padColliders) this.drawPad(collider);
-    if (map.finish) this.drawFinishFlag(map.finish);
+    // A finish that is a door (Level 1's purge valve) is drawn by the doors view instead.
+    if (map.finish && !map.doors?.some((d) => d.shape === map.finish)) this.drawFinishFlag(map.finish);
 
     for (const hazard of pulsing) {
       const view = drawShape(new Graphics(), hazard.collider.shape).fill({ color: 0xffffff });
@@ -185,6 +188,7 @@ export class GreyboxWorldView extends Container {
   public override destroy(): void {
     gsap.killTweensOf([...this.padViews.values()]);
     this.lit.destroy({ children: true });
+    this.channel.destroy();
     super.destroy({ children: true });
   }
 
