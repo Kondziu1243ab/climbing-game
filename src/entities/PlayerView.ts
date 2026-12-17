@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { Container } from 'pixi.js';
 import type { AnimClock } from '../anim/AnimClock';
-import { inkGlow } from './heroLook';
+import { AIM_REST, aimLook, approach, inkGlow } from './heroLook';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import type { Vec2 } from '../physics/types';
 import { OctopusPreview } from '../ui/OctopusPreview';
@@ -19,6 +19,12 @@ function shortestAngle(from: number, to: number): number {
   return diff;
 }
 
+/** The slingshot as the view sees it: shot direction (world, unit) and power 0..1. */
+export interface AimInput {
+  direction: Vec2;
+  power: number;
+}
+
 /**
  * Renders the player with the animated octopus: faces the wall normal while attached
  * and the swim direction in water, squash & stretch on launch/landing (GSAP),
@@ -29,6 +35,15 @@ function shortestAngle(from: number, to: number): number {
  */
 export class PlayerView extends Container {
   private readonly octopus = new OctopusPreview();
+  /**
+   * Squash along an arbitrary axis (aiming): `aimAxis` is turned to the shot axis and scaled,
+   * `aimInner` turns back, so the octopus is pressed along that axis without rotating.
+   */
+  private readonly aimAxis = new Container();
+  private readonly aimInner = new Container();
+  /** Smoothed aim look (rest when not aiming). */
+  private readonly aimNow = { ...AIM_REST };
+  private aimAngle = 0;
   private readonly squash = { x: 1, y: 1 };
   private readonly flash = { amount: 0 };
   /** Colour the octopus is tinted toward during a hit flash (red; blue-white for electric shocks). */
@@ -48,10 +63,12 @@ export class PlayerView extends Container {
       -(bounds.x + bounds.width / 2) * this.octopus.scale.x,
       -(bounds.y + bounds.height / 2) * this.octopus.scale.y,
     );
-    this.addChild(this.octopus);
+    this.aimInner.addChild(this.octopus);
+    this.aimAxis.addChild(this.aimInner);
+    this.addChild(this.aimAxis);
   }
 
-  public sync(player: Player, dt: number, lookTarget: Vec2 | null): void {
+  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null): void {
     this.elapsed += dt;
     const body = player.body;
     this.position.set(body.position.x, body.position.y);
@@ -69,7 +86,15 @@ export class PlayerView extends Container {
     // Squash & stretch on top of a gentle speed stretch
     const speed = Math.hypot(body.velocity.x, body.velocity.y);
     const speedStretch = body.state === 'ATTACHED' ? 0 : Math.min(speed / C.MAX_SPEED, 1) * 0.18;
-    this.octopus.setSquashStretch(this.squash.x * (1 - speedStretch * 0.5), this.squash.y * (1 + speedStretch));
+    // Attached: flattened a little against the wall, breathing slowly (design §4, ATTACHED).
+    const breath = body.state === 'ATTACHED' ? Math.sin(this.elapsed * 2.2) * 0.025 : 0;
+    const flat = body.state === 'ATTACHED' ? 0.04 : 0;
+    this.octopus.setSquashStretch(
+      this.squash.x * (1 - speedStretch * 0.5) * (1 + flat - breath * 0.5),
+      this.squash.y * (1 + speedStretch) * (1 - flat + breath),
+    );
+
+    this.syncAim(aim, body.state === 'ATTACHED', dt);
 
     // Bioluminescence follows the ink on the body (design §3.1).
     const ink = player.infiniteInk ? 1 : player.ink / C.INK_MAX;
@@ -86,6 +111,39 @@ export class PlayerView extends Container {
       this.octopus.lookAt(lookTarget.x, lookTarget.y);
     }
     this.octopus.update(dt);
+  }
+
+  /**
+   * Aiming (design §3.2): the body is pressed back against the shot in proportion to the power,
+   * the tentacles go taut like a bowstring and the eyes narrow on the target. At rest the
+   * attached octopus spreads its tentacles on the wall.
+   */
+  private syncAim(aim: AimInput | null, attached: boolean, dt: number): void {
+    const target = aim ? aimLook(aim.power) : AIM_REST;
+    const rate = aim ? 26 : 14;
+    const now = this.aimNow;
+    now.along = approach(now.along, target.along, rate, dt);
+    now.across = approach(now.across, target.across, rate, dt);
+    now.pullBack = approach(now.pullBack, target.pullBack, rate, dt);
+    now.tension = approach(now.tension, target.tension, rate, dt);
+    now.squint = approach(now.squint, target.squint, 12, dt);
+    if (aim) {
+      // Shot direction in the view's own (rotated) frame.
+      const c = Math.cos(-this.rotation);
+      const s = Math.sin(-this.rotation);
+      const lx = aim.direction.x * c - aim.direction.y * s;
+      const ly = aim.direction.x * s + aim.direction.y * c;
+      this.aimAngle = Math.atan2(ly, lx);
+    }
+    this.aimAxis.rotation = this.aimAngle;
+    this.aimAxis.scale.set(now.along, now.across);
+    this.aimInner.rotation = -this.aimAngle;
+    this.aimAxis.position.set(-Math.cos(this.aimAngle) * now.pullBack, -Math.sin(this.aimAngle) * now.pullBack);
+
+    const tension = now.tension;
+    const restSpread = attached ? 1.3 : 1;
+    this.octopus.setTentacles(restSpread + 0.45 * tension, 1 - 0.85 * tension, 1 + 0.6 * tension, 1 + 0.12 * tension);
+    this.octopus.setLids(now.squint);
   }
 
   public playLaunch(): void {

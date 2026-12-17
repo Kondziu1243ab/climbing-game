@@ -465,7 +465,7 @@ export abstract class GameplayScene extends Scene {
           y: player.body.position.y + launch.direction.y * 120,
         })
       : null;
-    this.playerView.sync(player, worldDt, lookTarget);
+    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
