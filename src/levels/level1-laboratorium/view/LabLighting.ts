@@ -90,7 +90,8 @@ export class LabLighting {
     right.height = side;
   }
 
-  public update(dt: number, band: WorldBand, state: StationStateId, reduced: boolean): void {
+  /** @param dip how far a script flicker dips the lamps (0–1, the prologue tremor). */
+  public update(dt: number, band: WorldBand, state: StationStateId, reduced: boolean, dip = 0): void {
     this.time += dt;
     const pulse = alarmPulse(state, this.time, reduced);
     this.wash.tint = washColor(state, pulse);
@@ -110,7 +111,7 @@ export class LabLighting {
       const look = lampLook(state, this.time, lamp.seed, reduced);
       // A flicker drops at once; recovering and colour changes are eased.
       lamp.alpha = look.alpha < lamp.alpha * 0.5 ? look.alpha : lamp.alpha + (look.alpha - lamp.alpha) * follow;
-      lamp.cone.alpha = lamp.alpha * 0.55;
+      lamp.cone.alpha = lamp.alpha * 0.55 * (1 - dip);
       lamp.cone.tint = look.color;
       lamp.fixture.tint = look.color;
     }

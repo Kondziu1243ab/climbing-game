@@ -154,6 +154,22 @@ export const LIGHT_PALETTE = {
   vignette: 0x000000,
 } as const;
 
+/** The prologue tank ABYSS-08 (plan 03, L7). */
+export const TANK_PALETTE = {
+  /** Water and glass of the tank, a shade lighter than the lab water. */
+  glass: 0x67e8f9,
+  /** Steel of the lid, latch and aerator. */
+  steel: 0x334155,
+  steelLight: 0x64748b,
+  steelDark: 0x0f172a,
+  /** Status diode: steady cyan while the specimen is contained … */
+  diodeIdle: 0x22d3ee,
+  /** … blinking orange once the lid has popped. */
+  diodeAlert: 0xf97316,
+  /** Hiss of the released lock. */
+  steam: 0xe2e8f0,
+} as const;
+
 // ---------------------------------------------------------------------------
 // Surfaces, hazards, hero, UI
 // ---------------------------------------------------------------------------

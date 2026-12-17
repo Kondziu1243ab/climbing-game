@@ -28,6 +28,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
       { type: 'controls', locked: true },
       { type: 'flicker', at: 0.15 },
       { type: 'shake', amount: 5, at: 0.15 },
+      { type: 'sfx', sound: 'lock_hiss', at: 0.8 },
       { type: 'door', id: 'tank-lid', open: true, at: 0.85 },
       { type: 'sfx', sound: 'lid_pop', at: 0.85 },
       { type: 'bubbles', pos: { x: (TANK.left + TANK.right) / 2, y: TANK.top }, at: 0.85 },

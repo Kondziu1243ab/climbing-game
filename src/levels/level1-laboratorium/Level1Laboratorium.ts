@@ -13,7 +13,7 @@ import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
-import { HALL, HALL_GROUP } from './level1Map';
+import { HALL, HALL_GROUP, TANK } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
@@ -23,6 +23,7 @@ import { InkCloudView } from './view/hazards/InkCloudView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
+import { TankView } from './view/TankView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
@@ -56,6 +57,8 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly ambient: LabAmbientFx;
   /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
   private readonly lighting: LabLighting;
+  /** The prologue tank: glass, aerator, latch, lid and status diode (L7). */
+  private readonly tank: TankView;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
   private readonly parallax: LabParallaxView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
@@ -83,6 +86,8 @@ export class Level1Laboratorium extends GameplayScene {
     });
     this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
+    this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
+    this.useDoorArt(this.tank);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
@@ -104,8 +109,9 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back);
-    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container);
+    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.tank.back);
+    this.worldFront.addChild(this.tank.front);
+    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.tank.back, this.tank.front);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
     this.screenFront.addChild(this.lighting.screen);
     // Greybox light: the flat wash behind the world and the simple beacons.
@@ -245,9 +251,10 @@ export class Level1Laboratorium extends GameplayScene {
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.ambient.update(dt, this.band);
+      this.tank.update(dt, this.band, prefersReducedMotion());
     }
     if (this.views.shown('lighting') === 'art') {
-      this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion());
+      this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion(), this.lightDip);
     }
     const look = this.runtime.station.look;
     // Alarm states pulse the red wash (gently when reduced motion is preferred).

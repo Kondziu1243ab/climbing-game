@@ -25,6 +25,7 @@ export type SoundId =
   | 'wire_arc'
   | 'clamp_warning'
   | 'clamp_close'
+  | 'lock_hiss'
   | 'lid_pop'
   | 'power_down'
   | 'siren'
@@ -65,6 +66,7 @@ export const SOUND_IDS: readonly SoundId[] = [
   'wire_arc',
   'clamp_warning',
   'clamp_close',
+  'lock_hiss',
   'lid_pop',
   'power_down',
   'siren',

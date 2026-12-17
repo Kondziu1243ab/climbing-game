@@ -78,6 +78,7 @@ export const SFX_RECIPES: Record<SoundId, SynthRecipe> = {
   clamp_close: [noise('lowpass', 1500, 200, 0.25, 0.42), osc('square', 110, 55, 0.18, 0.18)],
 
   // Station and script
+  lock_hiss: [osc('square', 1400, 1400, 0.02, 0.08), noise('highpass', 5000, 2600, 0.5, 0.2, { attack: 0.02, delay: 0.02 })],
   lid_pop: [noise('bandpass', 2500, 700, 0.32, 0.32, { q: 1.5 }), osc('sine', 300, 120, 0.12, 0.25)],
   power_down: [osc('sawtooth', 220, 40, 1.1, 0.12), osc('sine', 110, 30, 1.1, 0.18)],
   siren: [osc('square', 500, 900, 0.5, 0.11), osc('square', 900, 500, 0.5, 0.11, { delay: 0.5 })],

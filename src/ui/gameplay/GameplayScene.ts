@@ -26,7 +26,7 @@ import { BlackoutOverlay } from './BlackoutOverlay';
 import { TipBubble } from './TipBubble';
 import { ChaseView } from './ChaseView';
 import { DebugOverlay } from './DebugOverlay';
-import { DoorsView } from './DoorsView';
+import { DoorsView, type DoorArt } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
 import type { HazardArt, HazardKind } from './hazardArt';
@@ -108,6 +108,9 @@ export abstract class GameplayScene extends Scene {
   private hazardArtKinds: ReadonlySet<HazardKind> = new Set();
   private readonly hazardArtUnlit = new Container({ label: 'hazards-art' });
   private readonly hazardArtLit = new Container({ label: 'hazards-art-lit' });
+  /** Art looks of single doors (`useDoorArt`), drawn above the greybox doors. */
+  private readonly doorArts: DoorArt[] = [];
+  private readonly doorArtLayer = new Container({ label: 'doors-art' });
   /** Art look of the solids and membranes, if the level has one (`useSurfacesArt`). */
   private surfacesArt: SurfacesArt | null = null;
   private readonly surfacesLayer = new Container({ label: 'surfaces-art' });
@@ -377,6 +380,17 @@ export abstract class GameplayScene extends Scene {
     this.hazardArtLit.addChild(view.lit);
   }
 
+  /** Gives one door its art look (plan 03, L7); the other doors keep the greybox. */
+  protected useDoorArt(art: DoorArt): void {
+    this.doorArts.push(art);
+    this.doorArtLayer.addChild(art.view);
+  }
+
+  /** How far the station lights are dipped by a script flicker now (0–1). */
+  protected get lightDip(): number {
+    return this.fadeState.flicker;
+  }
+
   /** World point the hero glances at during a beat (a scientists' window), or null. */
   protected beatLookTarget(): Vec2 | null {
     return null;
@@ -400,6 +414,7 @@ export abstract class GameplayScene extends Scene {
       this.worldView,
       this.surfacesLayer,
       this.doorsView,
+      this.doorArtLayer,
       this.worldDecor,
       this.labHazards.unlit,
       this.hazardArtUnlit,
@@ -483,6 +498,7 @@ export abstract class GameplayScene extends Scene {
     this.vfx.destroy();
     this.surfacesArt?.destroy();
     for (const art of this.hazardArts) art.destroy();
+    for (const art of this.doorArts) art.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -569,6 +585,9 @@ export abstract class GameplayScene extends Scene {
     this.hazardArtUnlit.visible = hazardArt;
     this.hazardArtLit.visible = hazardArt;
     if (hazardArt) for (const art of this.hazardArts) art.update(worldDt, this.band, prefersReducedMotion());
+    const doorArt = this.views.mode === 'art';
+    this.doorArtLayer.visible = doorArt;
+    for (const art of this.doorArts) this.doorsView.setHidden(art.doorId, doorArt);
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
@@ -653,6 +672,7 @@ export abstract class GameplayScene extends Scene {
     switch (action.type) {
       case 'door':
         this.doorsView.setOpen(action.id, action.open, instant);
+        for (const art of this.doorArts) if (art.doorId === action.id) art.setOpen(action.open, instant);
         break;
       case 'blackout':
         this.setBlackout(action.on, instant);
@@ -699,6 +719,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleScriptReset(): void {
     this.doorsView.reset();
+    for (const art of this.doorArts) art.reset();
     if (this.tip.isOpen) {
       this.tip.dismiss(true);
       this.tipTarget = null;
@@ -727,22 +748,11 @@ export abstract class GameplayScene extends Scene {
       .to(this.fadeState, { flicker: 0, duration: 0.3 });
   }
 
-  /** A short column of rising bubbles (greybox circles). */
+  /** A column of rising bubbles (the tank lid pops, plan 03, L7): a fast core and a wider, slower spray. */
   private burstBubbles(x: number, y: number): void {
-    for (let i = 0; i < 14; i++) {
-      const b = new Graphics().circle(0, 0, 3 + Math.random() * 6).stroke({ width: 1.5, color: 0xbae6fd, alpha: 0.8 });
-      b.position.set(x + (Math.random() - 0.5) * 60, y + Math.random() * 20);
-      this.worldFront.addChild(b);
-      this.worldClock.to(b, {
-        y: b.y - 120 - Math.random() * 140,
-        x: b.x + (Math.random() - 0.5) * 50,
-        alpha: 0,
-        duration: 0.9 + Math.random() * 0.8,
-        delay: Math.random() * 0.25,
-        ease: 'power1.out',
-        onComplete: () => b.destroy(),
-      });
-    }
+    const scale = prefersReducedMotion() ? 0.5 : 1;
+    this.vfx.bubbles(x, y + 6, Math.round(18 * scale), 1.25, 0, -140, 22);
+    this.vfx.bubbles(x, y + 10, Math.round(14 * scale), 0.8, 0, -70, 55);
   }
 
   private handleHit(collider: Collider): void {

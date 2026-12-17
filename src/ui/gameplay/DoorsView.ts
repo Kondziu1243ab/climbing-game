@@ -14,6 +14,20 @@ interface DoorView {
 const OPEN_S = 0.45;
 
 /**
+ * Art look of one door (plan 03, L7): it takes the door over from the greybox in art mode.
+ * The scene forwards the script's open/close and restarts to it.
+ */
+export interface DoorArt {
+  /** Id of the door it draws. */
+  readonly doorId: string;
+  /** Everything it draws (shown in art mode only). */
+  readonly view: Container;
+  setOpen(open: boolean, instant: boolean): void;
+  reset(): void;
+  destroy(): void;
+}
+
+/**
  * Greybox doors driven by the level script (tank lid, shaft bulkhead, purge valve).
  * The collider is switched by the runtime; this only animates the look:
  * - `lid` flips up around its left hinge,
@@ -55,6 +69,12 @@ export class DoorsView extends Container {
         else this.clock.to(part.scale, { x: scaleX, duration: open ? OPEN_S : 0.22, ease: open ? 'power2.inOut' : 'power3.in' });
       }
     }
+  }
+
+  /** Hides a door's greybox look (its art view draws it). */
+  public setHidden(id: string, hidden: boolean): void {
+    const view = this.views.get(id);
+    if (view) for (const part of view.parts) part.visible = !hidden;
   }
 
   /** Back to the level's initial state (before a restart replays the script). */

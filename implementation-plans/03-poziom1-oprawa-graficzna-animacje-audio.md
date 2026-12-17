@@ -535,7 +535,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **L4** Technik na kładce (S3). `[V][G]`
 - [ ] **L5** Operator i blackout (S4). `[V][G]`
 - [ ] **L6** Szef + młody, lockdown, koguty naraz (kieszeń). `[V][G][S]`
-- [ ] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
+- [x] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
 - [ ] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
 - [ ] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
 - [ ] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
@@ -949,3 +949,13 @@ Start poziomu: ~0,7–1,2 s.
 - **`InkCloudView`** (`ink`): chmura ze strzału to 6 miękkich kłębów (`hazard/ink-cloud`, ciemny rdzeń, słaby cyjanowy brzeg). Kłęby rozjeżdżają się na zewnątrz i rosną, a chmura blednie z `strength`, więc tusz się rozpływa zamiast znikać kółkiem. Zasięg wizualny trzyma się promienia, który oślepia czujniki. Kształt jest losowany per chmura, sprite'y pochodzą ze stałej puli (6 chmur).
 - **Rozbryzg na soczewce:** zdarzenia `netBlinded` i `sensorTripped` wołają `WorldVfx.inkSplash`: ciemne kłęby we wszystkie strony i cyjanowe błyski mokrego tuszu (`add`). Przy czujniku grupowym rozbryzg jest większy. Plama na soczewce została z K3.
 - Pierwsza wersja kłębów miała mocny cyjanowy brzeg i wyglądała jak bańki. Brzeg osłabiony do 5%.
+
+### L7 — prolog w pełnej oprawie (2026-12-17)
+
+- **`TankView`** to wygląd drzwi `tank-lid` w trybie oprawy. Nowy mechanizm `GameplayScene.useDoorArt` (`DoorArt` w `DoorsView`) pozwala jednym drzwiom zastąpić greybox, a pozostałe drzwi zostają szare do L8/L10.
+  - **Zbiornik:** szkło lekko podbarwione wodą, odblaski na tylnej i przedniej szybie (przednie nad bohaterem, bardzo słabe), napowietrzacz na dnie z leniwym strumieniem bąbelków (pod zamkniętą pokrywą pękają tuż pod nią).
+  - **Zamek i pokrywa:** zatrzask odskakuje z obłokiem pary (`WorldVfx.puff`), a pokrywa po 0,06 s odskakuje na zawiasie (`back.out` na zegarze świata). Tekstury w atlasie `tank` (`tank/lid`, `latch`, `aerator`, `sheen`, `diode-housing`), kolory w `TANK_PALETTE`.
+  - **Dioda:** stałe cyjanowe światło, a po otwarciu twarde pomarańczowe miganie 2,5 Hz (`tankDiodeLook`, testy). Przy reduced motion jest to wolny puls, który nie gaśnie.
+- **Kolumna bąbelków** przy pokrywie idzie teraz przez `WorldVfx` (szybki rdzeń i szerszy, wolniejszy rozprysk; przy reduced motion połowa) zamiast greyboxowych kółek. Dotyczy obu wyglądów.
+- **Lampy przygasają:** `LabLighting.update` dostaje `dip` z migotania skryptu (`GameplayScene.lightDip`), więc stożki lamp gasną razem z ekranem.
+- **Dźwięk:** nowy `lock_hiss` (klik i syk, syntezowany) w kroku skryptu na 0,8 s, tuż przed `lid_pop`.
