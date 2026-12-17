@@ -12,11 +12,12 @@ import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { maxDragPx } from '../../physics/slingshot';
-import type { Collider, ContactEvent } from '../../physics/types';
+import type { Collider, ContactEvent, Vec2 } from '../../physics/types';
 import { Hud } from '../Hud';
 import { PillButton } from '../PillButton';
 import { TrajectoryDots } from '../TrajectoryDots';
 import { BlackoutOverlay } from './BlackoutOverlay';
+import { TipBubble } from './TipBubble';
 import { ChaseView } from './ChaseView';
 import { DebugOverlay } from './DebugOverlay';
 import { DoorsView } from './DoorsView';
@@ -92,6 +93,9 @@ export abstract class GameplayScene extends Scene {
   protected readonly debug = new DebugOverlay();
   /** Screen-space layer for subclass UI (drawn above the HUD). */
   protected readonly ui = new Container();
+  /** Freeze-frame tip with a speech bubble (see `showTip`). */
+  private readonly tip = new TipBubble();
+  private tipTarget: Vec2 | null = null;
   private readonly hintText = new Text({
     text: '',
     style: { fontFamily: FONT_FAMILY, fontSize: 12, fontWeight: '600', fill: 0x94a3b8, align: 'center', wordWrap: true, wordWrapWidth: 340 },
@@ -311,6 +315,7 @@ export abstract class GameplayScene extends Scene {
       this.backButton,
       this.restartButton,
       this.ui,
+      this.tip,
     );
 
     this.container.eventMode = 'static';
@@ -403,6 +408,7 @@ export abstract class GameplayScene extends Scene {
       this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * scale + shake.offsetY,
     );
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
+    if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
     for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
 
@@ -501,6 +507,11 @@ export abstract class GameplayScene extends Scene {
 
   private handleScriptReset(): void {
     this.doorsView.reset();
+    if (this.tip.isOpen) {
+      this.tip.dismiss(true);
+      this.tipTarget = null;
+      this.runtime.paused = false;
+    }
     this.setBlackout(false, true);
     gsap.killTweensOf([this.fadeState, this.zoomState]);
     this.fadeState.flicker = 0;
@@ -575,6 +586,10 @@ export abstract class GameplayScene extends Scene {
   }
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (this.tip.isOpen) {
+      this.tip.dismiss();
+      return;
+    }
     const key = e.key.toLowerCase();
     const runtime = this.runtime;
     const player = runtime.player;
@@ -645,6 +660,21 @@ export abstract class GameplayScene extends Scene {
     if (!this.hintVisible) return;
     this.hintVisible = false;
     gsap.to(this.hintText, { alpha: 0, duration: 0.6, delay: 1.5 });
+  }
+
+  /**
+   * Freezes the game and points a speech bubble at a world position until the player taps.
+   * The script, hazards and physics are all paused meanwhile.
+   */
+  protected showTip(text: string, worldTarget: Vec2): void {
+    this.engine.input.cancelDrag();
+    this.tipTarget = worldTarget;
+    this.runtime.paused = true;
+    this.tip.setTarget(this.world.toGlobal(worldTarget));
+    this.tip.show(text, () => {
+      this.tipTarget = null;
+      this.runtime.paused = false;
+    });
   }
 
   protected showMessage(text: string, color: number, duration = 1.2): void {
@@ -722,6 +752,7 @@ export abstract class GameplayScene extends Scene {
     this.hudBg.clear().rect(0, 0, width, hudBottom).fill({ color: 0x020617, alpha: 0.6 });
     this.hud.layout(width, top + 36);
     this.backButton.position.set(52, top + 16);
+    this.tip.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);
 
     this.debug.screen.position.set(8, top + 100);

@@ -148,7 +148,7 @@ export class Level1Laboratorium extends GameplayScene {
       case 'tip':
         if (!sensorTipShown) {
           sensorTipShown = true;
-          this.showMessage(t('level_tip_sensor'), 0xfca5a5, 6);
+          this.showTip(t('level_tip_sensor'), action.target);
         }
         break;
       default:

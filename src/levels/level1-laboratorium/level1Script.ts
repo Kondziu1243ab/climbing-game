@@ -51,7 +51,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // First net sensor (section 2 C): a one-off tip on how to switch the net off with ink.
-  { id: 's2-sensor-tip', when: { kind: 'above', y: -3380 }, steps: [{ type: 'tip', id: 'sensor' }] },
+  { id: 's2-sensor-tip', when: { kind: 'above', y: -3380 }, steps: [{ type: 'tip', id: 'sensor', target: { x: 438, y: -3630 } }] },
 
   // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
   { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },

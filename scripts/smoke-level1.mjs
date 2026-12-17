@@ -98,6 +98,20 @@ try {
   check((await state()).jumps === 2, 'a second shot fires');
   await page.screenshot({ path: `${OUT}/01-first-shots.png` });
 
+  // Net-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
+  await place(380, -3400);
+  await page.waitForTimeout(500);
+  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y })`);
+  let tipS = await tipState();
+  check(tipS.open && tipS.paused, 'sensor tip: game frozen, bubble open');
+  await page.screenshot({ path: `${OUT}/05-sensor-tip.png` });
+  await page.waitForTimeout(300);
+  check(Math.abs((await tipState()).y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  await page.mouse.click(210, 400);
+  await page.waitForTimeout(300);
+  tipS = await tipState();
+  check(!tipS.open && !tipS.paused, 'sensor tip: a tap resumes the game');
+
   // Every section (debug teleport), god mode so hazards cannot interfere
   await page.keyboard.press('g');
   const expected = ['NOMINAL', 'WARNING', 'WARNING', 'ALARM', 'LOCKDOWN'];

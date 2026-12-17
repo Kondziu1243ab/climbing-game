@@ -54,7 +54,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' }
+  | { type: 'tip'; id: 'sensor'; target: Vec2 }
   /** A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). */
   | { type: 'beat'; scale: number; duration: number }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
