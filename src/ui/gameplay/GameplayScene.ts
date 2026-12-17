@@ -101,6 +101,7 @@ export abstract class GameplayScene extends Scene {
     style: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
   });
   private readonly backButton: PillButton;
+  private readonly restartButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
   private hintVisible = true;
 
@@ -161,6 +162,8 @@ export abstract class GameplayScene extends Scene {
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
+    // On phones there is no R key: a way out of any dead end.
+    this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
   }
 
   // ---------------------------------------------------------------------------
@@ -306,6 +309,7 @@ export abstract class GameplayScene extends Scene {
       this.messageText,
       this.fade,
       this.backButton,
+      this.restartButton,
       this.ui,
     );
 
@@ -402,6 +406,12 @@ export abstract class GameplayScene extends Scene {
 
     for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
 
+    if (player.reserveGranted) {
+      player.reserveGranted = false;
+      this.hud.flashInk();
+      this.engine.audio.playSfx('checkpoint');
+    }
+
     // Views
     this.worldView.update(dt);
     this.labHazards.update(dt, this.debug.visible);
@@ -457,6 +467,10 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'blackout':
         this.setBlackout(action.on, instant);
+        break;
+      case 'beat':
+        // TODO(animacje): subtelna animacja Oktusia na czas beatu — zwalnia ruch macek, zerka
+        // w stronę sceny z naukowcem (czas świata jest już spowolniony przez TimeController.beat).
         break;
       case 'shake':
         this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
@@ -708,6 +722,7 @@ export abstract class GameplayScene extends Scene {
     this.hudBg.clear().rect(0, 0, width, hudBottom).fill({ color: 0x020617, alpha: 0.6 });
     this.hud.layout(width, top + 36);
     this.backButton.position.set(52, top + 16);
+    this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);
 
     this.debug.screen.position.set(8, top + 100);
     this.hintText.style.wordWrapWidth = Math.min(width - 24, 520);

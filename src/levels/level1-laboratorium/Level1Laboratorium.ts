@@ -16,6 +16,8 @@ import { LabBackdropView } from './view/LabBackdropView';
 
 /** The "drag and release" hint is shown once per session (the first prologue). */
 let firstShotHintShown = false;
+/** The net-sensor tip is shown once per session, too. */
+let sensorTipShown = false;
 
 /**
  * Akt I — Etap 1: Podwodne Laboratorium (3000 m - 2000 m).
@@ -141,6 +143,12 @@ export class Level1Laboratorium extends GameplayScene {
           firstShotHintShown = true;
           this.shotHint = true;
           this.refreshTexts();
+        }
+        break;
+      case 'tip':
+        if (!sensorTipShown) {
+          sensorTipShown = true;
+          this.showMessage(t('level_tip_sensor'), 0xfca5a5, 6);
         }
         break;
       default:

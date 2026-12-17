@@ -32,6 +32,9 @@ export class Player {
 
   /** Debug toggles. */
   public infiniteInk = false;
+  private strandedTimer = 0;
+  /** Set when the stranded reserve was just granted; the scene reads and clears it (feedback). */
+  public reserveGranted = false;
   public godMode = false;
 
   public readonly stats: PlayerStats = { jumps: 0, shrimps: 0, hits: 0 };
@@ -80,6 +83,18 @@ export class Player {
         this.hitstunTimer = 0;
         this.body.state = 'SWIMMING';
       }
+    }
+
+    // Safety net: stranded with no ink on a non-sticky surface (glass) -> a small reserve appears.
+    if (this.ink <= 0 && !this.infiniteInk && this.body.state === 'SWIMMING' && Math.hypot(this.body.velocity.x, this.body.velocity.y) < C.STRANDED_SPEED) {
+      this.strandedTimer += dt;
+      if (this.strandedTimer >= C.STRANDED_RESERVE_DELAY_S) {
+        this.strandedTimer = 0;
+        this.ink = C.INK_COST_MAX;
+        this.reserveGranted = true;
+      }
+    } else {
+      this.strandedTimer = 0;
     }
 
     if (this.body.state === 'ATTACHED' && this.ink < C.INK_MAX) {

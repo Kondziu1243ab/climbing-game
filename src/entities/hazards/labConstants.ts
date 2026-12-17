@@ -54,7 +54,7 @@ export const LAB_CONSTANTS = {
 
   // --- Bulkhead chase (§3.8) ---
   CHASE_BASE_SPEED: 200, // strojone w poligonie (F3): płynny gracz ~350 px, ostrożny ~150 px przewagi
-  CHASE_START_GAP: 520,
+  CHASE_START_GAP: 400, // strojone w poligonie (F3): grodzie widać od pierwszej sekundy
   /** Beyond this gap the chase speeds up (rubber band). */
   CHASE_FAR_GAP: 620,
   CHASE_CATCHUP_PER_PX: 0.6,

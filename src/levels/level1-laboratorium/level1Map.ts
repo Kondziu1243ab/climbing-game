@@ -29,12 +29,18 @@ interface SectionSpec {
 }
 
 /** Bottom → top. Depth milestones from the level narrative doc. */
+/**
+ * Extra shaft length added after playtests ("the chase was over too fast"): a mirrored copy of the
+ * first shaft stretch (jets, gates, membranes, clamps) is inserted before the final run to the valve.
+ */
+const SHAFT_EXTRA = 1600;
+
 const SECTION_SPECS: SectionSpec[] = [
   { id: 'quarantine', height: 1800, depthTop: 2850 },
   { id: 'aquariums', height: 3000, depthTop: 2600 },
   { id: 'filtration', height: 3000, depthTop: 2350 },
   { id: 'lockdown', height: 2200, depthTop: 2180 },
-  { id: 'shaft', height: 2400, depthTop: 2000 },
+  { id: 'shaft', height: 2400 + SHAFT_EXTRA, depthTop: 2000 },
 ];
 
 const START_DEPTH_M = 3000;
@@ -121,7 +127,7 @@ export const SHAFT_DOOR_Y = -10200;
  * Event 2b: the half-dark stretch in the middle of section 4 (used by the level script in
  * stage D). It contains only hazard types the player has already met.
  */
-export const LEVEL1_BLACKOUT_ZONE = { top: -9560, bottom: -9020 };
+export const LEVEL1_BLACKOUT_ZONE = { top: -9560, bottom: -8440 };
 
 /** Where the bulkhead chase starts (once the lockdown armed it) and where it stops (the valve). */
 export const CHASE_TRIGGER_Y = -10260;
@@ -277,6 +283,13 @@ const section5: SolidDef[] = [
   M(SHAFT_RIGHT - 14, -11330, 14, 120, norm(-0.45, -0.89)),
   S(SHAFT_LEFT, -11060, 50, 18),
   S(SHAFT_RIGHT - 50, -11620, 50, 18),
+  // Second stretch (mirrored copy of the first one, see SHAFT_EXTRA)
+  S(150, -10040 - SHAFT_EXTRA, 150, 20),
+  M(SHAFT_RIGHT - 14, -10700 - SHAFT_EXTRA, 14, 120, norm(-0.45, -0.89)),
+  S(SHAFT_RIGHT - 50, -11060 - SHAFT_EXTRA, 50, 18),
+  M(SHAFT_LEFT, -11330 - SHAFT_EXTRA, 14, 120, norm(0.45, -0.89)),
+  // The original last ledge moves up with the final run
+  S(SHAFT_RIGHT - 50, -11620 - SHAFT_EXTRA, 50, 18),
 ];
 
 const doors: DoorDef[] = [
@@ -341,7 +354,10 @@ export const LEVEL1_MAP: LevelDef = {
     // S5: sprint without attaching
     { x: 225, y: -10880 },
     { x: 225, y: -11480 },
-    { x: 225, y: -11980 },
+    // second stretch + final run
+    { x: 225, y: -10880 - SHAFT_EXTRA },
+    { x: 225, y: -11480 - SHAFT_EXTRA },
+    { x: 225, y: -11980 - SHAFT_EXTRA },
   ],
 
   jets: [
@@ -358,7 +374,9 @@ export const LEVEL1_MAP: LevelDef = {
     // S5: regular rising streams and the final stream into the valve
     { origin: { x: 225, y: -10060 }, length: 380 },
     { origin: { x: 225, y: -10960 }, length: 360 },
-    { origin: { x: 225, y: -11760 }, length: 460 },
+    { origin: { x: 225, y: -10060 - SHAFT_EXTRA }, length: 380 },
+    { origin: { x: 225, y: -10960 - SHAFT_EXTRA }, length: 360 },
+    { origin: { x: 225, y: -11760 - SHAFT_EXTRA }, length: 460 },
   ],
 
   wires: [
@@ -378,6 +396,9 @@ export const LEVEL1_MAP: LevelDef = {
     // S5: long safe windows
     { kind: 'gate', a: { x: SHAFT_LEFT, y: -10520 }, b: { x: 170, y: -10520 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 } },
     { kind: 'gate', a: { x: 280, y: -11180 }, b: { x: SHAFT_RIGHT, y: -11180 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 1.3 },
+    // second stretch (mirrored)
+    { kind: 'gate', a: { x: 450 - 170, y: -10520 - SHAFT_EXTRA }, b: { x: SHAFT_RIGHT, y: -10520 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 0.7 },
+    { kind: 'gate', a: { x: SHAFT_LEFT, y: -11180 - SHAFT_EXTRA }, b: { x: 450 - 280, y: -11180 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 2.0 },
   ],
 
   nets: [
@@ -403,6 +424,8 @@ export const LEVEL1_MAP: LevelDef = {
   clamps: [
     { y: -10820, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT },
     { y: -11460, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 1.6 },
+    { y: -10820 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 0.8 },
+    { y: -11460 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 2.4 },
   ],
 
   chase: { triggerY: CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },

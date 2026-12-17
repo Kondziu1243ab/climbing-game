@@ -105,6 +105,11 @@ export class Hud extends Container {
     gsap.fromTo(this.inkGroup, { alpha: 0.2 }, { alpha: 1, duration: 0.12, repeat: 3, yoyo: true });
   }
 
+  /** Soft pulse when a stranded reserve of ink appears. */
+  public flashInk(): void {
+    gsap.fromTo(this.inkGroup, { alpha: 0.4 }, { alpha: 1, duration: 0.2, repeat: 3, yoyo: true });
+  }
+
   private drawHeart(g: Graphics): void {
     g.moveTo(0, 4)
       .bezierCurveTo(0, -2, -10, -4, -10, 2)

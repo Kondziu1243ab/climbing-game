@@ -355,3 +355,8 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
   Test `the chase presses a fluent climber without catching a careful one` pilnuje tych granic.
 - **Czasy sekcji** (bot bez celowania): S1 ≈ 9,6 s, S2 ≈ 26 s, S3 ≈ 23 s, S4 ≈ 15 s, S5 ≈ 8 s. Razem ≈ 80 s; z ludzkim celowaniem ≈ 2 min.
 - **Do ręcznego strojenia** (C7/F3): siła dysz, odbicia membran, rytmy siatek i kabli. To wymaga grania „na czucie”.
+
+### Poprawki po pierwszym playtescie
+- **Utknięcie bez atramentu:** membrany odnawiają atrament przy każdym odbiciu; po 1 s bezruchu bez atramentu (np. na szkle) pojawia się rezerwa na jeden strzał (`STRANDED_*` w `PHYSICS_CONSTANTS`, pulsowanie paska); w HUD jest przycisk ↻ (restart od checkpointu) dla telefonów.
+- **Blackout:** strefa wydłużona z ~540 do ~1120 px (obejmuje slalom siatek i kaskadę membran).
+- **Szyb z pościgiem:** +1600 px (łącznie 4000 px) — lustrzana kopia pierwszego odcinka (dysze, bramki, membrany, zaciski, krewetki) wstawiona przed finałowym ciągiem; `CHASE_START_GAP` 520 → 400. Bot przechodzi szyb na wszystkich trudnościach.
