@@ -1,6 +1,7 @@
 # Plan implementacji 03 — Etap 1: oprawa graficzna, animacje, efekty, audio i UI
 
 > **Źródła:** [`opis-srodowiska-grafiki.md`](../designs/level1-laboratorium/opis-srodowiska-grafiki.md), [`opis-animacji.md`](../designs/level1-laboratorium/opis-animacji.md), [`opis-przeciwnikow.md`](../designs/level1-laboratorium/opis-przeciwnikow.md), [`opis-fabuly-poziomu.md`](../designs/level1-laboratorium/opis-fabuly-poziomu.md), [`opis-eventow-mechanik.md`](../designs/level1-laboratorium/opis-eventow-mechanik.md), [`design-bohatera.md`](../designs/design-bohatera.md), [`muzyka-i-dzwieki.md`](../designs/muzyka-i-dzwieki.md), [`ekran-startowy-i-koncowy.md`](../designs/ekran-startowy-i-koncowy.md), [`przejscia-pomiedzy etapami.md`](../designs/przejscia-pomiedzy%20etapami.md) §2.1.
+> **Skille (obowiązkowe przed kodem, zob. §2.3):** [`pixijs`](../.claude/skills/pixijs/SKILL.md) z plikami w `references/`, [`gsap-core`](../.claude/skills/gsap-core/SKILL.md), [`gsap-timeline`](../.claude/skills/gsap-timeline/SKILL.md), [`gsap-performance`](../.claude/skills/gsap-performance/SKILL.md), [`gsap-plugins`](../.claude/skills/gsap-plugins/SKILL.md), [`gsap-utils`](../.claude/skills/gsap-utils/SKILL.md). Ustalenia z nich są w §2.1–2.2.
 > **Poprzedni plan:** [`02-poziom1-laboratorium.md`](02-poziom1-laboratorium.md). Rozgrywka Etapu 1 jest gotowa i przetestowana (etapy A–G). Ten plan **nie zmienia rozgrywki**: zmienia tylko to, jak ją widać i słychać.
 > **Cel:** Etap 1 z docelową oprawą:
 > - tła z paralaksą i światłem stanu stacji;
@@ -95,9 +96,20 @@ Współrzędne w px świata (y rośnie w dół; start na 0, meta na −16 400).
    - Ruchome części to `Sprite`, `NineSliceSprite` i `TilingSprite`, przesuwane i obracane, a nie rysowane od nowa co klatkę.
    - Kod jest gotowy na podmianę tekstur na rysowane assety bez zmiany logiki widoków.
 5. **Paleta jako tokeny.** Kolory per sekcja i per stan stacji w jednym module (`art/palette.ts`), zgodnie z tabelą z designu grafiki. Żadnych kolorów „na sztywno” w widokach.
-6. **GSAP tylko do warstwy wizualnej.** Każda oś czasu ma właściciela, który ją zabija przy restarcie, resecie skryptu i `destroy` (bez wycieków przy restartach). `prefers-reduced-motion` łagodzi migotanie, wstrząsy i pulsowanie (już działa dla blackoutu i alarmu).
+6. **GSAP tylko do warstwy wizualnej**, według zasad z §2.2:
+   - animacje świata chodzą na wspólnym zegarze, który staje przy pauzie i podpowiedzi;
+   - sprzątanie przez `gsap.context()`;
+   - reduced-motion przez `gsap.matchMedia()`;
+   - sekwencje jako osie czasu z etykietami, nie łańcuchy `delay`;
+   - żadnych tweenów per cząsteczka.
+
+   Nic nie może przetrwać restartu, resetu skryptu ani `destroy`.
 7. **Testowalne kawałki.** Mapowania „stan → wygląd” (np. faza siatki → kolor diody i drganie obudowy, atrament → jasność blasku, stan stacji → warstwy muzyki) to czyste funkcje z testami Vitest. Widoki PixiJS sprawdzamy zrzutami w smoke.
 8. **Mobile-first.** Świat ma 450 px szerokości. Wszystko musi być czytelne na telefonie, także przy zoom-oucie hali (0,62). Na szerokich ekranach i przy zoom-oucie boki wypełniają stylizowane ramy szybu, nie czarne pasy.
+9. **Skille przed kodem** (zgodnie z `CLAUDE.md` i instrukcją skilla `pixijs`):
+   - Przed każdym zadaniem wypisz pliki referencyjne, których ono dotyka (tabela w §2.3), i przeczytaj je w całości, nie fragmenty z wyszukiwania.
+   - Po napisaniu kodu sprawdź go z listą „Pitfalls that fail silently” ze skilla `pixijs` dla każdej użytej funkcji.
+   - Zadanie bez tego kroku nie jest skończone.
 
 ---
 
@@ -147,6 +159,54 @@ scripts/
 
 `GameplayScene` dostaje „zestaw widoków” (greybox albo art) wybierany przy starcie i przełączany klawiszem.
 
+### 2.1. Ustalenia ze skilla PixiJS (v8)
+
+| Temat | Ustalenie dla tego planu | Źródło w skillu |
+| :-- | :-- | :-- |
+| **Graphics** | `clear()` + rysowanie od nowa co klatkę ponownie tesseluje kształt. Animujemy transformacją, alfą i tintem, a złożone statyczne kształty wypiekamy do tekstury. Mały `Graphics` (< ~200 wierzchołków) batchuje się jak sprite. Dotyczy obecnego `LabHazardsView`, który rysuje wszystko od nowa co klatkę. | `scene-graphics` (keep geometry stable), `performance` (Graphics) |
+| **Wypiekanie tekstur** | `renderer.generateTexture({ target, frame: new Rectangle(...) })`: `frame` musi być `Rectangle`, a pozycja i skala celu są ignorowane (skalę daje `resolution` albo opakowanie w `Container`). **Wypieczone tekstury należą do `TextureFactory`**, która je niszczy (`texture.destroy(true)`). | `core-concepts/renderers` (generating a texture) |
+| **Niszczenie** | Widoki niszczymy przez `destroy({ children: true })`. **Nigdy `destroy(true)`** na obiektach ze wspólnego atlasu, bo zniszczy atlas wszystkim. Wiele tekstur niszczymy rozłożone na kilka klatek. | `scene-container` (destroy), `performance` (teardown) |
+| **Świat i HUD** | Świat (przesuwany przez kamerę) i HUD jako dwie **render groups** (`isRenderGroup: true`): ruch kamery to jedna macierz. Uwaga: **blend mode nie dziedziczy się przez granicę render group**, więc `add` ustawiamy na samych dzieciach. | `scene-core-concepts/render-groups`, `blend-modes` |
+| **Chunki tła** | `cacheAsTexture()` dla statycznych kawałków; `updateCacheTexture()` po każdej zmianie dzieci. **Limit tekstury na telefonach to 4096 px w każdej osi**, a przy DPR 2 kawałek 450×1024 px świata to 900×2048 px tekstury, więc chunki mają max ~1024 px wysokości. | `performance` (cacheAsTexture) |
+| **Batching** | Batch zrywają: zmiana blend mode, ponad ~16 źródeł tekstur, filtry, maski, `ParticleContainer`, duże `Graphics`. Dlatego: **atlas** zamiast osobnych tekstur i **osobna warstwa addytywna** na wszystkie poświaty (nie przeplatane `normal`/`add`). | `performance` (batching), `blend-modes` |
+| **Culling** | Domyślnie nic nie jest cullowane. `CullerPlugin` + `cullable` liczy bounds każdego obiektu (koszt CPU), a bez `updateTransform: true` ma jedną klatkę opóźnienia. Poziom jest pionowym pasem, więc robimy **własny culling pasmowy**: chunki i widoki włączane po zakresie Y kamery (`visible`/`renderable`), z `cullArea` tam, gdzie trzeba. | `performance` (culling), `application` (CullerPlugin) |
+| **Cząsteczki** | API v8: `addParticle(...)` (opcja `particles` nic nie rysuje bez `update()`), `new ParticleContainer<Particle>` dla typów `tint`/`alpha`. W `dynamicProperties` zaznaczamy wszystko, co zmienia się co klatkę: `position`, `color` (zanikanie), `vertex` (skala), `rotation`. **Jedno źródło tekstury** (klatki atlasu). Obowiązkowy **`boundsArea`**: bez niego kontener ma puste bounds i jest cullowany. **Stała pula z recyklingiem** zamiast dodawania i usuwania (każde dodanie re-uploaduje dane wszystkich cząsteczek). | `scene-particle-container` |
+| **Kable** | `MeshRope`: **stała liczba punktów** (15–30, alokowane raz), `textureScale: 0`. **Grubość = `texture.height`**, a nie `width`. | `scene-mesh/mesh-rope` |
+| **Powierzchnie** | `NineSliceSprite` rozmiarem przez `width`/`height` albo `setSize()`, **nigdy `scale`**. Ramki co najmniej promień zaokrąglenia + grubość obrysu. Teksturę wypiekamy z `Graphics` z `frame: Rectangle`. `TilingSprite` **nie batchuje się**, więc tylko dla kilku długich powierzchni. | `scene-sprite/nineslice-sprite`, `scene-sprite/tiling-sprite` |
+| **Filtry** | Filtry tylko na całych warstwach i w presecie `high`. Ustawiamy `filterArea` (inaczej bounds liczone co klatkę) i `padding` dla poświat. Pełnoekranowy blur z `repeatEdgePixels = true`. Domyślny renderer to WebGL, ale tryb Canvas pomija filtry, więc nic nie może od nich zależeć funkcjonalnie. | `filters`, `performance` (filters) |
+| **Tekst** | Liczby w HUD (głębokość, czas) jako `BitmapText`: każda zmiana `Text` to rysowanie canvasu i upload. Fonty webowe przez `Assets.load({ src, data: { family } })` **przed** utworzeniem pierwszego `Text`. | `scene-text`, `scene-text/bitmap-text`, `assets/fonts` |
+| **Ładowanie** | `Assets.init({ manifest })` przed pierwszym `load`, bundle per poziom z callbackiem postępu dla preloadera. **Pixi `Assets` nie ładuje audio**, więc dźwięk idzie przez własny `fetch` + `decodeAudioData` w `WebAudioBackend`. Przed startem poziomu `import 'pixi.js/prepare'` i `renderer.prepare.upload(...)`, żeby pierwsza klatka nie przycinała się na uploadzie tekstur. | `assets`, `assets/progress`, `assets/manifests`, `performance` (PrepareSystem) |
+
+### 2.2. Ustalenia ze skilli GSAP
+
+| Temat | Ustalenie dla tego planu | Źródło |
+| :-- | :-- | :-- |
+| **Zegar animacji świata** | GSAP ma własny ticker, niezależny od fixed-step i `TimeController`. Dziś animacje widoków biegną dalej w zatrzymanym kadrze (`TipBubble`). Wprowadzamy **dwie nadrzędne osie czasu**: `worldClock` (animacje świata: naukowcy, drzwi, maszyny; `pause()` przy podpowiedzi, `timeScale()` za slow-mo tam, gdzie ma to sens) oraz `uiClock` (UI, zawsze w czasie rzeczywistym). Animacje świata zagnieżdżamy w `worldClock`. | `gsap-timeline` (nesting, playback) |
+| **Sprzątanie** | Każda scena i widok tworzy animacje wewnątrz swojego `gsap.context()`, a przy restarcie i `destroy` woła `ctx.revert()`. Test P4 liczy aktywne tweeny po 20 restartach. | `gsap-frameworks` / `gsap-react` (context i revert), `gsap-performance` (cleanup) |
+| **Reduced-motion** | `gsap.matchMedia()` z warunkiem `(prefers-reduced-motion: reduce)` zamiast ręcznych sprawdzeń: krótsze lub zerowe wstrząsy i migotanie. **Nie zagnieżdżać `gsap.context()` w `matchMedia`**: matchMedia tworzy własny kontekst, sprzątamy przez `mm.revert()`. | `gsap-core` (matchMedia) |
+| **Sekwencje** | Scenki z naukowcami, prolog, śluza, finał i łańcuch wyłączenia hali to `gsap.timeline({ defaults })` z **etykietami** (`addLabel`) i parametrem pozycji (`"<"`, `"+=0.2"`), nie łańcuchy `delay`. Restart od checkpointu ustawia oś czasu na koniec (`progress(1)`), co daje pozę końcową bez animacji. | `gsap-timeline` |
+| **Częste aktualizacje** | Wartości zmieniane co klatkę (spojrzenie oczu, wypełnienie paska atramentu, jasność blasku, wskaźnik pościgu) przez **`gsap.quickTo()`**, a nie nowy tween w każdej klatce. | `gsap-performance` (quickTo) |
+| **Cząsteczki i masowe obiekty** | **Nie animujemy cząsteczek GSAP-em** (setki równoczesnych tweenów to jank); cząsteczki liczy pula w pętli klatki. Dla grup tej samej animacji (np. gaśnięcie 10 ramion hali, koguty) `stagger` zamiast osobnych tweenów. | `gsap-performance` (many elements), `gsap-core` (stagger) |
+| **Własne krzywe** | Pluginy z pakietu `gsap` (darmowe, bez tokenów), rejestrowane raz przez `gsap.registerPlugin()`:<br>– **CustomWiggle**: drżenie obudowy w telegraphie, drżenie drzwi śluzy;<br>– **CustomBounce**: bezwładne opadnięcie wyłączonego ramienia;<br>– **CustomEase**: charakterystyczne wysunięcie siatki w widoku (logika ma własny overshoot, widok tylko go odczytuje). | `gsap-plugins` (easing, registration) |
+| **PixiPlugin** | Opcjonalnie do tweenów koloru i tintu obiektów Pixi (`pixi: { tint }`). W H6 sprawdzamy zgodność z Pixi v8. Jeśli są problemy, kolory interpolujemy przez `gsap.utils.interpolate` na zwykłych obiektach. | `gsap-plugins` (Pixi) |
+| **Narzędzia** | **GSDevTools** w galerii oprawy do przewijania osi czasu scenek (tylko dev, nigdy w buildzie produkcyjnym). `gsap.utils` (`mapRange`, `clamp`, `interpolate`, `wrap`) w czystych mapowaniach `hazardVisuals` i `ink → glow`. | `gsap-plugins` (GSDevTools), `gsap-utils` |
+
+### 2.3. Skille do przeczytania per etap
+
+Przed zadaniem z danego etapu czytamy wymienione pliki (ścieżki względem `.claude/skills/`):
+
+| Etap | PixiJS (`pixijs/references/…`) | GSAP |
+| :-- | :-- | :-- |
+| **H** fundament | `application.md`, `ticker.md`, `performance.md`, `core-concepts/renderers.md`, `scene-core-concepts/render-groups.md`, `assets.md`, `assets/manifests.md` | `gsap-core`, `gsap-timeline`, `gsap-performance`, `gsap-plugins` |
+| **I** bohater | `scene-graphics.md`, `scene-mesh/mesh-rope.md`, `blend-modes.md`, `scene-container.md` | `gsap-core`, `gsap-performance` (quickTo) |
+| **J** środowisko | `scene-sprite.md`, `scene-sprite/nineslice-sprite.md`, `scene-sprite/tiling-sprite.md`, `performance.md` (cacheAsTexture), `filters.md`, `blend-modes.md` | `gsap-utils` |
+| **K** przeszkody | `scene-graphics.md`, `scene-mesh/mesh-rope.md`, `scene-sprite.md`, `blend-modes.md` | `gsap-core`, `gsap-plugins` (CustomWiggle, CustomBounce, CustomEase) |
+| **L** scenki | `scene-container.md`, `scene-core-concepts/transforms.md`, `scene-core-concepts/masking.md` (szyby) | `gsap-timeline`, `gsap-core`, `gsap-plugins` (GSDevTools) |
+| **M** VFX | `scene-particle-container.md`, `blend-modes.md`, `filters.md`, `filters/multi-pass.md` (bloom, jeśli w `high`) | `gsap-performance` |
+| **N** audio | `assets.md` (że audio nie przez `Assets`), `assets/background.md` | `gsap-core` (crossfade’y w UI, jeśli tweenami) |
+| **O** UI | `scene-text.md`, `scene-text/bitmap-text.md`, `assets/fonts.md`, `assets/progress.md`, `events.md`, `scene-sprite/nineslice-sprite.md` | `gsap-core`, `gsap-timeline`, `gsap-core` (matchMedia) |
+| **P** wydajność | `performance.md` (całość), `scene-particle-container.md`, `application.md` (resolution po init) | `gsap-performance` |
+
 ---
 
 ## 3. Specyfikacja oprawy (design → kod)
@@ -174,7 +234,7 @@ Przed nimi warstwa rozgrywki, aktorzy i VFX, a na wierzchu światło i efekty ek
 
 ### 3.2. Powierzchnie (język wizualny)
 
-Każda bryła to `NineSliceSprite` albo `TilingSprite` z wypieczonej tekstury, więc prostokąt dowolnego rozmiaru ma ostre rogi i rant. Kodowanie fakturą i kształtem, nie tylko kolorem.
+Każda bryła to `NineSliceSprite` (rozmiar przez `setSize`, nie `scale`) z wypieczonej tekstury, więc prostokąt dowolnego rozmiaru ma ostre rogi i rant. `TilingSprite` (nie batchuje się) tylko dla kilku długich ścian z powtarzalną fakturą. Statyczne bryły i tak trafiają do chunków `cacheAsTexture` (§2.1). Kodowanie fakturą i kształtem, nie tylko kolorem.
 
 | Typ | Wygląd | Reakcja na kontakt |
 | :-- | :-- | :-- |
@@ -264,7 +324,14 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 
 ### 3.7. Efekty specjalne (VFX)
 
-- **System:** `ParticlePool` na `ParticleContainer`, gotowe tekstury (kółko, miękka plama, iskra, smuga), bez alokacji w pętli. Limit cząsteczek z presetu jakości.
+- **System:** `ParticlePool` na `ParticleContainer` (API v8, §2.1):
+  - klatki jednego atlasu (kółko, miękka plama, iskra, smuga);
+  - `dynamicProperties` dla pozycji, koloru, skali i obrotu;
+  - `boundsArea`;
+  - stała pula z recyklingiem, bez alokacji w pętli;
+  - limit cząsteczek z presetu jakości.
+
+  Osobne kontenery dla blend mode `normal` (atrament, bąbelki) i `add` (iskry, poświaty), żeby nie zrywać batchy. Cząsteczek nie animuje GSAP.
 - **Bąbelki:** otoczenie (kratki, rury), dysze, przyssanie, prolog, śluza, zawór.
 - **Atrament:** stożek przy strzale, chmura dyfuzyjna (miękka plama, która rozszerza się i blednie; zamiast obecnych kółek), rozbryzg na soczewce czujnika.
 - **Elektryczność:** iskry kabli, łuki, iskry porażenia na Oktusiu, iskra biegnąca kablami czujnika.
@@ -368,15 +435,17 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 
 ### 3.11. Optymalizacja — kandydaci
 
-1. **Culling:** widoki aktualizują i rysują tylko obiekty w kadrze ± margines. Dziś `LabHazardsView` rysuje od nowa wszystkie 21 siatek, 11 kabli i 11 dysz w każdej klatce, także poza ekranem.
-2. **Statyczne chunki:** ściany i tło w kawałkach ~1024 px z `cacheAsTexture`, widoczne tylko w kadrze.
+1. **Culling pasmowy:** widoki aktualizują i rysują tylko obiekty w zakresie Y kamery ± margines, bez liczenia bounds każdego obiektu (§2.1). Dziś `LabHazardsView` rysuje od nowa wszystkie 21 siatek, 11 kabli i 11 dysz w każdej klatce, także poza ekranem.
+2. **Statyczne chunki:** ściany i tło w kawałkach do ~1024 px wysokości z `cacheAsTexture` (limit tekstury 4096 px na telefonach przy DPR 2), widoczne tylko w kadrze.
+2a. **Render groups:** świat i HUD jako osobne grupy, więc ruch kamery to jedna macierz.
+2b. **PrepareSystem:** `renderer.prepare.upload(...)` przed startem poziomu i po teleportach debug, żeby nie było przycięć na pierwszym renderze tekstur.
 3. **Sprite’y zamiast `Graphics.clear()` co klatkę:** ruch przez transformacje; `Graphics` tylko tam, gdzie kształt naprawdę się zmienia (łuk elektryczny).
-4. **Atlas tekstur:** mniej przełączeń tekstur, lepszy batching.
+4. **Atlas tekstur i grupowanie blend mode:** ≤ 16 źródeł tekstur na batch, wszystkie poświaty `add` w jednej warstwie.
 5. **Poświaty wypieczone** zamiast filtrów; filtry (np. blur tła) tylko na całych warstwach i tylko w presecie `high`.
 6. **Pula cząsteczek** i limit z presetu jakości.
 7. **Rozdzielczość:** dziś max DPR 2. Preset `auto` obniża do 1,5, gdy p95 przekracza budżet przez kilka sekund.
 8. **Tekst:** `BitmapText` dla liczb w HUD, aktualizacja tylko przy zmianie wartości.
-9. **GSAP:** zabijanie osi czasu przy resecie, brak tworzenia tweenów w pętli klatki.
+9. **GSAP:** `gsap.context()` + `revert()` przy resecie, `quickTo` zamiast tweenów tworzonych w pętli klatki, `stagger` zamiast wielu tweenów, animacje świata poza kadrem wstrzymane (§2.2).
 10. **Audio:** dekodowanie w tle, ładowanie per poziom, limit równoczesnych głosów SFX.
 
 ---
@@ -413,9 +482,18 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap H — Fundament oprawy i pomiar bazowy
 - [ ] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
 - [ ] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
-- [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, wspólny culling widoków według kadru kamery. `[V]`
+- [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
 - [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
+- [ ] **H6** Porządek GSAP (§2.2):
+  - `worldClock` / `uiClock`: świat staje w zatrzymanym kadrze podpowiedzi;
+  - `gsap.context()` per scena i widok;
+  - `gsap.matchMedia()` dla reduced-motion (zastępuje ręczne sprawdzenia);
+  - rejestracja CustomWiggle / CustomBounce / CustomEase;
+  - sprawdzenie PixiPlugin z Pixi v8;
+  - GSDevTools tylko w dev.
+
+  Test: po pauzie podpowiedzi animacje świata stoją, a po restarcie nie zostają aktywne tweeny. `[L][V]`
 
 ### Etap I — Bohater
 - [ ] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
@@ -436,7 +514,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
 - [ ] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
-- [ ] **K5** Kable: kołysanie (`MeshRope`), impuls ładowania, łuk, wahadło z zaczepem. `[V][G]`
+- [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [ ] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
 - [ ] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
@@ -456,7 +534,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
-- [ ] **M1** `ParticlePool` + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
+- [ ] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
 - [ ] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
 - [ ] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
 - [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
@@ -486,7 +564,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap P — Testy wydajności i optymalizacja
 - [ ] **P1** Pomiar po oprawie vs bazowy (H1): tabela per sekcja i ciężki moment w §9. `[P]`
-- [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki). `[P]`
+- [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki, potem batching, `prepare`, filtry). Przegląd kodu oprawy z listą „Pitfalls” skilla `pixijs`. `[P]`
 - [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu). `[L][P]`
 - [ ] **P4** Test wycieków: 20 restartów, stałe liczby obiektów, tekstur, tweenów i pamięci. `[P]`
 - [ ] **P5** Budżety rozmiaru: bundle JS, tekstury, audio. Raport w §9. `[P]`
@@ -508,7 +586,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - **Zoom-out hali (0,62)** pokazuje 1,6× więcej świata: najcięższy kadr dla wydajności i ten, w którym widać boki. Ramy boczne (J3) i pomiar tego momentu są obowiązkowe.
 - **Czytelność vs efekt.** Przełącznik greybox, zasada „hitbox mniejszy niż grafika” i przegląd zrzutów smoke w każdym PR.
 - **Rozjazd wyglądu i logiki.** Widok tylko czyta stan; overshoot siatki, linia grodzi i fazy idą z logiki, nie z osobnych tweenów.
-- **Wycieki przy restartach** (osie czasu GSAP, cząsteczki, tekstury): centralne zabijanie animacji przy resecie i test P4.
+- **Wycieki przy restartach** (osie czasu GSAP, cząsteczki, tekstury): `gsap.context().revert()`, tekstury z właścicielem w `TextureFactory`, test P4.
+- **Dwa zegary:** GSAP ma własny ticker, a gra ma fixed-step i `TimeController`. Bez `worldClock` (H6) animacje świata rozjadą się z pauzą i slow-mo. To pierwszy punkt fundamentu, nie poprawka na końcu.
+- **Ciche błędy PixiJS** (np. puste `ParticleContainer` bez `boundsArea`, `NineSlice` skalowany przez `scale`, `destroy(true)` na atlasie): przegląd z listą „Pitfalls” skilla przy każdym zadaniu.
 - **Audio na iOS:** odblokowanie kontekstu, przełącznik wyciszenia, format AAC. Testujemy na prawdziwym urządzeniu.
 - **Źródła i licencje assetów** (muzyka, ewentualne grafiki): tylko własne, zamówione albo z jasną licencją (np. CC0), z zapisem źródła w manifeście.
 - **Rozrost zakresu.** Najpierw pionowy wycinek (S1–S2), potem reszta poziomu. Pomysły spoza designu (np. operator hali) tylko po akceptacji.
