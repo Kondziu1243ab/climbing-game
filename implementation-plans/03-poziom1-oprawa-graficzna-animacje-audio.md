@@ -482,7 +482,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap H — Fundament oprawy i pomiar bazowy
 - [x] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
 - [x] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
-- [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
+- [x] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
 - [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
 - [x] **H6** Porządek GSAP (§2.2):
@@ -707,3 +707,36 @@ Start poziomu: ~0,7–1,2 s.
   - `AutoQuality` schodzi o stopień, gdy p95 klatki > 20 ms przez 3 s (najpierw rozdzielczość 2 → 1,5, potem filtry i cząsteczki, na końcu `low`), z 2 s na ustalenie się. W sesji nigdy nie wraca w górę, bo przełączanie tam i z powrotem jest bardziej widoczne niż odrobinę miększy obraz.
   - Wybór zapisany w `localStorage`. `Engine.getQualitySettings()` i `setQuality()` ustawiają rozdzielczość przez `renderer.resize` (zdarzenie `resize`, więc sceny się przeliczają).
   - Smoke i `npm run perf` ustawiają `high`. Bez GPU `auto` obniżyłby rozdzielczość w trakcie pomiaru.
+
+### H3 — zestawy widoków, render group, culling pasmowy (2026-12-17)
+
+- **`src/ui/gameplay/viewSlots.ts`** (czysta logika, testy): sloty obrazu świata (`backdrop`, `surfaces`, `hazards`, `doors`, `chase`, `hero`, `lighting`), każdy z widokiem greybox i, gdy dojdzie, widokiem art.
+  - Klawisz `V` przełącza wygląd (komunikat „Widok: oprawa / greybox”).
+  - Slot bez widoku art pokazuje greybox w obu trybach, więc oprawa może przychodzić slot po slocie.
+  - Ukryty widok nie jest aktualizowany.
+  - Dziś zarejestrowane są greyboxy `surfaces`, `hazards` i `doors`. Widoki art dojdą w etapach I–K.
+- **Render group świata:** `world = new Container({ isRenderGroup: true })`.
+  - Ruch kamery i zoom to jedna macierz.
+  - HUD na razie **bez** render group. Skill odradza grupy dla małych poddrzew (kilkanaście dzieci), a statyczny HUD nic nie zyskuje. Wróci w etapie O, jeśli HUD będzie wjeżdżał lub zanikał jako całość.
+  - Uwaga z §2.1: blend mode nie dziedziczy się przez granicę grupy.
+- **Culling pasmowy:** `worldBand.ts` (czyste funkcje, testy).
+  - `visibleBand(cameraY, viewHeight, scale, playerScreenY)` daje zakres Y świata na ekranie + 160 px marginesu; scena liczy go co klatkę (`this.band`).
+  - `LabHazardsView` mierzy raz pionowy zasięg każdego zagrożenia i rysuje tylko te w paśmie, chmury atramentu też. Logika zagrożeń dalej działa w runtime.
+  - Panel debug (`D`) pokazuje pasmo i liczbę rysowanych zagrożeń.
+- **Pomiar po H3** (×4, CPU p50 / p95 w ms, w nawiasie H1):
+
+| Scenariusz | CPU p50 | CPU p95 |
+| :-- | --: | --: |
+| przelot | 15,6 (25,5) | 56,3 (65,5) |
+| S1 | 7,0 (16,5) | 9,3 (31,3) |
+| S2 | 7,2 (19,1) | 12,5 (30,3) |
+| S3 | 8,5 (17,9) | 13,7 (26,4) |
+| S4 | 11,0 (17,8) | 18,4 (24,6) |
+| S5 | 9,2 (17,7) | 18,1 (23,2) |
+| S6 | 7,3 (18,4) | 12,8 (27,3) |
+| hala: zoom-out | 13,2 (21,4) | 20,9 (30,8) |
+| zaciemnienie | 5,4 (20,0) | 9,9 (37,5) |
+| pościg | 8,5 (16,6) | 15,9 (28,9) |
+| finał | 7,9 (19,5) | 10,7 (43,0) |
+
+**Wniosek:** sam culling zagrożeń obniżył pracę CPU klatki o połowę. Przelot zostaje najdroższy, bo teleport co klatkę dodatkowo odpala skrypt i zmiany sekcji. Następny duży krok to sprite’y zamiast przerysowywania `Graphics` (K1).

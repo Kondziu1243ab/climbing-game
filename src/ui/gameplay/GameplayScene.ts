@@ -25,6 +25,8 @@ import { DebugOverlay } from './DebugOverlay';
 import { DoorsView } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
+import { ViewSlots } from './viewSlots';
+import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -72,8 +74,15 @@ export abstract class GameplayScene extends Scene {
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
   private readonly hudBg = new Graphics();
-  /** World-space container (scrolls with the camera). */
-  protected readonly world = new Container();
+  /**
+   * World-space container (scrolls with the camera). A render group: moving or zooming it is one
+   * matrix, children are not recomputed. Blend modes do not inherit across the group boundary.
+   */
+  protected readonly world = new Container({ isRenderGroup: true });
+  /** Greybox / art look per slot (key `V`). */
+  protected readonly views = new ViewSlots('art');
+  /** World Y range on screen (plus a margin) in the current frame: views skip work outside it. */
+  protected band: WorldBand = ALL_WORLD;
   /** World-space layer drawn behind the level geometry (backgrounds, scenery). */
   protected readonly worldBack = new Container();
   /** World-space layer drawn above the player (VFX, overlays). */
@@ -267,7 +276,8 @@ export abstract class GameplayScene extends Scene {
     const chase = r.chase && r.chase.state !== 'idle'
       ? `\nchase     ${r.chase.state}  gap ${r.chase.gap(r.player.body.position.y).toFixed(0)}  v ${r.chase.speed.toFixed(0)}`
       : '';
-    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}`;
+    const band = `\nband      ${this.band.top.toFixed(0)}..${this.band.bottom.toFixed(0)}  hazards ${this.labHazards.drawnCount}  view ${this.views.mode}`;
+    return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}${band}`;
   }
 
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
@@ -322,6 +332,11 @@ export abstract class GameplayScene extends Scene {
       this.ui,
       this.tip,
     );
+
+    // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
+    this.views.register('surfaces', 'greybox', this.worldView.channel, this.worldView, this.worldView.lit);
+    this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
+    this.views.register('doors', 'greybox', this.doorsView);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
@@ -420,6 +435,7 @@ export abstract class GameplayScene extends Scene {
       (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
       this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * scale + shake.offsetY,
     );
+    this.band = visibleBand(camera.y, this.viewHeight, scale, C.CAMERA_PLAYER_SCREEN_Y);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
@@ -432,8 +448,8 @@ export abstract class GameplayScene extends Scene {
     }
 
     // Views
-    this.worldView.update(worldDt);
-    this.labHazards.update(worldDt, this.debug.visible);
+    if (this.views.shown('surfaces') === 'greybox') this.worldView.update(worldDt);
+    if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
     const lookTarget = launch
@@ -650,6 +666,9 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'm':
         this.engine.input.toggleAimMode();
+        break;
+      case 'v':
+        this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), 0xe2e8f0, 0.8);
         break;
       case 'escape':
         this.handleBack();
