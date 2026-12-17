@@ -79,6 +79,9 @@ function attempt(
     hazardSpeedMultiplier: speed,
     events: { hit: (collider) => (hit ??= `hit by ${collider.id} at y=${Math.round(runtime.player.body.position.y)}`) },
   });
+  // The bot proves the route with every machine running: a sensor it brushes past with ink would
+  // switch currents off and change its pre-computed shots, so sensors are ignored here.
+  runtime.sensors.length = 0;
   runtime.respawn();
   runtime.teleportToSection(sectionIndex);
   let steps = 0;

@@ -360,3 +360,16 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 - **Utknięcie bez atramentu:** membrany odnawiają atrament przy każdym odbiciu; po 1 s bezruchu bez atramentu (np. na szkle) pojawia się rezerwa na jeden strzał (`STRANDED_*` w `PHYSICS_CONSTANTS`, pulsowanie paska); w HUD jest przycisk ↻ (restart od checkpointu) dla telefonów.
 - **Blackout:** strefa wydłużona z ~540 do ~1120 px (obejmuje slalom siatek i kaskadę membran).
 - **Szyb z pościgiem:** +1600 px (łącznie 4000 px) — lustrzana kopia pierwszego odcinka (dysze, bramki, membrany, zaciski, krewetki) wstawiona przed finałowym ciągiem; `CHASE_START_GAP` 520 → 400. Bot przechodzi szyb na wszystkich trudnościach.
+
+### Etap G — Rozszerzenie: czujnik grupowy, śluza i Hala Maszyn (zrobione)
+- [x] **G1** Czujnik grupowy (`entities/hazards/GroupSensor`, `LevelDef.sensors`, `NetArmDef.group`, `ZoneDef.group`). Chmura atramentu przy czujniku wyłącza całą grupę: ramiona (`NetArm.shutDown`) i prądy kierunkowe, do restartu. Widok: soczewka na płycie, kable do ramion. Walidacja: każdy czujnik coś steruje, każda grupa ma czujnik.
+- [x] **G2** Sekcja 2: czujnik przeniesiony spod łapy siatki na półkę przed parą siatek. Steruje trzema ramionami (`LAB_GROUP`). Podpowiedź w zatrzymanym kadrze wskazuje nowy czujnik.
+- [x] **G3** Sekcja 3b „Hala Maszyn” (`machine-hall`, 2350–2270 m, 2400 px), wstawiona między Sekcje 3 i 4 (Sekcje 4–5 przesunięte o 2400 px):
+  - śluza z dolnymi i górnymi drzwiami, a w jej trakcie krótka blokada sterowania;
+  - kamera oddala się trwale (`zoom` nie jest już akcją przejściową) i wraca na szczycie hali;
+  - 10 ramion w śliskich obudowach i prąd zasysający w dół (260);
+  - czujnik grupowy na ~2/3 wysokości;
+  - checkpointy w śluzie i na początku Sekcji 4.
+- [x] **G4** Bot trasy: drzwi liczone w stanie, w jakim gracz je zastaje (`closedDoorsAt`); prądy kierunkowe w świecie bota; replay ignoruje czujniki (dowodzi przejezdności przy działających maszynach).
+- [x] **G5** Testy (157) i smoke rozszerzone o czujniki, śluzę i halę; designy Etapu 1 zaktualizowane.
+- [ ] **G6** Do ręcznego strojenia: siła zasysania, gęstość ramion, położenie półek; animacje (komentarze `TODO(animacje)` w `NetArm`, `LabHazardsView`, `GreyboxWorldView`, `level1Script`).

@@ -38,7 +38,8 @@ Animacje zapętlone lub wyzwalane, gdy kamera mija sekcję:
 * **Ostrzeżenie:** Dioda przyspiesza i zmienia kolor z bursztynu w czerwień, obudowa drży, rośnie przerywany obrys zasięgu.
 * **Wysunięcie:** Szybkie, z lekkim *overshootem* dla wrażenia masy i sprężystości.
 * **Powrót:** Gładkie wsunięcie.
-* **Oślepiony czujnik:** Soczewka zalana atramentem, dioda gaśnie, siatka pozostaje schowana; na tle panel z napisem braku sygnału.
+* **Oślepiony czujnik (grupowy):** Soczewka przestaje skanować i zostaje zalana atramentem, iskra biegnie kablami do ramion grupy, ramiona po kolei gasną i opadają bezwładnie do obudów; prąd zasysający w hali zwalnia i zamiera. Na tle panel z napisem braku sygnału.
+* **Śluza:** Ciężkie drzwi przesuwają się z drganiem, pompy wypuszczają bąbelki z kratek, lampka cyklu zmienia kolor (żółta → zielona); Oktuś na chwilę przywiera do ściany i rozgląda się, gdy kamera się oddala.
 
 ### 3.2. Przewód pod Napięciem
 * **Spoczynek:** Kabel kołysze się lekko w prądzie wody.

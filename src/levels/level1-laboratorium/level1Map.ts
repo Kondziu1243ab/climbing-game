@@ -18,7 +18,7 @@ const W = C.WORLD_WIDTH;
 const R = C.PLAYER_PHYSICS_R;
 const UP: Vec2 = { x: 0, y: -1 };
 
-export type Level1SectionId = 'quarantine' | 'aquariums' | 'filtration' | 'lockdown' | 'shaft';
+export type Level1SectionId = 'quarantine' | 'aquariums' | 'filtration' | 'machine-hall' | 'lockdown' | 'shaft';
 
 interface SectionSpec {
   id: Level1SectionId;
@@ -35,10 +35,22 @@ interface SectionSpec {
  */
 const SHAFT_EXTRA = 1600;
 
+/** One full cycle of the standard net rhythm (pairs alternate at half of it). */
+const NET_CYCLE = L.NET_TIMING.rest + L.NET_TIMING.telegraph + L.NET_TIMING.active + L.NET_TIMING.recover;
+
+/** Section 2 group sensor: on the left shelf under the alternating pair (`opis-przeciwnikow.md` §2). */
+export const LAB_GROUP = 'aquarium-lab';
+export const LAB_SENSOR = { x: 48, y: -3282 };
+
+/** Section 3b (machine hall) length: an airlock at the bottom, then the hall itself. */
+const HALL_HEIGHT = 2400;
+
 const SECTION_SPECS: SectionSpec[] = [
   { id: 'quarantine', height: 1800, depthTop: 2850 },
   { id: 'aquariums', height: 3000, depthTop: 2600 },
   { id: 'filtration', height: 3000, depthTop: 2350 },
+  // Extension: the airlock and the machine hall (`struktura-trasy-pacing-ekonomia.md`, sekcja 3b)
+  { id: 'machine-hall', height: HALL_HEIGHT, depthTop: 2270 },
   { id: 'lockdown', height: 2200, depthTop: 2180 },
   { id: 'shaft', height: 2400 + SHAFT_EXTRA, depthTop: 2000 },
 ];
@@ -121,16 +133,16 @@ const HATCH = rect(SHAFT_LEFT + 30, TOP_Y - 40, SHAFT_RIGHT - SHAFT_LEFT - 60, 4
 export const TANK = { left: 150, right: 300, top: -130 };
 
 /** Bulkhead above the safe pocket: closed until the lockdown opens the shaft. */
-export const SHAFT_DOOR_Y = -10200;
+export const SHAFT_DOOR_Y = -12600;
 
 /**
  * Event 2b: the half-dark stretch in the middle of section 4 (used by the level script in
  * stage D). It contains only hazard types the player has already met.
  */
-export const LEVEL1_BLACKOUT_ZONE = { top: -9560, bottom: -8440 };
+export const LEVEL1_BLACKOUT_ZONE = { top: -11960, bottom: -10840 };
 
 /** Where the bulkhead chase starts (once the lockdown armed it) and where it stops (the valve). */
-export const CHASE_TRIGGER_Y = -10260;
+export const CHASE_TRIGGER_Y = -12660;
 const CHASE_STOP_Y = TOP_Y + 260;
 
 // --- Section 1: Quarantine (0 → -1800) ----------------------------------------------
@@ -232,64 +244,109 @@ const section3: SolidDef[] = [
   S(360, -7600, 90, 18),
 ];
 
-// --- Section 4: Lockdown junction (-7800 → -10000) ----------------------------------
+// --- Section 3b: Airlock and machine hall (-7800 → -10200) ---------------------------
+// The airlock closes behind the player and opens into a tall hall full of robotic net arms with a
+// downward suction current (machine-driven): a missed jump easily drops you back to the airlock.
+// A group sensor at 2/3 of the height shuts every arm and the current down when hit with ink.
+
+/** Airlock chamber: walls, the lower door (open, closes behind the player) and the upper door. */
+export const AIRLOCK = { left: 90, right: 360, bottom: -7800, top: -8180 };
+/**
+ * The airlock cycle starts once the player is inside, clear of the lower door (its spawn on the
+ * landing is past it: a restart at the airlock checkpoint finds the airlock already cycled).
+ */
+export const AIRLOCK_TRIGGER_Y = -7830;
+/** Hall interior (above the airlock). */
+export const HALL = { top: -10200, bottom: AIRLOCK.top };
+/** Group of everything the hall sensor controls (nets and the suction current). */
+export const HALL_GROUP = 'hall';
+/** Hall sensor: on the left wall over a shelf, at about 2/3 of the hall's height. */
+export const HALL_SENSOR = { x: 38, y: -9585 };
+/** Downward suction in the hall while the machines run (gravity in water is 420). */
+const HALL_SUCTION = 260;
+
+const sectionMachineHall: SolidDef[] = [
+  landing(sectionById('machine-hall')),
+  // Airlock walls (sticky); the doors are in `doors`
+  leftWall(AIRLOCK.top, AIRLOCK.bottom, AIRLOCK.left),
+  rightWall(AIRLOCK.top, AIRLOCK.bottom, AIRLOCK.right),
+  // Hall walls
+  leftWall(HALL.top, HALL.bottom),
+  rightWall(HALL.top, HALL.bottom),
+  // Ledges: centre islands and wall shelves, alternating
+  S(180, -8380, 90, 18),
+  S(0, -8600, 80, 18),
+  S(370, -8640, 80, 18),
+  S(170, -8840, 110, 18),
+  S(0, -9060, 80, 18),
+  S(370, -9100, 80, 18),
+  S(180, -9300, 90, 18),
+  // The sensor shelf (left) and its neighbours
+  S(0, -9540, 110, 18),
+  S(370, -9560, 80, 18),
+  S(170, -9760, 110, 18),
+  S(0, -9960, 90, 18),
+  S(360, -9990, 90, 18),
+];
+
+// --- Section 4: Lockdown junction (-10200 → -12400) ----------------------------------
 // Mixed zone (glass, pendulum wire, net, a shrimp), net slalom, bounce cascade in the
 // blackout, the safe pocket with checkpoint 2.
 
 const section4: SolidDef[] = [
   landing(sectionById('lockdown')),
   // A. Mixed zone
-  leftWall(-8500, -7800, 0, true),
-  rightWall(-8500, -7800),
-  S(330, -8040, 120, 18),
-  S(160, -8180, 100, 20),
-  G(0, -8300, 100, 18),
-  S(330, -8400, 120, 18),
+  leftWall(-10900, -10200, 0, true),
+  rightWall(-10900, -10200),
+  S(330, -10440, 120, 18),
+  S(160, -10580, 100, 20),
+  G(0, -10700, 100, 18),
+  S(330, -10800, 120, 18),
   // B. Net slalom
-  leftWall(-9000, -8500),
-  rightWall(-9000, -8500),
-  S(180, -8560, 90, 18),
-  S(0, -8770, 60, 18),
-  S(390, -8770, 60, 18),
-  S(180, -8960, 90, 18),
+  leftWall(-11400, -10900),
+  rightWall(-11400, -10900),
+  S(180, -10960, 90, 18),
+  S(0, -11170, 60, 18),
+  S(390, -11170, 60, 18),
+  S(180, -11360, 90, 18),
   // C. Bounce cascade along the red lamps (blackout)
-  leftWall(-9600, -9000),
-  rightWall(-9600, -9000),
-  M(30, -9100, 120, 14, norm(0.4, -0.92)),
-  M(300, -9330, 120, 14, norm(-0.4, -0.92)),
-  S(0, -9220, 40, 18),
-  S(410, -9200, 40, 18),
-  S(400, -9440, 50, 18),
-  S(0, -9460, 50, 18),
+  leftWall(-12000, -11400),
+  rightWall(-12000, -11400),
+  M(30, -11500, 120, 14, norm(0.4, -0.92)),
+  M(300, -11730, 120, 14, norm(-0.4, -0.92)),
+  S(0, -11620, 40, 18),
+  S(410, -11600, 40, 18),
+  S(400, -11840, 50, 18),
+  S(0, -11860, 50, 18),
   // D. Safe pocket: narrower, all sticky, shrimps (checkpoint 2 on the shaft landing)
-  leftWall(-10000, -9600, 50),
-  rightWall(-10000, -9600, 400),
-  S(50, -9700, 100, 18),
-  S(300, -9860, 100, 18),
+  leftWall(-12400, -12000, 50),
+  rightWall(-12400, -12000, 400),
+  S(50, -12100, 100, 18),
+  S(300, -12260, 100, 18),
 ];
 
-// --- Section 5: Ventilation shaft (-10000 → -12400) ---------------------------------
+// --- Section 5: Ventilation shaft (-12400 → TOP_Y, 4000 px with SHAFT_EXTRA) ---------
 // Narrow, almost all sticky; regular jets and wall membranes; wires with long safe windows,
 // clamps with a clear gap; the bulkhead chase; a final long stream into the valve.
 
 const section5: SolidDef[] = [
   landing(sectionById('shaft')),
-  leftWall(TOP_Y, -10000, SHAFT_LEFT),
-  rightWall(TOP_Y, -10000, SHAFT_RIGHT),
+  leftWall(TOP_Y, -12400, SHAFT_LEFT),
+  rightWall(TOP_Y, -12400, SHAFT_RIGHT),
   // Ceiling with the valve hatch (a door) in the middle
   S(-40, TOP_Y - 40, HATCH.x + 40, 40),
   S(HATCH.x + HATCH.w, TOP_Y - 40, W + 40 - HATCH.x - HATCH.w, 40),
-  M(SHAFT_LEFT, -10700, 14, 120, norm(0.45, -0.89)),
-  M(SHAFT_RIGHT - 14, -11330, 14, 120, norm(-0.45, -0.89)),
-  S(SHAFT_LEFT, -11060, 50, 18),
-  S(SHAFT_RIGHT - 50, -11620, 50, 18),
+  M(SHAFT_LEFT, -13100, 14, 120, norm(0.45, -0.89)),
+  M(SHAFT_RIGHT - 14, -13730, 14, 120, norm(-0.45, -0.89)),
+  S(SHAFT_LEFT, -13460, 50, 18),
+  S(SHAFT_RIGHT - 50, -14020, 50, 18),
   // Second stretch (mirrored copy of the first one, see SHAFT_EXTRA)
-  S(150, -10040 - SHAFT_EXTRA, 150, 20),
-  M(SHAFT_RIGHT - 14, -10700 - SHAFT_EXTRA, 14, 120, norm(-0.45, -0.89)),
-  S(SHAFT_RIGHT - 50, -11060 - SHAFT_EXTRA, 50, 18),
-  M(SHAFT_LEFT, -11330 - SHAFT_EXTRA, 14, 120, norm(0.45, -0.89)),
+  S(150, -12440 - SHAFT_EXTRA, 150, 20),
+  M(SHAFT_RIGHT - 14, -13100 - SHAFT_EXTRA, 14, 120, norm(-0.45, -0.89)),
+  S(SHAFT_RIGHT - 50, -13460 - SHAFT_EXTRA, 50, 18),
+  M(SHAFT_LEFT, -13730 - SHAFT_EXTRA, 14, 120, norm(0.45, -0.89)),
   // The original last ledge moves up with the final run
-  S(SHAFT_RIGHT - 50, -11620 - SHAFT_EXTRA, 50, 18),
+  S(SHAFT_RIGHT - 50, -14020 - SHAFT_EXTRA, 50, 18),
 ];
 
 const doors: DoorDef[] = [
@@ -297,13 +354,24 @@ const doors: DoorDef[] = [
   { id: 'shaft-door', shape: rect(SHAFT_LEFT, SHAFT_DOOR_Y, SHAFT_RIGHT - SHAFT_LEFT, 20), surface: 'NON_STICKY', style: 'slide' },
   { id: 'valve', shape: FINISH, surface: 'SAFE_STICKY', style: 'wings' },
   { id: 'valve-hatch', shape: HATCH, surface: 'SAFE_STICKY', style: 'wings' },
+  // Airlock: the lower door starts open and closes behind the player, the upper one opens after.
+  {
+    id: 'airlock-low',
+    shape: rect(AIRLOCK.left, AIRLOCK.bottom, AIRLOCK.right - AIRLOCK.left, 14),
+    surface: 'NON_STICKY',
+    style: 'slide',
+    open: true,
+  },
+  { id: 'airlock-high', shape: rect(AIRLOCK.left, AIRLOCK.top, AIRLOCK.right - AIRLOCK.left, 16), surface: 'NON_STICKY', style: 'slide' },
 ];
 
-const solids: SolidDef[] = [...section1, ...section2, ...section3, ...section4, ...section5];
+const solids: SolidDef[] = [...section1, ...section2, ...section3, ...sectionMachineHall, ...section4, ...section5];
 
 // --- Checkpoints ----------------------------------------------------------------------
 
 const filtration = sectionById('filtration');
+const hall = sectionById('machine-hall');
+const lockdown = sectionById('lockdown');
 const shaft = sectionById('shaft');
 
 /**
@@ -313,6 +381,9 @@ const shaft = sectionById('shaft');
 const checkpoints: CheckpointDef[] = [
   { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: 0 },
   { id: 'cp1-filtration', spawn: filtration.spawn, spawnNormal: UP, activateY: filtration.bottom },
+  // Before and after the machine hall: inside the airlock, and at the start of section 4.
+  { id: 'cp-airlock', spawn: hall.spawn, spawnNormal: UP, activateY: hall.bottom },
+  { id: 'cp-after-hall', spawn: lockdown.spawn, spawnNormal: UP, activateY: lockdown.bottom },
   { id: 'cp2-safe-pocket', spawn: shaft.spawn, spawnNormal: UP, activateY: shaft.bottom },
 ];
 
@@ -326,7 +397,14 @@ export const LEVEL1_MAP: LevelDef = {
   shrimpRespawnS: null,
   solids,
   doors,
-  zones: [],
+  zones: [
+    // Machine hall suction (machine-driven: the hall sensor switches it off)
+    { kind: 'directional', rect: rect(0, HALL.top + 50, W, HALL.bottom - HALL.top - 60), force: { x: 0, y: HALL_SUCTION }, group: HALL_GROUP },
+  ],
+  sensors: [
+    { id: 'lab-sensor', pos: LAB_SENSOR, group: LAB_GROUP },
+    { id: 'hall-sensor', pos: HALL_SENSOR, group: HALL_GROUP },
+  ],
   enemies: [],
   pulsing: [],
 
@@ -347,17 +425,20 @@ export const LEVEL1_MAP: LevelDef = {
     { x: 110, y: -6380 },
     { x: 225, y: -6560 },
     { x: 260, y: -7240 },
+    // S3b: two in the machine hall (one on the way to the sensor shelf)
+    { x: 225, y: -8700 },
+    { x: 120, y: -9440 },
     // S4: one in the middle of the mixed zone, two in the safe pocket
-    { x: 225, y: -8320 },
-    { x: 225, y: -9760 },
-    { x: 260, y: -9920 },
+    { x: 225, y: -10720 },
+    { x: 225, y: -12160 },
+    { x: 260, y: -12320 },
     // S5: sprint without attaching
-    { x: 225, y: -10880 },
-    { x: 225, y: -11480 },
+    { x: 225, y: -13280 },
+    { x: 225, y: -13880 },
     // second stretch + final run
-    { x: 225, y: -10880 - SHAFT_EXTRA },
-    { x: 225, y: -11480 - SHAFT_EXTRA },
-    { x: 225, y: -11980 - SHAFT_EXTRA },
+    { x: 225, y: -13280 - SHAFT_EXTRA },
+    { x: 225, y: -13880 - SHAFT_EXTRA },
+    { x: 225, y: -14380 - SHAFT_EXTRA },
   ],
 
   jets: [
@@ -370,13 +451,13 @@ export const LEVEL1_MAP: LevelDef = {
     { origin: { x: 110, y: -6900 }, length: 380, pulse: true },
     { origin: { x: 340, y: -7180 + 18 }, length: 380, pulse: true, offset: 1.95 },
     // S4 C: the cascade's continuous jet
-    { origin: { x: 225, y: -9100 }, length: 300 },
+    { origin: { x: 225, y: -11500 }, length: 300 },
     // S5: regular rising streams and the final stream into the valve
-    { origin: { x: 225, y: -10060 }, length: 380 },
-    { origin: { x: 225, y: -10960 }, length: 360 },
-    { origin: { x: 225, y: -10060 - SHAFT_EXTRA }, length: 380 },
-    { origin: { x: 225, y: -10960 - SHAFT_EXTRA }, length: 360 },
-    { origin: { x: 225, y: -11760 - SHAFT_EXTRA }, length: 460 },
+    { origin: { x: 225, y: -12460 }, length: 380 },
+    { origin: { x: 225, y: -13360 }, length: 360 },
+    { origin: { x: 225, y: -12460 - SHAFT_EXTRA }, length: 380 },
+    { origin: { x: 225, y: -13360 - SHAFT_EXTRA }, length: 360 },
+    { origin: { x: 225, y: -14160 - SHAFT_EXTRA }, length: 460 },
   ],
 
   wires: [
@@ -390,44 +471,56 @@ export const LEVEL1_MAP: LevelDef = {
     // S3 B: sparking wire above the right stream
     { kind: 'hanging', anchor: { x: 345, y: -6700 }, length: 80, offset: 0.9 },
     // S4 A: pendulum from the ceiling block
-    { kind: 'pendulum', anchor: { x: 210, y: -8160 }, length: 120, amplitude: 0.75, period: 2.8 },
+    { kind: 'pendulum', anchor: { x: 210, y: -10560 }, length: 120, amplitude: 0.75, period: 2.8 },
     // S4 C: a hanging wire in the blackout (known type)
-    { kind: 'hanging', anchor: { x: 410, y: -9440 }, length: 60, offset: 0.3 },
+    { kind: 'hanging', anchor: { x: 410, y: -11840 }, length: 60, offset: 0.3 },
     // S5: long safe windows
-    { kind: 'gate', a: { x: SHAFT_LEFT, y: -10520 }, b: { x: 170, y: -10520 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 } },
-    { kind: 'gate', a: { x: 280, y: -11180 }, b: { x: SHAFT_RIGHT, y: -11180 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 1.3 },
+    { kind: 'gate', a: { x: SHAFT_LEFT, y: -12920 }, b: { x: 170, y: -12920 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 } },
+    { kind: 'gate', a: { x: 280, y: -13580 }, b: { x: SHAFT_RIGHT, y: -13580 }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 1.3 },
     // second stretch (mirrored)
-    { kind: 'gate', a: { x: 450 - 170, y: -10520 - SHAFT_EXTRA }, b: { x: SHAFT_RIGHT, y: -10520 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 0.7 },
-    { kind: 'gate', a: { x: SHAFT_LEFT, y: -11180 - SHAFT_EXTRA }, b: { x: 450 - 280, y: -11180 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 2.0 },
+    { kind: 'gate', a: { x: 450 - 170, y: -12920 - SHAFT_EXTRA }, b: { x: SHAFT_RIGHT, y: -12920 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 0.7 },
+    { kind: 'gate', a: { x: SHAFT_LEFT, y: -13580 - SHAFT_EXTRA }, b: { x: 450 - 280, y: -13580 - SHAFT_EXTRA }, timing: { rest: 2.6, telegraph: 0.8, active: 0.8, recover: 0 }, offset: 2.0 },
   ],
 
   nets: [
     // S2 B: the first net, alone, then an alternating pair
     { side: 'left', y: -2900 },
-    { side: 'left', y: -3330 },
-    { side: 'right', y: -3330, offset: (L.NET_TIMING.rest + L.NET_TIMING.telegraph + L.NET_TIMING.active + L.NET_TIMING.recover) / 2 },
-    // S2 C: net with a sensor right above the ledge
-    { side: 'right', y: -3700, sensor: { x: 438, y: -3630 } },
+    // S2 B/C: the pair and the next net belong to the lab group: one sensor shuts all three down
+    { side: 'left', y: -3330, group: LAB_GROUP },
+    { side: 'right', y: -3330, offset: NET_CYCLE / 2, group: LAB_GROUP },
+    { side: 'right', y: -3700, group: LAB_GROUP },
     // S2 D: the safe track's only net
     { side: 'left', y: -4380, reach: 120 },
     // S3 C: equalisation chamber
     { side: 'left', y: -7240, offset: 0.8 },
     { side: 'right', y: -7460, offset: 2.4 },
+    // S3b: machine hall — staggered pairs up the whole hall (all in the hall group). Housings are
+    // slick machine casings (NON_STICKY): nothing to cling to near the arms, ledges only.
+    { side: 'left', y: -8480, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -8480, offset: NET_CYCLE / 2, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -8740, offset: 2.5, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'left', y: -8950, offset: 1.0, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -9200, offset: 0.4, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'left', y: -9200, offset: 0.4 + NET_CYCLE / 2, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'left', y: -9420, offset: 1.4, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -9660, offset: 0.8, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'left', y: -9860, offset: 2.0, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -10070, offset: 3.0, group: HALL_GROUP, housingSurface: 'NON_STICKY' },
     // S4 A: rhythm net in the mixed zone
-    { side: 'right', y: -8260, offset: 1.0 },
+    { side: 'right', y: -10660, offset: 1.0 },
     // S4 B: slalom
-    { side: 'left', y: -8640 },
-    { side: 'right', y: -8770, offset: 1.3 },
-    { side: 'left', y: -8900, offset: 2.6 },
+    { side: 'left', y: -11040 },
+    { side: 'right', y: -11170, offset: 1.3 },
+    { side: 'left', y: -11300, offset: 2.6 },
   ],
 
   clamps: [
-    { y: -10820, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT },
-    { y: -11460, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 1.6 },
-    { y: -10820 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 0.8 },
-    { y: -11460 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 2.4 },
+    { y: -13220, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT },
+    { y: -13860, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 1.6 },
+    { y: -13220 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 0.8 },
+    { y: -13860 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 2.0 },
   ],
 
   chase: { triggerY: CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
-  noDownwardKnockback: [{ top: TOP_Y, bottom: -10000 }],
+  noDownwardKnockback: [{ top: TOP_Y, bottom: -12400 }],
 };

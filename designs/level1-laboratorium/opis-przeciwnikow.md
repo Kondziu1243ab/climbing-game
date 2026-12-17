@@ -23,14 +23,14 @@ W laboratorium nie ma jeszcze dzikich drapieżników — przeciwnikiem jest **za
 * **Cykl:** spoczynek (dioda spokojna, obudowa jest bezpieczna) → ostrzeżenie (dioda miga, ramię drga, pojawia się przerywany obrys zasięgu) → szybkie wysunięcie → faza aktywna (siatka blokuje pas przy ścianie) → płynny powrót (bez obrażeń).
 * **Kolizja:** Głowica siatki to `HAZARD` — odrzuca bohatera w stronę środka kanału, nie więzi go. Trzon ramienia za głowicą zachowuje się jak bezpieczne, odbijające `NON_STICKY`.
 * **Rytm:** Jeden spójny rytm dla standardowej siatki w całym etapie, dobrany tak, by w oknie spoczynku starczało czasu na skok.
-* **Warianty:** standardowa (Sekcje 2–3); parami, naprzemiennie, tworząc slalom (Sekcja 4).
+* **Warianty:** standardowa (Sekcje 2–3); parami, naprzemiennie, tworząc slalom (Sekcja 4); **ramiona robotyczne Hali Maszyn** (Sekcja 3b) — gęsto, na całej wysokości hali, w śliskich obudowach maszyn (nie do chwycenia).
 * **Kontra gracza:** skok w oknie spoczynku albo przejście środkiem / drugą ścianą.
 
-### 2.4. Czujnik Siatki i Atrament jako Narzędzie
-* Każda siatka (od Sekcji 2) ma na obudowie widoczny **czujnik z soczewką** — to on „widzi” bohatera i uruchamia wysunięcie.
-* **Atrament rozbryźnięty w pobliżu czujnika oślepia go**: siatka na jakiś czas przestaje reagować (pozostaje schowana), a panel naukowców w tle na chwilę pokazuje brak sygnału.
+### 2.4. Czujnik Grupowy i Atrament jako Narzędzie
+* Siatki nie mają własnych oczu. **Jeden czujnik z soczewką steruje całą grupą ramion** i jest z nimi połączony widocznymi kablami. Stoi w strategicznym miejscu — przy półce, z której da się strzelić tuż obok niego (a nie pod łapą siatki).
+* **Atrament rozbryźnięty przy czujniku zwiera go**: wszystkie ramiona grupy chowają się i gasną do restartu od punktu kontrolnego, a prądy napędzane maszynami (zasysanie w Hali Maszyn) zamierają. Panel naukowców w tle pokazuje brak sygnału.
 * To **opcjonalna nagroda za odwagę**, nie wymóg: każdą siatkę nadal da się ominąć rytmem. Użycie atramentu kosztuje paliwo ruchu, więc gracz sam waży ryzyko.
-* Pierwszy czujnik uczy mechaniki w bezpiecznych warunkach, z wyraźnym podpowiedzianym celem. W Etapie 2 ta sama idea (atrament jako światło i broń) rozwija się w pełni.
+* Pierwszy czujnik (Sekcja 2) uczy mechaniki w bezpiecznych warunkach, z podpowiedzią w zatrzymanym kadrze (dymek wskazujący czujnik). Drugi (Hala Maszyn, ~2/3 wysokości) jest nagrodą za dotarcie do niego: wyłącza całą halę. W Etapie 2 ta sama idea (atrament jako światło i broń) rozwija się w pełni.
 
 ---
 

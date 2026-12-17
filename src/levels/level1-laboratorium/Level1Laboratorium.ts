@@ -179,8 +179,8 @@ export class Level1Laboratorium extends GameplayScene {
   }
 
   protected override handleExtraKey(key: string): boolean {
-    // 6: restart in the safe pocket right before the bulkhead chase (checkpoint 2).
-    if (key === '6') {
+    // 7: restart in the safe pocket right before the bulkhead chase (the last checkpoint).
+    if (key === '7') {
       this.runtime.restartAtCheckpoint(this.level.checkpoints.length - 1);
       return true;
     }

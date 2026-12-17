@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { BubbleJet } from '../../entities/hazards/BubbleJet';
 import type { CyclePhase } from '../../entities/hazards/CycleTimeline';
+import type { GroupSensor } from '../../entities/hazards/GroupSensor';
 import { LAB_CONSTANTS as L } from '../../entities/hazards/labConstants';
 import type { LiveWire } from '../../entities/hazards/LiveWire';
 import type { NetArm } from '../../entities/hazards/NetArm';
@@ -85,6 +86,7 @@ export class LabHazardsView {
     const g = this.dynamicG.clear();
     for (const jet of this.runtime.jets) this.drawJet(g, jet);
     for (const net of this.runtime.nets) this.drawNet(g, net);
+    for (const sensor of this.runtime.sensors) this.drawGroupSensor(g, sensor);
     for (const wire of this.runtime.wires) this.drawWire(g, wire);
     for (const clamp of this.runtime.clamps) this.drawClamp(g, clamp);
 
@@ -250,6 +252,43 @@ export class LabHazardsView {
         const pulse = 0.6 + 0.4 * Math.sin(t * 5);
         g.circle(s.x, s.y, L.SENSOR_RADIUS * 0.45).fill({ color: DANGER_RED, alpha: pulse });
       }
+    }
+  }
+
+  /**
+   * Group sensor: a big red eye on a steel plate, cables to every arm it controls.
+   * TODO(animacje): soczewka skanuje (obraca się wiązka), po trafieniu atramentem zalewa ją
+   * tusz, iskra biegnie kablami do ramion i ramiona po kolei gasną (zob. NetArm.shutDown).
+   */
+  private drawGroupSensor(g: Graphics, sensor: GroupSensor): void {
+    const t = this.elapsed;
+    const { x, y } = sensor.pos;
+    const r = L.GROUP_SENSOR_RADIUS * 0.6;
+    const live = !sensor.tripped;
+
+    // Cables to the housings of the group's arms
+    for (const net of this.runtime.nets) {
+      if (net.def.group !== sensor.group) continue;
+      const h = net.housing.shape as RectShape;
+      dashedLine(g, { x, y }, { x: h.x + h.w / 2, y: h.y + h.h / 2 }, 5, 7).stroke({
+        width: 1.5,
+        color: live ? DANGER_RED : STEEL_DARK,
+        alpha: live ? 0.22 + 0.1 * Math.sin(t * 4) : 0.25,
+      });
+    }
+
+    g.roundRect(x - r - 7, y - r - 7, (r + 7) * 2, (r + 7) * 2, 6).fill({ color: STEEL_DARK }).stroke({ width: 2, color: 0xcbd5e1 });
+    g.circle(x, y, r).fill({ color: 0x0f172a }).stroke({ width: 2, color: 0xcbd5e1 });
+    if (live) {
+      const pulse = 0.6 + 0.4 * Math.sin(t * 5);
+      g.circle(x, y, r * 0.5).fill({ color: DANGER_RED, alpha: pulse });
+      // Scanning sweep
+      const a = t * 2.4;
+      g.moveTo(x, y).lineTo(x + Math.cos(a) * r * 2.2, y + Math.sin(a) * r * 2.2).stroke({ width: 2, color: DANGER_RED, alpha: 0.35 });
+      g.circle(x, y, L.GROUP_SENSOR_RADIUS + 4 + 3 * Math.sin(t * 3)).stroke({ width: 1, color: DANGER_RED, alpha: 0.3 });
+    } else {
+      g.circle(x - 2, y + 1, r * 0.85).fill({ color: 0x312e81, alpha: 0.95 });
+      g.circle(x + 3, y - 2, r * 0.45).fill({ color: 0x1e1b4b });
     }
   }
 

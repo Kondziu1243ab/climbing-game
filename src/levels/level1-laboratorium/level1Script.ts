@@ -1,6 +1,6 @@
 import type { ScriptTrigger } from '../../game/script/LevelScript';
 import type { LevelDef } from '../../game/LevelDef';
-import { CHASE_TRIGGER_Y, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
+import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
 
 /**
  * Level 1 script: route milestones → station mood, scientists' reactions and cutscenes
@@ -9,11 +9,15 @@ import { CHASE_TRIGGER_Y, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level
  */
 
 /** Y of the entry into the safe pocket at the end of section 4. */
-const POCKET_ENTRY_Y = -9640;
+const POCKET_ENTRY_Y = -12040;
 /** How long the lockdown keeps the shaft closed (the tension beat). */
 const LOCKDOWN_OPEN_DELAY_S = 1.8;
 const VALVE_X = LEVEL1_MAP.finish!.x + LEVEL1_MAP.finish!.w / 2;
 const VALVE_Y = LEVEL1_MAP.finish!.y;
+/** Airlock cycle: lower door shuts at once, pumps run, the upper door opens after this. */
+const AIRLOCK_OPEN_S = 1.5;
+/** Camera zoom in the machine hall (shows how far a fall goes). */
+const HALL_ZOOM = 0.62;
 
 export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   // Prologue: a tremor, the lights dip, the tank lid pops open, control is handed over.
@@ -51,15 +55,39 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // First net sensor (section 2 C): a one-off tip on how to switch the net off with ink.
-  { id: 's2-sensor-tip', when: { kind: 'above', y: -3380 }, steps: [{ type: 'tip', id: 'sensor', target: { x: 438, y: -3630 } }] },
+  // First group sensor (section 2 B): the game freezes and a bubble points at it, once.
+  { id: 's2-sensor-tip', when: { kind: 'above', y: -3080 }, steps: [{ type: 'tip', id: 'sensor', target: LAB_SENSOR }] },
 
   // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
   { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
   { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1 }] },
   { id: 's3-voltage', when: { kind: 'above', y: -6000 }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
 
+  // Section 3b: the airlock cycles behind the player and opens into the machine hall; the camera
+  // pulls far back for the hall and returns to normal at its top.
+  // TODO(animacje): śluza — pompy (bąbelki z kratek), lampka cyklu żółta → zielona, drzwi
+  // przesuwają się ciężko; Oktuś na chwilę przywiera do ściany i rozgląda się po hali.
+  {
+    id: 's3b-airlock',
+    when: { kind: 'above', y: AIRLOCK_TRIGGER_Y },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'door', id: 'airlock-low', open: false },
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'shake', amount: 3 },
+      { type: 'station', state: 'WARNING', panel: 'AIRLOCK CYCLE' },
+      { type: 'bubbles', pos: { x: (AIRLOCK.left + AIRLOCK.right) / 2, y: AIRLOCK.bottom - 10 }, at: 0.4 },
+      { type: 'door', id: 'airlock-high', open: true, at: AIRLOCK_OPEN_S },
+      { type: 'sfx', sound: 'valve_open', at: AIRLOCK_OPEN_S },
+      { type: 'zoom', to: HALL_ZOOM, duration: 1.4, at: AIRLOCK_OPEN_S },
+      { type: 'controls', locked: false, at: AIRLOCK_OPEN_S + 0.3 },
+    ],
+  },
+  { id: 's3b-hall', when: { kind: 'above', y: AIRLOCK.top }, steps: [{ type: 'station', state: 'WARNING', panel: 'MACHINE HALL' }] },
+  { id: 's3b-hall-exit', when: { kind: 'above', y: HALL.top + 60 }, steps: [{ type: 'zoom', to: 1, duration: 1 }] },
+
   // Section 4: red alarm, then the scientists cut the power (the blackout stretch).
-  { id: 's4-alarm', when: { kind: 'above', y: -7800 }, steps: [{ type: 'station', state: 'ALARM' }] },
+  { id: 's4-alarm', when: { kind: 'above', y: -10200 }, steps: [{ type: 'station', state: 'ALARM' }] },
   {
     id: 'blackout-on',
     when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.bottom },

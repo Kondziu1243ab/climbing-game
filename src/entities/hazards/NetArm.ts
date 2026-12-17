@@ -17,6 +17,8 @@ export interface NetArmDef {
   offset?: number;
   /** Has a lens that ink can blind (§2.4 of the enemies doc). */
   sensor?: boolean | Vec2;
+  /** Machine group: a group sensor (`GroupSensor`) with this group shuts the arm down. */
+  group?: string;
   /** Housing surface (default SAFE_STICKY: the housing is part of the wall). */
   housingSurface?: Exclude<SurfaceType, 'HAZARD' | 'BOUNCE_PAD'>;
 }
@@ -38,6 +40,8 @@ export class NetArm {
   public readonly reach: number;
   public readonly sensorPosition: Vec2 | null;
   public blindTimer = 0;
+  /** Shut down by its group sensor: stays retracted until the next reset. */
+  public offline = false;
   /** After blindness the arm waits for the next rest phase before following the rhythm again. */
   private waitingForRest = false;
 
@@ -92,7 +96,15 @@ export class NetArm {
 
   /** Whether the net follows its rhythm right now (not blinded or waiting to resync). */
   public get armed(): boolean {
-    return !this.blinded && !this.waitingForRest;
+    return !this.offline && !this.blinded && !this.waitingForRest;
+  }
+
+  /**
+   * The group sensor was shorted: the arm retracts and stays in until the next reset.
+   * TODO(animacje): ramię „zdycha” — dioda gaśnie, głowica opada bezwładnie, iskra z obudowy.
+   */
+  public shutDown(): void {
+    this.offline = true;
   }
 
   public blind(seconds: number = L.SENSOR_BLIND_S): void {
@@ -120,6 +132,7 @@ export class NetArm {
     this.timeline.reset();
     this.blindTimer = 0;
     this.waitingForRest = false;
+    this.offline = false;
     this.extension = this.rhythmExtension();
     this.applyGeometry();
   }

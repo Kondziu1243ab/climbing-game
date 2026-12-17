@@ -33,8 +33,11 @@ Rdzeń fizyki pozostaje bez zmian. Etap 1 wprowadza:
 ### 2.3. Pancerne Szkło (`NON_STICKY`)
 Sprężyste odbicie bez obrażeń i bez odnowienia atramentu.
 
-### 2.4. Oślepianie Czujników Atramentem
-* Atrament wystrzelony w pobliżu czujnika siatki oślepia go na ograniczony czas — siatka zostaje schowana. Efekt jest czytelny (soczewka gaśnie, dioda zmienia stan) i zawsze opcjonalny.
+### 2.4. Oślepianie Czujników Atramentem (czujnik grupowy)
+* Czujnik **nie siedzi pod łapą siatki** (nikt celowo nie wskakuje pod ramię). Stoi w **strategicznym miejscu sceny** — przy półce, na której gracz może się przyssać — i jest połączony kablami ze **wszystkimi ramionami swojej grupy** (np. całej części laboratorium albo całej hali).
+* Każdy strzał zostawia w punkcie startu chmurę atramentu; chmura dotykająca czujnika **zwiera go**: wszystkie ramiona grupy chowają się i gasną, a prądy napędzane przez te maszyny (hala) zamierają. Efekt trwa **do restartu** od punktu kontrolnego.
+* Efekt jest czytelny: soczewka zalana tuszem, kable i diody gasną, komunikat „CZUJNIK OŚLEPIONY — MASZYNY WYŁĄCZONE”, dźwięk wyłączania zasilania. Zawsze opcjonalny — grupę da się też ominąć rytmem.
+* Pierwszy czujnik (Sekcja 2) ma podpowiedź: gra się zatrzymuje, ekran przyciemnia, pierścień pulsuje na czujniku, a dymek z animacją opisuje zasadę (raz na sesję, dalej dotknięciem).
 * Mechanika jest wprowadzona w Sekcji 2 w bezpiecznym układzie, a później pojawia się jako skrót lub oszczędność w trudniejszych miejscach.
 
 ---
@@ -52,6 +55,11 @@ Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w k
 * Wejście do Sekcji 2: stan ostrzegawczy (bursztynowe pulsowanie), budzą się pierwsze siatki.
 * Sekcja 4: stan alarmowy (czerwone koguty).
 * Bezpieczna kieszeń na końcu Sekcji 4: główny badacz wciska przycisk blokady — krótka chwila napięcia (syrena, ciągły szkarłat), po czym otwiera się wejście do szybu.
+
+### Event 2a: Śluza do Hali Maszyn (przejście Sekcja 3 → 3b)
+* Oktuś wpływa do wąskiej śluzy; **dolne drzwi zatrzaskują się za nim**, sterowanie jest na krótko zablokowane, pompy wyrównują ciśnienie (bąbelki), stacja pokazuje „AIRLOCK CYCLE”.
+* Po chwili **górne drzwi się odsuwają** i kamera płynnie **oddala się** (duży zoom out) — hala jest widoczna w szerokim planie. Na szczycie hali kamera wraca do normalnego przybliżenia.
+* Restart z punktu kontrolnego w śluzie zastaje ją już przepompowaną (dolne drzwi zamknięte, górne otwarte, kamera oddalona).
 
 ### Event 2b: Blackout (Sekcja 4)
 * **Przebieg:** Naukowcy odcinają część zasilania, by spowolnić uciekiniera: światła migoczą i na krótką chwilę gasną. W ciemności widać głównie **bioluminescencję Oktusia** oraz własne światła ostrzegawcze zagrożeń.
@@ -78,6 +86,8 @@ Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w k
 ## 4. Punkty Kontrolne
 
 * **Checkpoint 1:** na początku Sekcji 3 (po lekcjach o szkle i siatkach).
+* **Checkpoint 1a:** w śluzie przed Halą Maszyn (Sekcja 3b).
+* **Checkpoint 1b:** na początku Sekcji 4, zaraz po Hali Maszyn.
 * **Checkpoint 2:** w bezpiecznej kieszeni na końcu Sekcji 4, tuż przed pościgiem.
 * W trybie pełnego biegu / rekordu czasowego (zob. [ekran-startowy-i-koncowy.md](file:///c:/dev/climbing-game/designs/ekran-startowy-i-koncowy.md)) checkpointów nie ma — restart wraca na początek etapu.
 

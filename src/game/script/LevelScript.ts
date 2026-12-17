@@ -59,6 +59,7 @@ export type ScriptAction =
   | { type: 'beat'; scale: number; duration: number }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
   | { type: 'launchPlayer'; speed: number; towardX: number }
+  /** Camera zoom (< 1 shows more). Lasting: a restart past it applies the zoom at once. */
   | { type: 'zoom'; to: number; duration: number }
   | { type: 'fade'; duration: number }
   /** Sound hook (played by the scene's AudioManager). */
@@ -87,7 +88,6 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'tip',
   'beat',
   'launchPlayer',
-  'zoom',
   'fade',
   'complete',
   'sfx',

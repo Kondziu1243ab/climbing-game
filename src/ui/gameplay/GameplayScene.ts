@@ -135,6 +135,7 @@ export abstract class GameplayScene extends Scene {
         attached: (contact) => this.handleAttached(contact),
         hit: (collider) => this.handleHit(collider),
         netBlinded: () => this.engine.audio.playSfx('sensor_blind'),
+        sensorTripped: () => this.handleSensorTripped(),
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
         shrimp: () => this.engine.audio.playSfx('shrimp_pickup'),
@@ -161,6 +162,7 @@ export abstract class GameplayScene extends Scene {
       this.runtime.enemies,
       (_id, index) => `${(index + 1) % 10} · ${this.sectionName(index)}`,
     );
+    this.worldView.groupOnline = (group) => !this.runtime.isGroupOffline(group);
     this.labHazards = new LabHazardsView(this.runtime);
     this.doorsView = new DoorsView(config.level.doors ?? []);
     this.hazardSounds = new HazardSoundTracker(this.runtime);
@@ -447,6 +449,14 @@ export abstract class GameplayScene extends Scene {
     this.onLaunch(outcome);
   }
 
+  /** A group sensor shorted out: its machines power down. */
+  private handleSensorTripped(): void {
+    this.engine.audio.playSfx('sensor_blind');
+    this.engine.audio.playSfx('power_down');
+    if (!prefersReducedMotion()) this.engine.camera.addShake(3);
+    this.showMessage(t('sensor_tripped'), 0x93c5fd, 1.8);
+  }
+
   private handleNoInk(): void {
     this.hud.flashNoInk();
     this.playerView.playNoInk();
@@ -488,7 +498,9 @@ export abstract class GameplayScene extends Scene {
         this.burstBubbles(action.pos.x, action.pos.y);
         break;
       case 'zoom':
-        gsap.to(this.zoomState, { zoom: action.to, duration: action.duration, ease: 'sine.inOut' });
+        gsap.killTweensOf(this.zoomState);
+        if (instant) this.zoomState.zoom = action.to;
+        else gsap.to(this.zoomState, { zoom: action.to, duration: action.duration, ease: 'sine.inOut' });
         break;
       case 'fade':
         gsap.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
