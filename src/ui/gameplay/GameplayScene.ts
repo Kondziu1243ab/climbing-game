@@ -99,7 +99,7 @@ export abstract class GameplayScene extends Scene {
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
   private readonly trajectory = new TrajectoryDots();
-  protected readonly playerView = new PlayerView();
+  protected readonly playerView = new PlayerView(this.worldClock);
   private readonly pullIndicator = new Graphics();
   protected readonly hud: Hud;
   protected readonly debug = new DebugOverlay();
@@ -150,9 +150,15 @@ export abstract class GameplayScene extends Scene {
         sensorTripped: () => this.handleSensorTripped(),
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
-        shrimp: () => this.engine.audio.playSfx('shrimp_pickup'),
+        shrimp: () => {
+          this.engine.audio.playSfx('shrimp_pickup');
+          this.playerView.playInkFlash(0.8);
+        },
         fail: (reason) => this.onFail(reason),
-        respawn: (point) => this.onRespawn(point),
+        respawn: (point) => {
+          this.playerView.reset();
+          this.onRespawn(point);
+        },
         checkpoint: (index) => this.onCheckpoint(index),
         section: (index) => {
           this.hud.setSection(this.hudSectionLabel(index));
@@ -444,6 +450,7 @@ export abstract class GameplayScene extends Scene {
     if (player.reserveGranted) {
       player.reserveGranted = false;
       this.hud.flashInk();
+      this.playerView.playInkFlash(1);
       this.engine.audio.playSfx('checkpoint');
     }
 

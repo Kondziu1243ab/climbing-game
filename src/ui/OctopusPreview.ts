@@ -20,12 +20,33 @@ export class OctopusPreview extends Container {
   private skin: OctopusSkin = OCTOPUS_SKINS[DEFAULT_OCTOPUS_SKIN_INDEX];
   private glowLayer = new Graphics();
   private bioSpots = new Graphics();
-  private tentacles: Graphics[] = [];
+  private tentacles: Container[] = [];
+  /** Glowing tentacle tips (bioluminescence, dimmed with the spots). */
+  private tentacleTips: Graphics[] = [];
   private tentacleBaseAngles: number[] = [];
   private pupils: Graphics[] = [];
   private pupilBase: Point[] = [];
   private fins: Graphics[] = [];
   private lureOrb: Container | null = null;
+  /** One container per eye (sclera, pupil, lid), centred on the eye so it scales in place. */
+  private eyeGroups: Container[] = [];
+  private lids: Graphics[] = [];
+  private paleOverlay = new Graphics();
+
+  /** Look controls (game hero); the defaults keep the start-screen preview as it was. */
+  private spotsLevel = 1;
+  private glowLevel = 1;
+  private paleLevel = 0;
+  private tentacleSpread = 1;
+  private tentacleAmp = 1;
+  private tentacleSpeed = 1;
+  private tentacleStretch = 1;
+  private lidClosure = 0;
+  private eyeScale = 1;
+  private tentaclePhase = 0;
+  /** Time left until the next automatic blink, and the blink's own progress (0..1, -1 = none). */
+  private blinkIn = 2.5;
+  private blinkT = -1;
 
   /** How far (px) the pupils may travel from their centre. */
   private lookRange = 2.4;
@@ -52,13 +73,16 @@ export class OctopusPreview extends Container {
 
   private rebuild(): void {
     for (const child of this.bodyGroup.removeChildren()) {
-      child.destroy({ children: true });
+      child.destroy({ children: true, context: true });
     }
 
     this.tentacles = [];
+    this.tentacleTips = [];
     this.tentacleBaseAngles = [];
     this.pupils = [];
     this.pupilBase = [];
+    this.eyeGroups = [];
+    this.lids = [];
     this.fins = [];
     this.lureOrb = null;
 
@@ -73,6 +97,11 @@ export class OctopusPreview extends Container {
     const behind = this.buildAccessoryBehind(palette, shape);
     const tentacleLayer = this.buildTentacles(palette, shape);
     const mantle = this.buildMantle(palette, shape);
+    // Drained of ink, the body pales (a light veil over the head, see `setGlow`).
+    this.paleOverlay = new Graphics()
+      .ellipse(0, shape.mantleY, shape.mantleRx, shape.mantleRy)
+      .fill({ color: 0xe2e8f0 });
+    this.paleOverlay.alpha = 0;
     const eyes = this.buildEyes(palette, shape);
     const front = this.buildAccessoryFront(palette, shape);
 
@@ -81,6 +110,7 @@ export class OctopusPreview extends Container {
       behind,
       tentacleLayer,
       mantle,
+      this.paleOverlay,
       this.bioSpots,
       eyes,
       front,
@@ -106,11 +136,13 @@ export class OctopusPreview extends Container {
       const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
       const length = shape.tentacleLength * (1 - 0.2 * Math.abs(t));
 
-      const tentacle = new Graphics()
-        .roundRect(-width / 2, 0, width, length, width / 2)
-        .fill({ color: i % 2 === 0 ? palette.tentacleA : palette.tentacleB })
-        .circle(0, length - width * 0.39, width * 0.27)
-        .fill({ color: palette.tentacleTip, alpha: 0.9 });
+      const tentacle = new Container();
+      const tip = new Graphics().circle(0, length - width * 0.39, width * 0.27).fill({ color: palette.tentacleTip, alpha: 0.9 });
+      tentacle.addChild(
+        new Graphics().roundRect(-width / 2, 0, width, length, width / 2).fill({ color: i % 2 === 0 ? palette.tentacleA : palette.tentacleB }),
+        tip,
+      );
+      this.tentacleTips.push(tip);
 
       tentacle.position.set(t * shape.tentacleSpread, shape.tentacleY);
       tentacle.rotation = t * 0.24;
@@ -159,10 +191,13 @@ export class OctopusPreview extends Container {
     const layer = new Container();
     const xs = shape.eyeCount === 1 ? [0] : [-shape.eyeSpacing, shape.eyeSpacing];
     const r = shape.pupilRadius;
+    const er = shape.eyeRadius;
 
     for (const x of xs) {
+      const group = new Container();
+      group.position.set(x, shape.eyeY);
       const sclera = new Graphics()
-        .circle(x, shape.eyeY, shape.eyeRadius)
+        .circle(0, 0, er)
         .fill({ color: 0xf8fafc })
         .stroke({ width: 1.5, color: 0x7c2d3e, alpha: 0.35 });
 
@@ -171,26 +206,40 @@ export class OctopusPreview extends Container {
         .fill({ color: 0x071320 })
         .circle(-r * 0.32, -r * 0.35, r * 0.32)
         .fill({ color: 0xffffff });
-      pupil.position.set(x, shape.eyeY);
 
-      layer.addChild(sclera, pupil);
+      group.addChild(sclera, pupil);
       this.pupils.push(pupil);
-      this.pupilBase.push(new Point(x, shape.eyeY));
-    }
+      this.pupilBase.push(new Point(0, 0));
 
-    // Eyelids go on top of the pupils so they cover them
-    if (shape.eyeLid === 'sleepy') {
-      for (const x of xs) {
-        const lid = new Graphics()
-          .moveTo(x - shape.eyeRadius - 0.5, shape.eyeY + 0.5)
-          .arc(x, shape.eyeY + 0.5, shape.eyeRadius + 0.5, Math.PI, 0)
-          .closePath()
-          .fill({ color: palette.mantle })
-          .moveTo(x - shape.eyeRadius, shape.eyeY + 0.5)
-          .lineTo(x + shape.eyeRadius, shape.eyeY + 0.5)
-          .stroke({ width: 1.4, color: palette.mantleShadow, alpha: 0.7 });
-        layer.addChild(lid);
+      // Eyelid that slides down over the pupil (blink, squint); drawn on top of the pupil.
+      if (shape.eyeLid === 'sleepy') {
+        group.addChild(
+          new Graphics()
+            .moveTo(-er - 0.5, 0.5)
+            .arc(0, 0.5, er + 0.5, Math.PI, 0)
+            .closePath()
+            .fill({ color: palette.mantle })
+            .moveTo(-er, 0.5)
+            .lineTo(er, 0.5)
+            .stroke({ width: 1.4, color: palette.mantleShadow, alpha: 0.7 }),
+        );
       }
+      const lid = new Graphics()
+        .rect(-er - 1, 0, er * 2 + 2, er * 2 + 2)
+        .fill({ color: palette.mantle })
+        .moveTo(-er - 1, er * 2 + 1.5)
+        .lineTo(er + 1, er * 2 + 1.5)
+        .stroke({ width: 1.2, color: palette.mantleShadow, alpha: 0.8 });
+      lid.position.set(0, -er - 1);
+      lid.scale.y = 0;
+      // The lid is clipped to the eye by a circular mask (a child of the eye group).
+      const mask = new Graphics().circle(0, 0, er + 0.6).fill({ color: 0xffffff });
+      lid.mask = mask;
+      group.addChild(lid, mask);
+      this.lids.push(lid);
+
+      this.eyeGroups.push(group);
+      layer.addChild(group);
     }
 
     return layer;
@@ -282,19 +331,69 @@ export class OctopusPreview extends Container {
     this.bodyGroup.scale.set(scaleX, scaleY);
   }
 
+  /** Bioluminescence: spot brightness, halo strength (may exceed 1 for a flare), body pallor. */
+  public setGlow(spots: number, glow: number, pale: number): void {
+    this.spotsLevel = spots;
+    this.glowLevel = glow;
+    this.paleLevel = pale;
+  }
+
+  /**
+   * Tentacle motion: `spread` fans them out (1 = rest), `amp` and `speed` scale the wave,
+   * `stretch` lengthens them (tension, flight).
+   */
+  public setTentacles(spread: number, amp: number, speed: number, stretch: number): void {
+    this.tentacleSpread = spread;
+    this.tentacleAmp = amp;
+    this.tentacleSpeed = speed;
+    this.tentacleStretch = stretch;
+  }
+
+  /** Eyelids: 0 = open, 1 = closed (squint, sleep). Automatic blinks come on top. */
+  public setLids(closure: number): void {
+    this.lidClosure = closure;
+  }
+
+  /** Eye size (1 = rest; > 1 wide with surprise or fear). */
+  public setEyeScale(scale: number): void {
+    this.eyeScale = scale;
+  }
+
   public update(dt: number): void {
     this.elapsed += dt;
 
-    // Gentle bioluminescence breathing
+    // Gentle bioluminescence breathing, scaled by the ink level (`setGlow`)
     const pulse = 0.85 + Math.sin(this.elapsed * 2.6) * 0.15;
-    this.glowLayer.alpha = pulse;
-    this.bioSpots.alpha = 0.78 + Math.sin(this.elapsed * 2.6 + 0.5) * 0.22;
+    this.glowLayer.alpha = Math.min(1, pulse * this.glowLevel);
+    this.glowLayer.scale.set(0.8 + 0.2 * Math.min(this.glowLevel, 1.5));
+    this.bioSpots.alpha = (0.78 + Math.sin(this.elapsed * 2.6 + 0.5) * 0.22) * this.spotsLevel;
+    this.paleOverlay.alpha = this.paleLevel * 0.38;
+    for (const tip of this.tentacleTips) tip.alpha = 0.25 + 0.75 * Math.min(1, this.spotsLevel);
 
-    // Soft tentacle wave
+    // Soft tentacle wave; the phase accumulates so a speed change never jumps.
+    this.tentaclePhase += dt * 3.1 * this.tentacleSpeed;
     for (let i = 0; i < this.tentacles.length; i++) {
-      this.tentacles[i].rotation =
-        this.tentacleBaseAngles[i] + Math.sin(this.elapsed * 3.1 + i * 0.8) * 0.16;
+      const tentacle = this.tentacles[i];
+      tentacle.rotation =
+        this.tentacleBaseAngles[i] * this.tentacleSpread + Math.sin(this.tentaclePhase + i * 0.8) * 0.16 * this.tentacleAmp;
+      tentacle.scale.y = this.tentacleStretch;
     }
+
+    // Eyelids: the requested closure plus an automatic blink every few seconds.
+    this.blinkIn -= dt;
+    if (this.blinkIn <= 0 && this.blinkT < 0) {
+      this.blinkT = 0;
+      this.blinkIn = 2.6 + ((this.elapsed * 7.31) % 1) * 2.4;
+    }
+    let blink = 0;
+    if (this.blinkT >= 0) {
+      this.blinkT += dt / 0.16;
+      blink = this.blinkT < 0.5 ? this.blinkT * 2 : 2 - this.blinkT * 2;
+      if (this.blinkT >= 1) this.blinkT = -1;
+    }
+    const closure = Math.min(1, Math.max(this.lidClosure, blink));
+    for (const lid of this.lids) lid.scale.y = closure;
+    for (const group of this.eyeGroups) group.scale.set(this.eyeScale);
 
     // Ear fins flap, the lure orb pulses
     for (let i = 0; i < this.fins.length; i++) {

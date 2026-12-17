@@ -6,6 +6,9 @@ import type { AtlasEntry } from '../art/TextureFactory';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { t, type TranslationKey } from '../i18n';
+import { Player } from '../entities/Player';
+import { PlayerView } from '../entities/PlayerView';
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { PillButton } from './PillButton';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
@@ -24,7 +27,6 @@ const COMING: Partial<Record<GalleryTab, { stage: string; key: TranslationKey }>
   scientists: { stage: 'L', key: 'gallery_soon_scientists' },
   vfx: { stage: 'M', key: 'gallery_soon_vfx' },
   audio: { stage: 'N', key: 'gallery_soon_audio' },
-  hero: { stage: 'I', key: 'gallery_soon_hero' },
 };
 
 const label = (text: string, size = 11, color: number = UI_PALETTE.textMuted, mono = false) =>
@@ -59,6 +61,9 @@ export class ArtGalleryScene extends Scene {
   private contentHeight = 0;
   private scroll = 0;
   private drag: { y: number; scroll: number } | null = null;
+  /** Hero samples of the hero tab: a real `Player` (pure logic) shown by the game's `PlayerView`. */
+  private heroes: HeroSample[] = [];
+  private heroTime = 0;
 
   constructor(
     private readonly engine: Engine,
@@ -107,7 +112,18 @@ export class ArtGalleryScene extends Scene {
   }
 
   public onUpdate(dt: number): void {
-    this.clock.advance(dt * this.clockSpeed);
+    const worldDt = dt * this.clockSpeed;
+    this.clock.advance(worldDt);
+    this.heroTime += worldDt;
+    for (const hero of this.heroes) {
+      hero.pose?.(hero.player, this.heroTime);
+      // The view follows the body: keep the body at the sample's place in the gallery.
+      if (hero.anchor) {
+        hero.player.body.position.x = hero.anchor.x;
+        hero.player.body.position.y = hero.anchor.y;
+      }
+      hero.view.sync(hero.player, worldDt, hero.look?.() ?? null);
+    }
   }
 
   public onExit(): void {
@@ -142,6 +158,9 @@ export class ArtGalleryScene extends Scene {
       case 'motion':
         height = this.buildMotion(width);
         break;
+      case 'hero':
+        height = this.buildHero(width);
+        break;
       default:
         height = this.buildComing(tab, width);
     }
@@ -151,6 +170,7 @@ export class ArtGalleryScene extends Scene {
 
   private clearContent(): void {
     this.clock.clear();
+    this.heroes = [];
     // Sprites only: the textures belong to the factory, so never `destroy(true)` here.
     for (const child of this.content.removeChildren()) child.destroy({ children: true });
   }
@@ -258,17 +278,7 @@ export class ArtGalleryScene extends Scene {
 
   /** The project eases on the gallery's world clock, with pause and slow motion. */
   private buildMotion(width: number): number {
-    let y = 0;
-    const controls: [string, number][] = [['▶ 1×', 1], ['¼×', 0.25], ['❚❚', 0]];
-    controls.forEach(([text, speed], i) => {
-      const button = new PillButton(text, () => {
-        this.clockSpeed = speed;
-        this.clock.setPaused(speed === 0);
-      }, { width: 64, height: 28, fontSize: 12 });
-      button.position.set(40 + i * 72, 14);
-      this.content.addChild(button);
-    });
-    y += 40;
+    let y = this.addClockControls(0);
     const rows: [string, (box: Container, track: number) => void][] = [
       ['telegraph', (box) => this.clock.to(box, { x: '+=6', duration: 0.9, ease: EASES.telegraph, repeat: -1, repeatDelay: 0.6 })],
       ['rattle', (box) => this.clock.to(box, { rotation: 0.12, duration: 0.8, ease: EASES.rattle, repeat: -1, repeatDelay: 0.6 })],
@@ -292,6 +302,71 @@ export class ArtGalleryScene extends Scene {
     note.position.set(0, y);
     this.content.addChild(note);
     return y + note.height + 10;
+  }
+
+  /** 1× / ¼× / pause for the gallery's world clock (same as the freeze frame and slow motion). */
+  private addClockControls(y: number): number {
+    const controls: [string, number][] = [['▶ 1×', 1], ['¼×', 0.25], ['❚❚', 0]];
+    controls.forEach(([text, speed], i) => {
+      const button = new PillButton(text, () => {
+        this.clockSpeed = speed;
+        this.clock.setPaused(speed === 0);
+      }, { width: 64, height: 28, fontSize: 12 });
+      button.position.set(40 + i * 72, y + 14);
+      this.content.addChild(button);
+    });
+    return y + 40;
+  }
+
+  /** A row heading of the hero tab. */
+  private addHeading(key: TranslationKey, y: number): number {
+    const heading = label(t(key), 11, UI_PALETTE.text, true);
+    heading.position.set(0, y);
+    this.content.addChild(heading);
+    return y + 22;
+  }
+
+  /** One hero sample: the game's `PlayerView` (on the gallery clock) driven by a real `Player`. */
+  private addHero(x: number, y: number, caption: string, setup: (player: Player) => void, extra: Partial<HeroSample> = {}): HeroSample {
+    const player = new Player();
+    player.body.state = 'ATTACHED';
+    player.body.surfaceNormal = { x: 0, y: -1 };
+    setup(player);
+    const view = new PlayerView(this.clock);
+    view.scale.set(HERO_ZOOM);
+    view.position.set(x, y);
+    const tag = label(caption, 9, UI_PALETTE.textMuted);
+    tag.anchor.set(0.5, 0);
+    tag.position.set(x, y + C.PLAYER_PHYSICS_R * 2.2 * HERO_ZOOM);
+    this.content.addChild(view, tag);
+    const sample: HeroSample = { player, view, ...extra };
+    this.heroes.push(sample);
+    return sample;
+  }
+
+  /** Oktuś in every state (stage I): ink glow, aiming, flight, contact, special states. */
+  private buildHero(width: number): number {
+    let y = this.addClockControls(0);
+    const cell = width / 4;
+    const rowH = C.PLAYER_PHYSICS_R * 4.2 * HERO_ZOOM;
+    const cx = (i: number) => cell * (i + 0.5);
+    // Remember where each sample sits: views are positioned in content space (sync moves them).
+    const place = (sample: HeroSample, px: number, py: number) => (sample.anchor = { x: px, y: py });
+
+    y = this.addHeading('gallery_hero_ink', y);
+    const inkLevels: [number, string][] = [[1, '100%'], [0.5, '50%'], [0.2, '20%'], [0, '0%']];
+    inkLevels.forEach(([ink, caption], i) => {
+      const py = y + rowH * 0.45;
+      place(this.addHero(cx(i), py, caption, (p) => (p.ink = ink * C.INK_MAX)), cx(i), py);
+    });
+    y += rowH;
+    const flare = this.addHero(cx(0), y + rowH * 0.45, t('gallery_hero_flare'), (p) => (p.ink = 0));
+    place(flare, cx(0), y + rowH * 0.45);
+    const flareButton = new PillButton(t('gallery_hero_flare'), () => flare.view.playInkFlash(1), { width: 110, height: 28, fontSize: 11 });
+    flareButton.position.set(cx(1) + 40, y + rowH * 0.45);
+    this.content.addChild(flareButton);
+    y += rowH;
+    return y + 10;
   }
 
   private buildComing(tab: GalleryTab, width: number): number {
@@ -400,3 +475,17 @@ function sampleAtlasEntries(): AtlasEntry[] {
   ];
 }
 
+
+/** Zoom of the hero samples (the game's octopus is small on a phone screen). */
+const HERO_ZOOM = 2;
+
+interface HeroSample {
+  player: Player;
+  view: PlayerView;
+  /** Where the sample sits in the content (the view follows the body position). */
+  anchor?: { x: number; y: number };
+  /** Per-frame pose of the fake player (e.g. a sweeping aim). */
+  pose?: (player: Player, time: number) => void;
+  /** Look target in global coordinates. */
+  look?: () => { x: number; y: number } | null;
+}
