@@ -17,7 +17,7 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 - `src/` — kod źródłowy gry:
   - `engine/` — rdzeń silnika (`Engine`, `Scene`, `Camera`, `InputManager`)
   - `physics/` — fizyka, stałe i kolizje (`PhysicsWorld`, `collision`, `slingshot`)
-  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`)
+  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami)
   - `entities/` — obiekty gry (`Player`, `PlayerView`, `Shrimp`, `enemies/`, `hazards/` — zagrożenia laboratorium: dysze, siatki, kable, zaciski, pościg grodzi, `CycleTimeline`, `labConstants`)
   - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/`, `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1)
   - `audio/` — warstwa dźwięku (`AudioManager`)
