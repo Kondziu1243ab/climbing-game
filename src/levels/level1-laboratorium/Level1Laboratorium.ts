@@ -6,7 +6,8 @@ import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
-import { GameplayScene, prefersReducedMotion } from '../../ui/gameplay/GameplayScene';
+import { prefersReducedMotion } from '../../anim/motion';
+import { GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
@@ -36,7 +37,7 @@ export class Level1Laboratorium extends GameplayScene {
     musicTrack: 'level1_lab',
   };
 
-  private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP);
+  private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
   private readonly tint = new Graphics();
   private readonly tintState = { alpha: 0 };
@@ -81,11 +82,6 @@ export class Level1Laboratorium extends GameplayScene {
     this.ui.addChild(this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
-  }
-
-  public override onExit(): void {
-    super.onExit();
-    gsap.killTweensOf(this.tintState);
   }
 
   public override destroy(): void {
@@ -209,6 +205,6 @@ export class Level1Laboratorium extends GameplayScene {
     this.tint.tint = look.color;
     gsap.killTweensOf(this.tintState);
     if (instant) this.tintState.alpha = look.tint;
-    else gsap.to(this.tintState, { alpha: look.tint, duration: 0.8, ease: 'sine.inOut' });
+    else this.worldClock.to(this.tintState, { alpha: look.tint, duration: 0.8, ease: 'sine.inOut' });
   }
 }

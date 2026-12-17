@@ -101,12 +101,14 @@ try {
   // Group-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
   await place(380, -3100);
   await page.waitForTimeout(500);
-  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y })`);
+  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y, clock: window.__engine.currentScene.worldClock.time })`);
   let tipS = await tipState();
   check(tipS.open && tipS.paused, 'sensor tip: game frozen, bubble open');
   await page.screenshot({ path: `${OUT}/05-sensor-tip.png` });
   await page.waitForTimeout(300);
-  check(Math.abs((await tipState()).y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  const frozen = await tipState();
+  check(Math.abs(frozen.y - tipS.y) < 0.01, 'sensor tip: the world stays frozen');
+  check(frozen.clock === tipS.clock, 'sensor tip: world animations (doors, scientists, lights) stand still');
   await page.mouse.click(210, 400);
   await page.waitForTimeout(300);
   tipS = await tipState();

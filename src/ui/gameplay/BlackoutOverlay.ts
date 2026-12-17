@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { Container, FillGradient, Graphics } from 'pixi.js';
+import type { AnimClock } from '../../anim/AnimClock';
 
 /** Radius of the clear circle of the octopus's own bioluminescence (world px). */
 const LIGHT_RADIUS = 130;
@@ -18,7 +19,8 @@ export class BlackoutOverlay extends Container {
   private readonly state = { darkness: 0 };
   private active = false;
 
-  constructor() {
+  /** @param clock world animation clock (the lamps freeze with the world). */
+  constructor(private readonly clock: AnimClock) {
     super();
     this.gradient = new FillGradient({
       type: 'radial',
@@ -64,21 +66,21 @@ export class BlackoutOverlay extends Container {
     if (active) {
       this.visible = true;
       if (reducedFlashes) {
-        gsap.to(this.state, { darkness: MAX_DARKNESS, duration: 1, ease: 'sine.inOut' });
+        this.clock.to(this.state, { darkness: MAX_DARKNESS, duration: 1, ease: 'sine.inOut' });
       } else {
         // Lamps flicker harder and harder, then go out.
-        gsap
-          .timeline()
+        this.clock
+          .sequence()
           .to(this.state, { darkness: 0.5, duration: 0.08 })
           .to(this.state, { darkness: 0.1, duration: 0.1 })
-          .to(this.state, { darkness: 0.65, duration: 0.07, delay: 0.15 })
+          .to(this.state, { darkness: 0.65, duration: 0.07 }, '+=0.15')
           .to(this.state, { darkness: 0.2, duration: 0.08 })
-          .to(this.state, { darkness: 0.75, duration: 0.06, delay: 0.1 })
+          .to(this.state, { darkness: 0.75, duration: 0.06 }, '+=0.1')
           .to(this.state, { darkness: 0.45, duration: 0.06 })
           .to(this.state, { darkness: MAX_DARKNESS, duration: 0.25 });
       }
     } else {
-      gsap.to(this.state, {
+      this.clock.to(this.state, {
         darkness: 0,
         duration: reducedFlashes ? 0.8 : 0.35,
         ease: 'power2.out',

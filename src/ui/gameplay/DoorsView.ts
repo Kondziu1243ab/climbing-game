@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { Container, Graphics } from 'pixi.js';
+import type { AnimClock } from '../../anim/AnimClock';
 import type { DoorDef } from '../../game/LevelDef';
 import { SURFACE_COLORS } from './GreyboxWorldView';
 
@@ -22,7 +23,8 @@ const OPEN_S = 0.45;
 export class DoorsView extends Container {
   private readonly views = new Map<string, DoorView>();
 
-  constructor(doors: readonly DoorDef[]) {
+  /** @param clock world animation clock (doors freeze with the world). */
+  constructor(doors: readonly DoorDef[], private readonly clock: AnimClock) {
     super();
     for (const def of doors) {
       const view: DoorView = { def, parts: this.build(def), open: false };
@@ -46,11 +48,11 @@ export class DoorsView extends Container {
           part.rotation = to.rotation;
           part.alpha = to.alpha;
         }
-        else gsap.to(part, { ...to, duration: open ? 0.35 : 0.2, ease: open ? 'back.out(2)' : 'power2.in' });
+        else this.clock.to(part, { ...to, duration: open ? 0.35 : 0.2, ease: open ? 'back.out(2)' : 'power2.in' });
       } else {
         const scaleX = open ? 0.04 : 1;
         if (instant) part.scale.x = scaleX;
-        else gsap.to(part.scale, { x: scaleX, duration: open ? OPEN_S : 0.22, ease: open ? 'power2.inOut' : 'power3.in' });
+        else this.clock.to(part.scale, { x: scaleX, duration: open ? OPEN_S : 0.22, ease: open ? 'power2.inOut' : 'power3.in' });
       }
     }
   }

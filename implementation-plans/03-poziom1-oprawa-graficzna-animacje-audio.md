@@ -485,7 +485,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
 - [ ] **H5** Decyzje z §7 (styl, źródła audio, sceny z naukowcami, urządzenie docelowe) wpisane do tego pliku.
-- [ ] **H6** Porządek GSAP (§2.2):
+- [x] **H6** Porządek GSAP (§2.2):
   - `worldClock` / `uiClock`: świat staje w zatrzymanym kadrze podpowiedzi;
   - `gsap.context()` per scena i widok;
   - `gsap.matchMedia()` dla reduced-motion (zastępuje ręczne sprawdzenia);
@@ -656,3 +656,32 @@ Start poziomu: ~0,7–1,2 s.
 1. **Sam greybox zjada przy ×4 już 16–21 ms CPU (p50)**, czyli cały budżet klatki, zanim dojdzie jakakolwiek oprawa. Bez throttlingu to ~6–10 ms p95.
 2. **Najdroższy jest przelot (p95 65 ms)**: ruch kamery przez cały poziom. To potwierdza, że rysowanie od nowa wszystkich zagrożeń co klatkę (`LabHazardsView`) i brak cullingu trzeba naprawić w fundamencie: H3 (culling pasmowy, render groups) i K1 (sprite’y zamiast `Graphics.clear()`).
 3. **Mała liczba obiektów (278)** przy wysokim koszcie CPU oznacza, że koszt to tesselacja `Graphics` przerysowywanych co klatkę, a nie liczba obiektów sceny.
+
+### H6 — porządek GSAP (2026-12-17)
+
+- **`src/anim/AnimClock.ts`, zegar świata.** Wstrzymana oś czasu GSAP, którą scena przesuwa sama o czas klatki, tylko gdy świat działa (`runtime.paused` ją zatrzymuje).
+  - API: `clock.add(gsap.to(...))`, `to`, `fromTo`, `sequence()` (oś czasu), `activeCount()`, `clear()`.
+  - Zakończone animacje usuwają się same (`autoRemoveChildren`), a `gsap.killTweensOf` działa dalej.
+  - Wybrałem to zamiast `pause()` na osi podpiętej do tickera GSAP, bo oś pusta albo zakończona wypada z globalnej osi i wznawianie jej jest kruche. Przy ręcznym przesuwaniu czas świata to po prostu suma klatek, w których świat żył.
+- **Na zegarze świata (`GameplayScene.worldClock`):**
+  - drzwi (`DoorsView`), zaciemnienie (`BlackoutOverlay`), naukowcy i rekwizyty (`LabBackdropView`), tint stacji (`Level1Laboratorium`);
+  - zoom kamery, fade finału, migotanie świateł, bąbelki skryptu.
+  - Łańcuchy `delay` w migotaniu zamienione na parametr pozycji osi czasu.
+  - Widoki świata (`worldView`, `labHazards`, `chaseView`, `playerView`, `updateExtra`) dostają `dt` świata, czyli 0 w zatrzymanym kadrze: wiązki kogutów i migotanie monitorów też stoją.
+- **Na zegarze GSAP (czas rzeczywisty), czyli `uiClock` z planu:** HUD, `TipBubble`, komunikaty, podpowiedzi, przyciski, overlay ukończenia. Osobny obiekt nie był potrzebny, bo globalna oś GSAP już nim jest.
+- **Jeszcze na globalnym GSAP:** squash bohatera (`PlayerView`) i puls padów greyboxu. Bohater przechodzi na zegar świata w etapie I, a greybox zostaje tylko jako tryb debug.
+- **Sprzątanie:** `onExit` czyści zegar (`clear`), a `destroy` go zabija. Zamiast `gsap.context()` w każdym widoku jest jeden właściciel animacji świata na scenę, co daje ten sam efekt („nic nie przetrwa wyjścia ze sceny”) bez opakowywania każdego tweena w `ctx.add`. Test wycieków po 20 restartach (P4) policzy `activeCount()`.
+- **Reduced motion:** `src/anim/motion.ts` trzyma jedną `gsap.matchMedia()` z `(prefers-reduced-motion: reduce)`. `prefersReducedMotion()` czyta stan, który zmienia się na żywo, gdy gracz zmieni ustawienie systemu w trakcie gry.
+- **Pluginy:** `src/anim/gsapSetup.ts` (import w `main.ts`) rejestruje raz CustomEase, CustomWiggle i CustomBounce i tworzy nazwane easingi `EASES`:
+  - `telegraph`: drżenie obudowy;
+  - `rattle`: drżenie drzwi;
+  - `limpDrop`: bezwładne opadnięcie ramienia;
+  - `netShoot`: wystrzał siatki z przestrzeleniem.
+
+  GSAP instaluje pluginy tylko tam, gdzie jest `window`, więc test easingów podstawia `window`.
+- **PixiPlugin:** wspiera v8 (sprawdza `PIXI.VERSION ≥ 8`), ale wymaga `registerPIXI()` z całą przestrzenią nazw `pixi.js`. Nie używamy go: obiekty Pixi mają zwykłe właściwości (`x`, `alpha`, `rotation`, `scale`), a kolory interpolujemy własnym helperem palety (H2).
+- **GSDevTools:** `loadDevTools()` importuje go leniwie tylko w buildzie dev (użyje go galeria H4).
+- **Testy:**
+  - `AnimClock.test.ts`, 8 testów: ruch tylko przy `advance`, stoi w pauzie, start w bieżącym czasie, `delay` i callbacki, etykiety, sprzątanie, niezależność od tickera GSAP, `killTweensOf`;
+  - `gsapSetup.test.ts`: easingi;
+  - smoke: „w zatrzymanym kadrze podpowiedzi zegar świata stoi”.

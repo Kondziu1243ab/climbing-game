@@ -1,4 +1,5 @@
 import './style.css';
+import './anim/gsapSetup';
 import { DEBUG_TOOLS } from './debug/flags';
 import { Engine } from './engine/Engine';
 import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';

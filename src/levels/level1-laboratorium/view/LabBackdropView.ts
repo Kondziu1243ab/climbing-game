@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
+import type { AnimClock } from '../../../anim/AnimClock';
 import type { ScientistReaction } from '../../../game/script/LevelScript';
 import type { StationLook } from '../../../game/script/StationState';
 import type { LabBackdropDef, ObservationWindow, ScientistKind, ScientistPlacement, WindowProp } from '../level1Backdrop';
@@ -46,7 +47,8 @@ export class LabBackdropView {
   private alarm = false;
   private elapsed = 0;
 
-  constructor(def: LabBackdropDef) {
+  /** @param clock world animation clock (the people behind the glass freeze with the world). */
+  constructor(def: LabBackdropDef, private readonly clock: AnimClock) {
     for (const tank of def.tanks) this.drawTank(tank.x, tank.y, tank.label, Boolean(tank.plankton));
     for (const feeder of def.feeders) this.drawFeeder(feeder.x, feeder.y);
     for (const porthole of def.portholes) this.drawPorthole(porthole.x, porthole.y);
@@ -97,7 +99,7 @@ export class LabBackdropView {
         if (vars.head !== undefined) s.head.x = vars.head;
         return null;
       }
-      const tl = gsap.timeline();
+      const tl = this.clock.sequence();
       tl.to(s.figure, { x: target.x, duration, ease }, 0);
       tl.to(s.figure.scale, { x: target.scale, y: target.scale, duration, ease }, 0);
       if (vars.arm !== undefined) tl.to(s.arm, { rotation: vars.arm, duration: duration * 0.6, ease }, 0);
@@ -278,13 +280,13 @@ export class LabBackdropView {
       return;
     }
     // A zero-length tween (not a delayed call) so `killTweensOf(prop)` cancels it on restarts.
-    gsap.to(prop, { delay, duration: 0, onComplete: () => void (prop.tint = on ? 0xff6b6b : 0xffffff) });
+    this.clock.to(prop, { delay, duration: 0, onComplete: () => void (prop.tint = on ? 0xff6b6b : 0xffffff) });
   }
 
   private flashProp(window: ObservationWindow, delay: number): void {
     const prop = this.props.get(window);
     if (!prop) return;
-    gsap.fromTo(prop, { alpha: 1 }, { alpha: 0.4, duration: 0.1, yoyo: true, repeat: 5, delay });
+    this.clock.fromTo(prop, { alpha: 1 }, { alpha: 0.4, duration: 0.1, yoyo: true, repeat: 5, delay });
   }
 
   private drawPanel(x: number, y: number): void {
