@@ -1,17 +1,24 @@
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 
 /**
- * Vertical tracking camera with smooth follow, aim look-ahead, and screen shake.
+ * Vertical tracking camera (§8.2): smooth follow, aim look-ahead, a lower limit and screen shake.
+ * `y` is the world Y shown at the player anchor line (~70% of the screen height).
  */
 export class Camera {
   public x = PHYSICS_CONSTANTS.WORLD_WIDTH / 2;
   public y = 0;
   public shakeIntensity = 0;
+  /** Largest world Y the camera may show at its anchor (keeps the floor from scrolling up). */
+  public maxY = Number.POSITIVE_INFINITY;
 
   public follow(targetY: number, dt: number, aimLookAheadY = 0): void {
-    const desiredY = targetY + aimLookAheadY;
+    const desiredY = Math.min(targetY + aimLookAheadY, this.maxY);
     const smoothFactor = 1 - Math.exp(-8 * dt);
     this.y += (desiredY - this.y) * smoothFactor;
+  }
+
+  public snapTo(targetY: number): void {
+    this.y = Math.min(targetY, this.maxY);
   }
 
   public addShake(intensity: number): void {

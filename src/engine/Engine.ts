@@ -13,6 +13,7 @@ import {
 } from './difficulty';
 import { InputManager } from './InputManager';
 import type { Scene } from './Scene';
+import { TimeController } from './TimeController';
 
 /**
  * Core game engine wrapping PixiJS v8 Application, fixed-timestep loop,
@@ -25,6 +26,7 @@ export class Engine {
   public readonly camera = new Camera();
   public readonly input = new InputManager();
   public readonly levels = new LevelManager();
+  public readonly time = new TimeController();
 
   private difficulty: DifficultyId = loadSavedDifficulty();
   private currentScene: Scene | null = null;
