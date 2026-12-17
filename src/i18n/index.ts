@@ -102,6 +102,39 @@ const TRANSLATIONS = {
     sandbox_section_enemies: 'PRZECIWNICY • odrzut i nietykalność',
     sandbox_section_tunnel: 'TEST TUNELOWANIA • 1250 px/s w szybę 4 px',
     sandbox_section_finish: 'META',
+    // Levels
+    level_keys: 'D debug • R restart od punktu • 1–5 sekcje • 6 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie',
+    level_fail_hp: 'KONIEC SIŁ — powrót do punktu kontrolnego',
+    level_checkpoint: 'PUNKT KONTROLNY',
+    level_fail_caught: 'ZŁAPANA W ŚLUZIE! — powrót do punktu kontrolnego',
+    playgroundLabPolygon: 'POLIGON ETAPU 1',
+    lab_keys: 'D debug • R respawn • 1–8 sekcje • B zaciemnienie • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie',
+    lab_blackout: 'ZACIEMNIENIE',
+    lab_section_jets: 'DYSZE BĄBELKÓW • stała i pulsująca kolumna',
+    lab_section_membranes: 'MEMBRANY • sprężyste odbicia, także skośne',
+    lab_section_wires: 'KABLE POD NAPIĘCIEM • wiszący, bramka, wahadło',
+    lab_section_nets: 'RAMIONA Z SIECIĄ • oślep czujnik chmurą atramentu',
+    lab_section_clamps: 'SZYB WENTYLACYJNY • dysza i zaciski',
+    lab_section_blackout: 'ZACIEMNIENIE • krąg światła wokół gracza',
+    lab_section_chase: 'MINI-POŚCIG • zamykające się grodzie',
+    lab_section_finish: 'META',
+    level1_complete: 'ETAP 1 UKOŃCZONY!',
+    level1_section_quarantine: 'KWARANTANNA',
+    level1_section_aquariums: 'KOLUMNA AKWARIÓW',
+    level1_section_filtration: 'WIEŻA FILTRACJI',
+    level1_section_lockdown: 'WĘZEŁ BLOKADY',
+    level1_section_shaft: 'SZYB WENTYLACYJNY',
+    level_hint_first_shot: 'Przeciągnij i puść, żeby wystrzelić się z procy',
+    complete_time: 'Czas',
+    complete_record: 'NOWY REKORD!',
+    complete_best: 'Rekord',
+    complete_no_record: 'z punktów kontrolnych — bez rekordu',
+    complete_jumps: 'Skoki',
+    complete_shrimps: 'Krewetki',
+    complete_hits: 'Trafienia',
+    complete_next: 'DALEJ',
+    complete_replay: 'POWTÓRZ',
+    level2_placeholder: 'ETAP 2: RÓW OCEANICZNY\nw budowie',
   },
   en: {
     // Start screen
@@ -200,6 +233,39 @@ const TRANSLATIONS = {
     sandbox_section_enemies: 'ENEMIES • knockback and invulnerability',
     sandbox_section_tunnel: 'TUNNELLING TEST • 1250 px/s into 4 px glass',
     sandbox_section_finish: 'FINISH',
+    // Levels
+    level_keys: 'D debug • R restart at checkpoint • 1–5 sections • 6 before the chase • I ink • G god • T slow • P pause • M controls',
+    level_fail_hp: 'OUT OF STAMINA — back to checkpoint',
+    level_checkpoint: 'CHECKPOINT',
+    level_fail_caught: 'CAUGHT IN THE AIRLOCK! — back to checkpoint',
+    playgroundLabPolygon: 'STAGE 1 TEST RANGE',
+    lab_keys: 'D debug • R respawn • 1–8 sections • B blackout • I ink • G god • T slow • P pause • M controls',
+    lab_blackout: 'BLACKOUT',
+    lab_section_jets: 'BUBBLE JETS • constant and pulsing columns',
+    lab_section_membranes: 'MEMBRANES • elastic bounces, angled too',
+    lab_section_wires: 'LIVE WIRES • hanging, gate, pendulum',
+    lab_section_nets: 'NET ARMS • blind the sensor with an ink cloud',
+    lab_section_clamps: 'VENT SHAFT • jet and lock clamps',
+    lab_section_blackout: 'BLACKOUT • light circle around the player',
+    lab_section_chase: 'MINI CHASE • closing bulkheads',
+    lab_section_finish: 'FINISH',
+    level1_complete: 'STAGE 1 COMPLETE!',
+    level1_section_quarantine: 'QUARANTINE',
+    level1_section_aquariums: 'AQUARIUM COLUMN',
+    level1_section_filtration: 'FILTRATION TOWER',
+    level1_section_lockdown: 'LOCKDOWN HUB',
+    level1_section_shaft: 'VENTILATION SHAFT',
+    level_hint_first_shot: 'Drag and release to fling yourself',
+    complete_time: 'Time',
+    complete_record: 'NEW RECORD!',
+    complete_best: 'Best',
+    complete_no_record: 'used checkpoints — no record',
+    complete_jumps: 'Jumps',
+    complete_shrimps: 'Shrimps',
+    complete_hits: 'Hits',
+    complete_next: 'NEXT',
+    complete_replay: 'REPLAY',
+    level2_placeholder: 'STAGE 2: OCEAN TRENCH\nunder construction',
   },
 } as const;
 
@@ -250,6 +316,16 @@ export function onLanguageChange(listener: LanguageListener): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** Keys defined for a language (tests check that both languages define the same set). */
+export function translationKeys(lang: LanguageId): string[] {
+  return Object.keys(TRANSLATIONS[lang]);
+}
+
+/** Text in a given language without switching the current one. */
+export function translate(lang: LanguageId, key: TranslationKey): string {
+  return (TRANSLATIONS[lang] as Record<string, string>)[key];
 }
 
 export function t(key: TranslationKey): string {

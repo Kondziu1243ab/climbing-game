@@ -1,0 +1,93 @@
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import type { PhysicsBody, Vec2 } from '../physics/types';
+import { validateDepthStops } from './depthMapping';
+import type { LevelDef } from './LevelDef';
+
+/** Physics world with only the level's static solids (no moving hazards). */
+export function staticWorldFor(level: LevelDef): PhysicsWorld {
+  const world = new PhysicsWorld();
+  level.solids.forEach((s, i) =>
+    world.addCollider({
+      id: `s${i}`,
+      shape: s.shape,
+      surface: s.surface,
+      enabled: true,
+      bounceSpeed: s.bounceSpeed,
+      bounceDirection: s.bounceDirection,
+    }),
+  );
+  return world;
+}
+
+/** Drops a body just above `spawn` and reports whether it attaches there, away from static hazards. */
+export function spawnRests(world: PhysicsWorld, spawn: Vec2): string | null {
+  const body: PhysicsBody = {
+    position: { x: spawn.x, y: spawn.y - 2 },
+    velocity: { x: 0, y: 0 },
+    mass: 1,
+    radius: C.PLAYER_PHYSICS_R,
+    state: 'SWIMMING',
+    surfaceNormal: { x: 0, y: -1 },
+    speedMultiplier: 1,
+    impulseMultiplier: 1,
+    canAttach: true,
+  };
+  for (let i = 0; i < 30 && body.state !== 'ATTACHED'; i++) world.step(body, C.FIXED_DT);
+  if (body.state !== 'ATTACHED') return 'does not attach to a SAFE_STICKY surface';
+  if (Math.abs(body.position.y - spawn.y) >= 1) return `settles at y=${body.position.y.toFixed(1)}, not ${spawn.y}`;
+  if (world.findHazardOverlap(spawn, C.PLAYER_PICKUP_R)) return 'is next to a hazard';
+  return null;
+}
+
+/**
+ * Structural checks for level data. Returns human-readable problems (empty when valid).
+ * Level-specific design rules (e.g. clamp gaps, blackout fairness) live in each level's tests.
+ */
+export function validateLevel(level: LevelDef): string[] {
+  const problems: string[] = [];
+  const world = staticWorldFor(level);
+
+  problems.push(...validateDepthStops(level.depth).map((p) => `depth: ${p}`));
+
+  level.sections.forEach((section, i) => {
+    if (!(section.top < section.bottom)) problems.push(`section ${section.id}: top must be above bottom`);
+    const next = level.sections[i + 1];
+    if (next && next.bottom !== section.top) problems.push(`section ${section.id}: next section must start at its top`);
+    if (!(section.spawn.y <= section.bottom && section.spawn.y > section.top)) {
+      problems.push(`section ${section.id}: spawn outside the section`);
+    }
+    const rest = spawnRests(world, section.spawn);
+    if (rest) problems.push(`section ${section.id}: spawn ${rest}`);
+  });
+
+  if (level.checkpoints.length === 0) problems.push('no checkpoints');
+  level.checkpoints.forEach((cp, i) => {
+    const prev = level.checkpoints[i - 1];
+    if (prev && !(cp.activateY < prev.activateY)) problems.push(`checkpoint ${cp.id}: must activate above the previous one`);
+    if (cp.spawn.y > cp.activateY) problems.push(`checkpoint ${cp.id}: spawn below its activation line`);
+    const rest = spawnRests(world, cp.spawn);
+    if (rest) problems.push(`checkpoint ${cp.id}: spawn ${rest}`);
+  });
+
+  const doors = level.doors ?? [];
+  if (level.finish && !level.solids.some((s) => s.shape === level.finish) && !doors.some((d) => d.shape === level.finish)) {
+    problems.push('finish shape is not one of the solids or doors');
+  }
+  const doorIds = new Set<string>();
+  for (const door of doors) {
+    if (doorIds.has(door.id)) problems.push(`door ${door.id}: duplicate id`);
+    doorIds.add(door.id);
+  }
+  for (const trigger of level.script ?? []) {
+    for (const step of trigger.steps) {
+      if (step.type === 'door' && !doorIds.has(step.id)) problems.push(`script ${trigger.id}: unknown door ${step.id}`);
+      if (step.type === 'armChase' && !level.chase?.requiresArm) problems.push(`script ${trigger.id}: arms a chase that needs no arming`);
+    }
+  }
+  if (level.chase?.requiresArm && !(level.script ?? []).some((tr) => tr.steps.some((st) => st.type === 'armChase'))) {
+    problems.push('the chase needs arming but no script step arms it');
+  }
+  if (!(level.topY < level.floorY)) problems.push('topY must be above floorY');
+  return problems;
+}

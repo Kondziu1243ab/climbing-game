@@ -1,57 +1,15 @@
-import type { PatrolPath } from '../../entities/enemies/PatrolEnemy';
-import type { PulseTiming } from '../../entities/enemies/PulsingHazard';
-import type { RectShape, Shape, SurfaceType, Vec2 } from '../../physics/types';
+import type { CheckpointDef, LevelDef, SectionDef, SolidDef } from '../../game/LevelDef';
+import type { RectShape, Vec2 } from '../../physics/types';
 
 /**
  * Physics sandbox test map, written as plain data so it is easy to tweak.
  * World X: 0..450 (WORLD_WIDTH). Y grows downward; the floor is at y = 0 and the
- * climb goes into negative Y. Each section tests one mechanic.
+ * climb goes into negative Y. Each section tests one mechanic and is also a checkpoint.
  */
 
-export interface SolidDef {
-  shape: Shape;
-  surface: SurfaceType;
-  bounceSpeed?: number;
-}
-
-export type ZoneDef =
-  | { kind: 'directional'; rect: RectShape; force: Vec2 }
-  | { kind: 'radial'; center: Vec2; radius: number; radialStrength: number; tangentialStrength: number };
-
-export interface EnemyDef {
-  path: PatrolPath;
-  radius?: number;
-}
-
-export interface PulsingDef {
-  shape: Shape;
-  timing: PulseTiming;
-}
-
-export interface SectionDef {
-  /** Short label key suffix used by i18n (`sandbox_section_<id>`). */
-  id: string;
-  /** Y of the section bottom (larger) and top (smaller). */
-  bottom: number;
-  top: number;
-  /** Where the player respawns for this section (standing on a SAFE_STICKY surface). */
-  spawn: Vec2;
-  spawnNormal: Vec2;
-}
-
-export interface SandboxMapDef {
-  solids: SolidDef[];
-  zones: ZoneDef[];
-  enemies: EnemyDef[];
-  pulsing: PulsingDef[];
-  shrimps: Vec2[];
-  sections: SectionDef[];
-  /** Finish ledge: touching it ends the run. */
-  finish: RectShape;
-  /** Lowest world Y the camera should show at the bottom of the screen. */
-  floorY: number;
-  topY: number;
-}
+/** World pixels per metre of the depth counter (sandbox only). */
+const PX_PER_METER = 10;
+const START_DEPTH_M = 3000;
 
 const R = 16;
 const UP = { x: 0, y: -1 };
@@ -81,24 +39,40 @@ function onTop(x: number, ledgeTop: number): Vec2 {
 }
 
 const FINISH = rect(130, -7200, 190, 24);
+const TOP_Y = -7340;
 
-export const SANDBOX_MAP: SandboxMapDef = {
+const SECTIONS: SectionDef[] = [
+  { id: 'start', bottom: 0, top: -560, spawn: onTop(225, 0), spawnNormal: UP },
+  { id: 'ledges', bottom: -560, top: -1160, spawn: onTop(120, -600), spawnNormal: UP },
+  { id: 'glass', bottom: -1160, top: -1940, spawn: onTop(275, -1180), spawnNormal: UP },
+  { id: 'bounce', bottom: -1940, top: -2640, spawn: onTop(225, -1960), spawnNormal: UP },
+  { id: 'shrimps', bottom: -2640, top: -3660, spawn: onTop(330, -2660), spawnNormal: UP },
+  { id: 'forces', bottom: -3660, top: -4560, spawn: onTop(225, -3680), spawnNormal: UP },
+  { id: 'hazards', bottom: -4560, top: -5340, spawn: onTop(245, -4580), spawnNormal: UP },
+  { id: 'enemies', bottom: -5340, top: -6240, spawn: onTop(230, -5360), spawnNormal: UP },
+  { id: 'tunnel', bottom: -6240, top: -6860, spawn: onTop(365, -6260), spawnNormal: UP },
+  { id: 'finish', bottom: -6860, top: -7340, spawn: onTop(225, -6880), spawnNormal: UP },
+];
+
+/** Every section is a checkpoint: it activates once you attach anywhere inside it. */
+const CHECKPOINTS: CheckpointDef[] = SECTIONS.map((s) => ({
+  id: s.id,
+  spawn: s.spawn,
+  spawnNormal: s.spawnNormal,
+  activateY: s.bottom,
+}));
+
+export const SANDBOX_MAP: LevelDef = {
   floorY: 60,
-  topY: -7340,
+  topY: TOP_Y,
   finish: FINISH,
-
-  sections: [
-    { id: 'start', bottom: 0, top: -560, spawn: onTop(225, 0), spawnNormal: UP },
-    { id: 'ledges', bottom: -560, top: -1160, spawn: onTop(120, -600), spawnNormal: UP },
-    { id: 'glass', bottom: -1160, top: -1940, spawn: onTop(275, -1180), spawnNormal: UP },
-    { id: 'bounce', bottom: -1940, top: -2640, spawn: onTop(225, -1960), spawnNormal: UP },
-    { id: 'shrimps', bottom: -2640, top: -3660, spawn: onTop(330, -2660), spawnNormal: UP },
-    { id: 'forces', bottom: -3660, top: -4560, spawn: onTop(225, -3680), spawnNormal: UP },
-    { id: 'hazards', bottom: -4560, top: -5340, spawn: onTop(245, -4580), spawnNormal: UP },
-    { id: 'enemies', bottom: -5340, top: -6240, spawn: onTop(230, -5360), spawnNormal: UP },
-    { id: 'tunnel', bottom: -6240, top: -6860, spawn: onTop(365, -6260), spawnNormal: UP },
-    { id: 'finish', bottom: -6860, top: -7340, spawn: onTop(225, -6880), spawnNormal: UP },
+  sections: SECTIONS,
+  checkpoints: CHECKPOINTS,
+  depth: [
+    { y: 0, meters: START_DEPTH_M },
+    { y: TOP_Y, meters: START_DEPTH_M + TOP_Y / PX_PER_METER },
   ],
+  shrimpRespawnS: 6,
 
   solids: [
     // 1. Start — sticky floor and walls

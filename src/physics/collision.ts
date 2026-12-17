@@ -1,4 +1,4 @@
-import type { CircleShape, Contact, RectShape, Shape, Vec2 } from './types';
+import type { CapsuleShape, CircleShape, Contact, RectShape, Shape, Vec2 } from './types';
 
 /**
  * Pure collision helpers for the player's circle against rectangles and circles.
@@ -53,8 +53,31 @@ export function circleVsCircle(cx: number, cy: number, r: number, circle: Circle
   };
 }
 
+/** Closest point on segment A–B to P, as the segment parameter t in [0, 1]. */
+export function closestSegmentT(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const lenSq = abx * abx + aby * aby;
+  if (lenSq <= 1e-12) return 0;
+  return Math.min(1, Math.max(0, ((px - ax) * abx + (py - ay) * aby) / lenSq));
+}
+
+export function circleVsCapsule(cx: number, cy: number, r: number, capsule: CapsuleShape): Contact | null {
+  const t = closestSegmentT(cx, cy, capsule.ax, capsule.ay, capsule.bx, capsule.by);
+  const qx = capsule.ax + (capsule.bx - capsule.ax) * t;
+  const qy = capsule.ay + (capsule.by - capsule.ay) * t;
+  return circleVsCircle(cx, cy, r, { kind: 'circle', x: qx, y: qy, r: capsule.r });
+}
+
 export function circleVsShape(cx: number, cy: number, r: number, shape: Shape): Contact | null {
-  return shape.kind === 'rect' ? circleVsRect(cx, cy, r, shape) : circleVsCircle(cx, cy, r, shape);
+  switch (shape.kind) {
+    case 'rect':
+      return circleVsRect(cx, cy, r, shape);
+    case 'circle':
+      return circleVsCircle(cx, cy, r, shape);
+    case 'capsule':
+      return circleVsCapsule(cx, cy, r, shape);
+  }
 }
 
 export function circleOverlapsShape(center: Vec2, r: number, shape: Shape): boolean {

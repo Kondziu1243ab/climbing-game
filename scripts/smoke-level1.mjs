@@ -1,0 +1,168 @@
+/**
+ * Browser smoke test of Level 1 (plan step F2): `npm run smoke`.
+ *
+ * Starts a Vite dev server, opens `#level1` in headless Chromium and checks the whole flow with
+ * real mouse drags: prologue → first shots → every section (teleport, screenshot) → failure in
+ * the bulkhead chase and restart at checkpoint 2 → finale → summary and saved progress → replay.
+ * Screenshots go to `smoke-output/`. Exits with code 1 on a failed check or a console error.
+ *
+ * Needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`).
+ * The game exposes its engine as `window.__engine` in dev builds only.
+ */
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('Playwright is missing: npm i -D playwright && npx playwright install chromium');
+  process.exit(1);
+}
+
+const OUT = 'smoke-output';
+mkdirSync(OUT, { recursive: true });
+
+const failures = [];
+const check = (ok, message) => {
+  console.log(`${ok ? '✓' : '✗'} ${message}`);
+  if (!ok) failures.push(message);
+};
+
+const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text());
+});
+
+const RT = 'window.__engine.currentScene.runtime';
+const state = () =>
+  page.evaluate(`(() => {
+    const r = ${RT};
+    const b = r.player.body;
+    return {
+      station: r.station.state, locked: r.controlsLocked, x: b.position.x, y: b.position.y, attached: b.state === 'ATTACHED',
+      jumps: r.player.stats.jumps, finished: r.finished, restarts: r.restarts, failing: r.isFailing,
+      chase: r.chase && r.chase.state, armed: r.chase && r.chase.armed, checkpoint: r.checkpoints.index,
+      shaftOpen: !r.doors.get('shaft-door').enabled, lidOpen: !r.doors.get('tank-lid').enabled,
+      overlay: window.__engine.currentScene.overlay.visible,
+    };
+  })()`);
+const place = (x, y) => page.evaluate(`${RT}.player.respawn({ x: ${x}, y: ${y} })`);
+const shot = async (dx, dy) => {
+  // Slingshot aim (default): drag away from where you want to go and release.
+  await page.mouse.move(210, 500);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(210 + (dx * i) / 8, 500 + (dy * i) / 8);
+  await page.mouse.up();
+};
+const minYDuring = async (ms) => {
+  let min = Infinity;
+  for (let t = 0; t < ms; t += 50) {
+    min = Math.min(min, (await state()).y);
+    await page.waitForTimeout(50);
+  }
+  return min;
+};
+
+try {
+  await page.goto('about:blank');
+  await page.goto(`${url}#level1`);
+  await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
+
+  // Prologue
+  await page.waitForTimeout(300);
+  let s = await state();
+  check(s.locked && !s.lidOpen, 'prologue: controls locked, tank lid closed');
+  await page.screenshot({ path: `${OUT}/00-prologue.png` });
+  await page.waitForTimeout(1300);
+  s = await state();
+  check(!s.locked && s.lidOpen, 'prologue: lid open, control handed over');
+
+  // First shots with real drags
+  await shot(0, 140);
+  const highest = await minYDuring(900);
+  s = await state();
+  check(s.jumps === 1, 'a mouse drag fires the slingshot');
+  check(highest < -130, `the first shot leaves the tank (highest y ${Math.round(highest)})`);
+  await page.waitForTimeout(800);
+  await shot(60, 110);
+  await page.waitForTimeout(900);
+  check((await state()).jumps === 2, 'a second shot fires');
+  await page.screenshot({ path: `${OUT}/01-first-shots.png` });
+
+  // Every section (debug teleport), god mode so hazards cannot interfere
+  await page.keyboard.press('g');
+  const expected = ['NOMINAL', 'WARNING', 'WARNING', 'ALARM', 'LOCKDOWN'];
+  for (let i = 1; i <= 5; i++) {
+    await page.keyboard.press(String(i));
+    await page.waitForTimeout(900);
+    s = await state();
+    check(s.station === expected[i - 1], `section ${i}: station ${s.station}`);
+    await page.screenshot({ path: `${OUT}/1${i}-section.png` });
+  }
+
+  // Failure in the bulkhead chase → restart at checkpoint 2
+  await page.keyboard.press('6');
+  await page.waitForTimeout(300);
+  s = await state();
+  check(s.checkpoint === 2 && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
+  const restartsBefore = s.restarts;
+  await place(115, -11076); // a shaft ledge above the chase trigger; then stay still
+  await page.waitForTimeout(400);
+  s = await state();
+  check(s.chase === 'running', 'the chase starts above its trigger');
+  await page.screenshot({ path: `${OUT}/20-chase.png` });
+  let caught = false;
+  for (let t = 0; t < 8000 && !caught; t += 100) {
+    await page.waitForTimeout(100);
+    caught = (await state()).failing;
+  }
+  check(caught, 'standing still, the player is caught by the bulkheads');
+  await page.waitForTimeout(200);
+  const fits = await page.evaluate(`(() => { const sc = window.__engine.currentScene; return sc.messageText.width <= sc.viewWidth; })()`);
+  check(fits, 'the failure message fits on a narrow screen');
+  await page.screenshot({ path: `${OUT}/21-caught.png` });
+  await page.waitForTimeout(1500);
+  s = await state();
+  check(s.restarts > restartsBefore && s.checkpoint === 2 && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
+    `restart at checkpoint 2 (y ${Math.round(s.y)}, station ${s.station}, chase ${s.chase})`);
+
+  // Finale: into the valve from below
+  await page.evaluate(`(() => { const r = ${RT}; const f = r.level.finish; r.player.respawn({ x: 225, y: f.y + f.h + 40 }); r.player.body.state = 'SWIMMING'; r.player.body.velocity.y = -300; })()`);
+  await page.waitForTimeout(800);
+  s = await state();
+  check(s.finished && s.locked && s.station === 'PURGE', 'finale: valve reached, controls locked, PURGE');
+  await page.screenshot({ path: `${OUT}/30-finale.png` });
+  await page.waitForTimeout(2600);
+  s = await state();
+  check(s.overlay, 'summary overlay shown');
+  await page.screenshot({ path: `${OUT}/31-summary.png` });
+  const progress = await page.evaluate(`JSON.parse(localStorage.getItem('ucieczka_z_glebin_progress') || 'null')`);
+  check(progress?.levels?.['level1-laboratorium']?.completed === true && progress.unlocked.includes('level2-row-oceaniczny'),
+    'progress saved: level 1 completed, level 2 unlocked');
+
+  // Replay from the summary
+  const replay = await page.evaluate(`(() => { const p = window.__engine.currentScene.overlay.replayButton.getGlobalPosition(); return { x: p.x, y: p.y }; })()`);
+  await page.mouse.click(replay.x, replay.y);
+  await page.waitForTimeout(300);
+  s = await state();
+  check(s.locked && !s.lidOpen && s.station === 'NOMINAL' && !s.finished, '"Replay" restarts the level with the prologue');
+} catch (e) {
+  failures.push(String(e));
+  console.error(e);
+} finally {
+  check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await browser.close();
+  await server.close();
+}
+
+console.log(failures.length ? `\n${failures.length} check(s) failed` : `\nAll checks passed. Screenshots: ${OUT}/`);
+process.exit(failures.length ? 1 : 0);

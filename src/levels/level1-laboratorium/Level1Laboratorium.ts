@@ -1,11 +1,31 @@
-import { Scene, type SceneContext } from '../../engine/Scene';
+import gsap from 'gsap';
+import { Graphics } from 'pixi.js';
+import type { Engine } from '../../engine/Engine';
+import type { SceneContext } from '../../engine/Scene';
+import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
+import type { ScriptAction } from '../../game/script/LevelScript';
+import { t, type TranslationKey } from '../../i18n';
+import { recordCompletion } from '../../save/progress';
+import { GameplayScene, prefersReducedMotion } from '../../ui/gameplay/GameplayScene';
+import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
+import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
+import { LEVEL1_BACKDROP } from './level1Backdrop';
+import { LEVEL1 } from './level1Script';
+import { LabBackdropView } from './view/LabBackdropView';
+
+/** The "drag and release" hint is shown once per session (the first prologue). */
+let firstShotHintShown = false;
 
 /**
  * Akt I — Etap 1: Podwodne Laboratorium (3000 m - 2000 m).
  * Motyw: Ucieczka z klatki (Człowiek vs Instynkt).
+ *
+ * Greybox build following `implementation-plans/02-poziom1-laboratorium.md`: shared gameplay
+ * runtime, five sections with the lab mechanics, the level script (prologue, station mood,
+ * scientists, blackout, lockdown, bulkhead chase, purge-valve finale), checkpoints and saving.
  */
-export class Level1Laboratorium extends Scene {
+export class Level1Laboratorium extends GameplayScene {
   public static readonly metadata: LevelMetadata = {
     id: 'level1-laboratorium',
     name: 'Podwodne Laboratorium',
@@ -14,7 +34,173 @@ export class Level1Laboratorium extends Scene {
     musicTrack: 'level1_lab',
   };
 
-  public onEnter(_ctx: SceneContext): void {
-    // TODO: Initialize laboratory shafts, alarms, and containment tank.
+  private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP);
+  /** Screen-space colour wash of the station state (amber warning, red alarm). */
+  private readonly tint = new Graphics();
+  private readonly tintState = { alpha: 0 };
+  private readonly overlay: LevelCompleteOverlay;
+  private shotHint = false;
+  private elapsed = 0;
+
+  /**
+   * @param startSection optional debug start (0-based section index, e.g. from `#level1-s3`).
+   * @param onNext where "Next" on the summary leads (default: the stage 2 placeholder).
+   */
+  constructor(
+    engine: Engine,
+    private readonly onBack: () => void,
+    private readonly startSection = 0,
+    onNext?: () => void,
+  ) {
+    super(engine, {
+      level: LEVEL1,
+      musicTrack: Level1Laboratorium.metadata.musicTrack,
+      onBack,
+      background: [0x061a2e, 0x020a14],
+    });
+    const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
+    this.overlay = new LevelCompleteOverlay(
+      () => {
+        engine.audio.playSfx('ui_click');
+        next();
+      },
+      () => {
+        engine.audio.playSfx('ui_click');
+        engine.setScene(new Level1Laboratorium(engine, this.onBack, 0, onNext));
+      },
+    );
+  }
+
+  public override onEnter(ctx: SceneContext): void {
+    this.tint.alpha = 0;
+    this.screenBack.addChild(this.tint);
+    this.worldBack.addChild(this.backdrop.back);
+    this.worldDecor.addChild(this.backdrop.decor);
+    this.ui.addChild(this.overlay);
+    super.onEnter(ctx);
+    if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
+  }
+
+  public override onExit(): void {
+    super.onExit();
+    gsap.killTweensOf(this.tintState);
+  }
+
+  public override destroy(): void {
+    this.backdrop.destroy();
+    this.overlay.destroy();
+    super.destroy();
+  }
+
+  protected override introOnEnter(): boolean {
+    return this.startSection === 0;
+  }
+
+  protected sectionName(index: number): string {
+    return t(`level1_section_${this.level.sections[index].id}` as TranslationKey);
+  }
+
+  protected override keysHint(): string {
+    return t('level_keys');
+  }
+
+  protected override hintTextFor(): string {
+    const keys = this.viewWidth >= 600 ? this.keysHint() : '';
+    const shot = this.shotHint ? t('level_hint_first_shot') : '';
+    return [shot, keys].filter(Boolean).join('\n');
+  }
+
+  protected override onLaunch(_outcome: LaunchOutcome): void {
+    this.shotHint = false;
+  }
+
+  protected override onFail(reason: FailReason): void {
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'level_fail_hp'), 0xfca5a5);
+  }
+
+  protected override onCheckpoint(index: number): void {
+    if (index > 0) {
+      this.engine.audio.playSfx('checkpoint');
+      this.showMessage(t('level_checkpoint'), 0x99f6e4);
+    }
+  }
+
+  /** The valve is reached: the finale cutscene (level script) takes over. */
+  protected override onFinish(): void {}
+
+  protected override onScriptAction(action: ScriptAction, instant: boolean): void {
+    switch (action.type) {
+      case 'station':
+        this.applyStation(instant);
+        break;
+      case 'scientist':
+        this.backdrop.react(action.id, action.reaction, instant);
+        break;
+      case 'hint':
+        if (!firstShotHintShown) {
+          firstShotHintShown = true;
+          this.shotHint = true;
+          this.refreshTexts();
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  protected override onScriptReset(): void {
+    this.backdrop.reset();
+    this.applyStation(true);
+  }
+
+  protected override onComplete(): void {
+    const r = this.runtime;
+    const s = r.player.stats;
+    const fullRun = r.restarts === 0;
+    const result = recordCompletion('level1-laboratorium', r.runTime, { next: 'level2-row-oceaniczny', fullRun });
+    this.overlay.show({
+      title: t('level1_complete'),
+      timeS: r.runTime,
+      jumps: s.jumps,
+      shrimps: s.shrimps,
+      hits: s.hits,
+      newRecord: result.newRecord,
+      bestTimeS: result.progress.levels['level1-laboratorium']?.bestTimeS ?? null,
+      usedCheckpoints: !fullRun,
+    });
+  }
+
+  protected override handleExtraKey(key: string): boolean {
+    // 6: restart in the safe pocket right before the bulkhead chase (checkpoint 2).
+    if (key === '6') {
+      this.runtime.restartAtCheckpoint(this.level.checkpoints.length - 1);
+      return true;
+    }
+    return false;
+  }
+
+  protected override layoutExtra(width: number, height: number): void {
+    this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
+    this.overlay.layout(width, height);
+  }
+
+  protected override updateExtra(dt: number): void {
+    this.elapsed += dt;
+    this.backdrop.update(dt);
+    const look = this.runtime.station.look;
+    // Alarm states pulse the red wash (gently when reduced motion is preferred).
+    const depth = prefersReducedMotion() ? 0.08 : 0.3;
+    const pulse = look.alarm ? 1 - depth + depth * Math.sin(this.elapsed * 5) : 1;
+    this.tint.alpha = this.tintState.alpha * pulse;
+  }
+
+  private applyStation(instant: boolean): void {
+    const station = this.runtime.station;
+    const look = station.look;
+    this.backdrop.setStation(look, station.panel);
+    this.tint.tint = look.color;
+    gsap.killTweensOf(this.tintState);
+    if (instant) this.tintState.alpha = look.tint;
+    else gsap.to(this.tintState, { alpha: look.tint, duration: 0.8, ease: 'sine.inOut' });
   }
 }

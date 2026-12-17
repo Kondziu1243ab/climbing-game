@@ -63,4 +63,8 @@ export const PHYSICS_CONSTANTS = {
   TIME_SCALE_EASE: 14,
   /** Max collision resolution passes per sub-step (inner corners). */
   COLLISION_ITERATIONS: 3,
+  /** A bounce pad ignores repeat contacts this long after a bounce (no double bounce). */
+  PAD_REBOUNCE_COOLDOWN_S: 0.12,
+  /** A moving solid overlapping an attached player deeper than this pushes it off the wall. */
+  ATTACHED_OVERLAP_TOLERANCE: 0.75,
 } as const;

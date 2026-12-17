@@ -1,0 +1,111 @@
+import type { PatrolPath } from '../entities/enemies/PatrolEnemy';
+import type { BubbleJetDef } from '../entities/hazards/BubbleJet';
+import type { ChaseDef } from '../entities/hazards/BulkheadChase';
+import type { LiveWireDef } from '../entities/hazards/LiveWire';
+import type { NetArmDef } from '../entities/hazards/NetArm';
+import type { SideClampDef } from '../entities/hazards/SideClamp';
+import type { PulseTiming } from '../entities/enemies/PulsingHazard';
+import type { RectShape, Shape, SurfaceType, Vec2 } from '../physics/types';
+import type { ScriptTrigger } from './script/LevelScript';
+
+/**
+ * A playable map written as plain data (levels and the physics sandbox share this format).
+ * World X: 0..WORLD_WIDTH. Y grows downward; the climb goes toward negative Y.
+ */
+
+export interface SolidDef {
+  shape: Shape;
+  surface: SurfaceType;
+  bounceSpeed?: number;
+  /** BOUNCE_PAD: launch direction instead of the surface normal (angled membranes). */
+  bounceDirection?: Vec2;
+}
+
+export type { BubbleJetDef, ChaseDef, LiveWireDef, NetArmDef, SideClampDef };
+
+export type ZoneDef =
+  | { kind: 'directional'; rect: RectShape; force: Vec2 }
+  | { kind: 'radial'; center: Vec2; radius: number; radialStrength: number; tangentialStrength: number };
+
+export interface EnemyDef {
+  path: PatrolPath;
+  radius?: number;
+}
+
+export interface PulsingDef {
+  shape: Shape;
+  timing: PulseTiming;
+}
+
+export interface SectionDef {
+  /** Short id, also used as an i18n key suffix by the scene that shows the map. */
+  id: string;
+  /** Y of the section bottom (larger) and top (smaller). */
+  bottom: number;
+  top: number;
+  /** Where the debug teleport puts the player (standing on a SAFE_STICKY surface). */
+  spawn: Vec2;
+  spawnNormal: Vec2;
+}
+
+export interface CheckpointDef {
+  id: string;
+  /** Respawn point, resting on a SAFE_STICKY surface. */
+  spawn: Vec2;
+  spawnNormal: Vec2;
+  /** The checkpoint activates once the player is attached at or above this Y. */
+  activateY: number;
+}
+
+/**
+ * A solid the level script can open and close (tank lid, shaft bulkhead, purge valve).
+ * Doors are not part of `solids`; the runtime adds their colliders itself.
+ */
+export interface DoorDef {
+  id: string;
+  shape: RectShape;
+  surface: SurfaceType;
+  /** Open (no collider) when the level starts. Default: closed. */
+  open?: boolean;
+  /** How the greybox view animates it: a lid flipping up, a slab sliding into the wall, two wings. */
+  style?: 'lid' | 'slide' | 'wings';
+}
+
+/** Depth counter key point: world Y ↔ metres. The counter interpolates linearly between stops. */
+export interface DepthStop {
+  y: number;
+  meters: number;
+}
+
+export interface LevelDef {
+  solids: SolidDef[];
+  zones: ZoneDef[];
+  enemies: EnemyDef[];
+  pulsing: PulsingDef[];
+  shrimps: Vec2[];
+  sections: SectionDef[];
+  /** Ordered bottom → top. The first one is the level start. */
+  checkpoints: CheckpointDef[];
+  /** Attaching to this solid (listed in `solids` or `doors`) finishes the run. */
+  finish?: RectShape;
+  /** Lowest world Y the camera may show at the bottom of the screen. */
+  floorY: number;
+  topY: number;
+  /** Ordered bottom → top (decreasing Y). */
+  depth: DepthStop[];
+  /** Eaten shrimps come back after this many seconds; null keeps them eaten until a restart. */
+  shrimpRespawnS: number | null;
+
+  // --- Level 1 mechanics (all optional) ---
+  jets?: BubbleJetDef[];
+  nets?: NetArmDef[];
+  wires?: LiveWireDef[];
+  clamps?: SideClampDef[];
+  chase?: ChaseDef;
+  /** Y ranges where a hit never throws the player downward (chase sections). */
+  noDownwardKnockback?: { top: number; bottom: number }[];
+  /** Solids opened and closed by the script. The finish may be one of them (a valve). */
+  doors?: DoorDef[];
+  /** Scripted events (station mood, scientists, blackout, cutscenes). */
+  script?: ScriptTrigger[];
+}

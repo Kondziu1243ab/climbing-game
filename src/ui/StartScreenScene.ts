@@ -813,7 +813,10 @@ export class StartScreenScene extends Scene {
 
     this.launchTimeline = gsap.timeline({
       onComplete: () => {
-        const level1 = this.engine.levels.createLevelScene('level1-laboratorium');
+        const engine = this.engine;
+        const level1 = engine.levels.createLevelScene('level1-laboratorium', engine, () =>
+          engine.setScene(new StartScreenScene(engine)),
+        );
         this.engine.setScene(level1);
       },
     });

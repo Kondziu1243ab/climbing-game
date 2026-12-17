@@ -23,7 +23,30 @@ export interface CircleShape {
   r: number;
 }
 
-export type Shape = RectShape | CircleShape;
+/** Segment A–B with a radius (cables, arcs). Used for HAZARD colliders. */
+export interface CapsuleShape {
+  kind: 'capsule';
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  r: number;
+}
+
+export type Shape = RectShape | CircleShape | CapsuleShape;
+
+/**
+ * Which way a HAZARD throws the player (§3.7 of the Level 1 plan). Default: away from the
+ * contact point (`normal`).
+ */
+export type KnockbackRule =
+  | { kind: 'normal' }
+  | { kind: 'toward-center' }
+  | { kind: 'up-inward' }
+  | { kind: 'fixed'; dir: Vec2 };
+
+/** Feedback category of a hazard hit (views pick the effect). */
+export type HazardTag = 'generic' | 'electric' | 'net' | 'clamp';
 
 /**
  * Anything the player can touch. HAZARD colliders are not solid: they only deal damage
@@ -37,6 +60,12 @@ export interface Collider {
   enabled: boolean;
   /** BOUNCE_PAD only: launch speed along the surface normal (defaults to BOUNCE_PAD_SPEED). */
   bounceSpeed?: number;
+  /** BOUNCE_PAD only: launch direction (unit vector) instead of the contact normal (angled flippers). */
+  bounceDirection?: Vec2;
+  /** HAZARD only: knockback direction rule. */
+  knockback?: KnockbackRule;
+  /** HAZARD only: hit feedback category. */
+  tag?: HazardTag;
 }
 
 /** Result of a circle-vs-shape overlap test. */
@@ -74,7 +103,28 @@ export interface RadialForceZone {
   tangentialStrength: number;
 }
 
-export type ForceZone = DirectionalForceZone | RadialForceZone;
+/**
+ * Bubble jet (§3.1 of the Level 1 plan): an oriented box from `origin` along `axis`.
+ * Inside it pushes along the axis and gently pulls toward the axis line.
+ */
+export interface JetForceZone {
+  kind: 'jet';
+  id: string;
+  /** Centre of the nozzle outlet. */
+  origin: Vec2;
+  /** Unit direction of the stream. */
+  axis: Vec2;
+  length: number;
+  halfWidth: number;
+  /** Acceleration along the axis (px/s²). */
+  strength: number;
+  /** Lateral pull toward the axis per px of offset (1/s²). */
+  centering: number;
+  /** Pulsed jets switch this off between bursts. */
+  enabled: boolean;
+}
+
+export type ForceZone = DirectionalForceZone | RadialForceZone | JetForceZone;
 
 export interface PhysicsBody {
   position: Vec2;

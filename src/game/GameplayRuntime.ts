@@ -1,0 +1,541 @@
+import { PatrolEnemy } from '../entities/enemies/PatrolEnemy';
+import { PulsingHazard } from '../entities/enemies/PulsingHazard';
+import { Player } from '../entities/Player';
+import { BubbleJet } from '../entities/hazards/BubbleJet';
+import { BulkheadChase, chaseDifficultyFactor } from '../entities/hazards/BulkheadChase';
+import { InkCloud } from '../entities/hazards/InkCloud';
+import { LAB_CONSTANTS as L } from '../entities/hazards/labConstants';
+import { LiveWire } from '../entities/hazards/LiveWire';
+import { NetArm } from '../entities/hazards/NetArm';
+import { SideClamp } from '../entities/hazards/SideClamp';
+import { Shrimp } from '../entities/Shrimp';
+import type { TimeController } from '../engine/TimeController';
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import { evaluateShot, type ShotOutcome } from '../physics/slingshot';
+import type { Collider, ContactEvent, Vec2 } from '../physics/types';
+import { CheckpointTracker, type RespawnPoint } from './checkpoints';
+import { depthAtY } from './depthMapping';
+import { guardNoDownward, knockbackDirection } from './knockback';
+import type { LevelDef } from './LevelDef';
+import { LevelScript, type ScriptAction } from './script/LevelScript';
+import { StationState } from './script/StationState';
+
+export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
+
+/** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
+export type FailReason = 'no-hp' | 'caught';
+
+/** Hooks the scene uses for feedback (views, audio, messages). All optional. */
+export interface RuntimeEvents {
+  launch?(outcome: LaunchOutcome): void;
+  noInk?(): void;
+  contact?(contact: ContactEvent): void;
+  attached?(contact: ContactEvent): void;
+  hit?(collider: Collider): void;
+  /** A net sensor was blinded by ink. */
+  netBlinded?(net: NetArm): void;
+  chaseStarted?(): void;
+  chaseStopped?(): void;
+  shrimp?(shrimp: Shrimp): void;
+  /** The player failed; a restart from the active checkpoint follows after `failDelayS`. */
+  fail?(reason: FailReason): void;
+  /** Called after every (re)spawn, including the first one. */
+  respawn?(point: RespawnPoint): void;
+  checkpoint?(index: number): void;
+  section?(index: number): void;
+  finish?(): void;
+  /**
+   * A level-script action (station mood, scientists, doors, effects). `instant` marks the replay
+   * after a restart: apply the end state without transitions or effects.
+   */
+  scriptAction?(action: ScriptAction, instant: boolean): void;
+  /** Before a restart replays the script: views go back to the level's initial look. */
+  scriptReset?(): void;
+  /** The finale finished (the script's `complete` action): save progress and show the summary. */
+  complete?(): void;
+}
+
+export interface RuntimeOptions {
+  time: TimeController;
+  /** Current slingshot pull in screen pixels (null when not dragging). */
+  getPull: () => Vec2 | null;
+  /** Full-power drag length in screen pixels (depends on the screen width). */
+  getMaxDrag: () => number;
+  maxHp: number;
+  inkRestoreMultiplier: number;
+  hazardSpeedMultiplier: number;
+  /** Delay between a failure and the restart. */
+  failDelayS?: number;
+  events?: RuntimeEvents;
+}
+
+const DEFAULT_FAIL_DELAY_S = 1.1;
+/** Falling this far below the floor counts as out of the map (instant respawn, no HP loss). */
+const FALL_OUT_MARGIN = 400;
+
+/**
+ * Shared gameplay simulation for levels and the physics sandbox: physics world, player,
+ * slingshot release, aim slow-motion, contacts, hazards, shrimps, HP, failure and checkpoints.
+ * Pure logic (no PixiJS). Advance it only from the fixed-step loop.
+ */
+export class GameplayRuntime {
+  public readonly physics = new PhysicsWorld();
+  public readonly player: Player;
+  public readonly enemies: PatrolEnemy[] = [];
+  public readonly pulsing: PulsingHazard[] = [];
+  public readonly shrimps: Shrimp[] = [];
+  public readonly padColliders: Collider[] = [];
+  public readonly jets: BubbleJet[] = [];
+  public readonly nets: NetArm[] = [];
+  public readonly wires: LiveWire[] = [];
+  public readonly clamps: SideClamp[] = [];
+  public readonly inkClouds: InkCloud[] = [];
+  public readonly chase: BulkheadChase | null;
+  public readonly checkpoints: CheckpointTracker;
+  public finishCollider: Collider | null = null;
+  /** Script-controlled solids by door id (collider disabled = open). */
+  public readonly doors = new Map<string, Collider>();
+  public readonly station = new StationState();
+  public readonly script: LevelScript | null;
+  /** Lab blackout state set by the script (the view reads it). */
+  public blackout = false;
+
+  public sectionIndex = 0;
+  /** World seconds since the run started (paused during failures, cutscenes and after the finish). */
+  public runTime = 0;
+  /** Restarts (failures, `R`, teleports) since the run started; 0 means a clean full run. */
+  public restarts = 0;
+  private spawned = false;
+  public finished = false;
+  /** Debug pause; `stepOnce` advances a single fixed step. */
+  public paused = false;
+  public stepOnce = false;
+  /** Cutscenes: shots are ignored while locked. */
+  public controlsLocked = false;
+  /** Scripted flight of the finale: the player cannot attach and drifts toward this X. */
+  private scriptedFlightX: number | null = null;
+
+  private readonly options: RuntimeOptions;
+  private readonly events: RuntimeEvents;
+  private pendingRelease: Vec2 | null = null;
+  private failTimer = 0;
+  private lastNoInkAt = -1;
+
+  constructor(
+    public readonly level: LevelDef,
+    options: RuntimeOptions,
+  ) {
+    this.options = options;
+    this.events = options.events ?? {};
+    this.player = new Player({ maxHp: options.maxHp, inkRestoreMultiplier: options.inkRestoreMultiplier });
+    this.checkpoints = new CheckpointTracker(level.checkpoints);
+    this.chase = level.chase ? new BulkheadChase(level.chase, chaseDifficultyFactor(options.hazardSpeedMultiplier)) : null;
+    this.script = level.script ? new LevelScript(level.script, (action, instant) => this.applyScript(action, instant)) : null;
+    this.build();
+  }
+
+  public get isFailing(): boolean {
+    return this.failTimer > 0;
+  }
+
+  public get depthMeters(): number {
+    return depthAtY(this.level.depth, this.player.body.position.y);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input
+  // ---------------------------------------------------------------------------
+
+  /** Queues a slingshot release; it is applied at the start of the next fixed step (determinism). */
+  public queueRelease(pull: Vec2): void {
+    this.pendingRelease = pull;
+    if (this.paused) this.stepOnce = true;
+  }
+
+  /** The shot the current drag would fire, without changing any state (null when none). */
+  public aimPreview(): { outcome: Exclude<ShotOutcome, { kind: 'cancelled' }>; pull: Vec2 } | null {
+    const pull = this.options.getPull();
+    if (!pull || !this.player.canAim || this.failTimer > 0 || this.controlsLocked) return null;
+    const body = this.player.body;
+    const outcome = evaluateShot({
+      pull,
+      maxDrag: this.options.getMaxDrag(),
+      ink: this.player.ink,
+      attachedNormal: body.state === 'ATTACHED' ? body.surfaceNormal : null,
+      impulseMultiplier: body.impulseMultiplier,
+      infiniteInk: this.player.infiniteInk,
+    });
+    if (outcome.kind === 'cancelled') return null;
+    return { outcome, pull };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Simulation
+  // ---------------------------------------------------------------------------
+
+  public fixedUpdate(dt: number): void {
+    if (this.paused && !this.stepOnce) return;
+    this.stepOnce = false;
+
+    const time = this.options.time;
+    const player = this.player;
+
+    if (this.failTimer > 0) {
+      this.failTimer -= dt;
+      if (this.failTimer <= 0) this.respawn();
+      return;
+    }
+
+    // Aim slow-motion (§5.3): only while pulling a valid shot in water, limited per flight.
+    const aiming = this.aimPreview() !== null;
+    if (aiming && player.state !== 'ATTACHED' && player.consumeSlowmo(dt)) {
+      time.target = C.AIM_TIME_SCALE;
+    } else {
+      time.target = 1;
+    }
+
+    const worldDt = time.advance(dt);
+
+    if (this.pendingRelease) {
+      const pull = this.pendingRelease;
+      this.pendingRelease = null;
+      if (!this.controlsLocked) this.applyRelease(pull);
+    }
+
+    // The script runs on real time (cutscenes are not slowed by aim slow-motion or hitstop).
+    this.script?.update(dt, player.body.position);
+
+    if (worldDt <= 0) return;
+    if (!this.finished && !this.controlsLocked) this.runTime += worldDt;
+
+    const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
+    for (const enemy of this.enemies) enemy.update(hazardDt);
+    for (const hazard of this.pulsing) hazard.update(worldDt);
+    // Timeline-based hazards carry the difficulty multiplier themselves (keeps telegraphs readable).
+    for (const jet of this.jets) jet.update(worldDt);
+    for (const wire of this.wires) wire.update(worldDt);
+    for (const clamp of this.clamps) clamp.update(worldDt);
+    for (const shrimp of this.shrimps) shrimp.update(worldDt);
+    this.updateInkAndNets(worldDt);
+
+    // A net shaft sliding into an attached player pushes it off the wall.
+    const pushed = this.physics.resolveAttachedOverlap(player.body);
+    if (pushed) this.events.contact?.(pushed);
+
+    player.update(worldDt);
+    if (this.scriptedFlightX !== null) this.steerScriptedFlight();
+    const result = this.physics.step(player.body, worldDt);
+    for (const contact of result.contacts) this.events.contact?.(contact);
+    if (result.attached) this.onAttached(result.attached);
+
+    // Damage uses the small hurtbox (§7.1); hazards are not solid.
+    if (player.invulnerabilityTimer <= 0) {
+      const hit = this.physics.findHazardOverlap(player.body.position, C.PLAYER_HURTBOX_R);
+      if (hit) {
+        let dir = knockbackDirection(hit.collider.knockback, hit.contact.normal, player.body.position);
+        if (this.inNoDownwardZone(player.body.position.y)) dir = guardNoDownward(dir, L.KNOCKBACK_MIN_UP);
+        if (player.takeHit(dir)) this.onHit(hit.collider);
+      }
+    }
+
+    for (const shrimp of this.shrimps) {
+      if (shrimp.overlaps(player.body.position, C.PLAYER_PICKUP_R)) {
+        shrimp.collect();
+        player.collectShrimp();
+        this.events.shrimp?.(shrimp);
+      }
+    }
+
+    this.updateSection();
+    if (this.updateChase(dt)) return;
+    const activated = this.checkpoints.update(player.body.position.y, player.state === 'ATTACHED');
+    if (activated !== null) this.events.checkpoint?.(activated);
+
+    if (player.isDead) {
+      this.fail('no-hp');
+    } else if (player.body.position.y > this.level.floorY + FALL_OUT_MARGIN) {
+      this.respawn();
+    }
+  }
+
+  /** Starts the failure delay; the run restarts from the active checkpoint afterwards. */
+  public fail(reason: FailReason): void {
+    if (this.failTimer > 0) return;
+    this.failTimer = this.options.failDelayS ?? DEFAULT_FAIL_DELAY_S;
+    this.options.time.target = 1;
+    this.events.fail?.(reason);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Respawn / checkpoints / sections
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Restart from the active checkpoint: full HP and ink, hazards and shrimps reset, the level
+   * script replayed up to that point. `intro` plays the level's start cutscene (fresh start only).
+   */
+  public respawn(options: { intro?: boolean } = {}): void {
+    const point = this.checkpoints.current;
+    if (this.spawned) this.restarts++;
+    this.spawned = true;
+    this.player.respawn(point.spawn, point.spawnNormal);
+    this.failTimer = 0;
+    this.pendingRelease = null;
+    this.options.time.reset();
+    for (const enemy of this.enemies) enemy.reset();
+    for (const hazard of this.pulsing) hazard.reset();
+    for (const shrimp of this.shrimps) shrimp.reset();
+    for (const jet of this.jets) jet.reset();
+    for (const net of this.nets) net.reset();
+    for (const wire of this.wires) wire.reset();
+    for (const clamp of this.clamps) clamp.reset();
+    this.inkClouds.length = 0;
+    this.chase?.reset();
+    this.resetScript(point.spawn.y, options.intro ?? false);
+    this.updateSection(true);
+    this.events.respawn?.(point);
+  }
+
+  /** Debug: make a checkpoint active and restart there. */
+  public restartAtCheckpoint(index: number): void {
+    this.checkpoints.activate(index);
+    this.respawn();
+  }
+
+  /** Debug: restart at a section's spawn point (it becomes a temporary checkpoint). */
+  public teleportToSection(index: number): void {
+    const section = this.level.sections[index];
+    if (!section) return;
+    this.checkpoints.setCustom({ spawn: section.spawn, spawnNormal: section.spawnNormal });
+    this.respawn();
+  }
+
+  public resetRun(): void {
+    this.runTime = 0;
+    this.restarts = 0;
+    this.finished = false;
+    this.player.stats.jumps = 0;
+    this.player.stats.shrimps = 0;
+    this.player.stats.hits = 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internals
+  // ---------------------------------------------------------------------------
+
+  private build(): void {
+    const level = this.level;
+    for (const solid of level.solids) {
+      const collider = this.physics.addCollider({
+        id: `solid-${this.physics.colliders.length}`,
+        shape: solid.shape,
+        surface: solid.surface,
+        enabled: true,
+        bounceSpeed: solid.bounceSpeed,
+        bounceDirection: solid.bounceDirection,
+      });
+      if (solid.surface === 'BOUNCE_PAD') this.padColliders.push(collider);
+      if (solid.shape === level.finish) this.finishCollider = collider;
+    }
+    for (const door of level.doors ?? []) {
+      const collider = this.physics.addCollider({
+        id: `door-${door.id}`,
+        shape: door.shape,
+        surface: door.surface,
+        enabled: !door.open,
+      });
+      this.doors.set(door.id, collider);
+      if (door.shape === level.finish) this.finishCollider = collider;
+    }
+
+    for (const zone of level.zones) {
+      if (zone.kind === 'directional') {
+        const r = zone.rect;
+        this.physics.addForceZone({
+          kind: 'directional',
+          id: `zone-${this.physics.forceZones.length}`,
+          force: zone.force,
+          contains: (p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h,
+        });
+      } else {
+        this.physics.addForceZone({ ...zone, id: `zone-${this.physics.forceZones.length}` });
+      }
+    }
+
+    level.enemies.forEach((def, i) => {
+      const enemy = new PatrolEnemy(`enemy-${i}`, def.path, def.radius);
+      this.enemies.push(enemy);
+      this.physics.addCollider(enemy.collider);
+    });
+    level.pulsing.forEach((def, i) => {
+      const hazard = new PulsingHazard(`pulse-${i}`, def.shape, def.timing, this.options.hazardSpeedMultiplier);
+      this.pulsing.push(hazard);
+      this.physics.addCollider(hazard.collider);
+    });
+    for (const position of level.shrimps) this.shrimps.push(new Shrimp(position, level.shrimpRespawnS));
+
+    const speed = this.options.hazardSpeedMultiplier;
+    (level.jets ?? []).forEach((def, i) => {
+      const jet = new BubbleJet(`jet-${i}`, def, speed);
+      this.jets.push(jet);
+      this.physics.addForceZone(jet.zone);
+    });
+    (level.nets ?? []).forEach((def, i) => {
+      const net = new NetArm(`net-${i}`, def, speed);
+      this.nets.push(net);
+      this.physics.addCollider(net.housing);
+      this.physics.addCollider(net.shaft);
+      this.physics.addCollider(net.head);
+    });
+    (level.wires ?? []).forEach((def, i) => {
+      const wire = new LiveWire(`wire-${i}`, def, speed);
+      this.wires.push(wire);
+      this.physics.addCollider(wire.collider);
+    });
+    (level.clamps ?? []).forEach((def, i) => {
+      const clamp = new SideClamp(`clamp-${i}`, def, speed);
+      this.clamps.push(clamp);
+      this.physics.addCollider(clamp.left);
+      this.physics.addCollider(clamp.right);
+    });
+  }
+
+  /** Ink clouds age; a cloud touching a net sensor blinds it (§3.4). */
+  private updateInkAndNets(dt: number): void {
+    for (const cloud of this.inkClouds) cloud.update(dt);
+    for (let i = this.inkClouds.length - 1; i >= 0; i--) {
+      if (!this.inkClouds[i].alive) this.inkClouds.splice(i, 1);
+    }
+    for (const net of this.nets) {
+      if (net.sensorPosition && !net.blinded) {
+        const sensor = net.sensorPosition;
+        if (this.inkClouds.some((cloud) => cloud.touchesCircle(sensor, L.SENSOR_RADIUS))) {
+          net.blind();
+          this.events.netBlinded?.(net);
+        }
+      }
+      net.update(dt);
+    }
+  }
+
+  /** Bulkhead chase in REAL time (immune to aim slow-motion). Returns true when it caught the player. */
+  private updateChase(realDt: number): boolean {
+    const chase = this.chase;
+    if (!chase || this.finished) {
+      chase?.stop();
+      return false;
+    }
+    const result = chase.update(realDt, this.player.body.position.y);
+    if (result === 'started') this.events.chaseStarted?.();
+    else if (result === 'stopped') this.events.chaseStopped?.();
+    else if (result === 'caught') {
+      chase.stop();
+      this.fail('caught');
+      return true;
+    }
+    return false;
+  }
+
+  /** Back to the level's initial state, then replay the script up to the restart point. */
+  private resetScript(spawnY: number, intro: boolean): void {
+    this.controlsLocked = false;
+    this.scriptedFlightX = null;
+    this.blackout = false;
+    this.station.reset();
+    for (const door of this.level.doors ?? []) this.doors.get(door.id)!.enabled = !door.open;
+    if (!this.script) return;
+    this.events.scriptReset?.();
+    this.script.resetTo(spawnY, intro);
+  }
+
+  /** Applies the simulation side of a script action and forwards it to the scene. */
+  private applyScript(action: ScriptAction, instant: boolean): void {
+    switch (action.type) {
+      case 'station':
+        this.station.set(action.state, action.panel);
+        break;
+      case 'blackout':
+        this.blackout = action.on;
+        break;
+      case 'door': {
+        const collider = this.doors.get(action.id);
+        if (collider) collider.enabled = !action.open;
+        break;
+      }
+      case 'armChase':
+        this.chase?.arm();
+        break;
+      case 'controls':
+        this.controlsLocked = action.locked;
+        if (action.locked) this.pendingRelease = null;
+        break;
+      case 'launchPlayer': {
+        const body = this.player.body;
+        body.state = 'SWIMMING';
+        body.canAttach = false;
+        body.velocity.x = 0;
+        body.velocity.y = -action.speed;
+        this.scriptedFlightX = action.towardX;
+        break;
+      }
+      default:
+        break;
+    }
+    this.events.scriptAction?.(action, instant);
+    if (action.type === 'complete') {
+      this.paused = true;
+      this.events.complete?.();
+    }
+  }
+
+  /** Keeps the finale flight free (no attaching) and eases it toward the valve's centre. */
+  private steerScriptedFlight(): void {
+    const body = this.player.body;
+    body.canAttach = false;
+    if (body.state === 'ATTACHED') body.state = 'SWIMMING';
+    body.velocity.x = (this.scriptedFlightX! - body.position.x) * 4;
+  }
+
+  private inNoDownwardZone(y: number): boolean {
+    return (this.level.noDownwardKnockback ?? []).some((z) => y <= z.bottom && y >= z.top);
+  }
+
+  private applyRelease(pull: Vec2): void {
+    const outcome = this.player.tryLaunch(pull, this.options.getMaxDrag());
+    if (outcome.kind === 'launch') {
+      this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
+      this.events.launch?.(outcome);
+    } else if (outcome.kind === 'no-ink') {
+      // Throttle the feedback when the player keeps tapping with an empty tank.
+      if (this.runTime - this.lastNoInkAt < 0.3 && this.lastNoInkAt >= 0) return;
+      this.lastNoInkAt = this.runTime;
+      this.events.noInk?.();
+    }
+  }
+
+  private onAttached(contact: ContactEvent): void {
+    this.player.onAttached();
+    this.events.attached?.(contact);
+    if (contact.collider === this.finishCollider && !this.finished) {
+      this.finished = true;
+      this.events.finish?.();
+      this.script?.signal('finish');
+    }
+  }
+
+  private onHit(collider: Collider): void {
+    this.options.time.triggerHitstop(C.HITSTOP_S);
+    this.chase?.onPlayerHit();
+    this.events.hit?.(collider);
+  }
+
+  private updateSection(force = false): void {
+    const y = this.player.body.position.y;
+    const index = this.level.sections.findIndex((s) => y <= s.bottom && y > s.top);
+    if (index >= 0 && (force || index !== this.sectionIndex)) {
+      this.sectionIndex = index;
+      this.events.section?.(index);
+    }
+  }
+}

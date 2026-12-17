@@ -3,7 +3,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { PatrolEnemy } from '../../entities/enemies/PatrolEnemy';
 import type { PulsingHazard } from '../../entities/enemies/PulsingHazard';
 import { SHRIMP_RADIUS, type Shrimp } from '../../entities/Shrimp';
-import type { SandboxMapDef, SolidDef, ZoneDef } from '../../levels/sandbox/sandboxMap';
+import type { LevelDef, SolidDef, ZoneDef } from '../../game/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Collider, RectShape, Shape, SurfaceType } from '../../physics/types';
 
@@ -16,16 +16,39 @@ export const SURFACE_COLORS: Record<SurfaceType, { fill: number; stroke: number 
   HAZARD: { fill: 0x991b1b, stroke: 0xf87171 },
 };
 
-function drawShape(g: Graphics, shape: Shape): Graphics {
-  return shape.kind === 'rect' ? g.rect(shape.x, shape.y, shape.w, shape.h) : g.circle(shape.x, shape.y, shape.r);
+export function drawShape(g: Graphics, shape: Shape): Graphics {
+  switch (shape.kind) {
+    case 'rect':
+      return g.rect(shape.x, shape.y, shape.w, shape.h);
+    case 'circle':
+      return g.circle(shape.x, shape.y, shape.r);
+    case 'capsule': {
+      const angle = Math.atan2(shape.by - shape.ay, shape.bx - shape.ax);
+      return g
+        .moveTo(shape.ax + Math.cos(angle + Math.PI / 2) * shape.r, shape.ay + Math.sin(angle + Math.PI / 2) * shape.r)
+        .arc(shape.ax, shape.ay, shape.r, angle + Math.PI / 2, angle + (Math.PI * 3) / 2)
+        .arc(shape.bx, shape.by, shape.r, angle - Math.PI / 2, angle + Math.PI / 2)
+        .closePath();
+    }
+  }
 }
 
 /**
- * Placeholder graphics for the physics sandbox: blocks coloured by surface type,
+ * Greybox graphics shared by levels and the physics sandbox: blocks coloured by surface type,
  * spikes, force zones with moving markers, enemies, a pulsing laser, shrimps and section labels.
  * Static geometry is drawn once; animation only changes transforms, tint and alpha.
  */
-export class SandboxWorldView extends Container {
+export class GreyboxWorldView extends Container {
+  /**
+   * Things that keep their own light during a blackout (hazards, shrimps, enemies).
+   * Not a child of this view: the scene places it above the blackout overlay.
+   */
+  public readonly lit = new Container();
+  /**
+   * Water of the play channel. Not a child of this view: the scene places it under its
+   * background scenery layer.
+   */
+  public readonly channel = new Graphics();
   private readonly zonesLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
@@ -43,7 +66,7 @@ export class SandboxWorldView extends Container {
   private elapsed = 0;
 
   constructor(
-    map: SandboxMapDef,
+    map: LevelDef,
     padColliders: Collider[],
     pulsing: PulsingHazard[],
     shrimps: Shrimp[],
@@ -53,10 +76,7 @@ export class SandboxWorldView extends Container {
     super();
 
     // Channel background so the 450 px play area reads on wide screens.
-    const channel = new Graphics()
-      .rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY)
-      .fill({ color: 0x0a2033 });
-    this.addChild(channel);
+    this.channel.rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY).fill({ color: 0x0a2033 });
 
     this.drawSections(map, sectionLabel);
     for (const zone of map.zones) this.drawZone(zone);
@@ -66,7 +86,8 @@ export class SandboxWorldView extends Container {
       this.drawSolid(solid);
     }
     for (const collider of padColliders) this.drawPad(collider);
-    this.drawFinishFlag(map.finish);
+    // A finish that is a door (Level 1's purge valve) is drawn by the doors view instead.
+    if (map.finish && !map.doors?.some((d) => d.shape === map.finish)) this.drawFinishFlag(map.finish);
 
     for (const hazard of pulsing) {
       const view = drawShape(new Graphics(), hazard.collider.shape).fill({ color: 0xffffff });
@@ -116,15 +137,8 @@ export class SandboxWorldView extends Container {
       this.enemiesLayer.addChild(view);
     }
 
-    this.addChild(
-      this.zonesLayer,
-      this.solidsLayer,
-      this.padsLayer,
-      this.pulsingLayer,
-      this.shrimpsLayer,
-      this.enemiesLayer,
-      this.labelsLayer,
-    );
+    this.addChild(this.zonesLayer, this.solidsLayer, this.padsLayer, this.labelsLayer);
+    this.lit.addChild(this.pulsingLayer, this.shrimpsLayer, this.enemiesLayer);
   }
 
   public update(dt: number): void {
@@ -173,6 +187,8 @@ export class SandboxWorldView extends Container {
 
   public override destroy(): void {
     gsap.killTweensOf([...this.padViews.values()]);
+    this.lit.destroy({ children: true });
+    this.channel.destroy();
     super.destroy({ children: true });
   }
 
@@ -315,7 +331,7 @@ export class SandboxWorldView extends Container {
     this.labelsLayer.addChild(g);
   }
 
-  private drawSections(map: SandboxMapDef, sectionLabel: (id: string, index: number) => string): void {
+  private drawSections(map: LevelDef, sectionLabel: (id: string, index: number) => string): void {
     const lines = new Graphics();
     map.sections.forEach((section, index) => {
       for (let x = 0; x < C.WORLD_WIDTH; x += 16) {

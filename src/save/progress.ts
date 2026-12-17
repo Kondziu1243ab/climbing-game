@@ -1,0 +1,94 @@
+import type { LevelId } from '../levels/types';
+
+/**
+ * Saved progress (localStorage): completed levels, unlocked levels and best run times.
+ * Pure functions over a `Storage`-like object, so they are testable without a browser.
+ */
+
+const STORAGE_KEY = 'ucieczka_z_glebin_progress';
+
+export interface LevelRecord {
+  completed: boolean;
+  /** Best full-run time in seconds (null until completed). */
+  bestTimeS: number | null;
+}
+
+export interface Progress {
+  levels: Partial<Record<LevelId, LevelRecord>>;
+  unlocked: LevelId[];
+}
+
+export interface ProgressStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export interface CompletionResult {
+  progress: Progress;
+  /** The time beat the previous best (or it is the first completion). */
+  newRecord: boolean;
+  previousBestS: number | null;
+}
+
+function defaultStore(): ProgressStore | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function emptyProgress(): Progress {
+  return { levels: {}, unlocked: ['level1-laboratorium'] };
+}
+
+export function loadProgress(store: ProgressStore | null = defaultStore()): Progress {
+  if (!store) return emptyProgress();
+  try {
+    const raw = store.getItem(STORAGE_KEY);
+    if (!raw) return emptyProgress();
+    const parsed = JSON.parse(raw) as Partial<Progress>;
+    const progress = emptyProgress();
+    if (parsed.levels && typeof parsed.levels === 'object') progress.levels = parsed.levels;
+    if (Array.isArray(parsed.unlocked)) {
+      for (const id of parsed.unlocked) if (!progress.unlocked.includes(id)) progress.unlocked.push(id);
+    }
+    return progress;
+  } catch {
+    return emptyProgress();
+  }
+}
+
+export function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
+  if (!store) return;
+  try {
+    store.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Storage full or blocked: progress stays in memory only.
+  }
+}
+
+/**
+ * Records a completed level: marks it completed, unlocks `next` and keeps the best time.
+ * `fullRun` is false for runs that used a checkpoint restart or a debug teleport: they count as
+ * completions but never as time records.
+ */
+export function recordCompletion(
+  level: LevelId,
+  timeS: number,
+  options: { next?: LevelId; fullRun?: boolean; store?: ProgressStore | null } = {},
+): CompletionResult {
+  const store = options.store === undefined ? defaultStore() : options.store;
+  const progress = loadProgress(store);
+  const previous = progress.levels[level];
+  const previousBestS = previous?.bestTimeS ?? null;
+  const fullRun = options.fullRun ?? true;
+  const newRecord = fullRun && (previousBestS === null || timeS < previousBestS);
+  progress.levels[level] = {
+    completed: true,
+    bestTimeS: newRecord ? timeS : previousBestS,
+  };
+  if (options.next && !progress.unlocked.includes(options.next)) progress.unlocked.push(options.next);
+  saveProgress(progress, store);
+  return { progress, newRecord, previousBestS };
+}
