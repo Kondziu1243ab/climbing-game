@@ -2,9 +2,9 @@ import gsap from 'gsap';
 import { Circle, Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import {
-  DEFAULT_OCTOPUS_SKIN_INDEX,
-  OCTOPUS_SKINS,
+  cycleSelectedOctopusSkin,
   getOctopusSkinName,
+  getSelectedOctopusSkin,
 } from '../entities/skins';
 import { Scene, type SceneContext } from '../engine/Scene';
 import {
@@ -20,6 +20,8 @@ import {
 } from '../i18n';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 import { OctopusPreview } from './OctopusPreview';
+import { PillButton } from './PillButton';
+import { PlaygroundScene } from './PlaygroundScene';
 
 interface Bubble {
   gfx: Graphics;
@@ -61,8 +63,6 @@ const SKIN_ARROW_RADIUS = 18;
 /** Chevron pointing right; mirrored for the left arrow. */
 const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
 
-/** Skin chosen on the start screen; kept while the app runs so it survives returning to the menu. */
-let selectedSkinIndex = DEFAULT_OCTOPUS_SKIN_INDEX;
 
 /**
  * Living title screen set inside the ABYSS underwater laboratory at 3000 m depth.
@@ -104,6 +104,7 @@ export class StartScreenScene extends Scene {
   private readonly muteIcon = new Graphics();
   private readonly langButton = new Container();
   private langLabel!: Text;
+  private readonly testButton: PillButton;
   private readonly ctaContainer = new Container();
   private readonly ctaBg = new Graphics();
   private readonly ctaGlow = new Graphics();
@@ -145,6 +146,12 @@ export class StartScreenScene extends Scene {
       },
     });
     this.tankLabel.anchor.set(0.5);
+
+    this.testButton = new PillButton(t('testHero'), () => this.handleOpenPlayground(), {
+      width: 96,
+      height: 28,
+      fontSize: 10,
+    });
 
     this.difficultyDescription = new Text({
       text: getDifficultyDescription(this.engine.getDifficultyConfig().id),
@@ -445,12 +452,12 @@ export class StartScreenScene extends Scene {
   private cycleSkin(step: -1 | 1): void {
     if (this.isLaunching) return;
     this.engine.audio.playSfx('ui_click');
-    selectedSkinIndex = (selectedSkinIndex + step + OCTOPUS_SKINS.length) % OCTOPUS_SKINS.length;
+    cycleSelectedOctopusSkin(step);
     this.applySkin(true);
   }
 
   private applySkin(animate: boolean): void {
-    const skin = OCTOPUS_SKINS[selectedSkinIndex];
+    const skin = getSelectedOctopusSkin();
     this.octopus.setSkin(skin);
     this.updateTankLabel();
 
@@ -464,7 +471,7 @@ export class StartScreenScene extends Scene {
   }
 
   private updateTankLabel(): void {
-    const skin = OCTOPUS_SKINS[selectedSkinIndex];
+    const skin = getSelectedOctopusSkin();
     this.tankLabel.text = getOctopusSkinName(skin);
   }
 
@@ -586,7 +593,7 @@ export class StartScreenScene extends Scene {
     depthBadge.position.set(0, HEADER_BADGE_Y);
 
     this.topHeader.addChild(depthBadge, this.titleText, this.subtitleText);
-    this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton);
+    this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton, this.testButton);
   }
 
   private drawMuteIcon(): void {
@@ -720,6 +727,14 @@ export class StartScreenScene extends Scene {
     this.uiLayer.addChild(this.bottomControls);
   }
 
+  private handleOpenPlayground(): void {
+    if (this.isLaunching) return;
+    this.engine.audio.playSfx('ui_click');
+    this.engine.setScene(
+      new PlaygroundScene(this.engine, () => this.engine.setScene(new StartScreenScene(this.engine))),
+    );
+  }
+
   private handleToggleLanguage = (): void => {
     if (this.isLaunching) return;
     this.engine.audio.playSfx('ui_click');
@@ -734,6 +749,7 @@ export class StartScreenScene extends Scene {
     this.subtitleText.text = t('gameSubtitle');
     this.difficultyHeadingText.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');
+    this.testButton.setLabel(t('testHero'));
     this.controlHintText.text = t('controlsHint');
     for (const pill of this.difficultyPills) {
       pill.label.text = getDifficultyLabel(pill.id);
@@ -806,7 +822,7 @@ export class StartScreenScene extends Scene {
     this.launchTimeline
       .to(this.ctaContainer.scale, { x: 1.05, y: 1.05, duration: 0.12, ease: 'power1.out' })
       .to(
-        [this.topHeader, this.bottomControls, this.muteButton, this.skinSelector],
+        [this.topHeader, this.bottomControls, this.muteButton, this.testButton, this.skinSelector],
         {
           alpha: 0,
           y: '+=16',
@@ -973,6 +989,7 @@ export class StartScreenScene extends Scene {
     const topPad = Math.max(24, height * 0.05);
     this.topHeader.position.set(centerX, topPad);
     this.muteButton.position.set(this.stageWidth - 28, topPad + 14);
+    this.testButton.position.set(this.stageWidth - 104, topPad + 13);
     // Language button sits on the left, mute on the right, both above the depth badge
     this.langButton.position.set(MARGIN + LANG_BUTTON_WIDTH / 2, topPad + 13);
     this.bottomControls.position.set(centerX, height - 102);

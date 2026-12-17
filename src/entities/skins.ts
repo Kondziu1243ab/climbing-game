@@ -212,6 +212,19 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   },
 ];
 
+/** Skin currently selected by the player. Shared by the start screen and the playground. */
+let selectedSkinIndex = DEFAULT_OCTOPUS_SKIN_INDEX;
+
+export function getSelectedOctopusSkin(): OctopusSkin {
+  return OCTOPUS_SKINS[selectedSkinIndex];
+}
+
+/** Moves the selection by `step` skins, wrapping around at both ends. */
+export function cycleSelectedOctopusSkin(step: number): void {
+  const count = OCTOPUS_SKINS.length;
+  selectedSkinIndex = (((selectedSkinIndex + step) % count) + count) % count;
+}
+
 /** Localised display name of a skin, following the current UI language. */
 export function getOctopusSkinName(skin: OctopusSkin): string {
   return getLanguage() === 'en' ? skin.name.en : skin.name.pl;
