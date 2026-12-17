@@ -34,7 +34,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // Section 1: the night watch notices the specimen; the station switches to ANOMALY.
-  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }] },
+  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }, { type: 'beat', scale: 0.3, duration: 1.1 }] },
   { id: 's1-anomaly', when: { kind: 'above', y: -900 }, steps: [{ type: 'station', state: 'ANOMALY' }] },
 
   // Section 2: breach warning; the gallery wakes the nets, the young researcher backs away.
@@ -43,15 +43,19 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 's2-gallery',
     when: { kind: 'above', y: -2640 },
     steps: [
+      { type: 'beat', scale: 0.3, duration: 1.1 },
       { type: 'scientist', id: 'gallery-tapper', reaction: 'tapGlass' },
       { type: 'scientist', id: 'gallery-clicker', reaction: 'pressPanel', at: 0.3 },
       { type: 'scientist', id: 'gallery-young', reaction: 'backAway', at: 0.6 },
     ],
   },
 
+  // First net sensor (section 2 C): a one-off tip on how to switch the net off with ink.
+  { id: 's2-sensor-tip', when: { kind: 'above', y: -3380 }, steps: [{ type: 'tip', id: 'sensor' }] },
+
   // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
   { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
-  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }] },
+  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1 }] },
   { id: 's3-voltage', when: { kind: 'above', y: -6000 }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
 
   // Section 4: red alarm, then the scientists cut the power (the blackout stretch).
@@ -60,6 +64,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 'blackout-on',
     when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.bottom },
     steps: [
+      { type: 'beat', scale: 0.3, duration: 1.1 },
       { type: 'scientist', id: 'operator', reaction: 'cutPower' },
       { type: 'sfx', sound: 'power_down' },
       { type: 'station', state: 'BLACKOUT' },
@@ -83,6 +88,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     steps: [
       { type: 'station', state: 'LOCKDOWN' },
       { type: 'sfx', sound: 'siren' },
+      { type: 'beat', scale: 0.3, duration: 1.4 },
       { type: 'scientist', id: 'chief', reaction: 'pressButton' },
       { type: 'scientist', id: 'young-lockdown', reaction: 'restrain', at: 0.2 },
       { type: 'shake', amount: 4, at: 0.4 },

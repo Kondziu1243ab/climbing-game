@@ -53,6 +53,10 @@ export type ScriptAction =
   | { type: 'bubbles'; pos: Vec2 }
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
+  /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
+  | { type: 'tip'; id: 'sensor' }
+  /** A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). */
+  | { type: 'beat'; scale: number; duration: number }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
   | { type: 'launchPlayer'; speed: number; towardX: number }
   | { type: 'zoom'; to: number; duration: number }
@@ -80,6 +84,8 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'flicker',
   'bubbles',
   'hint',
+  'tip',
+  'beat',
   'launchPlayer',
   'zoom',
   'fade',

@@ -468,6 +468,10 @@ export abstract class GameplayScene extends Scene {
       case 'blackout':
         this.setBlackout(action.on, instant);
         break;
+      case 'beat':
+        // TODO(animacje): subtelna animacja Oktusia na czas beatu — zwalnia ruch macek, zerka
+        // w stronę sceny z naukowcem (czas świata jest już spowolniony przez TimeController.beat).
+        break;
       case 'shake':
         this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
         break;

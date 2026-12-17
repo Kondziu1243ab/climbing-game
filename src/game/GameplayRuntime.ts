@@ -470,6 +470,9 @@ export class GameplayRuntime {
       case 'armChase':
         this.chase?.arm();
         break;
+      case 'beat':
+        if (!instant) this.options.time.beat(action.scale, action.duration);
+        break;
       case 'controls':
         this.controlsLocked = action.locked;
         if (action.locked) this.pendingRelease = null;
