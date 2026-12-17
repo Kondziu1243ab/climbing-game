@@ -119,7 +119,10 @@ export class Level1Laboratorium extends GameplayScene {
   }
 
   protected override onCheckpoint(index: number): void {
-    if (index > 0) this.showMessage(t('level_checkpoint'), 0x99f6e4);
+    if (index > 0) {
+      this.engine.audio.playSfx('checkpoint');
+      this.showMessage(t('level_checkpoint'), 0x99f6e4);
+    }
   }
 
   /** The valve is reached: the finale cutscene (level script) takes over. */

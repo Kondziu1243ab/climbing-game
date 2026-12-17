@@ -17,11 +17,12 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 - `src/` — kod źródłowy gry:
   - `engine/` — rdzeń silnika (`Engine`, `Scene`, `Camera`, `InputManager`)
   - `physics/` — fizyka, stałe i kolizje (`PhysicsWorld`, `collision`, `slingshot`)
-  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami)
+  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami, `hazardSounds` — hooki dźwięków faz zagrożeń; `script/` — skrypt poziomu: `LevelScript` (triggery, przerywniki, odtwarzanie stanu przy restarcie) i `StationState` (nastrój stacji))
   - `entities/` — obiekty gry (`Player`, `PlayerView`, `Shrimp`, `enemies/`, `hazards/` — zagrożenia laboratorium: dysze, siatki, kable, zaciski, pościg grodzi, `CycleTimeline`, `labConstants`)
-  - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/`, `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1)
+  - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/` — mapa `level1Map`, skrypt `level1Script` (eksportuje `LEVEL1` = mapa + skrypt), tło `level1Backdrop` i widoki w `view/`; `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1)
   - `audio/` — warstwa dźwięku (`AudioManager`)
-  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DebugOverlay`)
+  - `save/` — zapis postępu w localStorage (`progress`: ukończone etapy, odblokowania, rekordy czasu)
+  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground; `LevelCompleteOverlay` — podsumowanie ukończonego etapu); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DoorsView` — drzwi sterowane skryptem, `DebugOverlay`)
 - `assets/` — zasoby gry
 - `designs/` — projekty i założenia
 - `implementation-plans/` — plany implementacji

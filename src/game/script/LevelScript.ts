@@ -1,3 +1,4 @@
+import type { SoundId } from '../../audio/types';
 import type { RectShape, Vec2 } from '../../physics/types';
 import type { StationStateId } from './StationState';
 
@@ -56,6 +57,8 @@ export type ScriptAction =
   | { type: 'launchPlayer'; speed: number; towardX: number }
   | { type: 'zoom'; to: number; duration: number }
   | { type: 'fade'; duration: number }
+  /** Sound hook (played by the scene's AudioManager). */
+  | { type: 'sfx'; sound: SoundId }
   /** The level is complete (save progress, show the summary). */
   | { type: 'complete' };
 
@@ -81,6 +84,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'zoom',
   'fade',
   'complete',
+  'sfx',
 ]);
 
 interface PendingStep {

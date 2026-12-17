@@ -59,6 +59,8 @@ export const LAB_CONSTANTS = {
   CHASE_FAR_GAP: 620,
   CHASE_CATCHUP_PER_PX: 0.6,
   CHASE_MAX_SPEED: 420,
+  /** Share of the difficulty hazard-speed multiplier applied to the chase (see chaseDifficultyFactor). */
+  CHASE_DIFFICULTY_SHARE: 0.5,
   CHASE_HIT_SLOW_FACTOR: 0.45,
   CHASE_HIT_SLOW_S: 1.5,
   /** The proximity indicator shows below this gap. */

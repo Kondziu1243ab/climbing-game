@@ -26,8 +26,10 @@ export class LiveWire {
   /** Pendulum angle (radians). */
   public angle = 0;
   private clock = 0;
+  private readonly speed: number;
 
   constructor(id: string, public readonly def: LiveWireDef, speedMultiplier = 1) {
+    this.speed = speedMultiplier > 0 ? speedMultiplier : 1;
     this.shape = { kind: 'capsule', ax: 0, ay: 0, bx: 0, by: 0, r: L.WIRE_RADIUS_ARC };
     this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: false, tag: 'electric' };
     const timing: CycleTiming = def.timing ?? L.WIRE_TIMING;
@@ -44,7 +46,8 @@ export class LiveWire {
   }
 
   public update(dt: number): void {
-    this.clock += dt;
+    // The pendulum swings faster on harder difficulties, like every timed hazard.
+    this.clock += dt * this.speed;
     this.timeline.update(dt);
     this.applyGeometry();
   }

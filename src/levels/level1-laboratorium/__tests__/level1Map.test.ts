@@ -74,6 +74,14 @@ describe('level 1 map: design rules', () => {
     }, 120_000);
   });
 
+  // The chase and the faster hazards of the hard difficulty still leave the shaft beatable.
+  it('section 5 (shaft) can be climbed on the hard difficulty', () => {
+    const shaft = MAP.sections.length - 1;
+    const route = checkSectionRoute(MAP, shaft);
+    const run = replayRoute(MAP, shaft, route.path, { hazardSpeedMultiplier: 1.25 });
+    expect(run.blockedAt, run.reason).toBeNull();
+  }, 60_000);
+
   it('no hazard ever reaches a section spawn or a checkpoint', () => {
     const runtime = new GameplayRuntime(MAP, {
       time: new TimeController(),

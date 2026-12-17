@@ -318,6 +318,16 @@ export function onLanguageChange(listener: LanguageListener): () => void {
   };
 }
 
+/** Keys defined for a language (tests check that both languages define the same set). */
+export function translationKeys(lang: LanguageId): string[] {
+  return Object.keys(TRANSLATIONS[lang]);
+}
+
+/** Text in a given language without switching the current one. */
+export function translate(lang: LanguageId, key: TranslationKey): string {
+  return (TRANSLATIONS[lang] as Record<string, string>)[key];
+}
+
 export function t(key: TranslationKey): string {
   return TRANSLATIONS[currentLanguage][key];
 }

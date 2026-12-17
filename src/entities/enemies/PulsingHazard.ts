@@ -33,10 +33,11 @@ export class PulsingHazard {
     id: string,
     shape: Shape,
     public readonly timing: PulseTiming,
+    speedMultiplier = 1,
   ) {
     this.collider = { id, shape, surface: 'HAZARD', enabled: false };
     // Starts at the warning: rest is empty, "off" is the recover phase.
-    this.timeline = new CycleTimeline({ rest: 0, telegraph: timing.warning, active: timing.active, recover: timing.off, offset: timing.offset });
+    this.timeline = new CycleTimeline({ rest: 0, telegraph: timing.warning, active: timing.active, recover: timing.off, offset: timing.offset }, speedMultiplier);
     this.sync();
   }
 

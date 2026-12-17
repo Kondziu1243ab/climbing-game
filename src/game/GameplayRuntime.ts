@@ -2,7 +2,7 @@ import { PatrolEnemy } from '../entities/enemies/PatrolEnemy';
 import { PulsingHazard } from '../entities/enemies/PulsingHazard';
 import { Player } from '../entities/Player';
 import { BubbleJet } from '../entities/hazards/BubbleJet';
-import { BulkheadChase } from '../entities/hazards/BulkheadChase';
+import { BulkheadChase, chaseDifficultyFactor } from '../entities/hazards/BulkheadChase';
 import { InkCloud } from '../entities/hazards/InkCloud';
 import { LAB_CONSTANTS as L } from '../entities/hazards/labConstants';
 import { LiveWire } from '../entities/hazards/LiveWire';
@@ -130,7 +130,7 @@ export class GameplayRuntime {
     this.events = options.events ?? {};
     this.player = new Player({ maxHp: options.maxHp, inkRestoreMultiplier: options.inkRestoreMultiplier });
     this.checkpoints = new CheckpointTracker(level.checkpoints);
-    this.chase = level.chase ? new BulkheadChase(level.chase) : null;
+    this.chase = level.chase ? new BulkheadChase(level.chase, chaseDifficultyFactor(options.hazardSpeedMultiplier)) : null;
     this.script = level.script ? new LevelScript(level.script, (action, instant) => this.applyScript(action, instant)) : null;
     this.build();
   }
@@ -369,7 +369,7 @@ export class GameplayRuntime {
       this.physics.addCollider(enemy.collider);
     });
     level.pulsing.forEach((def, i) => {
-      const hazard = new PulsingHazard(`pulse-${i}`, def.shape, def.timing);
+      const hazard = new PulsingHazard(`pulse-${i}`, def.shape, def.timing, this.options.hazardSpeedMultiplier);
       this.pulsing.push(hazard);
       this.physics.addCollider(hazard.collider);
     });

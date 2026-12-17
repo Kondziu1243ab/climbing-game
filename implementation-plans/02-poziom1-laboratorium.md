@@ -248,10 +248,10 @@ Każde zadanie kończy się działającym stanem i commitem. `[L]` = czysta logi
 - [x] **D6** Finał: zawór, `Cutscene` wyrzutu (auto-lot, zoom 0.9, zatrzaśnięcie, fade do czerni), `save/progress` (ukończenie, odblokowanie Etapu 2, rekord czasu), `LevelCompleteOverlay` (czas, skoki, krewetki, trafienia; „Dalej” → Etap 2 placeholder / „Powtórz”).
 
 ### Etap E — Integracja i warstwa systemowa
-- [ ] **E1** Mnożniki trudności (`hazardSpeedMultiplier` → `CycleTimeline` i tempo pościgu, `maxHp`, `inkRestoreMultiplier`).
-- [ ] **E2** Teksty i18n PL/EN: podpowiedź, komunikaty porażki, overlay ukończenia, panele (panele zostają po angielsku jako „diegetyczne”).
-- [ ] **E3** Hooki audio: nowe `SoundId` (dysza, siatka ×3 fazy, kabel, gródź, syrena, zawór, checkpoint) wołane z faz `CycleTimeline` / skryptu. Bez plików dźwiękowych na tym etapie.
-- [ ] **E4** Ustawienie „ograniczenie błysków” (alarm, blackout, łuki, shake).
+- [x] **E1** Mnożniki trudności (`hazardSpeedMultiplier` → `CycleTimeline` i tempo pościgu, `maxHp`, `inkRestoreMultiplier`).
+- [x] **E2** Teksty i18n PL/EN: podpowiedź, komunikaty porażki, overlay ukończenia, panele (panele zostają po angielsku jako „diegetyczne”).
+- [x] **E3** Hooki audio: nowe `SoundId` (dysza, siatka ×3 fazy, kabel, gródź, syrena, zawór, checkpoint) wołane z faz `CycleTimeline` / skryptu. Bez plików dźwiękowych na tym etapie.
+- [~] **E4** _(pominięte — decyzja użytkownika: niepotrzebne)_ Ustawienie „ograniczenie błysków” (alarm, blackout, łuki, shake).
 
 ### Etap F — Weryfikacja i strojenie
 - [ ] **F1** `npm run typecheck`, `npm test`, `npm run build`.
@@ -326,3 +326,9 @@ Docelowe grafiki i sprite’y, animacje bohatera specyficzne dla etapu (poza czy
 - **Finał:** przyssanie do zaworu → stop pościgu, `PURGE`, blokada sterowania, zawór i właz się otwierają, wyrzut w górę (1000 px/s, prowadzony do środka zaworu, bez przyssania), zoom 0,9, zatrzaśnięcie, wygaszenie do czerni, `complete`. Zapis w `src/save/progress.ts` (localStorage: ukończone, odblokowane, rekord czasu; rekord tylko z przejścia bez restartów i teleportów) i `LevelCompleteOverlay` (czas, skoki, krewetki, trafienia, rekord; „Powtórz” / „Dalej” → zaślepka Etapu 2 z powrotem do menu).
 - **Inne:** woda kanału (`GreyboxWorldView.channel`) leży teraz pod warstwą `worldBack`, inaczej tło było niewidoczne. W trybie dev silnik jest dostępny jako `window.__engine` (smoke testy w przeglądarce).
 - **Testy:** `LevelScript` + `StationState` (8), skrypt poziomu w runtime (9: prolog, blokada strzału, pokrywa, nastrój stacji, zaciemnienie, lockdown, gródź blokuje drogę, odtworzenie CP2, finał do `complete`), zapis postępu (4). Smoke test Playwright: prolog, sekcje, zaciemnienie, lockdown, CP2, finał i ekran ukończenia bez błędów w konsoli.
+
+### Etap E (zrobione E1–E3, E4 pominięte)
+- **E1 Trudność:** mnożnik tempa zagrożeń działa teraz na wszystko, co ma rytm: dysze, siatki, kable (także wahadło), zaciski, zagrożenia pulsujące piaskownicy i pościg. Pościg dostaje tylko połowę mnożnika (`CHASE_DIFFICULTY_SHARE = 0,5`: łatwy ×0,9, trudny ×1,125), bo jego tempo jest blisko tempa sprawnego gracza. Telegraph nigdy nie schodzi poniżej 0,5 s (bez zmian). HP i odnawianie atramentu działały już wcześniej. Bot przechodzi wszystkie sekcje na ×0,8 i ×1,25; test na stałe sprawdza szyb z pościgiem na trudnym.
+- **E2 Teksty:** wszystkie teksty poziomu dla gracza są w i18n PL/EN. Panele stacji, `FEED`, numery zbiorników i `ABYSS-08` celowo zostają po angielsku (napisy ze świata gry). Test pilnuje, że oba języki mają ten sam zestaw kluczy i żaden tekst nie jest pusty.
+- **E3 Audio:** nowe `SoundId` (dysza ×2, siatka ×3, czujnik, kabel ×2, zacisk ×2, pokrywa, zanik zasilania, syrena, gródź, zawór ×2, checkpoint) — tylko hooki, bez plików. Zagrożenia: `src/game/hazardSounds.ts` zamienia zmiany faz `CycleTimeline` na dźwięki, tylko dla zagrożeń w zasięgu ok. ekranu od gracza (`HEARING_RANGE` 520 px). Skrypt ma akcję `sfx` (pokrywa, zanik zasilania, syrena, gródź, zawór); start pościgu i checkpoint grają z hooków sceny.
+- **E4:** pominięte. Istniejące zachowanie zostaje: przy systemowym `prefers-reduced-motion` zaciemnienie zapada płynnie zamiast migać, a pulsowanie alarmu i wstrząsy są słabsze.

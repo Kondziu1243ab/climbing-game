@@ -7,6 +7,7 @@ import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/LevelDef';
+import { HazardSoundTracker } from '../../game/hazardSounds';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
@@ -79,6 +80,8 @@ export abstract class GameplayScene extends Scene {
   protected readonly worldDecor = new Container();
   /** Script-driven doors (tank lid, shaft bulkhead, valve). */
   protected readonly doorsView: DoorsView;
+  /** Phase changes of nearby timed hazards → sound hooks. */
+  private readonly hazardSounds: HazardSoundTracker;
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
   protected readonly blackout = new BlackoutOverlay();
   protected readonly chaseView: ChaseView | null;
@@ -126,7 +129,7 @@ export abstract class GameplayScene extends Scene {
         contact: (contact) => this.handleContact(contact),
         attached: (contact) => this.handleAttached(contact),
         hit: (collider) => this.handleHit(collider),
-        netBlinded: () => this.engine.audio.playSfx('ink_empty'),
+        netBlinded: () => this.engine.audio.playSfx('sensor_blind'),
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
         shrimp: () => this.engine.audio.playSfx('shrimp_pickup'),
@@ -155,6 +158,7 @@ export abstract class GameplayScene extends Scene {
     );
     this.labHazards = new LabHazardsView(this.runtime);
     this.doorsView = new DoorsView(config.level.doors ?? []);
+    this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
   }
@@ -188,6 +192,7 @@ export abstract class GameplayScene extends Scene {
   protected onSection(_index: number): void {}
 
   protected onRespawn(_point: RespawnPoint): void {
+    this.hazardSounds.sync();
     this.engine.input.cancelDrag();
     this.engine.camera.snapTo(this.runtime.player.body.position.y);
   }
@@ -220,6 +225,7 @@ export abstract class GameplayScene extends Scene {
   protected onComplete(): void {}
 
   protected onChaseStarted(): void {
+    this.engine.audio.playSfx('bulkhead_slam');
     this.engine.camera.addShake(6);
   }
 
@@ -394,6 +400,8 @@ export abstract class GameplayScene extends Scene {
     );
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
 
+    for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
+
     // Views
     this.worldView.update(dt);
     this.labHazards.update(dt, this.debug.visible);
@@ -467,6 +475,9 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'controls':
         if (action.locked) this.engine.input.cancelDrag();
+        break;
+      case 'sfx':
+        this.engine.audio.playSfx(action.sound);
         break;
       default:
         break;

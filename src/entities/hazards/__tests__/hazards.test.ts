@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import { BubbleJet } from '../BubbleJet';
-import { BulkheadChase } from '../BulkheadChase';
+import { BulkheadChase, chaseDifficultyFactor } from '../BulkheadChase';
+import { PulsingHazard } from '../../enemies/PulsingHazard';
 import { InkCloud } from '../InkCloud';
 import { LAB_CONSTANTS as L } from '../labConstants';
 import { LiveWire } from '../LiveWire';
@@ -187,5 +188,39 @@ describe('BulkheadChase', () => {
     chase.start(0);
     expect(chase.proximity(0)).toBe(0);
     expect(chase.proximity(chase.lineY - L.CHASE_NEAR_GAP / 2)).toBeCloseTo(0.5);
+  });
+});
+
+describe('difficulty (hazard speed multiplier)', () => {
+  it('swings the pendulum wire faster on hard', () => {
+    const def = { kind: 'pendulum' as const, anchor: { x: 0, y: 0 }, length: 100, amplitude: 0.8, period: 4 };
+    const normal = new LiveWire('n', def, 1);
+    const hard = new LiveWire('h', def, 2);
+    normal.update(1);
+    hard.update(0.5);
+    expect(hard.angle).toBeCloseTo(normal.angle);
+  });
+
+  it('speeds up pulsing hazards but keeps the warning readable', () => {
+    const shape: RectShape = { kind: 'rect', x: 0, y: 0, w: 10, h: 10 };
+    const timing = { warning: 1, active: 1, off: 2 };
+    const hard = new PulsingHazard('h', shape, timing, 2);
+    advance((dt) => hard.update(dt), 0.6);
+    // The 1 s warning becomes 0.5 s (never shorter): the hazard is already active at 0.6 s.
+    expect(hard.collider.enabled).toBe(true);
+  });
+
+  it('applies only half of the difficulty to the chase', () => {
+    expect(chaseDifficultyFactor(1)).toBe(1);
+    expect(chaseDifficultyFactor(1.25)).toBeCloseTo(1.125);
+    expect(chaseDifficultyFactor(0.8)).toBeCloseTo(0.9);
+    const easy = new BulkheadChase({ triggerY: 0, stopY: -5000 }, chaseDifficultyFactor(0.8));
+    const hard = new BulkheadChase({ triggerY: 0, stopY: -5000 }, chaseDifficultyFactor(1.25));
+    easy.update(0.016, 0);
+    hard.update(0.016, 0);
+    easy.update(1, -10);
+    hard.update(1, -10);
+    expect(hard.speed).toBeGreaterThan(easy.speed);
+    expect(hard.speed).toBeCloseTo(L.CHASE_BASE_SPEED * 1.125);
   });
 });

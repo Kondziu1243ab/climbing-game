@@ -20,6 +20,8 @@ export interface ReplayOptions {
   waitStepS?: number;
   /** How close the landing must be to the planned attach point. */
   tolerance?: number;
+  /** Difficulty hazard speed (1 = normal). */
+  hazardSpeedMultiplier?: number;
 }
 
 export interface ReplayResult {
@@ -53,7 +55,7 @@ interface Attempt {
   reason?: string;
 }
 
-function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitSteps: number[], tolerance: number): Attempt {
+function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitSteps: number[], tolerance: number, speed: number): Attempt {
   let hit: string | null = null;
   const runtime = new GameplayRuntime(level, {
     time: new TimeController(),
@@ -61,7 +63,7 @@ function attempt(level: LevelDef, sectionIndex: number, path: ReachNode[], waitS
     getMaxDrag: () => MAX_DRAG,
     maxHp: 99,
     inkRestoreMultiplier: 1,
-    hazardSpeedMultiplier: 1,
+    hazardSpeedMultiplier: speed,
     events: { hit: (collider) => (hit ??= `hit by ${collider.id} at y=${Math.round(runtime.player.body.position.y)}`) },
   });
   runtime.respawn();
@@ -97,12 +99,13 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
   const maxWait = Math.round((options.maxWaitS ?? 4) / C.FIXED_DT);
   const waitStep = Math.max(1, Math.round((options.waitStepS ?? 0.1) / C.FIXED_DT));
   const tolerance = options.tolerance ?? 30;
+  const speed = options.hazardSpeedMultiplier ?? 1;
   const waits: number[] = [];
   let timeS = 0;
   for (let n = 1; n < path.length; n++) {
     let chosen: number | null = null;
     for (let w = 0; w <= maxWait; w += waitStep) {
-      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance);
+      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed);
       if (result.ok) {
         chosen = w;
         timeS = result.timeS;
@@ -110,7 +113,7 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
       }
     }
     if (chosen === null) {
-      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance).reason;
+      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed).reason;
       return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, blockedAt: n, reason };
     }
     waits.push(chosen);

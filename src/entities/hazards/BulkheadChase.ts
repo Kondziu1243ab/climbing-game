@@ -13,6 +13,14 @@ export interface ChaseDef {
   requiresArm?: boolean;
 }
 
+/**
+ * How much the difficulty's hazard speed changes the chase. Only half of it: the chase speed
+ * is tuned close to a fluent player's pace, so a full ×1.25 on hard would make it unwinnable.
+ */
+export function chaseDifficultyFactor(hazardSpeedMultiplier: number): number {
+  return 1 + (hazardSpeedMultiplier - 1) * L.CHASE_DIFFICULTY_SHARE;
+}
+
 export type ChaseState = 'idle' | 'running' | 'stopped';
 
 /**
