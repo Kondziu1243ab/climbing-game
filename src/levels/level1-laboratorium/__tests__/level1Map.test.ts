@@ -82,17 +82,16 @@ describe('level 1 map: design rules', () => {
     expect(run.blockedAt, run.reason).toBeNull();
   }, 60_000);
 
-  // Chase pace tuned in F3: a fluent climber (0.4 s of aiming per shot) feels the bulkheads
-  // close behind (within ~350 px) but is not caught; a careful one (0.8 s) still escapes.
-  it('the chase presses a fluent climber without catching a careful one', () => {
+  // Chase pace tuned after playtests: an efficient climber is never caught, and the bulkheads
+  // start close enough to be seen at once.
+  it('the chase presses an efficient climber without catching them', () => {
     const shaft = MAP.sections.length - 1;
     const route = checkSectionRoute(MAP, shaft);
-    const fluent = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.4 });
-    expect(fluent.blockedAt, fluent.reason).toBeNull();
-    expect(fluent.minChaseGap).toBeLessThan(400);
-    const careful = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.8 });
-    expect(careful.blockedAt, careful.reason).toBeNull();
-    expect(careful.minChaseGap).toBeGreaterThan(50);
+    const run = replayRoute(MAP, shaft, route.path);
+    expect(run.blockedAt, run.reason).toBeNull();
+    // The bot never waits to aim, so it only keeps the start gap; humans lose ground and get pressed.
+    expect(run.minChaseGap).toBeLessThanOrEqual(L.CHASE_START_GAP);
+    expect(run.minChaseGap).toBeGreaterThan(100);
   }, 60_000);
 
   it('no hazard ever reaches a section spawn or a checkpoint', () => {

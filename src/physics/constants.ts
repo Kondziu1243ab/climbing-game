@@ -22,6 +22,9 @@ export const PHYSICS_CONSTANTS = {
   REATTACH_COOLDOWN_S: 0.14,
 
   INK_MAX: 100,
+  /** Stranded (no ink, almost still, not attached) for this long -> a one-shot ink reserve. */
+  STRANDED_RESERVE_DELAY_S: 1,
+  STRANDED_SPEED: 60,
   INK_COST_MIN: 22,
   INK_COST_MAX: 34,
   SHRIMP_INK_RESTORE: 45,

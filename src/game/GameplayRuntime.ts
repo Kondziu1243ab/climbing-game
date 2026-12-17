@@ -226,7 +226,11 @@ export class GameplayRuntime {
     player.update(worldDt);
     if (this.scriptedFlightX !== null) this.steerScriptedFlight();
     const result = this.physics.step(player.body, worldDt);
-    for (const contact of result.contacts) this.events.contact?.(contact);
+    for (const contact of result.contacts) {
+      // A bounce pad is an active launcher: every real bounce refills the ink.
+      if (contact.collider.surface === 'BOUNCE_PAD') player.ink = C.INK_MAX;
+      this.events.contact?.(contact);
+    }
     if (result.attached) this.onAttached(result.attached);
 
     // Damage uses the small hurtbox (§7.1); hazards are not solid.

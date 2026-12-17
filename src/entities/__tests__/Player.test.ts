@@ -70,4 +70,25 @@ describe('Player', () => {
     p.takeHit({ x: 0, y: -1 });
     expect(p.hp).toBe(p.maxHp);
   });
+
+  it('grants a small ink reserve when stranded without ink', () => {
+    const p = new Player();
+    p.tryLaunch(FULL_PULL, MAX_DRAG);
+    p.ink = 0;
+    p.body.velocity.x = 0;
+    p.body.velocity.y = 0;
+    for (let i = 0; i < 40; i++) p.update(0.025); // 1 s
+    expect(p.ink).toBeGreaterThanOrEqual(C.INK_COST_MAX);
+    expect(p.reserveGranted).toBe(true);
+    expect(p.canAim).toBe(true);
+  });
+
+  it('does not grant the reserve while still moving fast', () => {
+    const p = new Player();
+    p.tryLaunch(FULL_PULL, MAX_DRAG);
+    p.ink = 0;
+    p.body.velocity.y = -400;
+    for (let i = 0; i < 80; i++) p.update(0.025);
+    expect(p.ink).toBe(0);
+  });
 });
