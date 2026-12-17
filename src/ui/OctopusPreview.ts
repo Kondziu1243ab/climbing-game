@@ -1,9 +1,14 @@
 import { Container, Graphics, Point } from 'pixi.js';
+import { type OctopusPalette, OCTOPUS_SKINS, DEFAULT_OCTOPUS_SKIN_INDEX } from '../entities/skins';
+
+const TENTACLE_OFFSETS = [-20, -10, 0, 10, 20];
+const TENTACLE_LENGTHS = [22, 26, 28, 26, 22];
 
 /**
  * Animated preview of the main character ("Oktuś" / Obiekt #08) for the start screen.
  * Layered according to `designs/design-bohatera.md`:
  * 1. Bioluminescent glow, 2. Flexible tentacles, 3. Coral-peach mantle, 4. Tracking eyes.
+ * The colours come from an `OctopusPalette`, so the skin can be swapped at runtime.
  */
 export class OctopusPreview extends Container {
   private readonly bodyGroup = new Container();
@@ -15,6 +20,7 @@ export class OctopusPreview extends Container {
   private readonly leftPupil = new Graphics();
   private readonly rightPupil = new Graphics();
 
+  private palette: OctopusPalette = OCTOPUS_SKINS[DEFAULT_OCTOPUS_SKIN_INDEX].palette;
   private elapsed = 0;
   private targetLookX = 0;
   private targetLookY = 0;
@@ -25,9 +31,14 @@ export class OctopusPreview extends Container {
   constructor() {
     super();
 
-    this.buildGlow();
-    this.buildTentacles();
-    this.buildMantle();
+    for (let i = 0; i < TENTACLE_OFFSETS.length; i++) {
+      const tentacle = new Graphics();
+      tentacle.position.set(TENTACLE_OFFSETS[i], 14);
+      tentacle.rotation = (i - 2) * 0.12;
+      this.tentacles.push(tentacle);
+    }
+
+    this.paintAll();
     this.buildEyes();
 
     this.bodyGroup.addChild(
@@ -41,53 +52,66 @@ export class OctopusPreview extends Container {
     this.addChild(this.bodyGroup);
   }
 
-  private buildGlow(): void {
-    this.glowLayer
-      .circle(0, -4, 64)
-      .fill({ color: 0x22d3ee, alpha: 0.1 })
-      .circle(0, -4, 42)
-      .fill({ color: 0x3ae8ff, alpha: 0.18 });
+  /** Repaints Oktuś with a new skin palette. Eyes, pose and animation state are kept. */
+  public setPalette(palette: OctopusPalette): void {
+    this.palette = palette;
+    this.paintAll();
   }
 
-  private buildTentacles(): void {
-    const offsets = [-20, -10, 0, 10, 20];
-    const lengths = [22, 26, 28, 26, 22];
+  private paintAll(): void {
+    this.paintGlow();
+    this.paintTentacles();
+    this.paintMantle();
+    this.paintSpots();
+  }
 
-    for (let i = 0; i < offsets.length; i++) {
-      const tentacle = new Graphics()
-        .roundRect(-4.5, 0, 9, lengths[i], 4.5)
-        .fill({ color: i % 2 === 0 ? 0xf27461 : 0xe06052 })
-        .circle(0, lengths[i] - 3.5, 2.4)
-        .fill({ color: 0x3ae8ff, alpha: 0.9 });
+  private paintGlow(): void {
+    this.glowLayer
+      .clear()
+      .circle(0, -4, 64)
+      .fill({ color: this.palette.glowOuter, alpha: 0.1 })
+      .circle(0, -4, 42)
+      .fill({ color: this.palette.glowInner, alpha: 0.18 });
+  }
 
-      tentacle.position.set(offsets[i], 14);
-      tentacle.rotation = (i - 2) * 0.12;
-      this.tentacles.push(tentacle);
+  private paintTentacles(): void {
+    for (let i = 0; i < this.tentacles.length; i++) {
+      const length = TENTACLE_LENGTHS[i];
+      this.tentacles[i]
+        .clear()
+        .roundRect(-4.5, 0, 9, length, 4.5)
+        .fill({ color: i % 2 === 0 ? this.palette.tentacleA : this.palette.tentacleB })
+        .circle(0, length - 3.5, 2.4)
+        .fill({ color: this.palette.tentacleTip, alpha: 0.9 });
     }
   }
 
-  private buildMantle(): void {
-    // Subtle purple under-shadow + warm coral-peach head
+  private paintMantle(): void {
+    // Subtle under-shadow + warm head with a soft highlight
     this.mantleLayer
+      .clear()
       .ellipse(0, -4, 27, 29)
-      .fill({ color: 0xb8526e, alpha: 0.45 })
+      .fill({ color: this.palette.mantleShadow, alpha: 0.45 })
       .ellipse(0, -7, 25, 27)
-      .fill({ color: 0xff8a75 })
+      .fill({ color: this.palette.mantle })
       .ellipse(-6, -15, 11, 8)
-      .fill({ color: 0xffb3a1, alpha: 0.5 });
+      .fill({ color: this.palette.mantleHighlight, alpha: 0.5 });
+  }
 
-    // Bioluminescent turquoise spots on the mantle
+  private paintSpots(): void {
+    const { spot, spotBright } = this.palette;
     this.bioSpots
+      .clear()
       .circle(-9, -20, 2.6)
-      .fill({ color: 0x3ae8ff, alpha: 0.95 })
+      .fill({ color: spot, alpha: 0.95 })
       .circle(9, -19, 2.4)
-      .fill({ color: 0x3ae8ff, alpha: 0.95 })
+      .fill({ color: spot, alpha: 0.95 })
       .circle(0, -25, 3)
-      .fill({ color: 0x67f3ff, alpha: 0.95 })
+      .fill({ color: spotBright, alpha: 0.95 })
       .circle(-14, -12, 1.8)
-      .fill({ color: 0x3ae8ff, alpha: 0.8 })
+      .fill({ color: spot, alpha: 0.8 })
       .circle(14, -12, 1.8)
-      .fill({ color: 0x3ae8ff, alpha: 0.8 });
+      .fill({ color: spot, alpha: 0.8 });
   }
 
   private buildEyes(): void {

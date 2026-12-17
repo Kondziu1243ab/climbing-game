@@ -1,6 +1,11 @@
 import gsap from 'gsap';
-import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
+import { Circle, Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
+import {
+  DEFAULT_OCTOPUS_SKIN_INDEX,
+  OCTOPUS_SKINS,
+  getOctopusSkinName,
+} from '../entities/skins';
 import { Scene, type SceneContext } from '../engine/Scene';
 import {
   DIFFICULTY_ORDER,
@@ -39,6 +44,13 @@ const LOGICAL_WIDTH: number = PHYSICS_CONSTANTS.WORLD_WIDTH;
 const PILL_WIDTH = 112;
 const PILL_HEIGHT = 40;
 const PILL_GAP = 10;
+const SKIN_ARROW_OFFSET = 132;
+const SKIN_ARROW_RADIUS = 18;
+/** Chevron pointing right; mirrored for the left arrow. */
+const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
+
+/** Skin chosen on the start screen; kept while the app runs so it survives returning to the menu. */
+let selectedSkinIndex = DEFAULT_OCTOPUS_SKIN_INDEX;
 
 /**
  * Living title screen set inside the ABYSS underwater laboratory at 3000 m depth.
@@ -72,6 +84,8 @@ export class StartScreenScene extends Scene {
   private readonly octopus = new OctopusPreview();
 
   // UI elements
+  private readonly skinSelector = new Container();
+  private readonly skinArrows: Container[] = [];
   private readonly topHeader = new Container();
   private readonly bottomControls = new Container();
   private readonly muteButton = new Container();
@@ -154,6 +168,8 @@ export class StartScreenScene extends Scene {
     this.buildBubbles();
     this.buildTopHeader();
     this.buildBottomControls();
+    this.buildSkinSelector();
+    this.applySkin(false);
 
     this.stageColumn.addChild(
       this.labLayer,
@@ -214,6 +230,8 @@ export class StartScreenScene extends Scene {
     this.ctaPulseTween?.kill();
     this.launchTimeline?.kill();
     gsap.killTweensOf([
+      ...this.skinArrows,
+      this.skinSelector,
       this.topHeader,
       this.bottomControls,
       this.tankLid,
@@ -332,6 +350,110 @@ export class StartScreenScene extends Scene {
       .fill({ color, alpha: 0.25 })
       .circle(0, 0, 4)
       .fill({ color });
+  }
+
+  private buildSkinSelector(): void {
+    const left = this.createSkinArrow(-1);
+    const right = this.createSkinArrow(1);
+    left.position.set(-SKIN_ARROW_OFFSET, 0);
+    right.position.set(SKIN_ARROW_OFFSET, 0);
+
+    this.skinArrows.push(left, right);
+    this.skinSelector.addChild(left, right);
+    this.uiLayer.addChild(this.skinSelector);
+
+    // Idle "breathing" of the arrows, staggered so they do not blink in unison
+    this.skinArrows.forEach((arrow, index) => {
+      gsap.to(arrow, {
+        alpha: 0.55,
+        duration: 1.4,
+        yoyo: true,
+        repeat: -1,
+        ease: 'sine.inOut',
+        delay: index * 0.7,
+      });
+    });
+  }
+
+  private createSkinArrow(direction: -1 | 1): Container {
+    const arrow = new Container();
+
+    // Soft drop shadow under the button
+    const shadow = new Graphics()
+      .circle(0, 3, SKIN_ARROW_RADIUS)
+      .fill({ color: 0x020814, alpha: 0.5 });
+
+    const bg = new Graphics()
+      .circle(0, 0, SKIN_ARROW_RADIUS)
+      .fill({ color: 0x0d263b, alpha: 0.9 })
+      .stroke({ width: 1.5, color: 0x3ae8ff, alpha: 0.5 });
+
+    // Chevron with its own shadow, mirrored for the left arrow
+    const chevron = new Container();
+    chevron.scale.x = direction;
+    const chevronShadow = new Graphics()
+      .poly(CHEVRON_POINTS)
+      .fill({ color: 0x000000, alpha: 0.4 });
+    chevronShadow.position.set(1.5, 1.5);
+    const chevronGlyph = new Graphics()
+      .poly(CHEVRON_POINTS)
+      .fill({ color: 0x7dd3fc })
+      .stroke({ width: 1, color: 0xddf7ff, alpha: 0.6 });
+    chevron.addChild(chevronShadow, chevronGlyph);
+
+    arrow.addChild(shadow, bg, chevron);
+    arrow.hitArea = new Circle(0, 0, SKIN_ARROW_RADIUS + 4);
+    arrow.eventMode = 'static';
+    arrow.cursor = 'pointer';
+
+    arrow.on('pointerover', () => {
+      gsap.to(arrow.scale, { x: 1.1, y: 1.1, duration: 0.15, ease: 'power2.out' });
+      gsap.to(chevronGlyph, { alpha: 1, duration: 0.15 });
+    });
+    arrow.on('pointerout', () => {
+      gsap.to(arrow.scale, { x: 1, y: 1, duration: 0.2, ease: 'power2.out' });
+      gsap.to(chevronGlyph, { alpha: 0.85, duration: 0.2 });
+    });
+    arrow.on('pointerdown', () => {
+      if (!this.isLaunching) {
+        gsap.to(arrow.scale, { x: 0.92, y: 0.92, duration: 0.08 });
+      }
+    });
+    arrow.on('pointerupoutside', () => {
+      gsap.to(arrow.scale, { x: 1, y: 1, duration: 0.15 });
+    });
+    arrow.on('pointertap', () => {
+      gsap.to(arrow.scale, { x: 1.1, y: 1.1, duration: 0.15 });
+      this.cycleSkin(direction);
+    });
+
+    return arrow;
+  }
+
+  private cycleSkin(step: -1 | 1): void {
+    if (this.isLaunching) return;
+    this.engine.audio.playSfx('ui_click');
+    selectedSkinIndex = (selectedSkinIndex + step + OCTOPUS_SKINS.length) % OCTOPUS_SKINS.length;
+    this.applySkin(true);
+  }
+
+  private applySkin(animate: boolean): void {
+    const skin = OCTOPUS_SKINS[selectedSkinIndex];
+    this.octopus.setPalette(skin.palette);
+    this.updateTankLabel();
+
+    if (animate) {
+      gsap.fromTo(
+        this.octopus.scale,
+        { x: 0.8, y: 0.8 },
+        { x: 1, y: 1, duration: 0.45, ease: 'back.out(2)' },
+      );
+    }
+  }
+
+  private updateTankLabel(): void {
+    const skin = OCTOPUS_SKINS[selectedSkinIndex];
+    this.tankLabel.text = getOctopusSkinName(skin);
   }
 
   private buildBubbles(): void {
@@ -600,6 +722,7 @@ export class StartScreenScene extends Scene {
       pill.label.text = getDifficultyLabel(pill.id);
     }
     this.difficultyDescription.text = getDifficultyDescription(this.engine.getDifficulty());
+    this.updateTankLabel();
   }
 
   private selectDifficulty(id: DifficultyId): void {
@@ -666,7 +789,7 @@ export class StartScreenScene extends Scene {
     this.launchTimeline
       .to(this.ctaContainer.scale, { x: 1.05, y: 1.05, duration: 0.12, ease: 'power1.out' })
       .to(
-        [this.topHeader, this.bottomControls, this.muteButton],
+        [this.topHeader, this.bottomControls, this.muteButton, this.skinSelector],
         {
           alpha: 0,
           y: '+=16',
@@ -823,6 +946,7 @@ export class StartScreenScene extends Scene {
     this.statusLed.position.set(centerX + 70, this.tankCenterY + 119);
     this.tankLid.position.set(centerX - 92, this.tankCenterY - 122);
     this.bubblesLayer.position.set(centerX, this.tankCenterY);
+    this.skinSelector.position.set(centerX, this.tankCenterY);
 
     if (!this.isLaunching) {
       this.octopus.position.set(centerX, this.tankCenterY);
