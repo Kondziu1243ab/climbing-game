@@ -1,92 +1,78 @@
-# Etap 1: Podwodne Laboratorium — Opis Eventów i Mechanik Szczegółowych
+# Etap 1: Podwodne Laboratorium — Opis Eventów i Mechanik
 
 > **Dokument mechanik i zdarzeń poziomu (Level Mechanics & Scripted Events)**  
 > **Dokument nadrzędny:** [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md)  
-> **Powiązania poziomowe:** [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-animacji.md)
+> **Powiązania poziomowe:** [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-animacji.md)  
+> **Uwaga:** Dokument opisuje zasady i odczucie. Konkretne liczby (czasy, siły, odległości) ustala się w implementacji.
 
 ---
 
 ## 1. Zakres Mechaniczny Etapu 1
 
-Zgodnie z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md), rdzeń fizyki (`ATTACHED`, `SWIMMING`, `HURT_KNOCKBACK`, proca i atrament) pozostaje niezmienny. Etap 1 wprowadza i konfiguruje następujące systemy specyficzne dla Podwodnego Laboratorium:
-1. Pełne wykorzystanie klas powierzchni (`SAFE_STICKY`, `NON_STICKY`, `BOUNCE_PAD`, `HAZARD`).
-2. Kierunkowe strefy sił dla **Dysz z bąbelkami** (`Directional Force Zones`).
-3. Maszyny stanów czasowych dla **Siatek na wysięgnikach** oraz **Przewodów pod napięciem**.
-4. Skryptowane zdarzenia narracyjno-rozgrywkowe (**Prolog w Zbiorniku**, **Pościg Grodzi w Sekcji 5**, **Wyrzut przez Zawór Odpływowy**).
+Rdzeń fizyki pozostaje bez zmian. Etap 1 wprowadza:
+1. Wszystkie cztery klasy powierzchni (`SAFE_STICKY`, `NON_STICKY`, `BOUNCE_PAD`, `HAZARD`).
+2. Kierunkowe strefy sił — **dysze z bąbelkami**.
+3. Zagrożenia o rytmie czasowym — **siatki na wysięgnikach** i **przewody pod napięciem**.
+4. Skryptowane zdarzenia: **prolog w zbiorniku**, **pościg grodzi**, **wyrzut przez zawór odpływowy**.
 
 ---
 
-## 2. Specyfikacja Stref Sił i Obiektów Interaktywnych
+## 2. Obiekty Interaktywne
 
-### 2.1. Strefy Sił: Dysze Wentylacyjne z Bąbelkami (`Bubble Jet Force Zone`)
-* **Typ z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md):** Kierunkowe pole sił (`Directional Force`).
-* **Obszar działania:** Prostokąt `width = 56..70 px`, `length = 260..380 px` zorientowany wzdłuż wektora dyszy `dir` (`(0, -1)` dla dyszy pionowej lub obrócony o `±30°..45°` dla dyszy skośnych).
-* **Działanie fizyczne w stanie `SWIMMING`:**
-  * Przykłada przyspieszenie `F_jet = dir * JET_ACCEL`, gdzie `JET_ACCEL = 1150 px/s²` (po odjęciu `GRAVITY_WATER = 420 px/s²` daje to netto `~730 px/s²` przyspieszenia w górę).
-  * Dodatkowe tłumienie boczne wewnątrz strumienia (`lateralCentering = 1.8 /s` przyciągające łagodnie do osi strumienia, aby gracz nie wyślizgnął się przypadkowo na samym starcie, ale mógł bez problemu wyskoczyć strzałem z procy).
-  * **Priorytet strzału gracza:** Jeśli gracz wykona strzał procy w locie będąc w strumieniu, jego `launchVelocity` nadpisuje prędkość zgodnie z zasadą z `physics-main-mechanics.md`, pozwalając natychmiast opuścić strumień w bok.
+### 2.1. Dysze z Bąbelkami (strefa sił kierunkowych)
+* Prostokątna strefa wzdłuż osi dyszy (pionowej lub skośnej), przyspieszająca bohatera w locie ku górze.
+* Siła ma być wyraźnie większa od grawitacji, tak by dysza realnie oszczędzała atrament.
+* Strumień delikatnie centruje bohatera na swojej osi, ale **strzał z procy zawsze ma priorytet** — gracz może w każdej chwili opuścić strumień.
+* Bohater wylatuje ze strumienia z pędem, więc zasięg dyszy jest większy niż sama strefa. **Zagrożenia nad dyszami trzeba ustawiać z uwzględnieniem tego pędu** i sprawdzać w piaskownicy.
 
-### 2.2. Elastyczne Membrany Ciśnieniowe (`BOUNCE_PAD`)
-* **Klasa powierzchni:** `BOUNCE_PAD`.
-* **Działanie przy kolizji:**
-  * Nie przechodzi w `ATTACHED` i nie zużywa atramentu gracza.
-  * Nadaje natychmiastową prędkość odbicia wzdłuż normalnej membrany: `v_out = normal * BOUNCE_SPEED` (`BOUNCE_SPEED = 780 px/s`, z lekkim zachowaniem `30%` składowej stycznej z `v_in`).
-  * W Etapie 1 membrany **nie odnawiają atramentu** (odnowienie następuje tylko na `SAFE_STICKY` i przez krewetki), co zachowuje znaczenie planowania lądowań.
-  * `bounceCooldown = 0.12 s` zapobiega podwójnemu odbiciu w tej samej kolizji.
+### 2.2. Elastyczne Membrany (`BOUNCE_PAD`)
+* Odbijają bohatera mocno wzdłuż swojej normalnej, bez zużycia atramentu i bez przyssania.
+* W Etapie 1 **nie odnawiają atramentu** — atrament wraca tylko na ścianach `SAFE_STICKY` i od krewetek, więc planowanie lądowań ma znaczenie.
+* Krótka blokada ponownego odbicia zapobiega podwójnemu odbiciu w jednej kolizji.
 
-### 2.3. Pancerne Szkło Akwariów (`NON_STICKY`)
-* **Klasa powierzchni:** `NON_STICKY`.
-* **Działanie:** Sprężyste odbicie `restitution = 0.55` od wektora normalnego ściany, bez odnowienia atramentu i bez obrażeń.
+### 2.3. Pancerne Szkło (`NON_STICKY`)
+Sprężyste odbicie bez obrażeń i bez odnowienia atramentu.
 
 ---
 
-## 3. Skryptowane Eventy Poziomu (Timeline Zdarzeń)
+## 3. Skryptowane Eventy Poziomu
 
-### Event 1: Prolog — Przebudzenie i Wyjście ze Zbiornika (`altitudePx = 0`)
-* **Warunek startowy:** Kliknięcie przycisku **„Uciekaj”** na ekranie startowym.
-* **Przebieg:**
-  1. `0.00 s`: `cameraShake(4 px, 0.25 s)` (mikro-wstrząs), przełączenie oświetlenia awaryjnego.
-  2. `0.20 s`: Otwarcie pokrywy zbiornika (`lidAngle = 35°`), usunięcie górnego kolidera z pokrywy, emisja chmury bąbelków.
-  3. `0.35 s`: Aktywacja sterowania gracza wewnątrz zbiornika. Jeśli to pierwsze podejście w sesji, wyświetla się podpowiedź **„Przeciągnij i puść”**, która znika natychmiast po pierwszym strzale (`SWIMMING`).
+### Event 1: Prolog — Wyjście ze Zbiornika
+* **Start:** Kliknięcie **„Uciekaj”**.
+* **Przebieg:** mikro-wstrząs i zmiana oświetlenia awaryjnego → uchylenie pokrywy zbiornika i chmura bąbelków → odblokowanie sterowania. Przy pierwszym podejściu w sesji pojawia się podpowiedź **„Przeciągnij i puść”**, znikająca po pierwszym strzale.
 
-### Event 2: Triggery Reakcji Naukowców (Tło Narracyjne)
-* **`altitudePx >= 600 px`:** Naukowiec w Sekcji 1 zauważa Oktusia (animacja podejścia do szyby).
-* **`altitudePx >= 2,400 px`:** Zmiana stanu oświetlenia stacji na *Stan Ostrzegawczy* (bursztynowe pulsowanie lamp), aktywacja pierwszych siatek w Sekcji 2.
-* **`altitudePx >= 9,800 px`:** Przejście na *Stan Alarmowy* (czerwone koguty).
-* **`altitudePx >= 12,150 px`:** Główny badacz za ostatnią szybą wciska przycisk blokady — `1.0 s` napięcia (syrena + zmiana świateł na ciągły szkarłat), po czym otwiera się wejście do Głównego Szybu Wentylacyjnego.
+### Event 2: Reakcje Naukowców i Stan Stacji (tło narracyjne)
+Reakcje wyzwalane są **kamieniami milowymi trasy** (a nie osobnymi liczbami w kodzie):
+* Początek Sekcji 1: naukowiec przy konsoli zauważa Oktusia.
+* Wejście do Sekcji 2: stan ostrzegawczy (bursztynowe pulsowanie), budzą się pierwsze siatki.
+* Sekcja 4: stan alarmowy (czerwone koguty).
+* Bezpieczna kieszeń na końcu Sekcji 4: główny badacz wciska przycisk blokady — krótka chwila napięcia (syrena, ciągły szkarłat), po czym otwiera się wejście do szybu.
 
-### Event 3: Sekwencja Pościgowa — Zamykanie Grodzi (`altitudePx = 12,450 → 15,000 px`)
-* **Aktywacja:** Gdy gracz przekroczy `12,450 px` (minie bezpieczną kieszeń Sekcji 4 i wejdzie w głąb szybu).
-* **Zasady systemowe:**
-  1. **Spawning Pościgu:** Linia zamykających się grodzi (`bulkheadAltitude`) startuje na `12,000 px` (czyli `450 px` poniżej gracza — poza dolną krawędzią, z bezpiecznym zapasem).
-  2. **Blokada Dolnej Krawędzi Kamery:** Kamera nie cofa się już poniżej `bulkheadAltitude - 120 px` (w układzie `Y`-w-dół: `bulkheadY + 120 px`). Gdy dystans `(player.altitudePx - bulkheadAltitude)` spadnie poniżej `180 px`, na dole ekranu pojawia się ostrzegawczy wskaźnik bliskości grodzi.
-  3. **Prędkość i Rubber-Banding:**
-     * `BULKHEAD_BASE_SPEED = 135 px/s`
-     * Jeśli dystans `> 700 px`: prędkość rośnie płynnie do `BULKHEAD_MAX_SPEED = 165 px/s` (aby pościg nie zniknął zupełnie z rytmu).
-     * Jeśli gracz otrzymał obrażenie (`HURT_KNOCKBACK`) w trakcie pościgu: prędkość pościgu spada na `2.0 s` do `BULKHEAD_MERCY_SPEED = 105 px/s`.
-  4. **Kolizja z linią grodzi:** Jeśli `player.altitudePx <= bulkheadAltitude + 16 px` → natychmiastowy stan porażki etapu (*„Złapana w śluzie!”*).
+### Event 3: Pościg Grodzi (Sekcja 5)
+* **Aktywacja:** Po wyjściu z bezpiecznej kieszeni, gdy gracz wchodzi w głąb szybu. Linia grodzi startuje poza dolną krawędzią ekranu, z bezpiecznym zapasem.
+* **Zasady:**
+  1. **Dolna krawędź kamery** jest blokowana względem grodzi, a gdy grodzie zbliżają się do gracza, na dole ekranu pojawia się wskaźnik bliskości.
+  2. **Tempo pościgu** jest niższe od tempa sprawnego gracza, ale na tyle bliskie, by błędy (zatrzymanie, upadek, trafienie) były realnie karane. Pościg nie może być „trywialny” — gracz biegnący płynnie ma czuć oddech grodzi na plecach, a nie ucieczkę z dużą przewagą.
+  3. **Rubber-banding w obie strony:** Gdy gracz ucieknie zbyt daleko, pościg lekko przyspiesza; po obrażeniu na krótko zwalnia, dając szansę na uratowanie się.
+  4. **Pościg biegnie w czasie niezależnym od spowolnienia celowania** (lub spowolnienie jest w tej sekcji ograniczone), żeby bullet-time nie dawał darmowej przewagi.
+  5. **Kontakt z linią grodzi** = porażka etapu (*„Złapana w śluzie!”*) z szybkim restartem od punktu kontrolnego.
+* **Zasada projektowa:** Odrzut po obrażeniu w tej sekcji **nigdy nie wypycha gracza w dół, w stronę pościgu**.
 
-### Event 4: Finał Etapu — Awaryjny Zawór Odpływowy (`altitudePx >= 15,000 px`)
-* **Aktywacja:** Przekroczenie `15,000 px`.
-* **Przebieg:**
-  1. Natychmiastowe zatrzymanie pościgu grodzi (`bulkheadActive = false`) i wyciszenie czerwonych alarmów.
-  2. Chwilowe przejęcie kontroli na `~1.8 s` (stan skryptowany `EXIT_TRANSITION`): wyrzut Oktusia na `~280 px` ponad zawór, delikatne oddalenie kamery (`1.0 → 0.90`), zatrzaśnięcie zaworu za plecami i płynne przejście palety w ciemność **Etapu 2: Rów Oceaniczny (`2000 m`)**.
-  3. Zapisanie ukończenia Etapu 1 / odblokowanie Etapu 2 w wyborze etapów i oddanie kontroli graczowi na starcie kolejnej strefy.
+### Event 4: Finał — Awaryjny Zawór Odpływowy
+* Po dotarciu do zaworu pościg zatrzymuje się, alarmy cichną.
+* Krótka sekwencja skryptowana (utrata kontroli): zawór otwiera się, bohater zostaje wyrzucony w górę, kamera lekko się oddala, zawór zatrzaskuje się za jego plecami, a paleta płynnie przechodzi w ciemność Etapu 2.
+* Zapisanie ukończenia Etapu 1, odblokowanie Etapu 2 i oddanie kontroli na starcie kolejnej strefy.
 
 ---
 
-## 4. Tabela Parametrów Strojenia Etapu 1 (Level 1 Tuning)
+## 4. Punkty Kontrolne
 
-| Parametr | Wartość | Jednostka | Zastosowanie |
-| :--- | :---: | :---: | :--- |
-| `LEVEL1_HEIGHT_PX` | `15000` | `px` | Całkowita wysokość logiczna etapu (`3000 m → 2000 m`) |
-| `DEPTH_SCALE` | `15` | `px/m` | Przelicznik wysokości na licznik głębokości |
-| `JET_ACCEL` | `1150` | `px/s²` | Siła wyrzutu dyszy z bąbelkami |
-| `BOUNCE_SPEED` | `780` | `px/s` | Prędkość odbicia od membrany `BOUNCE_PAD` |
-| `NET_CYCLE_IDLE / TELEGRAPH / ACTIVE` | `2.0 / 0.70 / 0.80` | `s` | Standardowy rytm siatki na wysięgniku |
-| `CABLE_CYCLE_SAFE / TELEGRAPH / ACTIVE` | `1.60 / 0.85 / 0.95` | `s` | Standardowy cykl przewodu pod napięciem |
-| `CABLE_HAZARD_RADIUS` | `26` | `px` | Sprawiedliwy promień rażenia wokół linii kabla |
-| `BULKHEAD_BASE_SPEED` | `135` | `px/s` | Bazowa prędkość pościgu grodzi w Sekcji 5 |
-| `BULKHEAD_MAX_SPEED` | `165` | `px/s` | Maksymalna prędkość pościgu (rubber-band) |
-| `BULKHEAD_MERCY_SPEED` | `105` | `px/s` | Spowolnienie po otrzymaniu obrażeń przez gracza |
-| `CHECKPOINT_ALTITUDE` | `12000` | `px` | Wewnętrzny punkt kontrolny przed Sekcją 5 (`2200 m`) |
+* **Checkpoint 1:** na początku Sekcji 3 (po lekcjach o szkle i siatkach).
+* **Checkpoint 2:** w bezpiecznej kieszeni na końcu Sekcji 4, tuż przed pościgiem.
+* W trybie pełnego biegu / rekordu czasowego (zob. [ekran-startowy-i-koncowy.md](file:///c:/dev/climbing-game/designs/ekran-startowy-i-koncowy.md)) checkpointów nie ma — restart wraca na początek etapu.
+
+---
+
+## 5. Parametry do Ustalenia w Implementacji
+
+Siła dysz, siła odbicia membran, rytmy siatek i przewodów (zawsze z czytelnym ostrzeżeniem), tempo pościgu i jego rubber-banding, promienie zagrożeń. Wszystkie stroimy w piaskownicy, trzymając się zasad z tego dokumentu i z [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-przeciwnikow.md).
