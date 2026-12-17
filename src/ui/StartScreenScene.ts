@@ -439,7 +439,7 @@ export class StartScreenScene extends Scene {
 
   private applySkin(animate: boolean): void {
     const skin = OCTOPUS_SKINS[selectedSkinIndex];
-    this.octopus.setPalette(skin.palette);
+    this.octopus.setSkin(skin);
     this.updateTankLabel();
 
     if (animate) {

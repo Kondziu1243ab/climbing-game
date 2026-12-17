@@ -23,21 +23,57 @@ export interface OctopusPalette {
   /** Bioluminescent spots on the mantle. */
   spot: number;
   spotBright: number;
+  /** Colour of accessories (crown, lure orb, fins). */
+  accent: number;
+}
+
+export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins';
+export type OctopusEyeLid = 'none' | 'sleepy';
+
+/**
+ * Silhouette of an octopus: head proportions, tentacles, eyes and accessory.
+ * All values are in preview pixels, relative to the octopus origin.
+ */
+export interface OctopusShape {
+  /** Mantle (head) ellipse: horizontal / vertical radius and centre Y. */
+  mantleRx: number;
+  mantleRy: number;
+  mantleY: number;
+
+  /** Tentacle row: count, half-width of the row, length of the middle one, width and root Y. */
+  tentacleCount: number;
+  tentacleSpread: number;
+  tentacleLength: number;
+  tentacleWidth: number;
+  tentacleY: number;
+
+  /** One (centred) or two (symmetrical) eyes. */
+  eyeCount: 1 | 2;
+  /** Horizontal distance of each eye from the centre (ignored for a single eye). */
+  eyeSpacing: number;
+  eyeY: number;
+  eyeRadius: number;
+  pupilRadius: number;
+  eyeLid: OctopusEyeLid;
+
+  accessory: OctopusAccessory;
 }
 
 export interface OctopusSkin {
   id: string;
   name: { pl: string; en: string };
   palette: OctopusPalette;
+  shape: OctopusShape;
 }
 
 /** Default skin, identical to the original look of Oktuś. */
 export const DEFAULT_OCTOPUS_SKIN_INDEX = 0;
 
 export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
+  // Original Oktuś: round head, five tentacles, two friendly eyes.
   {
-    id: 'coral',
-    name: { pl: 'KORALOWA', en: 'CORAL' },
+    id: 'oktus',
+    name: { pl: 'OKTUŚ', en: 'OKTUŚ' },
     palette: {
       glowOuter: 0x22d3ee,
       glowInner: 0x3ae8ff,
@@ -49,11 +85,30 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       mantleHighlight: 0xffb3a1,
       spot: 0x3ae8ff,
       spotBright: 0x67f3ff,
+      accent: 0x3ae8ff,
+    },
+    shape: {
+      mantleRx: 25,
+      mantleRy: 27,
+      mantleY: -7,
+      tentacleCount: 5,
+      tentacleSpread: 20,
+      tentacleLength: 28,
+      tentacleWidth: 9,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.5,
+      eyeY: -4,
+      eyeRadius: 6.8,
+      pupilRadius: 3.4,
+      eyeLid: 'none',
+      accessory: 'none',
     },
   },
+  // Deep-sea lantern fish: tall head, four long thin tentacles, sleepy eyes, glowing lure.
   {
-    id: 'abyssal',
-    name: { pl: 'ABYSALNA', en: 'ABYSSAL' },
+    id: 'lantern',
+    name: { pl: 'LATARNIK', en: 'LANTERN' },
     palette: {
       glowOuter: 0x8b5cf6,
       glowInner: 0xa78bfa,
@@ -65,11 +120,30 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       mantleHighlight: 0xd8b4fe,
       spot: 0xf0abfc,
       spotBright: 0xffffff,
+      accent: 0xf0abfc,
+    },
+    shape: {
+      mantleRx: 21,
+      mantleRy: 29,
+      mantleY: -9,
+      tentacleCount: 4,
+      tentacleSpread: 14,
+      tentacleLength: 40,
+      tentacleWidth: 6,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 8,
+      eyeY: -6,
+      eyeRadius: 6,
+      pupilRadius: 3,
+      eyeLid: 'sleepy',
+      accessory: 'lure',
     },
   },
+  // Royal octopus: wide head, six short sturdy tentacles, big eyes, golden crown.
   {
-    id: 'gold',
-    name: { pl: 'ZŁOTA', en: 'GOLD' },
+    id: 'king',
+    name: { pl: 'KRÓL', en: 'KING' },
     palette: {
       glowOuter: 0xfacc15,
       glowInner: 0xfde047,
@@ -81,11 +155,30 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       mantleHighlight: 0xfef3c7,
       spot: 0xfff7ae,
       spotBright: 0xffffff,
+      accent: 0xfff3a3,
+    },
+    shape: {
+      mantleRx: 29,
+      mantleRy: 23,
+      mantleY: -5,
+      tentacleCount: 6,
+      tentacleSpread: 26,
+      tentacleLength: 20,
+      tentacleWidth: 8.5,
+      tentacleY: 12,
+      eyeCount: 2,
+      eyeSpacing: 12,
+      eyeY: -3,
+      eyeRadius: 7.5,
+      pupilRadius: 3.8,
+      eyeLid: 'none',
+      accessory: 'crown',
     },
   },
+  // Cyclops dumbo: round head, one huge eye, flapping ear fins, three chubby tentacles.
   {
-    id: 'mint',
-    name: { pl: 'MIĘTOWA', en: 'MINT' },
+    id: 'cyclops',
+    name: { pl: 'CYKLOP', en: 'CYCLOPS' },
     palette: {
       glowOuter: 0x34d399,
       glowInner: 0x6ee7b7,
@@ -97,6 +190,24 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       mantleHighlight: 0xccfbf1,
       spot: 0xecfccb,
       spotBright: 0xffffff,
+      accent: 0x99f6e4,
+    },
+    shape: {
+      mantleRx: 24,
+      mantleRy: 24,
+      mantleY: -6,
+      tentacleCount: 3,
+      tentacleSpread: 12,
+      tentacleLength: 22,
+      tentacleWidth: 12,
+      tentacleY: 12,
+      eyeCount: 1,
+      eyeSpacing: 0,
+      eyeY: -5,
+      eyeRadius: 11,
+      pupilRadius: 5.5,
+      eyeLid: 'none',
+      accessory: 'fins',
     },
   },
 ];
