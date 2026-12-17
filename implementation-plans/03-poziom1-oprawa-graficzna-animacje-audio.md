@@ -529,9 +529,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
 
 ### Etap L — Scenki z naukowcami i eventy
-- [ ] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
-- [ ] **L2** Nocna warta (S1). `[V][G]`
-- [ ] **L3** Galeria (S2): stukanie, panel zsynchronizowany z siatkami (światło w kablu), młody badacz. `[V][G]`
+- [x] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
+- [x] **L2** Nocna warta (S1). `[V][G]`
+- [x] **L3** Galeria (S2): stukanie, panel zsynchronizowany z siatkami (światło w kablu), młody badacz. `[V][G]`
 - [ ] **L4** Technik na kładce (S3). `[V][G]`
 - [ ] **L5** Operator i blackout (S4). `[V][G]`
 - [ ] **L6** Szef + młody, lockdown, koguty naraz (kieszeń). `[V][G][S]`
@@ -959,3 +959,14 @@ Start poziomu: ~0,7–1,2 s.
 - **Kolumna bąbelków** przy pokrywie idzie teraz przez `WorldVfx` (szybki rdzeń i szerszy, wolniejszy rozprysk; przy reduced motion połowa) zamiast greyboxowych kółek. Dotyczy obu wyglądów.
 - **Lampy przygasają:** `LabLighting.update` dostaje `dip` z migotania skryptu (`GameplayScene.lightDip`), więc stożki lamp gasną razem z ekranem.
 - **Dźwięk:** nowy `lock_hiss` (klik i syk, syntezowany) w kroku skryptu na 0,8 s, tuż przed `lid_pop`.
+
+### L1–L3 — naukowcy za szybą, nocna warta i galeria (2026-12-17)
+
+- **`ScientistRig`** (`view/scientists/`) to postać z części: nogi, tułów, głowa z oczami (okulary u młodego), dwie ręce (ramię i przedramię) oraz rzecz w prawej dłoni (kubek, notatki). Warianty: naukowiec, młody, szef, technik (kask, kombinezon z odblaskiem). Części siedzą w atlasie `scientist` (`scientist/<wariant>/<część>`); każda jest rysowana od swojego stawu, więc rysowany plik podmienia ją bez zmian w rigu (`RIG` opisuje stawy).
+- **Poza jako dane:** `RigPose` (x, głębokość względem szyby, krok, pochylenie, spojrzenie, skinienie, ręce, łokcie, szeroko otwarte oczy, trzymanie, mgiełka oddechu). GSAP animuje tylko ten obiekt, a rig co klatkę przepisuje go na części. Pętle idle (pochylenie nad notatkami z pisaniem, oddech, szarpanie dźwigni po `runLevers`) liczą się z czasu, tylko gdy okno jest w kadrze. Przy reduced motion są wyłączone.
+- **Choreografie** (`scientistScenes.buildReaction`) to osie czasu z etykietami i parametrem pozycji dla wszystkich 10 reakcji skryptu. `endReaction` to `progress(1, true)` tej samej osi: restart dostaje tę samą pozę końcową bez efektów ubocznych. Test sprawdza, że skok na koniec daje to samo co odegranie, dla każdej reakcji.
+  - **Nocna warta:** głowa gwałtownie do szyby, kubek na biurko, 3 kroki do szyby, dłoń na szkle, mgiełka oddechu.
+  - **Galeria:** stukający podchodzi i stuka 3 razy (kręgi na szybie, każde stuknięcie to osobny `glass_tap` z hooka, więc dźwięk zgadza się ze zwolnionym beatem). Klikający odwraca się do panelu i klika: lampki panelu zmieniają kolor na czerwony, a **światło biegnie kablami** (`cableRoute`, testy) wzdłuż ścian szybu do obudów 4 siatek S2 i rozbłyska przy każdej. Kable zostają przygaszone na czerwono. Młody upuszcza notatki, cofa się w głąb pokoju z rękami przy piersi i szeroko otwartymi oczami.
+- **`LabWindowsView`:** pokój (ściana, podłoga, szafka), maszyneria (`window/console` z monitorami i krzywą bioluminescencji, `panel` z lampkami, `levers`, `lever`, `button` z odchylaną osłoną). Wszystko za szybą idzie przez **filtr szyby**: przygaszenie i chłodny tint dziedziczony z kontenera, bez filtrów. Na wierzchu szyba, ukośne refleksy, mgiełka i rama NineSlice (`window/frame`). Maska stencil przycina pokój do okna. Okna i kable poza pasmem kamery są ukryte. Szare okna (`LabBackdropView.windows`) zostają jako greybox slotu `backdrop`.
+- Pozostałe okna (technik, operatorzy, szef z młodym) już używają rigu i prostych wersji swoich choreografii. Pełna oprawa tych scen (schody i para u technika, osłona i koguty u szefa, sterownia hali) zostaje w L4–L6 i L11.
+- **Galeria oprawy:** zakładka „Naukowcy” pokazuje każde okno poziomu z przyciskami reakcji z jego skryptu, z przełącznikiem „Natychmiast” (restart) i „Od nowa”.

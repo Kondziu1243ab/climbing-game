@@ -92,7 +92,8 @@ export const SFX_RECIPES: Record<SoundId, SynthRecipe> = {
   bullet_out: [osc('sine', 120, 420, 0.35, 0.12)],
   glass_bump: [osc('sine', 1800, 1700, 0.26, 0.1), osc('triangle', 2650, 2550, 0.2, 0.05), noise('highpass', 3000, 3000, 0.03, 0.14)],
   membrane_boing: [osc('sine', 160, 430, 0.26, 0.28), osc('triangle', 320, 860, 0.2, 0.08)],
-  glass_tap: [osc('sine', 2200, 2000, 0.06, 0.12, { repeat: { times: 3, every: 0.16 } }), noise('highpass', 3500, 3500, 0.02, 0.12, { repeat: { times: 3, every: 0.16 } })],
+  // One knock; the scene plays it on every tap of the finger (in sync with the slowed beat).
+  glass_tap: [osc('sine', 2200, 2000, 0.06, 0.12), noise('highpass', 3500, 3500, 0.02, 0.12)],
   panel_click: [osc('square', 1800, 1800, 0.02, 0.08), osc('square', 900, 900, 0.03, 0.07, { delay: 0.05 })],
   airlock_door: [noise('lowpass', 700, 150, 0.9, 0.38), osc('sawtooth', 55, 45, 0.9, 0.08)],
   airlock_pump: [noise('bandpass', 500, 300, 1.4, 0.24, { q: 2, attack: 0.25 }), osc('sine', 60, 60, 1.4, 0.12, { attack: 0.25 })],

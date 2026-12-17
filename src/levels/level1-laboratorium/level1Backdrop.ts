@@ -15,6 +15,14 @@ export interface ScientistPlacement {
   kind: ScientistKind;
   /** X inside the window (px from its left edge). */
   x: number;
+  /** Art look (plan 03, L1): what the right hand holds at the start. */
+  item?: 'mug' | 'notes';
+  /** Where the head looks at rest (-1 left … 0 at the glass … 1 right). */
+  look?: number;
+  /** How close to the glass they stand at rest (-0.4 … 1). */
+  depth?: number;
+  /** Loop while waiting: bent over the notes at a desk, or just breathing (default). */
+  idle?: 'desk' | 'breathe';
 }
 
 export interface ObservationWindow {
@@ -26,6 +34,11 @@ export interface ObservationWindow {
   /** Machinery in the room, drawn at the right side of the window unless `propX` says otherwise. */
   prop?: WindowProp;
   propX?: number;
+  /**
+   * Control cables from the room to net housings (art look, L3): pressing the room's panel sends
+   * light along them. Points are where the cables enter the housings.
+   */
+  cables?: { x: number; y: number }[];
 }
 
 export interface SpecimenTank {
@@ -59,7 +72,7 @@ export interface LabBackdropDef {
 export const LEVEL1_BACKDROP: LabBackdropDef = {
   windows: [
     // S1: night watch at the console
-    { x: 230, y: -470, w: 150, h: 90, scientists: [{ id: 'night-watch', kind: 'scientist', x: 50 }], prop: 'console', propX: 105 },
+    { x: 230, y: -470, w: 150, h: 90, scientists: [{ id: 'night-watch', kind: 'scientist', x: 50, item: 'mug', look: 0.8, idle: 'desk' }], prop: 'console', propX: 105 },
     // S2: observation gallery (the tapper, the one at the panel, the young researcher)
     {
       x: 120,
@@ -69,18 +82,25 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
       prop: 'panel',
       propX: 185,
       scientists: [
-        { id: 'gallery-tapper', kind: 'scientist', x: 40 },
-        { id: 'gallery-clicker', kind: 'scientist', x: 140 },
-        { id: 'gallery-young', kind: 'young', x: 95 },
+        { id: 'gallery-tapper', kind: 'scientist', x: 40, depth: 0.5, look: 0.25 },
+        { id: 'gallery-clicker', kind: 'scientist', x: 140, look: -0.3 },
+        { id: 'gallery-young', kind: 'young', x: 95, item: 'notes', depth: -0.1, look: 0.15 },
+      ],
+      // The first net, the alternating pair and the sensor-lesson net (all of section 2 B–C).
+      cables: [
+        { x: 13, y: -2900 },
+        { x: 13, y: -3330 },
+        { x: 437, y: -3330 },
+        { x: 437, y: -3700 },
       ],
     },
     // S3: technical catwalk (a long window, the technician runs to the levers)
-    { x: 60, y: -5650, w: 330, h: 70, scientists: [{ id: 'technician', kind: 'technician', x: 30 }], prop: 'levers', propX: 300 },
+    { x: 60, y: -5650, w: 330, h: 70, scientists: [{ id: 'technician', kind: 'technician', x: 30, look: 0.5 }], prop: 'levers', propX: 300 },
     // S4: power room (the operator cuts the power)
     // Machine hall control room (right wall, level with the sensor at 2/3 of the hall): the
     // operator slams the console when ink shorts the sensor, then spreads his arms helplessly.
-    { x: 220, y: -9690, w: 125, h: 75, scientists: [{ id: 'hall-operator', kind: 'technician', x: 35 }], prop: 'console', propX: 92 },
-    { x: 160, y: -11550, w: 130, h: 80, scientists: [{ id: 'operator', kind: 'scientist', x: 45 }], prop: 'lever', propX: 95 },
+    { x: 220, y: -9690, w: 125, h: 75, scientists: [{ id: 'hall-operator', kind: 'technician', x: 35, look: 0.7, idle: 'desk' }], prop: 'console', propX: 92 },
+    { x: 160, y: -11550, w: 130, h: 80, scientists: [{ id: 'operator', kind: 'scientist', x: 45, look: 0.5 }], prop: 'lever', propX: 95 },
     // S4 safe pocket: lockdown control (the chief and the young researcher)
     {
       x: 150,
@@ -90,8 +110,8 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
       prop: 'button',
       propX: 120,
       scientists: [
-        { id: 'chief', kind: 'chief', x: 80 },
-        { id: 'young-lockdown', kind: 'young', x: 35 },
+        { id: 'chief', kind: 'chief', x: 80, look: -0.2 },
+        { id: 'young-lockdown', kind: 'young', x: 35, item: 'notes', look: 0.4 },
       ],
     },
   ],

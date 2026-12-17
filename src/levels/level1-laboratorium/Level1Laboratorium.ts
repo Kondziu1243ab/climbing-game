@@ -24,6 +24,7 @@ import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
 import { TankView } from './view/TankView';
+import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
@@ -57,6 +58,8 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly ambient: LabAmbientFx;
   /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
   private readonly lighting: LabLighting;
+  /** Observation windows with the scientists as rigs (art look, L1–L3). */
+  private readonly windows: LabWindowsView;
   /** The prologue tank: glass, aerator, latch, lid and status diode (L7). */
   private readonly tank: TankView;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
@@ -86,6 +89,9 @@ export class Level1Laboratorium extends GameplayScene {
     });
     this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
+    this.windows = new LabWindowsView(LEVEL1_BACKDROP.windows, engine.textures, this.worldClock, C.WORLD_WIDTH, () =>
+      engine.audio.playSfx('glass_tap'),
+    );
     this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
     this.useDoorArt(this.tank);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
@@ -109,9 +115,10 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.tank.back);
+    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
     this.worldFront.addChild(this.tank.front);
-    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'greybox', this.backdrop.windows);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
     this.screenFront.addChild(this.lighting.screen);
     // Greybox light: the flat wash behind the world and the simple beacons.
@@ -125,6 +132,7 @@ export class Level1Laboratorium extends GameplayScene {
   public override destroy(): void {
     this.backdrop.destroy();
     this.parallax.destroy();
+    this.windows.destroy();
     this.lighting.destroy();
     this.ambient.destroy();
     this.overlay.destroy();
@@ -174,7 +182,7 @@ export class Level1Laboratorium extends GameplayScene {
         break;
       case 'scientist':
         this.backdrop.react(action.id, action.reaction, instant);
-        if (!instant && action.reaction === 'tapGlass') this.engine.audio.playSfx('glass_tap');
+        this.windows.react(action.id, action.reaction, instant);
         if (!instant && (action.reaction === 'pressPanel' || action.reaction === 'pressButton')) this.engine.audio.playSfx('panel_click');
         break;
       case 'door':
@@ -205,6 +213,7 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override onScriptReset(): void {
     this.backdrop.reset();
+    this.windows.reset();
     this.applyStation(true);
   }
 
@@ -252,6 +261,7 @@ export class Level1Laboratorium extends GameplayScene {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.ambient.update(dt, this.band);
       this.tank.update(dt, this.band, prefersReducedMotion());
+      this.windows.update(dt, this.band, prefersReducedMotion());
     }
     if (this.views.shown('lighting') === 'art') {
       this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion(), this.lightDip);

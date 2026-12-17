@@ -170,6 +170,56 @@ export const TANK_PALETTE = {
   steam: 0xe2e8f0,
 } as const;
 
+/** Scientists behind the glass (plan 03, L1–L3): skin, hair, clothes of the four variants. */
+export const SCIENTIST_PALETTE = {
+  skin: 0xe8c4a8,
+  skinShade: 0xc99a7c,
+  hairGrey: 0x9ca3af,
+  hairDark: 0x3f2d22,
+  coat: 0xf1f5f9,
+  coatShade: 0xb6c2d0,
+  /** Lab coat of the young researcher (a bluish trainee coat). */
+  coatYoung: 0xcfeef5,
+  tie: 0x991b1b,
+  coverall: 0xf59e0b,
+  coverallShade: 0xb45309,
+  stripe: 0xe2e8f0,
+  helmet: 0xfacc15,
+  trousers: 0x334155,
+  shoes: 0x0f172a,
+  eye: 0xf8fafc,
+  pupil: 0x0f172a,
+  glasses: 0x94a3b8,
+  mug: 0xe2e8f0,
+  notes: 0xfef3c7,
+} as const;
+
+/** Observation windows: rooms behind armoured glass, their props and the glass itself. */
+export const WINDOW_PALETTE = {
+  wall: 0x0d1b2a,
+  wallDetail: 0x1b2d42,
+  floor: 0x0a1320,
+  desk: 0x1e293b,
+  deskTop: 0x334155,
+  frame: 0x94a3b8,
+  frameDark: 0x334155,
+  /** The glass filter: everything behind the pane is dimmed and cooled (§3.5). */
+  filter: 0x9cc3d6,
+  glass: 0x67e8f9,
+  monitor: 0x22d3ee,
+  curve: 0x5eead4,
+  panelIdle: 0xf59e0b,
+  panelOn: 0xef4444,
+  lever: 0x94a3b8,
+  leverKnob: 0xef4444,
+  leverYellow: 0xfacc15,
+  button: 0xdc2626,
+  cable: 0x1f2937,
+  /** Light running along the cable from the gallery panel to the net housings. */
+  cableLight: 0xef4444,
+  breath: 0xe0f2fe,
+} as const;
+
 // ---------------------------------------------------------------------------
 // Surfaces, hazards, hero, UI
 // ---------------------------------------------------------------------------

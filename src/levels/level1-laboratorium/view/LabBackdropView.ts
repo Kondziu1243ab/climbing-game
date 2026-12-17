@@ -42,6 +42,8 @@ interface ScientistView {
 export class LabBackdropView {
   public readonly back = new Container();
   public readonly decor = new Container();
+  /** Observation windows with the people (greybox look; `LabWindowsView` is their art look). */
+  public readonly windows = new Container();
 
   private readonly scientists = new Map<string, ScientistView>();
   private readonly props = new Map<ObservationWindow, Graphics>();
@@ -59,6 +61,7 @@ export class LabBackdropView {
     for (const tank of def.tanks) this.drawTank(tank.x, tank.y, tank.label, Boolean(tank.plankton));
     for (const feeder of def.feeders) this.drawFeeder(feeder.x, feeder.y);
     for (const porthole of def.portholes) this.drawPorthole(porthole.x, porthole.y);
+    this.back.addChild(this.windows);
     for (const window of def.windows) this.drawWindow(window);
     for (const panel of def.panels) this.drawPanel(panel.x, panel.y);
     for (const beacon of def.beacons) this.drawBeacon(beacon.x, beacon.y);
@@ -254,14 +257,14 @@ export class LabBackdropView {
       .stroke({ width: 2, color: 0x475569 });
     const glass = new Graphics().rect(w.x, w.y, w.w, w.h).fill({ color: 0x0e7490, alpha: 0.28 });
     this.windowGlass.push(glass);
-    this.back.addChild(room, glass);
+    this.windows.addChild(room, glass);
 
     if (w.prop) {
       const prop = this.drawProp(w.prop, w.x + (w.propX ?? w.w - 20), w.y + w.h);
       this.props.set(w, prop);
-      this.back.addChild(prop);
+      this.windows.addChild(prop);
     }
-    for (const placement of w.scientists) this.back.addChild(this.drawScientist(placement, w));
+    for (const placement of w.scientists) this.windows.addChild(this.drawScientist(placement, w));
 
     // Reflection stripes in front of the people (they are behind armoured glass).
     const reflection = new Graphics();
@@ -269,7 +272,7 @@ export class LabBackdropView {
       reflection.moveTo(x, w.y + w.h - 4).lineTo(Math.min(x + 18, w.x + w.w - 2), w.y + 4);
     }
     reflection.stroke({ width: 2, color: 0xe0f2fe, alpha: 0.12 });
-    this.back.addChild(reflection);
+    this.windows.addChild(reflection);
   }
 
   private drawScientist(def: ScientistPlacement, window: ObservationWindow): Container {

@@ -13,6 +13,11 @@ import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { SOUND_IDS } from '../audio/types';
 import type { Vec2 } from '../physics/types';
 import { PillButton } from './PillButton';
+import { ALL_WORLD } from './gameplay/worldBand';
+import type { ScientistReaction } from '../game/script/LevelScript';
+import { LEVEL1_BACKDROP } from '../levels/level1-laboratorium/level1Backdrop';
+import { LEVEL1_SCRIPT } from '../levels/level1-laboratorium/level1Script';
+import { LabWindowsView } from '../levels/level1-laboratorium/view/scientists/LabWindowsView';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
@@ -27,7 +32,6 @@ export const GALLERY_TABS: readonly GalleryTab[] = ['palette', 'textures', 'moti
 /** Tabs whose content arrives in a later stage of plan 03, with that stage. */
 const COMING: Partial<Record<GalleryTab, { stage: string; key: TranslationKey }>> = {
   hazards: { stage: 'K', key: 'gallery_soon_hazards' },
-  scientists: { stage: 'L', key: 'gallery_soon_scientists' },
   vfx: { stage: 'M', key: 'gallery_soon_vfx' },
 };
 
@@ -70,6 +74,8 @@ export class ArtGalleryScene extends Scene {
   private heroFx: HeroFx | null = null;
   /** Aiming-tone sweep of the audio tab (per frame while it runs). */
   private audioSweep: (() => void) | null = null;
+  /** Observation windows of the scientists tab. */
+  private windows: LabWindowsView | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -131,6 +137,7 @@ export class ArtGalleryScene extends Scene {
       hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null, hero.jet ?? false);
     }
     this.heroFx?.update(worldDt);
+    this.windows?.update(worldDt, ALL_WORLD, false);
     this.audioSweep?.();
   }
 
@@ -172,6 +179,9 @@ export class ArtGalleryScene extends Scene {
       case 'audio':
         height = this.buildAudio(width);
         break;
+      case 'scientists':
+        height = this.buildScientists(width);
+        break;
       default:
         height = this.buildComing(tab, width);
     }
@@ -184,6 +194,8 @@ export class ArtGalleryScene extends Scene {
     this.heroes = [];
     this.heroFx = null;
     this.audioSweep = null;
+    this.windows?.destroy();
+    this.windows = null;
     this.engine.audio.stopAll();
     // Sprites only: the textures belong to the factory, so never `destroy(true)` here.
     for (const child of this.content.removeChildren()) child.destroy({ children: true });
@@ -628,6 +640,67 @@ export class ArtGalleryScene extends Scene {
     note.position.set(0, y);
     this.content.addChild(note);
     return y + note.height + 10;
+  }
+
+  /**
+   * Scientists (plan 03, L1–L3): every Level 1 window drawn by the game's `LabWindowsView` on the
+   * gallery clock, with a button per reaction its script plays (and an instant toggle, as restarts).
+   */
+  private buildScientists(width: number): number {
+    const reactions = new Map<string, ScientistReaction[]>();
+    for (const trigger of LEVEL1_SCRIPT) {
+      for (const step of trigger.steps) {
+        if (step.type === 'scientist') reactions.set(step.id, [...(reactions.get(step.id) ?? []), step.reaction]);
+      }
+    }
+    const widest = Math.max(...LEVEL1_BACKDROP.windows.map((w) => w.w));
+    const scale = Math.min(1.5, (width - 10) / (widest + 10));
+    const pad = 8;
+    let instant = false;
+    let y = 0;
+    const instantButton = new PillButton(t('gallery_sci_instant'), () => {
+      instant = !instant;
+      instantButton.setLabel(t(instant ? 'gallery_sci_instant_on' : 'gallery_sci_instant'));
+      instantButton.setActive(instant);
+    }, { width: 150, height: 28, fontSize: 10 });
+    instantButton.position.set(75, y + 14);
+    const resetButton = new PillButton(t('gallery_sci_reset'), () => this.windows?.reset(), { width: 110, height: 28, fontSize: 10 });
+    resetButton.position.set(160 + 55, y + 14);
+    this.content.addChild(instantButton, resetButton);
+    y += 40;
+
+    // The windows in gallery space (unscaled units), one under another, each with its buttons.
+    const local = LEVEL1_BACKDROP.windows.map((def) => ({ ...def, cables: undefined }));
+    const stage = new Container();
+    stage.scale.set(scale);
+    const buttons: PillButton[] = [];
+    let ly = y / scale;
+    for (const def of local) {
+      def.x = pad;
+      def.y = ly + pad;
+      ly = def.y + def.h + pad;
+      const people = def.scientists.filter((p) => reactions.has(p.id));
+      people.forEach((person, i) => {
+        const names = reactions.get(person.id)!;
+        const button = new PillButton(`${person.id}: ${names.join(', ')}`, () => {
+          for (const reaction of names) this.windows?.react(person.id, reaction, instant);
+        }, { width: width - 10, height: 24, fontSize: 9 });
+        button.position.set((width - 10) / 2, ly * scale + i * 28 + 12);
+        buttons.push(button);
+      });
+      ly += (people.length * 28 + 8) / scale;
+    }
+    this.windows = new LabWindowsView(local, this.engine.textures, this.clock, 450, () => this.engine.audio.playSfx('glass_tap'));
+    stage.addChild(this.windows.container);
+    this.content.addChild(stage, ...buttons);
+    y = ly * scale;
+
+    const note = label(t('gallery_sci_note'), 10, UI_PALETTE.textMuted);
+    note.style.wordWrap = true;
+    note.style.wordWrapWidth = width;
+    note.position.set(0, y + 4);
+    this.content.addChild(note);
+    return y + note.height + 14;
   }
 
   private buildComing(tab: GalleryTab, width: number): number {

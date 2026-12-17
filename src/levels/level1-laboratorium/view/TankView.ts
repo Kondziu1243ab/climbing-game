@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { Container, Sprite, Texture, type Rectangle } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { hazardTextures } from '../../../art/hazardTextures';
 import { lightTextures } from '../../../art/lightTextures';
@@ -26,11 +26,6 @@ const LATCH_OPEN_ROTATION = 1.35;
 const LID_DELAY = 0.06;
 /** Idle bubbles of the aerator per second. */
 const AERATOR_RATE = 2.2;
-
-/** Anchor that puts a baked piece's drawing origin on the sprite's position. */
-function originAnchor(sprite: Sprite, frame: Rectangle): void {
-  sprite.anchor.set(-frame.x / frame.width, -frame.y / frame.height);
-}
 
 /**
  * The prologue tank ABYSS-08 in its art look (plan 03, L7, design §3.4): tinted glass with
@@ -75,7 +70,6 @@ export class TankView implements DoorArt {
     this.back.addChild(water);
     this.back.addChild(this.sheen(x0 + 10, tank.top + 8, 0.14, 1), this.sheen(x0 + 24, tank.top + 18, 0.08, 0.6));
     const aerator = new Sprite(this.tex.aerator);
-    originAnchor(aerator, this.tex.aerator.frame);
     aerator.position.set((x0 + x1) / 2, 0);
     this.back.addChild(aerator);
 
@@ -83,12 +77,10 @@ export class TankView implements DoorArt {
     this.front.addChild(this.sheen(x1 - 22, tank.top + 12, 0.1, 0.9), this.sheen(x1 - 34, tank.top + 30, 0.06, 0.55));
 
     this.lid = new Sprite(this.tex.lid);
-    originAnchor(this.lid, this.tex.lid.frame);
     this.lid.position.set(x0, tank.top);
 
     this.latchPos = { x: tank.right - WALL / 2, y: tank.top - 1 };
     this.latch = new Sprite(this.tex.latch);
-    originAnchor(this.latch, this.tex.latch.frame);
     this.latch.position.set(this.latchPos.x, this.latchPos.y);
 
     // Status diode on the outer face of the right wall.
@@ -97,7 +89,6 @@ export class TankView implements DoorArt {
     const diodeX = tank.right + 8;
     const diodeY = tank.top + 22;
     const housing = new Sprite(this.tex.diodeHousing);
-    housing.anchor.set(0.5);
     housing.position.set(diodeX, diodeY);
     this.lens = new Sprite(hz.diode);
     this.lens.anchor.set(0.5);
