@@ -7,8 +7,9 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { t, type TranslationKey } from '../i18n';
 import { Player } from '../entities/Player';
-import { PlayerView } from '../entities/PlayerView';
+import { PlayerView, type AimInput } from '../entities/PlayerView';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import type { Vec2 } from '../physics/types';
 import { PillButton } from './PillButton';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
@@ -122,7 +123,7 @@ export class ArtGalleryScene extends Scene {
         hero.player.body.position.x = hero.anchor.x;
         hero.player.body.position.y = hero.anchor.y;
       }
-      hero.view.sync(hero.player, worldDt, hero.look?.() ?? null);
+      hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null);
     }
   }
 
@@ -348,7 +349,8 @@ export class ArtGalleryScene extends Scene {
   private buildHero(width: number): number {
     let y = this.addClockControls(0);
     const cell = width / 4;
-    const rowH = C.PLAYER_PHYSICS_R * 4.2 * HERO_ZOOM;
+    // Room for the sample, its caption (2.2 R below the centre) and a gap before the next row.
+    const rowH = C.PLAYER_PHYSICS_R * 4.8 * HERO_ZOOM;
     const cx = (i: number) => cell * (i + 0.5);
     // Remember where each sample sits: views are positioned in content space (sync moves them).
     const place = (sample: HeroSample, px: number, py: number) => (sample.anchor = { x: px, y: py });
@@ -365,6 +367,35 @@ export class ArtGalleryScene extends Scene {
     const flareButton = new PillButton(t('gallery_hero_flare'), () => flare.view.playInkFlash(1), { width: 110, height: 28, fontSize: 11 });
     flareButton.position.set(cx(1) + 40, y + rowH * 0.45);
     this.content.addChild(flareButton);
+    y += rowH;
+
+    // Aiming: three fixed pull strengths on a floor, then a side wall with the pull building up
+    // and releasing. The direction sweeps through the half-plane away from the wall.
+    y = this.addHeading('gallery_hero_aim', y);
+    const aims: { power: number | null; normal: Vec2; caption: string }[] = [
+      { power: 0.35, normal: { x: 0, y: -1 }, caption: '35%' },
+      { power: 0.7, normal: { x: 0, y: -1 }, caption: '70%' },
+      { power: 1, normal: { x: 0, y: -1 }, caption: '100%' },
+      { power: null, normal: { x: 1, y: 0 }, caption: t('gallery_hero_aim_side') },
+    ];
+    aims.forEach(({ power, normal, caption }, i) => {
+      const px = cx(i);
+      const py = y + rowH * 0.45;
+      const base = Math.atan2(normal.y, normal.x);
+      const dir = { x: normal.x, y: normal.y };
+      let pull = power ?? 0;
+      const sample = this.addHero(px, py, caption, (p) => (p.body.surfaceNormal = { ...normal }), {
+        pose: (_p, time) => {
+          const angle = base + 0.9 * Math.sin(time * 0.9 + i * 1.3);
+          dir.x = Math.cos(angle);
+          dir.y = Math.sin(angle);
+          if (power === null) pull = 0.5 - 0.5 * Math.cos(time * 1.6);
+        },
+        aim: () => ({ direction: dir, power: pull }),
+        look: () => this.content.toGlobal({ x: px + dir.x * 120, y: py + dir.y * 120 }),
+      });
+      place(sample, px, py);
+    });
     y += rowH;
     return y + 10;
   }
@@ -488,4 +519,6 @@ interface HeroSample {
   pose?: (player: Player, time: number) => void;
   /** Look target in global coordinates. */
   look?: () => { x: number; y: number } | null;
+  /** Slingshot pull (direction and strength), as the scene passes it while aiming. */
+  aim?: () => AimInput | null;
 }

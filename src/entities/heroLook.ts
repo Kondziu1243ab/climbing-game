@@ -80,7 +80,7 @@ export function aimLook(power: number): AimLook {
     across: 1 + 0.14 * p,
     pullBack: 5 * p,
     tension: p,
-    squint: 0.25 + 0.3 * p,
+    squint: 0.15 + 0.2 * p,
   };
 }
 
