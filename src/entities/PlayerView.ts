@@ -12,6 +12,8 @@ import type { Player } from './Player';
 /** Visual size of the octopus relative to the physics radius. */
 const VISUAL_SIZE = C.PLAYER_PHYSICS_R * 3.4;
 const MIN_SPEED_TO_FACE_VELOCITY = 160;
+/** After a downward shot the hero dives head first this long, then turns upright to sink. */
+const DIVE_HOLD_S = 0.45;
 
 function shortestAngle(from: number, to: number): number {
   let diff = (to - from) % (Math.PI * 2);
@@ -53,6 +55,22 @@ export class PlayerView extends Container {
   private readonly boost = { v: 0 };
   /** Wide-eyed surprise on top of the rest (glass, shocks): 0 = none. */
   private readonly surprise = { v: 0 };
+  /** Beat: tentacles slow down (1 = normal speed). */
+  private readonly calm = { v: 1 };
+  /** Failure: sinks (px, world down) and fades out; `fade` multiplies the alpha. */
+  private readonly failState = { sink: 0, fade: 1 };
+  /** Tremble of a startle (tank lid) and of a jet (0..1). */
+  private readonly tremble = { v: 0 };
+  /** Smoothed "inside a bubble jet" (0..1). */
+  private jet = 0;
+  /** Time since the last shot: a downward shot dives head first for a moment. */
+  private sinceLaunch = Infinity;
+  /**
+   * Glance (beat toward a window, finale look-around): the eyes look `x, y` (unit-ish, world axes)
+   * away from the body while `on` > 0, when nothing else (aiming) sets the gaze.
+   */
+  private readonly glance = { x: 0, y: 0, on: 0 };
+  private readonly glancePoint = { x: 0, y: 0 };
   private elapsed = 0;
   /** Smoothed worry of a fast fall (0..1) and flight trail of the tentacles (0..1). */
   private worry = 0;
@@ -78,10 +96,15 @@ export class PlayerView extends Container {
     this.addChild(this.aimAxis);
   }
 
-  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null): void {
+  /**
+   * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
+   */
+  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false): void {
     this.elapsed += dt;
+    this.sinceLaunch += dt;
     const body = player.body;
-    this.position.set(body.position.x, body.position.y);
+    this.position.set(body.position.x, body.position.y + this.failState.sink);
+    this.jet = approach(this.jet, inJet ? 1 : 0, 10, dt);
 
     const attached = body.state === 'ATTACHED';
     const speed = Math.hypot(body.velocity.x, body.velocity.y);
@@ -94,7 +117,8 @@ export class PlayerView extends Container {
     let targetRotation = 0;
     if (attached) {
       targetRotation = Math.atan2(body.surfaceNormal.x, -body.surfaceNormal.y);
-    } else if (this.worry > 0.25) {
+    } else if (this.worry > 0.25 || (this.sinceLaunch > DIVE_HOLD_S && body.velocity.y > Math.abs(body.velocity.x))) {
+      // Sinking under gravity (not a downward shot): stays upright, drifting with a slight tilt.
       targetRotation = Math.max(-0.5, Math.min(0.5, body.velocity.x / 900));
     } else if (speed > MIN_SPEED_TO_FACE_VELOCITY) {
       targetRotation = Math.atan2(body.velocity.x, -body.velocity.y);
@@ -119,14 +143,23 @@ export class PlayerView extends Container {
     const look = inkGlow(ink, this.elapsed, this.boost.v);
     this.octopus.setGlow(look.spots, look.glow, look.pale);
 
+    // Tremble (startle, jet): a fast jitter of the body inside the view.
+    const shake = Math.max(this.tremble.v, this.jet * 0.6);
+    this.aimInner.position.set(Math.sin(this.elapsed * 63) * 1.3 * shake, Math.cos(this.elapsed * 51) * 0.9 * shake);
+
     // Invulnerability blink and hit flash
-    this.alpha = player.invulnerabilityTimer > 0 && Math.floor(this.elapsed * 16) % 2 === 0 ? 0.35 : 1;
+    this.alpha = (player.invulnerabilityTimer > 0 && Math.floor(this.elapsed * 16) % 2 === 0 ? 0.35 : 1) * this.failState.fade;
     const f = this.flash.amount;
     const mix = (target: number) => Math.round(255 + (target - 255) * f);
     this.octopus.tint = (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
 
     if (lookTarget) {
       this.octopus.lookAt(lookTarget.x, lookTarget.y);
+    } else if (this.glance.on > 0 && this.parent) {
+      this.glancePoint.x = body.position.x + this.glance.x * 140;
+      this.glancePoint.y = body.position.y + this.glance.y * 140;
+      const g = this.parent.toGlobal(this.glancePoint);
+      this.octopus.lookAt(g.x, g.y);
     }
     this.octopus.update(dt);
   }
@@ -166,7 +199,7 @@ export class PlayerView extends Container {
     this.octopus.setTentacles(
       restSpread + 0.45 * tension,
       (1 - 0.85 * tension) * (1 + 0.3 * trail + 0.4 * this.worry),
-      (1 + 0.6 * tension) * (1 + 0.9 * trail + 1.2 * this.worry),
+      (1 + 0.6 * tension) * (1 + 0.9 * trail + 1.2 * this.worry + 1.6 * this.jet) * this.calm.v,
       (1 + 0.12 * tension) * (1 + 0.14 * trail),
     );
     this.octopus.setTentacleTrail(trail);
@@ -177,6 +210,7 @@ export class PlayerView extends Container {
   }
 
   public playLaunch(): void {
+    this.sinceLaunch = 0;
     gsap.killTweensOf(this.squash);
     this.clock.fromTo(this.squash, { x: 0.72, y: 1.32 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)' });
   }
@@ -223,7 +257,10 @@ export class PlayerView extends Container {
 
   /** @param kind 'electric' flickers blue-white sparks instead of the usual red flash. */
   public playHit(kind: 'normal' | 'electric' = 'normal'): void {
-    gsap.killTweensOf(this.flash);
+    gsap.killTweensOf([this.flash, this.squash, this.surprise]);
+    // Shrinks from the blow, eyes wide open (design §3.3).
+    this.clock.fromTo(this.squash, { x: 0.78, y: 0.78 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2)' });
+    this.clock.fromTo(this.surprise, { v: kind === 'electric' ? 0.45 : 0.3 }, { v: 0, duration: 0.9, ease: 'power2.out' });
     if (kind === 'electric') {
       this.flashColor = { r: 120, g: 190, b: 255 };
       this.clock.fromTo(this.flash, { amount: 1 }, { amount: 0.25, duration: 0.06, repeat: 5, yoyo: true, ease: 'none', onComplete: () => { this.flash.amount = 0; } });
@@ -239,10 +276,69 @@ export class PlayerView extends Container {
     this.clock.fromTo(this.boost, { v: strength }, { v: 0, duration: 1.1, ease: 'power2.out' });
   }
 
+  /**
+   * Beat at a scientist scene (design: tentacles slow down, a glance toward the window).
+   * @param window world point to glance at, or null to only slow down.
+   */
+  public playBeat(duration: number, window: Vec2 | null, from: Vec2): void {
+    gsap.killTweensOf([this.calm, this.glance]);
+    const hold = Math.max(0.3, duration);
+    this.clock
+      .sequence()
+      .to(this.calm, { v: 0.3, duration: 0.2, ease: 'power2.out' })
+      .to(this.calm, { v: 1, duration: 0.5, ease: 'sine.inOut' }, `+=${hold}`);
+    if (window) {
+      const dx = window.x - from.x;
+      const dy = window.y - from.y;
+      const d = Math.hypot(dx, dy) || 1;
+      this.glance.x = dx / d;
+      this.glance.y = dy / d;
+      this.clock
+        .sequence()
+        .to(this.glance, { on: 1, duration: 0.15 })
+        .to(this.glance, { on: 0, duration: 0.2 }, `+=${hold + 0.3}`);
+    }
+  }
+
+  /** Startle (tank lid pops open): wide eyes and a short tremble. */
+  public playStartle(): void {
+    gsap.killTweensOf([this.surprise, this.tremble]);
+    this.clock.fromTo(this.surprise, { v: 0.4 }, { v: 0, duration: 1.2, ease: 'power2.out' });
+    this.clock.fromTo(this.tremble, { v: 1 }, { v: 0, duration: 0.7, ease: 'power1.out' });
+  }
+
+  /** Failure: sinks, fades and closes its eyes over `duration` (before the restart). */
+  public playFail(duration: number): void {
+    gsap.killTweensOf(this.failState);
+    this.clock.to(this.failState, { sink: 26, fade: 0.25, duration, ease: 'power1.in' });
+  }
+
+  /**
+   * Finale (valve): a strong stretch up in the foam, then a slow release, a calm look around in the
+   * dark and a stronger own glow.
+   */
+  public playFinale(): void {
+    gsap.killTweensOf([this.squash, this.boost, this.glance]);
+    this.clock.fromTo(this.squash, { x: 0.6, y: 1.55 }, { x: 1, y: 1, duration: 1.6, ease: 'elastic.out(1, 0.35)' });
+    this.clock.fromTo(this.boost, { v: 1 }, { v: 0.6, duration: 2.5, ease: 'sine.out' });
+    this.clock
+      .sequence()
+      .set(this.glance, { x: -1, y: 0.2, on: 0 }, 0.9)
+      .to(this.glance, { on: 1, duration: 0.2 })
+      .to(this.glance, { x: 1, duration: 1, ease: 'sine.inOut' }, '+=0.3')
+      .to(this.glance, { x: 0, y: -1, duration: 0.6, ease: 'sine.inOut' }, '+=0.2');
+  }
+
   /** Back to rest (restart, respawn): no flares, flashes or squash left over. */
   public reset(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise]);
+    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance]);
     this.surprise.v = 0;
+    this.calm.v = 1;
+    this.failState.sink = 0;
+    this.failState.fade = 1;
+    this.tremble.v = 0;
+    this.glance.on = 0;
+    this.jet = 0;
     this.worry = 0;
     this.trail = 0;
     this.squash.x = 1;
@@ -262,7 +358,7 @@ export class PlayerView extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.octopus]);
+    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.octopus]);
     // Every Graphics of the octopus owns its context (none is shared): free them too.
     super.destroy({ children: true, context: true });
   }

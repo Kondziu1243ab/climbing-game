@@ -15,6 +15,8 @@ const FIGURE: Record<ScientistKind, { coat: number; scale: number }> = {
 };
 
 /** Arm angles (radians from pointing right): hanging, reaching to the glass, pressing ahead. */
+/** How far (world px, vertically) a window may be to count as "near" the hero. */
+const WINDOW_NEAR_PX = 700;
 const ARM_DOWN = 1.2;
 const ARM_UP = -0.9;
 const ARM_FORWARD = -0.1;
@@ -50,7 +52,10 @@ export class LabBackdropView {
   private elapsed = 0;
 
   /** @param clock world animation clock (the people behind the glass freeze with the world). */
-  constructor(def: LabBackdropDef, private readonly clock: AnimClock) {
+  constructor(
+    private readonly def: LabBackdropDef,
+    private readonly clock: AnimClock,
+  ) {
     for (const tank of def.tanks) this.drawTank(tank.x, tank.y, tank.label, Boolean(tank.plankton));
     for (const feeder of def.feeders) this.drawFeeder(feeder.x, feeder.y);
     for (const porthole of def.portholes) this.drawPorthole(porthole.x, porthole.y);
@@ -81,6 +86,20 @@ export class LabBackdropView {
       lamp.tint = look.alarm ? 0xef4444 : 0x334155;
       beam.visible = look.alarm;
     }
+  }
+
+  /** Centre of the observation window nearest to world `y` (within one screen), or null. */
+  public windowNear(y: number): { x: number; y: number } | null {
+    let best: ObservationWindow | null = null;
+    let bestD = WINDOW_NEAR_PX;
+    for (const window of this.def.windows) {
+      const d = Math.abs(window.y + window.h / 2 - y);
+      if (d < bestD) {
+        bestD = d;
+        best = window;
+      }
+    }
+    return best ? { x: best.x + best.w / 2, y: best.y + best.h / 2 } : null;
   }
 
   /** Plays a scientist's reaction; `instant` jumps to its end pose (restarts). */

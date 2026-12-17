@@ -126,7 +126,7 @@ export class ArtGalleryScene extends Scene {
         hero.player.body.position.x = hero.anchor.x;
         hero.player.body.position.y = hero.anchor.y;
       }
-      hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null);
+      hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null, hero.jet ?? false);
     }
     this.heroFx?.update(worldDt);
   }
@@ -508,6 +508,70 @@ export class ArtGalleryScene extends Scene {
       this.content.addChildAt(bar, 0);
     });
     y += rowH;
+
+    // Special states, each on a loop: jet, shock, hit, failure, beat, tank lid, finale.
+    y = this.addHeading('gallery_hero_special', y);
+    const special: { key: TranslationKey; period: number; play?: (s: HeroSample, at: Vec2) => void; jet?: boolean }[] = [
+      { key: 'gallery_hero_jet', period: 0, jet: true },
+      {
+        key: 'gallery_hero_shock',
+        period: 2,
+        play: (s, at) => {
+          s.view.playHit('electric');
+          fx.shockSparks(at, R * 1.3);
+        },
+      },
+      { key: 'gallery_hero_hit', period: 2, play: (s) => s.view.playHit('normal') },
+      {
+        key: 'gallery_hero_fail',
+        period: 2.4,
+        play: (s) => {
+          s.view.reset();
+          s.view.playFail(1);
+        },
+      },
+      { key: 'gallery_hero_beat', period: 3, play: (s, at) => s.view.playBeat(1.1, { x: at.x + 200, y: at.y - 60 }, at) },
+      { key: 'gallery_hero_startle', period: 2.4, play: (s) => s.view.playStartle() },
+      {
+        key: 'gallery_hero_finale',
+        period: 4.5,
+        play: (s) => {
+          s.view.reset();
+          s.view.playFinale();
+        },
+      },
+    ];
+    special.forEach(({ key, period, play, jet }, i) => {
+      const col = i % 4;
+      if (i > 0 && col === 0) y += rowH;
+      const px = cx(col);
+      const py = y + rowH * 0.45;
+      const at = { x: px / HERO_ZOOM, y: py / HERO_ZOOM };
+      let next = 0.4 + col * 0.25;
+      let playedAt = -10;
+      let last = 0;
+      const failing = key === 'gallery_hero_fail';
+      const sample: HeroSample = this.addHero(px, py, t(key), (p) => {
+        if (jet) {
+          p.body.state = 'SWIMMING';
+          p.body.velocity = { x: 0, y: -380 };
+        }
+      }, {
+        jet,
+        pose: (_p, time) => {
+          const dt = time - last;
+          last = time;
+          if (jet) fx.jetSwirl(at, dt);
+          if (failing && time - playedAt < 1) fx.sinkBubbles({ x: at.x, y: at.y + (26 * (time - playedAt)) / HERO_ZOOM }, dt);
+          if (!play || time < next) return;
+          next = time + period;
+          playedAt = time;
+          play(sample, at);
+        },
+      });
+      place(sample, px, py);
+    });
+    y += rowH;
     return y + 10;
   }
 
@@ -636,4 +700,6 @@ interface HeroSample {
   look?: () => { x: number; y: number } | null;
   /** Slingshot pull (direction and strength), as the scene passes it while aiming. */
   aim?: () => AimInput | null;
+  /** Inside a bubble jet. */
+  jet?: boolean;
 }

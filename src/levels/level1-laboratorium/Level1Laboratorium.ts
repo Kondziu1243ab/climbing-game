@@ -4,6 +4,7 @@ import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
 import type { ScriptAction } from '../../game/script/LevelScript';
+import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -134,6 +135,10 @@ export class Level1Laboratorium extends GameplayScene {
       case 'scientist':
         this.backdrop.react(action.id, action.reaction, instant);
         break;
+      case 'door':
+        // The tank lid pops open: Oktuś is startled (prologue, design §3.4).
+        if (action.id === 'tank-lid' && action.open && !instant) this.playerView.playStartle();
+        break;
       case 'hint':
         if (!firstShotHintShown) {
           firstShotHintShown = true;
@@ -150,6 +155,10 @@ export class Level1Laboratorium extends GameplayScene {
       default:
         break;
     }
+  }
+
+  protected override beatLookTarget(): Vec2 | null {
+    return this.backdrop.windowNear(this.runtime.player.body.position.y);
   }
 
   protected override onScriptReset(): void {

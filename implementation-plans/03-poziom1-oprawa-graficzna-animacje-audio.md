@@ -509,7 +509,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **I2** Celowanie: squash przeciwnie do strzału, napięte macki, zmrużone oczy w cel. `[V][G]`
 - [x] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. Macki jako `MeshRope` (stała liczba punktów, tekstura-pasek z `TextureFactory`, grubość z `texture.height`), żeby się wyginały i dały podmienić na rysowane (Q4). Zaniepokojenie przy szybkim opadaniu. `[V][G]`
 - [x] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
-- [ ] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
+- [x] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
 
 ### Etap J — Środowisko i tła
 - [ ] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
@@ -836,3 +836,19 @@ Start poziomu: ~0,7–1,2 s.
 | finał | 7,3 | 23,0 |
 
   Wyniki są w tym samym rzędzie co po H3 na 390×844. Większy ekran nie zmienia kosztu CPU (culling pasmowy liczy tylko wysokość kadru). Przelot i finał mają wyższe p95 (skoki pojedynczych klatek); przyczynę sprawdzimy w P2.
+
+### I — bohater (2026-12-17)
+
+- **Blask (I1):** `heroLook.inkGlow` (czysta funkcja z testami) steruje plamkami, poświatą i bladością korpusu; rezerwa po utknięciu, krewetka i membrana dają krótki „zryw” (`playInkFlash`).
+- **Celowanie (I2):** squash wzdłuż dowolnej osi (`aimAxis` obrócony do osi strzału, `aimInner` odkręca obrót), napięte macki, zmrużenie `0,15 + 0,2·p` (mocniejsze wyglądało sennie).
+- **Strzał i lot (I3):**
+  - macki to `MeshRope` (12 punktów, `textureScale: 0`), paski `hero/tentacle/<skórka>/<a|b>` wypiekane przez `TextureFactory`, grubość = `texture.height`;
+  - kąt w punkcie = nasada (wachlarz + kołysanie) + fala biegnąca od nasady do końca (w locie silniejsza) + podwinięcie przy opadaniu;
+  - **`Mesh.destroy` nie niszczy geometrii**, więc `OctopusPreview` zwalnia geometrię lin sam (przebudowa skórki i `destroy`);
+  - `OctopusPreview` wymaga teraz `TextureFactory` (ekran startowy, Playground, galeria i gra podają `engine.textures`).
+- **`HeroFx`:** pula sprite'ów pod bohaterem (`hero/fx/ink`, `bubble`, `ring`, `suction-marks`, `spark`), ruch liczony ręcznie czasem świata, bez tweenów per cząsteczka; iskry w osobnej warstwie `add`. Gdy pula jest pełna, bierze cząsteczkę najbliższą końca. Docelowo może ją przejąć `ParticlePool` (M1).
+- **Opadanie:** `fallWorry(vx, vy)` (z testem): szybkie, głównie pionowe opadanie → szersze oczy, macki nad głową, głowa w pionie. Zwykłe opadanie pod grawitacją też zostaje w pionie; głową w dół Oktuś leci tylko przez 0,45 s po strzale w dół.
+- **Kontakt (I4):** pierścień na powierzchni w kolorze kontaktu, szkło (squash, zaskoczone oczy, ślad przyssawek ~1,5 s; próg 160 px/s i cooldown 0,3 s, bo ślizg po szkle wysyła kontakt co krok), membrana (mocny squash, rozbłysk odnowienia).
+- **Stany specjalne (I5):** dysza (drżenie, szybsze macki, wirujące bąbelki), porażenie (iskry, szerokie oczy), trafienie (skurcz, czerwony błysk), porażka (opadanie i blaknięcie przez 1 s, bąbelki), beat (macki zwalniają, zerknięcie w najbliższe okno: `LabBackdropView.windowNear`), pokrywa zbiornika (zdziwienie, drżenie), finał (`launchPlayer`: mocny stretch, rozejrzenie się, mocniejszy blask). W spoczynku oczy śledzą ostatni dotyk przez 1,6 s.
+- **Galeria:** zakładka Oktuś ma wiersze blasku, celowania, strzału i lotu, kontaktu oraz stanów specjalnych w pętlach.
+- Smoke przechodzi w całości; typecheck i 216 testów zielone.

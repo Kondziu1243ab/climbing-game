@@ -6,6 +6,7 @@ import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE } from '../../art/palette';
+import { jetForce } from '../../physics/PhysicsWorld';
 import { HeroFx } from '../../entities/HeroFx';
 import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
@@ -39,6 +40,10 @@ const MIN_VISIBLE_WORLD_H = 760;
 const CHASE_CAMERA_MARGIN = 80;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
 const GLASS_REACT_SPEED = 160;
+/** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
+const FAIL_ANIM_S = 1;
+/** The eyes follow the last touch / pointer this long after it moved (idle, not aiming). */
+const POINTER_LOOK_S = 1.6;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -128,6 +133,9 @@ export abstract class GameplayScene extends Scene {
   private hintVisible = true;
   /** Time until glass may trigger the bump reaction again (s, world time). */
   private glassCooldown = 0;
+  /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
+  private readonly pointerLook = { x: 0, y: 0 };
+  private pointerLookAge = Infinity;
 
   // Layout
   protected viewWidth = 1;
@@ -164,7 +172,10 @@ export abstract class GameplayScene extends Scene {
           this.engine.audio.playSfx('shrimp_pickup');
           this.playerView.playInkFlash(0.8);
         },
-        fail: (reason) => this.onFail(reason),
+        fail: (reason) => {
+          this.playerView.playFail(FAIL_ANIM_S);
+          this.onFail(reason);
+        },
         respawn: (point) => {
           this.playerView.reset();
           this.heroFx.clear();
@@ -299,6 +310,11 @@ export abstract class GameplayScene extends Scene {
 
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
+
+  /** World point the hero glances at during a beat (a scientists' window), or null. */
+  protected beatLookTarget(): Vec2 | null {
+    return null;
+  }
 
   /** Per-frame subclass update (after the camera moved); `dt` is world time (0 while frozen). */
   protected updateExtra(_dt: number): void {}
@@ -472,13 +488,18 @@ export abstract class GameplayScene extends Scene {
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
+    const pos = player.body.position;
+    // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
+    this.pointerLookAge += dt;
     const lookTarget = launch
-      ? this.world.toGlobal({
-          x: player.body.position.x + launch.direction.x * 120,
-          y: player.body.position.y + launch.direction.y * 120,
-        })
-      : null;
-    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null);
+      ? this.world.toGlobal({ x: pos.x + launch.direction.x * 120, y: pos.y + launch.direction.y * 120 })
+      : this.pointerLookAge < POINTER_LOOK_S
+        ? this.pointerLook
+        : null;
+    const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
+    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
+    if (inJet) this.heroFx.jetSwirl(pos, worldDt);
+    if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
     this.heroFx.update(worldDt);
     this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
 
@@ -546,8 +567,12 @@ export abstract class GameplayScene extends Scene {
         this.setBlackout(action.on, instant);
         break;
       case 'beat':
-        // TODO(animacje): subtelna animacja Oktusia na czas beatu — zwalnia ruch macek, zerka
-        // w stronę sceny z naukowcem (czas świata jest już spowolniony przez TimeController.beat).
+        // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
+        // glances toward the scientists' window (design §3.4).
+        if (!instant) this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+        break;
+      case 'launchPlayer':
+        if (!instant) this.playerView.playFinale();
         break;
       case 'shake':
         this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
@@ -629,6 +654,7 @@ export abstract class GameplayScene extends Scene {
   private handleHit(collider: Collider): void {
     this.engine.camera.addShake(collider.tag === 'electric' ? 12 : 9);
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
+    if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
     this.engine.audio.playSfx('hurt');
   }
 
@@ -646,6 +672,9 @@ export abstract class GameplayScene extends Scene {
 
   private handlePointerMove(e: FederatedPointerEvent): void {
     this.engine.input.updateDrag(e.global.x, e.global.y, e.pointerId);
+    this.pointerLook.x = e.global.x;
+    this.pointerLook.y = e.global.y;
+    this.pointerLookAge = 0;
   }
 
   private handlePointerUp(e: FederatedPointerEvent): void {

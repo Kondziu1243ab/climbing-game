@@ -106,3 +106,17 @@ export function suctionMarksTexture(factory: TextureFactory): Texture {
     new Rectangle(-13, -3.5, 26, 9),
   );
 }
+
+/** Electric spark: a short bright streak with a soft halo (drawn additively). */
+export function sparkTexture(factory: TextureFactory): Texture {
+  return factory.bake(
+    'hero/fx/spark',
+    () =>
+      new Graphics()
+        .roundRect(-7, -2.5, 14, 5, 2.5)
+        .fill({ color: HERO_FX.shock, alpha: 0.35 })
+        .roundRect(-5.5, -0.9, 11, 1.8, 0.9)
+        .fill({ color: HERO_FX.glint }),
+    new Rectangle(-7.5, -3, 15, 6),
+  );
+}

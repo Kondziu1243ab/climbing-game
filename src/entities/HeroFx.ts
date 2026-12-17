@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { bubbleTexture, inkPuffTexture, ringTexture, suctionMarksTexture } from '../art/heroTextures';
+import { bubbleTexture, inkPuffTexture, ringTexture, sparkTexture, suctionMarksTexture } from '../art/heroTextures';
 import type { TextureFactory } from '../art/TextureFactory';
 import type { Vec2 } from '../physics/types';
 
@@ -15,7 +15,14 @@ export class HeroFx extends Container {
   private readonly ink: Particle[];
   private readonly rings: Particle[];
   private readonly bubbles: Particle[];
+  private readonly sparks: Particle[];
   private readonly pools: Particle[][];
+  /** Additive layer: every glow in one batch, above the normal sprites (plan §2.1, batching). */
+  private readonly glowLayer = new Container();
+  /** Emission timers of the continuous effects (jet swirl, failure bubbles). */
+  private swirlIn = 0;
+  private swirlAngle = 0;
+  private sinkIn = 0;
 
   constructor(textures: TextureFactory) {
     super();
@@ -25,7 +32,10 @@ export class HeroFx extends Container {
     this.ink = makePool(this, inkPuffTexture(textures), INK_POOL);
     this.rings = makePool(this, ringTexture(textures), RING_POOL);
     this.bubbles = makePool(this, bubbleTexture(textures), BUBBLE_POOL);
-    this.pools = [this.marks, this.ink, this.rings, this.bubbles];
+    this.addChild(this.glowLayer);
+    this.sparks = makePool(this.glowLayer, sparkTexture(textures), SPARK_POOL);
+    for (const p of this.sparks) p.sprite.blendMode = 'add';
+    this.pools = [this.marks, this.ink, this.rings, this.bubbles, this.sparks];
   }
 
   /** Number of particles alive (tests, perf overlay). */
@@ -107,6 +117,56 @@ export class HeroFx extends Container {
     p.wobble = Math.random() * Math.PI * 2;
   }
 
+  /** Blue-white sparks wrapping around the body (electric shock). */
+  public shockSparks(center: Vec2, radius: number): void {
+    for (let i = 0; i < SHOCK_SPARKS; i++) {
+      const p = take(this.sparks);
+      if (!p) return;
+      const a = (i / SHOCK_SPARKS) * Math.PI * 2 + Math.random() * 0.5;
+      const r = radius * (0.8 + Math.random() * 0.5);
+      // Tangential velocity plus a little outward: the sparks run around the body.
+      const tangent = 140 + Math.random() * 120;
+      p.spawn(
+        center.x + Math.cos(a) * r,
+        center.y + Math.sin(a) * r,
+        -Math.sin(a) * tangent + Math.cos(a) * 60,
+        Math.cos(a) * tangent + Math.sin(a) * 60,
+        0.22 + Math.random() * 0.2,
+        0.9,
+        0.4,
+        1,
+      );
+      p.drag = 3;
+      p.rise = 0;
+      p.sprite.rotation = a + Math.PI / 2;
+      p.spin = 14 * (Math.random() < 0.5 ? -1 : 1);
+    }
+  }
+
+  /**
+   * In a bubble jet: bubbles swirl around the mantle. Call every frame while inside; emits at a
+   * steady rate from the world dt.
+   */
+  public jetSwirl(center: Vec2, dt: number): void {
+    this.swirlIn -= dt;
+    this.swirlAngle += dt * 9;
+    while (this.swirlIn <= 0) {
+      this.swirlIn += 0.07;
+      const a = this.swirlAngle + Math.random() * 0.6;
+      const r = 14 + Math.random() * 6;
+      this.bubble(center.x + Math.cos(a) * r, center.y + Math.sin(a) * r, -Math.sin(a) * 120, Math.cos(a) * 120, 0.4 + Math.random() * 0.4);
+    }
+  }
+
+  /** Failure: the sinking body lets out small bubbles. Call every frame while failing. */
+  public sinkBubbles(center: Vec2, dt: number): void {
+    this.sinkIn -= dt;
+    while (this.sinkIn <= 0) {
+      this.sinkIn += 0.12;
+      this.bubble(center.x + (Math.random() - 0.5) * 16, center.y - 6, (Math.random() - 0.5) * 20, -30, 0.35 + Math.random() * 0.35);
+    }
+  }
+
   public update(dt: number): void {
     if (dt <= 0) return;
     for (const pool of this.pools) for (const p of pool) p.step(dt);
@@ -126,6 +186,8 @@ export class HeroFx extends Container {
 const INK_POOL = 24;
 const BUBBLE_POOL = 32;
 const RING_POOL = 6;
+const SPARK_POOL = 16;
+const SHOCK_SPARKS = 10;
 /** White multiplies nothing: the texture's own colours. */
 const NO_TINT = 0xffffff;
 const MARK_POOL = 8;
@@ -140,6 +202,8 @@ class Particle {
   public wobble = 0;
   /** Scale across the sprite's x axis relative to along it (rings lying on a surface). */
   public flatten = 1;
+  /** Rotation speed (rad/s). */
+  public spin = 0;
   private age = 0;
   private vx = 0;
   private vy = 0;
@@ -165,6 +229,7 @@ class Particle {
     this.alphaFrom = alpha;
     this.wobble = 0;
     this.flatten = 1;
+    this.spin = 0;
     this.sprite.tint = NO_TINT;
     this.sprite.visible = true;
     this.step(0);
@@ -185,6 +250,7 @@ class Particle {
     const s = this.sprite;
     s.x += (this.vx + (this.rise > 0 ? Math.sin(this.wobble) * 14 : 0)) * dt;
     s.y += this.vy * dt;
+    s.rotation += this.spin * dt;
     const scale = this.scaleFrom + (this.scaleTo - this.scaleFrom) * (1 - (1 - k) * (1 - k));
     s.scale.set(scale * this.flatten, scale);
     // Quick fade-in, slow fade-out.
