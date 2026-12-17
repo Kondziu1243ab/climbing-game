@@ -4,9 +4,15 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import {
   DIFFICULTY_ORDER,
-  DIFFICULTY_PRESETS,
   type DifficultyId,
 } from '../engine/difficulty';
+import {
+  getDifficultyDescription,
+  getDifficultyLabel,
+  getLanguage,
+  t,
+  toggleLanguage,
+} from '../i18n';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 import { HeroPlaygroundScene } from './HeroPlaygroundScene';
 import { OctopusPreview } from './OctopusPreview';
@@ -71,10 +77,17 @@ export class StartScreenScene extends Scene {
   private readonly bottomControls = new Container();
   private readonly muteButton = new Container();
   private readonly muteIcon = new Graphics();
+  private readonly langButton = new Container();
+  private langLabel!: Text;
   private readonly testHeroButton = new Container();
   private readonly ctaContainer = new Container();
   private readonly ctaBg = new Graphics();
   private readonly ctaGlow = new Graphics();
+  private titleText!: Text;
+  private subtitleText!: Text;
+  private difficultyHeadingText!: Text;
+  private ctaLabel!: Text;
+  private controlHintText!: Text;
   private readonly difficultyDescription!: Text;
   private readonly difficultyPills: DifficultyPill[] = [];
 
@@ -110,7 +123,7 @@ export class StartScreenScene extends Scene {
     this.tankLabel.anchor.set(0.5);
 
     this.difficultyDescription = new Text({
-      text: this.engine.getDifficultyConfig().shortDescription,
+      text: getDifficultyDescription(this.engine.getDifficultyConfig().id),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 12.5,
@@ -372,8 +385,8 @@ export class StartScreenScene extends Scene {
     depthBadgeText.anchor.set(0.5);
     depthBadgeText.position.set(0, 13);
 
-    const title = new Text({
-      text: 'UCIECZKA Z GŁĘBIN',
+    this.titleText = new Text({
+      text: t('gameTitle'),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 32,
@@ -389,11 +402,11 @@ export class StartScreenScene extends Scene {
         padding: 12,
       },
     });
-    title.anchor.set(0.5);
-    title.position.set(0, 56);
+    this.titleText.anchor.set(0.5);
+    this.titleText.position.set(0, 56);
 
-    const subtitle = new Text({
-      text: 'Obiekt #08 czeka na sygnał do ucieczki',
+    this.subtitleText = new Text({
+      text: t('gameSubtitle'),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 13,
@@ -401,8 +414,8 @@ export class StartScreenScene extends Scene {
         fill: 0x94a3b8,
       },
     });
-    subtitle.anchor.set(0.5);
-    subtitle.position.set(0, 86);
+    this.subtitleText.anchor.set(0.5);
+    this.subtitleText.position.set(0, 86);
 
     // Mute toggle button
     const muteBg = new Graphics()
@@ -415,6 +428,28 @@ export class StartScreenScene extends Scene {
     this.muteButton.eventMode = 'static';
     this.muteButton.cursor = 'pointer';
     this.muteButton.on('pointertap', this.handleToggleMute, this);
+
+    // Language toggle button (PL / EN)
+    const langBg = new Graphics()
+      .roundRect(-22, -13, 44, 26, 13)
+      .fill({ color: 0x0d263b, alpha: 0.85 })
+      .stroke({ width: 1.3, color: 0x3a5f78 });
+
+    this.langLabel = new Text({
+      text: getLanguage().toUpperCase(),
+      style: {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: 11,
+        fontWeight: '700',
+        fill: 0x7dd3fc,
+        letterSpacing: 1.2,
+      },
+    });
+    this.langLabel.anchor.set(0.5);
+    this.langButton.addChild(langBg, this.langLabel);
+    this.langButton.eventMode = 'static';
+    this.langButton.cursor = 'pointer';
+    this.langButton.on('pointertap', this.handleToggleLanguage, this);
 
     // Small "Test Hero" pill button (top-left, opposite mute button)
     const testHeroBg = new Graphics()
@@ -451,8 +486,8 @@ export class StartScreenScene extends Scene {
     });
     this.testHeroButton.on('pointertap', this.handleTestHeroClick, this);
 
-    this.topHeader.addChild(depthBadgeBg, depthBadgeText, title, subtitle);
-    this.uiLayer.addChild(this.topHeader, this.muteButton, this.testHeroButton);
+    this.topHeader.addChild(depthBadgeBg, depthBadgeText, this.titleText, this.subtitleText);
+    this.uiLayer.addChild(this.topHeader, this.muteButton, this.langButton, this.testHeroButton);
   }
 
   private drawMuteIcon(): void {
@@ -482,8 +517,8 @@ export class StartScreenScene extends Scene {
   }
 
   private buildBottomControls(): void {
-    const sectionLabel = new Text({
-      text: 'POZIOM TRUDNOŚCI',
+    this.difficultyHeadingText = new Text({
+      text: t('difficultyHeading'),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 11,
@@ -492,8 +527,8 @@ export class StartScreenScene extends Scene {
         letterSpacing: 2,
       },
     });
-    sectionLabel.anchor.set(0.5);
-    sectionLabel.position.set(0, -104);
+    this.difficultyHeadingText.anchor.set(0.5);
+    this.difficultyHeadingText.position.set(0, -104);
 
     // Difficulty pill selector
     const totalWidth =
@@ -501,7 +536,6 @@ export class StartScreenScene extends Scene {
     const startX = -totalWidth / 2 + PILL_WIDTH / 2;
 
     DIFFICULTY_ORDER.forEach((id, index) => {
-      const preset = DIFFICULTY_PRESETS[id];
       const pillContainer = new Container();
       pillContainer.position.set(startX + index * (PILL_WIDTH + PILL_GAP), -68);
       pillContainer.eventMode = 'static';
@@ -509,7 +543,7 @@ export class StartScreenScene extends Scene {
 
       const bg = new Graphics();
       const label = new Text({
-        text: preset.label,
+        text: getDifficultyLabel(id),
         style: {
           fontFamily: 'system-ui, -apple-system, sans-serif',
           fontSize: 13,
@@ -539,8 +573,8 @@ export class StartScreenScene extends Scene {
       .fill({ color: 0xff7a66 })
       .stroke({ width: 2, color: 0xffcdb8 });
 
-    const ctaLabel = new Text({
-      text: 'UCIEKAJ',
+    this.ctaLabel = new Text({
+      text: t('startButton'),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 21,
@@ -549,12 +583,12 @@ export class StartScreenScene extends Scene {
         letterSpacing: 2.5,
       },
     });
-    ctaLabel.anchor.set(0.5);
+    this.ctaLabel.anchor.set(0.5);
 
     this.ctaContainer.position.set(0, 26);
     this.ctaContainer.eventMode = 'static';
     this.ctaContainer.cursor = 'pointer';
-    this.ctaContainer.addChild(this.ctaGlow, this.ctaBg, ctaLabel);
+    this.ctaContainer.addChild(this.ctaGlow, this.ctaBg, this.ctaLabel);
     this.ctaContainer.on('pointertap', this.handleStartClick, this);
     this.ctaContainer.on('pointerdown', () => {
       if (!this.isLaunching) {
@@ -567,24 +601,44 @@ export class StartScreenScene extends Scene {
       }
     });
 
-    const controlHint = new Text({
-      text: 'Przeciągnij i puść w dowolnym miejscu, aby wystrzelić',
+    this.controlHintText = new Text({
+      text: t('controlsHint'),
       style: {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 11.5,
         fill: 0x64748b,
       },
     });
-    controlHint.anchor.set(0.5);
-    controlHint.position.set(0, 72);
+    this.controlHintText.anchor.set(0.5);
+    this.controlHintText.position.set(0, 72);
 
     this.bottomControls.addChild(
-      sectionLabel,
+      this.difficultyHeadingText,
       this.difficultyDescription,
       this.ctaContainer,
-      controlHint,
+      this.controlHintText,
     );
     this.uiLayer.addChild(this.bottomControls);
+  }
+
+  private handleToggleLanguage = (): void => {
+    if (this.isLaunching) return;
+    this.engine.audio.playSfx('ui_click');
+    const next = toggleLanguage();
+    this.langLabel.text = next.toUpperCase();
+    this.applyLanguage();
+  };
+
+  private applyLanguage(): void {
+    this.titleText.text = t('gameTitle');
+    this.subtitleText.text = t('gameSubtitle');
+    this.difficultyHeadingText.text = t('difficultyHeading');
+    this.ctaLabel.text = t('startButton');
+    this.controlHintText.text = t('controlsHint');
+    for (const pill of this.difficultyPills) {
+      pill.label.text = getDifficultyLabel(pill.id);
+    }
+    this.difficultyDescription.text = getDifficultyDescription(this.engine.getDifficulty());
   }
 
   private selectDifficulty(id: DifficultyId): void {
@@ -622,7 +676,7 @@ export class StartScreenScene extends Scene {
       }
     }
 
-    this.difficultyDescription.text = this.engine.getDifficultyConfig().shortDescription;
+    this.difficultyDescription.text = getDifficultyDescription(active);
   }
 
   private handleToggleMute = (): void => {
@@ -832,6 +886,7 @@ export class StartScreenScene extends Scene {
     const topPad = Math.max(24, height * 0.05);
     this.topHeader.position.set(centerX, topPad);
     this.muteButton.position.set(this.stageWidth - 28, topPad + 14);
+    this.langButton.position.set(this.stageWidth - 76, topPad + 14);
     this.bottomControls.position.set(centerX, height - 102);
 
     // Responsive scale if viewport is narrower than 380 px

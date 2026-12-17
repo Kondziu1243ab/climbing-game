@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { GameOverReason } from '../level1-laboratorium/types';
+import { t } from '../../i18n';
 
 export interface HudCallbacks {
   onTogglePause: () => void;
@@ -198,21 +199,21 @@ export class LevelHud extends Container {
       .stroke({ width: 2, color: 0x38bdf8, alpha: 0.6 });
 
     const title = new Text({
-      text: 'PAUZA',
+      text: t('hud_pause'),
       style: { fontFamily: 'system-ui, sans-serif', fontSize: 22, fontWeight: '800', fill: 0xf0f9ff },
     });
     title.anchor.set(0.5);
     title.position.set(0, -78);
 
-    const resumeBtn = this.createModalButton('WZNÓW', 0, -20, 0x0ea5e9, () => {
+    const resumeBtn = this.createModalButton(t('hud_resume'), 0, -20, 0x0ea5e9, () => {
       this.hideModal();
       this.callbacks.onTogglePause();
     });
-    const restartBtn = this.createModalButton('OD POCZĄTKU (3000 m)', 0, 34, 0x1e293b, () => {
+    const restartBtn = this.createModalButton(t('hud_restartFromStart'), 0, 34, 0x1e293b, () => {
       this.hideModal();
       this.callbacks.onRestartLevel();
     });
-    const menuBtn = this.createModalButton('MENU GŁÓWNE', 0, 88, 0x1e293b, () => {
+    const menuBtn = this.createModalButton(t('hud_mainMenu'), 0, 88, 0x1e293b, () => {
       this.hideModal();
       this.callbacks.onReturnMenu();
     });
@@ -234,7 +235,7 @@ export class LevelHud extends Container {
       .stroke({ width: 2, color: 0xff3b30, alpha: 0.75 });
 
     const titleText =
-      reason === 'bulkhead_caught' ? 'ZŁAPANA W ŚLUZIE!' : 'KONIEC SIŁ';
+      reason === 'bulkhead_caught' ? t('hud_caughtInBulkhead') : t('hud_outOfStamina');
     const title = new Text({
       text: titleText,
       style: { fontFamily: 'system-ui, sans-serif', fontSize: 22, fontWeight: '800', fill: 0xfca5a5 },
@@ -261,7 +262,7 @@ export class LevelHud extends Container {
 
     let btnY = -22;
     if (hasCheckpoint) {
-      const cpBtn = this.createModalButton('OD PUNKTU KONTROLNEGO (2200 m)', 0, btnY, 0x0ea5e9, () => {
+      const cpBtn = this.createModalButton(t('hud_fromCheckpoint'), 0, btnY, 0x0ea5e9, () => {
         this.hideModal();
         this.callbacks.onRestartCheckpoint();
       });
@@ -270,7 +271,7 @@ export class LevelHud extends Container {
     }
 
     const restartBtn = this.createModalButton(
-      'OD POCZĄTKU ETAPU (3000 m)',
+      t('hud_restartFromStart'),
       0,
       btnY,
       hasCheckpoint ? 0x1e293b : 0x0ea5e9,
@@ -279,7 +280,7 @@ export class LevelHud extends Container {
         this.callbacks.onRestartLevel();
       },
     );
-    const menuBtn = this.createModalButton('MENU GŁÓWNE', 0, btnY + 54, 0x1e293b, () => {
+    const menuBtn = this.createModalButton(t('hud_mainMenu'), 0, btnY + 54, 0x1e293b, () => {
       this.hideModal();
       this.callbacks.onReturnMenu();
     });
