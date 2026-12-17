@@ -41,6 +41,12 @@ Naukowcy nie są przeciwnikami, z którymi gracz walczy bezpośrednio — znajdu
 
 ---
 
+### 3.1. Wątek Młodego Badacza
+Nie wszyscy naukowcy są zimni. W galerii obserwacyjnej (Sekcja 2) **młody badacz** zamiast uruchamiać pułapki odkłada notatki i cofa się od panelu, patrząc na Oktusia z zachwytem i niepokojem. W Sekcji 4, gdy główny badacz uderza w przycisk blokady, młodszy próbuje go powstrzymać i zostaje odsunięty. To jeden ludzki kontrapunkt: ucieczka jest tragedią także dla części ludzi, a nie tylko starciem dobra ze złem.
+
+### 3.2. Blackout i Własne Światło
+W Sekcji 4 naukowcy odcinają zasilanie, by spowolnić ucieczkę. Przez chwilę jedynym stałym światłem jest bioluminescencja Oktusia — zapowiedź ciemności Rowu i pierwsza wskazówka, że ten blask jest jego siłą, nie tylko cechą okazu.
+
 ## 4. Przebieg Fabularny Etapu (5 Beatów Narracyjnych)
 
 ### Beat 0 — Prolog: Przebudzenie w Zbiorniku (`3000 m`)
@@ -67,7 +73,7 @@ Naukowcy nie są przeciwnikami, z którymi gracz walczy bezpośrednio — znajdu
 ### Beat 5 — Finał Aktu I i Przejście: Szyb Wentylacyjny i Zawór Odpływowy (`2180 m – 2000 m`)
 * **Kulminacja:** Główny pionowy szyb wentylacyjny zaczyna zamykać kolejne ciężkie stalowe grodzie od samego dołu. Z dołu bije głuchy łoskot zatrzaskiwanej stali i narastająca fala ciśnienia. Oktuś nie może się już zawahać — wspina się sprintem od ściany do ściany, wspomagany ciągami bąbelków i membranami, podczas gdy grodzie zamykają przestrzeń tuż pod jego mackami.
 * **Wyjście na wolność (`2000 m`):** Na szczycie szybu znajduje się **Awaryjny Zawór Odpływowy (Emergency Purge Valve)** — ostatnia przegroda dzieląca sterylne wnętrze kompleksu od otwartego oceanu. Pod naporem ciśnienia i uderzenia Oktusia zawór otwiera się na oścież, wyrzucając bohatera w chmurze białych bąbelków poza stalowy pancerz wieży.
-* **Klamra emocjonalna (Przejście do Aktu II):** Kamera na `2–3 sekundy` odjeżdża lekko za wyrzuconym bohaterem: za plecami maleje jasny, jarzący się cyjanem i czerwienią krążek zaworu stacji „ABYSS”, który po chwili zatrzaskuje się głucho. Przed Oktusiem rozpościera się bezkresna, cicha czerń **Rowu Oceanicznego (`2000 m`)**. Zamiast strachu jest chwila bezruchu — i delikatny błękitny blask własnej bioluminescencji, która od teraz będzie jego jedynym przewodnikiem.
+* **Klamra emocjonalna (Przejście do Aktu II):** Kamera na chwilę odjeżdża lekko za wyrzuconym bohaterem: za plecami maleje jasny, jarzący się cyjanem i czerwienią krążek zaworu stacji „ABYSS”, który po chwili zatrzaskuje się głucho. Przed Oktusiem rozpościera się bezkresna, cicha czerń **Rowu Oceanicznego (`2000 m`)**. Zamiast strachu jest chwila bezruchu — i delikatny błękitny blask własnej bioluminescencji, która od teraz będzie jego jedynym przewodnikiem.
 
 ---
 

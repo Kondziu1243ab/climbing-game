@@ -109,6 +109,19 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 
 ---
 
+## 4a. Wątek Przewodni „ABYSS” (spójność między etapami)
+
+Projekt „ABYSS” nie znika po opuszczeniu laboratorium — jego ślady towarzyszą Oktusiowi do końca:
+* **Etap 1:** Puste zbiorniki innych okazów (`#04`, `#06`, `#07`) — Oktuś nie jest pierwszy.
+* **Etap 2:** Wraki i porzucony sprzęt z oznaczeniami ABYSS; to, co stacja zgubiła lub poświęciła.
+* **Etap 4:** Statki nad głową mogą należeć do projektu — ostatni pościg jest ostatnią próbą odzyskania okazu.
+* **Epilog:** Wolność jest prawdziwa, ale spokojna cisza wyspy zostawia pytanie, czy ABYSS przestanie szukać.
+* **Atrament i światło** jako motyw: w Etapie 1 pierwszy raz służą jako narzędzie (oślepianie czujników), w Etapie 2 rozwijają się w pełni.
+
+> Ten wątek wymaga późniejszego uwzględnienia w dokumentach Etapów 2–4.
+
+---
+
 ## 5. Łuk Emocjonalny Gracza i Podsumowanie Etapów
 
 | Etap | Głębokość | Paleta i Światło | Dominująca Emocja | Kluczowa Relacja Bohatera |
