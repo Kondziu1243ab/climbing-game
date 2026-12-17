@@ -16,6 +16,8 @@ import { LEVEL1_BACKDROP } from './level1Backdrop';
 import { HALL, HALL_GROUP } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
+import { LabSurfacesView } from './view/LabSurfacesView';
+import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
@@ -66,6 +68,7 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
+    this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {

@@ -29,6 +29,7 @@ import { DebugOverlay } from './DebugOverlay';
 import { DoorsView } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
+import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 
@@ -98,6 +99,9 @@ export abstract class GameplayScene extends Scene {
   /** World-space layer drawn above the player (VFX, overlays). */
   protected readonly worldFront = new Container();
   protected readonly worldView: GreyboxWorldView;
+  /** Art look of the solids and membranes, if the level has one (`useSurfacesArt`). */
+  private surfacesArt: SurfacesArt | null = null;
+  private readonly surfacesLayer = new Container({ label: 'surfaces-art' });
   protected readonly labHazards: LabHazardsView;
   /** World-space decorations drawn above the level geometry but under the blackout (lamps on walls). */
   protected readonly worldDecor = new Container();
@@ -188,6 +192,7 @@ export abstract class GameplayScene extends Scene {
           this.playerView.reset();
           this.heroFx.clear();
           this.vfx.clear();
+          this.surfacesArt?.reset();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -340,6 +345,13 @@ export abstract class GameplayScene extends Scene {
     );
   }
 
+  /** Gives the level its art look of solids and membranes (the `surfaces` slot; greybox under `V`). */
+  protected useSurfacesArt(view: SurfacesArt): void {
+    this.surfacesArt = view;
+    this.surfacesLayer.addChild(view.container);
+    this.views.register('surfaces', 'art', this.surfacesLayer);
+  }
+
   /** World point the hero glances at during a beat (a scientists' window), or null. */
   protected beatLookTarget(): Vec2 | null {
     return null;
@@ -361,6 +373,7 @@ export abstract class GameplayScene extends Scene {
       this.worldView.channel,
       this.worldBack,
       this.worldView,
+      this.surfacesLayer,
       this.doorsView,
       this.worldDecor,
       this.labHazards.unlit,
@@ -398,7 +411,9 @@ export abstract class GameplayScene extends Scene {
     );
 
     // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
-    this.views.register('surfaces', 'greybox', this.worldView.channel, this.worldView, this.worldView.lit);
+    // The channel water is backdrop: it stays until a level's art backdrop replaces it (J2).
+    this.views.register('backdrop', 'greybox', this.worldView.channel);
+    this.views.register('surfaces', 'greybox', this.worldView.surfaces);
     this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
     this.views.register('doors', 'greybox', this.doorsView);
 
@@ -438,6 +453,7 @@ export abstract class GameplayScene extends Scene {
     this.playerView.destroy();
     this.heroFx.destroy();
     this.vfx.destroy();
+    this.surfacesArt?.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -515,7 +531,9 @@ export abstract class GameplayScene extends Scene {
     }
 
     // Views
-    if (this.views.shown('surfaces') === 'greybox') this.worldView.update(worldDt);
+    // Zones, shrimps and enemies live in the greybox view in both looks (K8 gives them art).
+    this.worldView.update(worldDt);
+    if (this.surfacesArt && this.views.shown('surfaces') === 'art') this.surfacesArt.update(worldDt, this.band);
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
@@ -573,6 +591,7 @@ export abstract class GameplayScene extends Scene {
     const surface = contact.collider.surface;
     if (surface === 'BOUNCE_PAD') {
       this.worldView.pulsePad(contact.collider);
+      this.surfacesArt?.pulsePad(contact.collider);
       this.engine.camera.addShake(2);
       this.playerView.playMembrane(contact.impactSpeed);
       this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));

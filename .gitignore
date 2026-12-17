@@ -161,3 +161,4 @@ smoke-output/
 
 # Performance reports and their build (npm run perf)
 perf-output/
+.scratch/

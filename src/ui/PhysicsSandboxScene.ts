@@ -5,6 +5,8 @@ import { t, type TranslationKey } from '../i18n';
 import type { LevelDef } from '../game/LevelDef';
 import { LAB_BLACKOUT_SECTION, LAB_MECHANICS_MAP } from '../levels/sandbox/labMechanicsMap';
 import { SANDBOX_MAP } from '../levels/sandbox/sandboxMap';
+import { LabSurfacesView } from '../levels/level1-laboratorium/view/LabSurfacesView';
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
 
@@ -44,6 +46,8 @@ export class PhysicsSandboxScene extends GameplayScene {
   constructor(engine: Engine, onBack: () => void, variant: SandboxVariant = 'physics') {
     const config = VARIANTS[variant];
     super(engine, { level: config.level, musicTrack: 'level1_lab', onBack });
+    // The lab polygon shows the Level 1 surfaces (the physics sandbox stays greybox).
+    if (variant === 'lab') this.useSurfacesArt(new LabSurfacesView(config.level, engine.textures, this.worldClock, C.WORLD_WIDTH));
 
     const runtime = this.runtime;
     const player = runtime.player;

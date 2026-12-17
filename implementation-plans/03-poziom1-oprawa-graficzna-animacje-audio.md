@@ -512,7 +512,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
 
 ### Etap J — Środowisko i tła
-- [ ] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
+- [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
 - [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
 - [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
 - [ ] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
@@ -880,3 +880,12 @@ Start poziomu: ~0,7–1,2 s.
 - **`vfx/emitters`:** `bubbles`, `cloud` (dyfuzja: stożek, mocny opór, rośnięcie), `sparks`, `RateEmitter` (emisja ciągła bez dryfu, bez zaległości po wyłączeniu, limit po zacięciu klatki). Jeden obiekt specyfikacji na wszystkie wywołania.
 - **`vfx/WorldVfx`:** dwie pule (70% `normal`, 30% `add`) w `GameplayScene` pod bohaterem. Budżet z presetu jakości (400 / 200 / 120), czyszczona przy respawnie, liczona czasem świata.
 - `HeroFx` (I) zostaje osobną małą pulą sprite'ów: ma własne tekstury bohatera i działa również w galerii. Przeniesienie go do `WorldVfx` niczego by nie dało przy ~80 cząsteczkach.
+
+### J1 — powierzchnie (2026-12-17)
+
+- **`LabSurfacesView`** (slot `surfaces`, poziom 1 i poligon Etapu 1). Każda bryła to `NineSliceSprite` z atlasu `surfaces` (`surface/<typ>`, ramki 12 px), rozmiar przez `width`/`height`. Środek tekstury jest gładki, więc rozciąganie nie rozmazuje wzoru. Detale to sprite'y z tego samego atlasu: nity w dwóch rzędach (jeden na cienkich półkach), prążkowane nakładki na grubej stali, ukośne połyski i krople na szkle, strzałka kierunku na membranie.
+- **Bez `cacheAsTexture`:** cała warstwa to jedno źródło tekstury, więc i tak batchuje się w 1–2 wywołania rysowania. Cache 16 000 px poziomu przy DPR 2 kosztowałby dziesiątki MB pamięci GPU. Zamiast tego culling pasmowy: bryły po swoim zakresie Y, detale w pasach po 512 px.
+- **Membrany** oddychają w spoczynku (grubość ±1,2 px) i przy odbiciu uginają się w poprzek z elastycznym powrotem (zegar świata, `overwrite`). Rozmiar liczy czysta funkcja `padSize`.
+- **Paski BHP** (`surface/hazard-stripes`) to osobna tekstura, nie w atlasie: `TilingSprite` przełącza swoje źródło na próbkowanie `repeat`. Poziom 1 nie ma brył `HAZARD`.
+- **Greybox:** `GreyboxWorldView.surfaces` (bryły, membrany, etykiety sekcji) jest greyboxem slotu `surfaces`. Strefy, krewetki i wrogowie animują się w obu trybach (sztukę dostaną w K8). Woda kanału przeszła do slotu `backdrop` (J2).
+- Układ detali (`surfaceLayout`) to czyste funkcje z testami: wszystko leży w obrysie bryły, a strzałka wskazuje kierunek wybicia.
