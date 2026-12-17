@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
+import { HeroFx } from '../../entities/HeroFx';
 import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
@@ -99,7 +100,9 @@ export abstract class GameplayScene extends Scene {
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
   private readonly trajectory = new TrajectoryDots();
-  protected readonly playerView = new PlayerView(this.worldClock);
+  protected readonly playerView: PlayerView;
+  /** Hero effects in the world (ink cone, bubbles), under the hero. */
+  protected readonly heroFx: HeroFx;
   private readonly pullIndicator = new Graphics();
   protected readonly hud: Hud;
   protected readonly debug = new DebugOverlay();
@@ -131,6 +134,8 @@ export abstract class GameplayScene extends Scene {
     this.engine = engine;
     this.config = config;
     this.level = config.level;
+    this.playerView = new PlayerView(this.worldClock, engine.textures);
+    this.heroFx = new HeroFx(engine.textures);
 
     const difficulty = engine.getDifficultyConfig();
     this.runtime = new GameplayRuntime(config.level, {
@@ -157,6 +162,7 @@ export abstract class GameplayScene extends Scene {
         fail: (reason) => this.onFail(reason),
         respawn: (point) => {
           this.playerView.reset();
+          this.heroFx.clear();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -313,6 +319,7 @@ export abstract class GameplayScene extends Scene {
       this.labHazards.lit,
       ...(this.chaseView ? [this.chaseView.world] : []),
       this.trajectory,
+      this.heroFx,
       this.playerView,
       this.worldFront,
       this.debug.world,
@@ -378,6 +385,7 @@ export abstract class GameplayScene extends Scene {
 
   public override destroy(): void {
     this.playerView.destroy();
+    this.heroFx.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -466,6 +474,7 @@ export abstract class GameplayScene extends Scene {
         })
       : null;
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null);
+    this.heroFx.update(worldDt);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
@@ -478,6 +487,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleLaunch(outcome: LaunchOutcome): void {
     this.playerView.playLaunch();
+    this.heroFx.shot(this.runtime.player.body.position, outcome.direction, outcome.power);
     this.hideHint();
     this.engine.audio.playSfx('slingshot_release');
     this.onLaunch(outcome);

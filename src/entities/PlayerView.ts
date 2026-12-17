@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import { Container } from 'pixi.js';
 import type { AnimClock } from '../anim/AnimClock';
-import { AIM_REST, aimLook, approach, inkGlow } from './heroLook';
+import type { TextureFactory } from '../art/TextureFactory';
+import { AIM_REST, aimLook, approach, fallWorry, flightTrail, inkGlow } from './heroLook';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import type { Vec2 } from '../physics/types';
 import { OctopusPreview } from '../ui/OctopusPreview';
@@ -34,7 +35,7 @@ export interface AimInput {
  * debug pause) and slows down with it. The ink level drives the bioluminescence (`inkGlow`).
  */
 export class PlayerView extends Container {
-  private readonly octopus = new OctopusPreview();
+  private readonly octopus: OctopusPreview;
   /**
    * Squash along an arbitrary axis (aiming): `aimAxis` is turned to the shot axis and scaled,
    * `aimInner` turns back, so the octopus is pressed along that axis without rotating.
@@ -51,9 +52,16 @@ export class PlayerView extends Container {
   /** Short glow flare on top of the ink level (stranded reserve, shrimp, membrane). */
   private readonly boost = { v: 0 };
   private elapsed = 0;
+  /** Smoothed worry of a fast fall (0..1) and flight trail of the tentacles (0..1). */
+  private worry = 0;
+  private trail = 0;
 
-  constructor(private readonly clock: AnimClock) {
+  constructor(
+    private readonly clock: AnimClock,
+    textures: TextureFactory,
+  ) {
     super();
+    this.octopus = new OctopusPreview(textures);
     this.octopus.setSkin(getSelectedOctopusSkin());
     const bounds = this.octopus.getLocalBounds();
     const size = Math.max(bounds.width, bounds.height) || 1;
@@ -73,19 +81,27 @@ export class PlayerView extends Container {
     const body = player.body;
     this.position.set(body.position.x, body.position.y);
 
-    // Orientation: head away from the wall when attached, toward the velocity when swimming fast.
+    const attached = body.state === 'ATTACHED';
+    const speed = Math.hypot(body.velocity.x, body.velocity.y);
+    // Fast fall: worried, head up (not diving head first), tentacles flared over the head.
+    this.worry = approach(this.worry, attached ? 0 : fallWorry(body.velocity.x, body.velocity.y), attached ? 14 : 6, dt);
+    this.trail = approach(this.trail, attached ? 0 : flightTrail(speed / C.MAX_SPEED), 8, dt);
+
+    // Orientation: head away from the wall when attached, toward the velocity when swimming fast,
+    // upright (slightly tilted with the drift) when falling in a panic.
     let targetRotation = 0;
-    if (body.state === 'ATTACHED') {
+    if (attached) {
       targetRotation = Math.atan2(body.surfaceNormal.x, -body.surfaceNormal.y);
-    } else if (Math.hypot(body.velocity.x, body.velocity.y) > MIN_SPEED_TO_FACE_VELOCITY) {
+    } else if (this.worry > 0.25) {
+      targetRotation = Math.max(-0.5, Math.min(0.5, body.velocity.x / 900));
+    } else if (speed > MIN_SPEED_TO_FACE_VELOCITY) {
       targetRotation = Math.atan2(body.velocity.x, -body.velocity.y);
     }
     const ease = body.state === 'ATTACHED' ? 18 : 9;
     this.rotation += shortestAngle(this.rotation, targetRotation) * (1 - Math.exp(-ease * dt));
 
-    // Squash & stretch on top of a gentle speed stretch
-    const speed = Math.hypot(body.velocity.x, body.velocity.y);
-    const speedStretch = body.state === 'ATTACHED' ? 0 : Math.min(speed / C.MAX_SPEED, 1) * 0.18;
+    // Squash & stretch on top of a gentle speed stretch (none in a worried fall: head is upright)
+    const speedStretch = attached ? 0 : Math.min(speed / C.MAX_SPEED, 1) * 0.18 * (1 - this.worry);
     // Attached: flattened a little against the wall, breathing slowly (design §4, ATTACHED).
     const breath = body.state === 'ATTACHED' ? Math.sin(this.elapsed * 2.2) * 0.025 : 0;
     const flat = body.state === 'ATTACHED' ? 0.04 : 0;
@@ -140,10 +156,21 @@ export class PlayerView extends Container {
     this.aimInner.rotation = -this.aimAngle;
     this.aimAxis.position.set(-Math.cos(this.aimAngle) * now.pullBack, -Math.sin(this.aimAngle) * now.pullBack);
 
+    // Tentacles: taut while aiming, streaming in waves behind the head in flight (design §4),
+    // flared over the head in a worried fall.
     const tension = now.tension;
+    const trail = this.trail;
     const restSpread = attached ? 1.3 : 1;
-    this.octopus.setTentacles(restSpread + 0.45 * tension, 1 - 0.85 * tension, 1 + 0.6 * tension, 1 + 0.12 * tension);
-    this.octopus.setLids(now.squint);
+    this.octopus.setTentacles(
+      restSpread + 0.45 * tension,
+      (1 - 0.85 * tension) * (1 + 0.3 * trail + 0.4 * this.worry),
+      (1 + 0.6 * tension) * (1 + 0.9 * trail + 1.2 * this.worry),
+      (1 + 0.12 * tension) * (1 + 0.14 * trail),
+    );
+    this.octopus.setTentacleTrail(trail);
+    this.octopus.setTentacleFlare(this.worry);
+    this.octopus.setLids(now.squint * (1 - this.worry));
+    this.octopus.setEyeScale(1 + 0.28 * this.worry);
   }
 
   public playLaunch(): void {
@@ -182,6 +209,8 @@ export class PlayerView extends Container {
   /** Back to rest (restart, respawn): no flares, flashes or squash left over. */
   public reset(): void {
     gsap.killTweensOf([this.squash, this.flash, this.boost]);
+    this.worry = 0;
+    this.trail = 0;
     this.squash.x = 1;
     this.squash.y = 1;
     this.flash.amount = 0;

@@ -7,6 +7,7 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { t, type TranslationKey } from '../i18n';
 import { Player } from '../entities/Player';
+import { HeroFx } from '../entities/HeroFx';
 import { PlayerView, type AimInput } from '../entities/PlayerView';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import type { Vec2 } from '../physics/types';
@@ -65,6 +66,8 @@ export class ArtGalleryScene extends Scene {
   /** Hero samples of the hero tab: a real `Player` (pure logic) shown by the game's `PlayerView`. */
   private heroes: HeroSample[] = [];
   private heroTime = 0;
+  /** Hero effects of the hero tab (ink cone, bubbles). */
+  private heroFx: HeroFx | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -125,6 +128,7 @@ export class ArtGalleryScene extends Scene {
       }
       hero.view.sync(hero.player, worldDt, hero.look?.() ?? null, hero.aim?.() ?? null);
     }
+    this.heroFx?.update(worldDt);
   }
 
   public onExit(): void {
@@ -172,6 +176,7 @@ export class ArtGalleryScene extends Scene {
   private clearContent(): void {
     this.clock.clear();
     this.heroes = [];
+    this.heroFx = null;
     // Sprites only: the textures belong to the factory, so never `destroy(true)` here.
     for (const child of this.content.removeChildren()) child.destroy({ children: true });
   }
@@ -333,7 +338,7 @@ export class ArtGalleryScene extends Scene {
     player.body.state = 'ATTACHED';
     player.body.surfaceNormal = { x: 0, y: -1 };
     setup(player);
-    const view = new PlayerView(this.clock);
+    const view = new PlayerView(this.clock, this.engine.textures);
     view.scale.set(HERO_ZOOM);
     view.position.set(x, y);
     const tag = label(caption, 9, UI_PALETTE.textMuted);
@@ -396,6 +401,55 @@ export class ArtGalleryScene extends Scene {
       });
       place(sample, px, py);
     });
+    y += rowH;
+
+    // Shot and flight: a shot on a loop (ink cone + bubbles, squash, flight that slows down and
+    // lands), cruising at full speed, a worried fast fall and a fall that builds up.
+    y = this.addHeading('gallery_hero_flight', y);
+    const fx = new HeroFx(this.engine.textures);
+    fx.scale.set(HERO_ZOOM);
+    this.content.addChildAt(fx, 0);
+    this.heroFx = fx;
+    const flightY = y + rowH * 0.45;
+    const shotDir = { x: 0.6, y: -0.8 };
+    let shotAt = -10;
+    const shot = this.addHero(cx(0), flightY, t('gallery_hero_shot'), () => {}, {
+      pose: (p, time) => {
+        if (time - shotAt >= SHOT_LOOP_S) {
+          shotAt = time;
+          p.body.state = 'SWIMMING';
+          shot.view.playLaunch();
+          // Effects live in world space: the fx layer is scaled like the samples, so divide.
+          fx.shot({ x: cx(0) / HERO_ZOOM, y: flightY / HERO_ZOOM }, shotDir, 0.9);
+        }
+        const k = (time - shotAt) / 1.1;
+        if (k < 1) {
+          const speed = C.MAX_SPEED * 0.85 * (1 - k);
+          p.body.velocity = { x: shotDir.x * speed, y: shotDir.y * speed };
+        } else if (p.body.state !== 'ATTACHED') {
+          p.body.state = 'ATTACHED';
+          p.body.velocity = { x: 0, y: 0 };
+          shot.view.playAttach(500);
+        }
+      },
+    });
+    place(shot, cx(0), flightY);
+    const cruise = this.addHero(cx(1), flightY, t('gallery_hero_cruise'), (p) => (p.body.state = 'SWIMMING'), {
+      pose: (p, time) => {
+        const a = -Math.PI / 2 + 0.5 * Math.sin(time * 0.7);
+        p.body.velocity = { x: Math.cos(a) * C.MAX_SPEED, y: Math.sin(a) * C.MAX_SPEED };
+      },
+    });
+    place(cruise, cx(1), flightY);
+    const fall = this.addHero(cx(2), flightY, t('gallery_hero_fall'), (p) => {
+      p.body.state = 'SWIMMING';
+      p.body.velocity = { x: 0, y: 900 };
+    }, { pose: (p, time) => (p.body.velocity = { x: 140 * Math.sin(time * 1.3), y: 900 }) });
+    place(fall, cx(2), flightY);
+    const fallCycle = this.addHero(cx(3), flightY, t('gallery_hero_fall_cycle'), (p) => (p.body.state = 'SWIMMING'), {
+      pose: (p, time) => (p.body.velocity = { x: 0, y: 450 - 450 * Math.cos(time * 0.8) }),
+    });
+    place(fallCycle, cx(3), flightY);
     y += rowH;
     return y + 10;
   }
@@ -509,6 +563,8 @@ function sampleAtlasEntries(): AtlasEntry[] {
 
 /** Zoom of the hero samples (the game's octopus is small on a phone screen). */
 const HERO_ZOOM = 2;
+/** Period of the looping shot sample (s). */
+const SHOT_LOOP_S = 2.2;
 
 interface HeroSample {
   player: Player;

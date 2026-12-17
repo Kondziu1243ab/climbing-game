@@ -57,7 +57,7 @@ export class PlaygroundScene extends Scene {
   private readonly sandboxButton: PillButton;
   private readonly labPolygonButton: PillButton;
   private readonly galleryButton: PillButton;
-  private readonly octopus = new OctopusPreview();
+  private readonly octopus: OctopusPreview;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
   private selectedLevelIndex = 0;
@@ -69,6 +69,7 @@ export class PlaygroundScene extends Scene {
   constructor(engine: Engine, onBack: () => void) {
     super();
     this.engine = engine;
+    this.octopus = new OctopusPreview(engine.textures);
     this.onBack = onBack;
 
     this.titleText.anchor.set(0.5);

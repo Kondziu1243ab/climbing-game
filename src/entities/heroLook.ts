@@ -88,3 +88,29 @@ export function aimLook(power: number): AimLook {
 export function approach(current: number, target: number, rate: number, dt: number): number {
   return target + (current - target) * Math.exp(-rate * dt);
 }
+
+/** Downward speed (px/s) from which a fall starts to worry the octopus. */
+export const WORRY_FROM = 380;
+/** Downward speed (px/s) at which the worry is full. */
+export const WORRY_FULL = 820;
+
+/**
+ * Worry while falling fast (design §4, SWIMMING; plan 03 §3.4 "Opadanie"): 0 = calm, 1 = full
+ * (wide eyes, tentacles flared up over the head). Only a mostly vertical fall counts: a fast
+ * sideways flight after a shot is a dive, not a fall.
+ */
+export function fallWorry(vx: number, vy: number): number {
+  if (vy <= 0) return 0;
+  const speed = Math.hypot(vx, vy);
+  const vertical = vy / speed;
+  const k = clamp01((vy - WORRY_FROM) / (WORRY_FULL - WORRY_FROM));
+  return k * clamp01((vertical - 0.55) / 0.3);
+}
+
+/**
+ * Flight look (design §4, LAUNCHED): how strongly the tentacles stream and wave behind the head,
+ * from the speed as a fraction of the maximum (0..1). Attached → 0.
+ */
+export function flightTrail(speedFraction: number): number {
+  return clamp01((speedFraction - 0.12) / 0.6);
+}

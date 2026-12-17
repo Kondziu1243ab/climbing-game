@@ -196,6 +196,10 @@ export const HERO_FX = {
   inkGlow: 0x22d3ee,
   hit: 0xf87171,
   shock: 0xbfdbfe,
+  /** Bubbles around the hero (shot, suction, jets). */
+  bubble: 0xbae6fd,
+  /** Specular glints (bubbles, wet highlights). */
+  glint: 0xffffff,
 } as const;
 
 export const UI_PALETTE = {

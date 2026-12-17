@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM_REST, aimLook, approach, INK_FULL, INK_LOW, inkGlow, LOW_INK_PULSE_HZ } from '../heroLook';
+import { AIM_REST, aimLook, approach, fallWorry, flightTrail, INK_FULL, INK_LOW, inkGlow, LOW_INK_PULSE_HZ, WORRY_FROM, WORRY_FULL } from '../heroLook';
 
 describe('inkGlow', () => {
   it('shines fully from 70% ink up', () => {
@@ -70,5 +70,35 @@ describe('approach', () => {
     two = approach(two, 1, 10, 0.05);
     expect(one).toBeCloseTo(two, 10);
     expect(approach(0.3, 1, 10, 0)).toBeCloseTo(0.3, 12);
+  });
+});
+
+describe('fallWorry', () => {
+  it('is calm when rising, resting or falling slowly', () => {
+    expect(fallWorry(0, -900)).toBe(0);
+    expect(fallWorry(0, 0)).toBe(0);
+    expect(fallWorry(0, WORRY_FROM)).toBe(0);
+  });
+
+  it('grows with a fast, mostly vertical fall', () => {
+    const mid = fallWorry(0, (WORRY_FROM + WORRY_FULL) / 2);
+    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeLessThan(0.7);
+    expect(fallWorry(0, WORRY_FULL)).toBe(1);
+    expect(fallWorry(0, WORRY_FULL * 2)).toBe(1);
+  });
+
+  it('ignores a fast sideways flight (a dive, not a fall)', () => {
+    expect(fallWorry(900, 500)).toBe(0);
+    expect(fallWorry(-300, 900)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('flightTrail', () => {
+  it('is zero when slow and full near the top speed', () => {
+    expect(flightTrail(0)).toBe(0);
+    expect(flightTrail(0.1)).toBe(0);
+    expect(flightTrail(0.72)).toBeCloseTo(1);
+    expect(flightTrail(0.4)).toBeGreaterThan(0.3);
   });
 });
