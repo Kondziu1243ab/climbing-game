@@ -3,6 +3,7 @@ import { GlowFilter } from 'pixi-filters/glow';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Hero } from '../../../hero';
 import { PHYSICS_CONSTANTS } from '../../../physics/constants';
+import { drawShrimpGraphic } from '../../shared/shrimpVisuals';
 import { LEVEL1_CONSTANTS } from '../constants';
 import { altToY, type FeedPipeDef, type ShrimpDef } from '../types';
 
@@ -17,6 +18,7 @@ export class ShrimpEntity extends Container {
   private readonly tailBubbles = new Graphics();
   private readonly baseY: number;
   private elapsed = Math.random() * Math.PI * 2;
+  private collectTween: gsap.core.Tween | null = null;
 
   constructor(def: ShrimpDef) {
     super();
@@ -38,6 +40,8 @@ export class ShrimpEntity extends Container {
   }
 
   public reset(): void {
+    this.collectTween?.kill();
+    this.collectTween = null;
     this.collected = false;
     this.visible = true;
     this.alpha = 1;
@@ -50,6 +54,8 @@ export class ShrimpEntity extends Container {
     this.elapsed += dt * worldTimeScale;
     this.y = this.baseY + Math.sin(this.elapsed * 3.1) * 6;
     this.bodyGfx.rotation = Math.sin(this.elapsed * 4.5) * 0.12;
+    const pulse = 1 + Math.sin(this.elapsed * 3.8) * 0.04;
+    this.bodyGfx.scale.set(pulse);
     this.tailBubbles.y = -((this.elapsed * 14) % 10);
     this.tailBubbles.alpha = 0.7 - ((this.elapsed * 1.4) % 0.6);
   }
@@ -64,54 +70,37 @@ export class ShrimpEntity extends Container {
     }
 
     this.collected = true;
-    this.visible = false;
+    this.collectTween?.kill();
+    this.collectTween = gsap.to(this, {
+      alpha: 0,
+      duration: 0.16,
+      ease: 'power2.out',
+      onUpdate: () => {
+        const s = 1 + (1 - this.alpha) * 0.45;
+        this.scale.set(s);
+      },
+      onComplete: () => {
+        this.visible = false;
+      },
+    });
     const amount = Math.round(PHYSICS_CONSTANTS.SHRIMP_INK_RESTORE * inkRestoreMultiplier);
     hero.collectShrimp({ x: this.x, y: this.y }, amount);
     return true;
   }
 
+  public override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    this.collectTween?.kill();
+    super.destroy(options);
+  }
+
   private drawShrimp(): void {
-    // Soft bioluminescent aura
-    this.bodyGfx
-      .circle(0, 0, 15)
-      .fill({ color: LEVEL1_CONSTANTS.COLORS.SHRIMP_CORAL, alpha: 0.18 });
-
-    // Segmented curved shrimp body + tiny swimmeret legs
-    this.bodyGfx
-      .ellipse(1, 0, 8, 5)
-      .fill(LEVEL1_CONSTANTS.COLORS.SHRIMP_CORAL)
-      .stroke({ width: 1.5, color: LEVEL1_CONSTANTS.COLORS.SHRIMP_OUTLINE })
-      .moveTo(-2, -4)
-      .lineTo(-2, 4)
-      .moveTo(2, -4.5)
-      .lineTo(2, 4.5)
-      .stroke({ width: 1, color: LEVEL1_CONSTANTS.COLORS.SHRIMP_OUTLINE, alpha: 0.45 })
-      .moveTo(-1, 5)
-      .lineTo(-2, 8)
-      .moveTo(2, 5)
-      .lineTo(1, 8)
-      .stroke({ width: 1, color: LEVEL1_CONSTANTS.COLORS.SHRIMP_CORAL });
-
-    // Tail fan
-    this.bodyGfx
-      .poly([-7, -1, -13, -4.5, -12, 0, -13, 4.5, -7, 1])
-      .fill(0xfb7185);
-
-    // Antennae + tiny eye
-    this.bodyGfx
-      .moveTo(6, -2)
-      .quadraticCurveTo(12, -7, 15, -4)
-      .moveTo(6, 0)
-      .quadraticCurveTo(13, -2, 16, 2)
-      .stroke({ width: 1, color: LEVEL1_CONSTANTS.COLORS.SHRIMP_OUTLINE, alpha: 0.85 });
-
-    this.bodyGfx.circle(4, -1.5, 1.3).fill(0x0f172a);
+    drawShrimpGraphic(this.bodyGfx, { withAura: true });
 
     // Trailing micro-bubbles behind tail
     this.tailBubbles
-      .circle(-16, -2, 1.4)
+      .circle(-16, -2, 1.5)
       .fill({ color: 0xe0f2fe, alpha: 0.75 })
-      .circle(-20, -6, 1)
+      .circle(-20, -6, 1.1)
       .fill({ color: 0x7dd3fc, alpha: 0.65 });
   }
 }

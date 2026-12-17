@@ -155,6 +155,10 @@ export class Level1Laboratorium extends Scene {
     void loadLabTextures().then(() => {
       if (!this.container.destroyed) {
         this.background.applyLoadedTextures();
+        for (const memb of this.membranes) memb.applyLoadedTexture();
+        for (const jet of this.jets) jet.applyLoadedTexture();
+        for (const net of this.nets) net.applyLoadedTexture();
+        for (const clampEnt of this.clamps) clampEnt.applyLoadedTexture();
       }
     });
 
@@ -340,6 +344,8 @@ export class Level1Laboratorium extends Scene {
       this.hero.maxHp,
       inkRatio,
       this.engine.audio.getSettings().muted,
+      this.shrimpsCollected,
+      this.shrimps.length,
     );
 
     const chaseClose =

@@ -13,6 +13,7 @@ import { BounceMembrane } from '../levels/level1-laboratorium/entities/BounceMem
 import { BubbleJet } from '../levels/level1-laboratorium/entities/BubbleJet';
 import { CaptureNet } from '../levels/level1-laboratorium/entities/CaptureNet';
 import { HighVoltageCable } from '../levels/level1-laboratorium/entities/HighVoltageCable';
+import { drawShrimpGraphic } from '../levels/shared/shrimpVisuals';
 import type { LevelId } from '../levels/types';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 import type {
@@ -735,18 +736,7 @@ export class HeroPlaygroundScene extends Scene {
       { x: 225, y: 195 },
     ];
     for (const pos of shrimpCoords) {
-      const gfx = new Graphics()
-        .circle(0, 0, 12)
-        .fill({ color: 0x3ae8ff, alpha: 0.18 })
-        .ellipse(0, 0, 7.5, 4.2)
-        .fill({ color: 0xff9e7d })
-        .circle(3.5, -1, 1.3)
-        .fill({ color: 0x071320 })
-        .moveTo(-6, 0)
-        .lineTo(-11, -3.5)
-        .lineTo(-11, 3.5)
-        .closePath()
-        .fill({ color: 0xfb7185 });
+      const gfx = drawShrimpGraphic(new Graphics(), { withAura: true });
       gfx.position.set(pos.x, pos.y);
       this.environmentLayer.addChild(gfx);
       this.shrimps.push({

@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { GameOverReason } from '../level1-laboratorium/types';
 import { t } from '../../i18n';
+import { drawShrimpGraphic } from './shrimpVisuals';
 
 export interface HudCallbacks {
   onTogglePause: () => void;
@@ -32,6 +33,11 @@ export class LevelHud extends Container {
   private readonly muteBtn = new Container();
   private readonly muteLabel: Text;
 
+  private readonly shrimpPill = new Container();
+  private readonly shrimpBg = new Graphics();
+  private readonly shrimpIcon: Graphics;
+  private readonly shrimpText: Text;
+
   private readonly tutorialHint = new Container();
   private readonly chaseWarning = new Container();
   private readonly checkpointToast = new Container();
@@ -43,6 +49,9 @@ export class LevelHud extends Container {
   private lastHp = -1;
   private lastMaxHp = -1;
   private lastInkRatio = -1;
+  private lastShrimps = -1;
+  private lastTotalShrimps = -1;
+  private shrimpPopTween: gsap.core.Tween | null = null;
   private readonly tweens: gsap.core.Tween[] = [];
 
   constructor(callbacks: HudCallbacks) {
@@ -66,7 +75,23 @@ export class LevelHud extends Container {
     });
     this.muteLabel.anchor.set(0.5);
 
+    this.shrimpIcon = drawShrimpGraphic(new Graphics(), { withAura: false, scale: 0.72 });
+    this.shrimpIcon.position.set(18, 13);
+
+    this.shrimpText = new Text({
+      text: '0 / 0',
+      style: {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: 12.5,
+        fontWeight: '800',
+        fill: 0xffe2b8,
+      },
+    });
+    this.shrimpText.anchor.set(0, 0.5);
+    this.shrimpText.position.set(34, 13);
+
     this.buildTopBar();
+    this.buildShrimpPill();
     this.buildTutorialHint();
     this.buildChaseWarning();
     this.buildCheckpointToast();
@@ -74,6 +99,7 @@ export class LevelHud extends Container {
 
     this.addChild(
       this.topBar,
+      this.shrimpPill,
       this.tutorialHint,
       this.chaseWarning,
       this.checkpointToast,
@@ -100,9 +126,11 @@ export class LevelHud extends Container {
     this.muteBtn.position.set(barW - 56, 22);
     this.pauseBtn.position.set(barW - 24, 22);
 
+    this.shrimpPill.position.set(barX, 64);
+
     this.tutorialHint.position.set(width * 0.5, height * 0.54);
     this.chaseWarning.position.set(width * 0.5, height - 26);
-    this.checkpointToast.position.set(width * 0.5, 80);
+    this.checkpointToast.position.set(width * 0.5, 104);
 
     this.modalBackdrop.clear();
     this.modalBackdrop
@@ -117,6 +145,8 @@ export class LevelHud extends Container {
     maxHp: number,
     inkRatio: number,
     isMuted: boolean,
+    shrimpsCollected = 0,
+    totalShrimps = 0,
   ): void {
     const intDepth = Math.round(depthMeters);
     if (intDepth !== this.lastRenderedDepth) {
@@ -137,6 +167,24 @@ export class LevelHud extends Container {
     }
 
     this.muteLabel.text = isMuted ? '🔇' : '🔊';
+
+    if (shrimpsCollected !== this.lastShrimps || totalShrimps !== this.lastTotalShrimps) {
+      const increased = this.lastShrimps !== -1 && shrimpsCollected > this.lastShrimps;
+      this.lastShrimps = shrimpsCollected;
+      this.lastTotalShrimps = totalShrimps;
+      this.shrimpText.text =
+        totalShrimps > 0 ? `${shrimpsCollected} / ${totalShrimps}` : `${shrimpsCollected}`;
+      this.redrawShrimpPillBg();
+
+      if (increased) {
+        this.shrimpPopTween?.kill();
+        this.shrimpPopTween = gsap.fromTo(
+          this.shrimpIcon.scale,
+          { x: 1.08, y: 1.08 },
+          { x: 0.72, y: 0.72, duration: 0.28, ease: 'back.out(2.2)' },
+        );
+      }
+    }
   }
 
   public setTutorialVisible(visible: boolean): void {
@@ -166,11 +214,11 @@ export class LevelHud extends Container {
   public showCheckpointToast(): void {
     this.checkpointToast.visible = true;
     this.checkpointToast.alpha = 0;
-    this.checkpointToast.y = 72;
+    this.checkpointToast.y = 96;
     this.tweens.push(
       gsap.to(this.checkpointToast, {
         alpha: 1,
-        y: 80,
+        y: 104,
         duration: 0.3,
         ease: 'power2.out',
         onComplete: () => {
@@ -399,6 +447,20 @@ export class LevelHud extends Container {
     this.inkFill.roundRect(1, 1, w, 10, 5).fill(color);
   }
 
+  private buildShrimpPill(): void {
+    this.shrimpPill.addChild(this.shrimpBg, this.shrimpIcon, this.shrimpText);
+    this.redrawShrimpPillBg();
+  }
+
+  private redrawShrimpPillBg(): void {
+    const pillW = Math.max(74, 34 + this.shrimpText.width + 12);
+    this.shrimpBg.clear();
+    this.shrimpBg
+      .roundRect(0, 0, pillW, 26, 13)
+      .fill({ color: 0x060e18, alpha: 0.72 })
+      .stroke({ width: 1.5, color: 0xff9e7d, alpha: 0.45 });
+  }
+
   private buildTutorialHint(): void {
     const bg = new Graphics()
       .roundRect(-105, -20, 210, 40, 20)
@@ -452,6 +514,7 @@ export class LevelHud extends Container {
   }
 
   public override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    this.shrimpPopTween?.kill();
     for (const t of this.tweens) t.kill();
     this.tweens.length = 0;
     super.destroy(options);
