@@ -1,4 +1,5 @@
 import './style.css';
+import { DEBUG_TOOLS } from './debug/flags';
 import { Engine } from './engine/Engine';
 import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';
 import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
@@ -13,8 +14,14 @@ import { StartScreenScene } from './ui/StartScreenScene';
 
   const engine = new Engine();
   await engine.init(mount);
-  // Dev builds expose the engine for browser smoke tests and console debugging.
-  if (import.meta.env.DEV) (window as unknown as { __engine: Engine }).__engine = engine;
+  // Debug builds (dev and `perf`) expose the engine and the performance monitor for the browser
+  // smoke and perf scripts and for console debugging; `F` toggles the performance overlay.
+  if (DEBUG_TOOLS) {
+    Object.assign(window, { __engine: engine, __perf: engine.perf });
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'f' && !e.repeat) engine.perf.setVisible(!engine.perf.visible);
+    });
+  }
 
   const toMenu = () => engine.setScene(new StartScreenScene(engine));
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));

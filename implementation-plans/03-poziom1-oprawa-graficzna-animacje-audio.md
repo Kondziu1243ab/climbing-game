@@ -423,7 +423,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 - slalom siatek w S4.
 
 **Narzędzia:**
-- `PerfMonitor` (klawisz `P`): FPS, p50/p95/max czasu klatki, liczba aktywnych cząsteczek, sprite’ów i tekstur. Wystawiony jako `window.__perf` w trybie dev.
+- `PerfMonitor` (klawisz `F`, bo `P` to już pauza): FPS, p50/p95/max czasu klatki i czasu CPU, przycięcia, liczba obiektów (wszystkich i rysowanych), tekstur GPU i tweenów GSAP. Wystawiony jako `window.__perf` w buildach debug (dev i `perf`).
 - `npm run perf` (`scripts/perf-level1.mjs`):
   - Playwright z CPU throttling przez CDP;
   - teleport do każdej sekcji i ciężkiego momentu, N sekund pomiaru;
@@ -461,9 +461,9 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
    - Oktuś w każdym stanie.
 2. **Klawisze w poziomie:**
    - `V` greybox ↔ oprawa;
-   - `P` monitor wydajności;
+   - `F` monitor wydajności (`P` zostaje pauzą);
    - `Q` zmiana presetu jakości;
-   - `M` wyciszenie;
+   - `N` wyciszenie (`M` zostaje przełącznikiem sterowania);
    - dotychczasowe klawisze bez zmian.
 3. **Smoke:** zrzuty sekcji zostają, a dochodzą zrzuty kluczowych momentów (śluza, hala po wyłączeniu, blackout, lockdown, pościg, kopuła w finale) jako przegląd wizualny w każdym PR.
 
@@ -480,7 +480,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - `[P]` pomiar wydajności.
 
 ### Etap H — Fundament oprawy i pomiar bazowy
-- [ ] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
+- [x] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
 - [ ] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
 - [ ] **H3** Zestawy widoków w `GameplayScene` (greybox / art), przełącznik `V`, render groups świata i HUD, wspólny culling pasmowy według zakresu Y kamery. `[V]`
 - [ ] **H4** Galeria oprawy w Playground (`#art-gallery`): szkielet z sekcjami przeszkód, naukowców, VFX, audio. `[G]`
@@ -621,3 +621,38 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ## 9. Uwagi z implementacji
 
 _(uzupełniane w trakcie: pomiar bazowy H1, decyzje z §7, wyniki P1–P6)_
+
+### H1 — pomiar bazowy greyboxu (2026-12-17)
+
+**Narzędzia:**
+- `src/debug/frameStats.ts`: czyste statystyki klatek (bufor cykliczny, p50/p95/max, przycięcia > 50 ms), z testami.
+- `src/debug/PerfMonitor.ts`: dwa listenery tickera, pierwszy przed wszystkimi (priorytet 100) i ostatni po renderze (−100). Mierzy dwie rzeczy:
+  - **czas klatki**: odstęp między klatkami;
+  - **czas CPU**: cała praca JS klatki, czyli update gry plus budowa i wysłanie renderu.
+- Nakładka pod `F`, `window.__perf` (`snapshot()`, `reset()`).
+- `npm run perf` buduje grę w trybie `perf` (kod produkcyjny z hookami debug). Opcje: `--cpu=N`, `--seconds=N`, `--compare=<raport>` (błąd przy wzroście CPU p95 o > 35 % i > 1 ms), `--strict` (błąd przy przekroczeniu budżetu).
+
+**Ważne o środowisku:** kontener nie ma GPU. Chromium rasteryzuje WebGL programowo (SwiftShader), więc **czas klatki (~120–200 ms) mierzy rasteryzer, a nie grę**. Nie zmienia się z `--cpu` (przy ×1 wychodzi tyle samo). Miarodajne są tu kolumny **CPU** i liczniki. Budżet czasu klatki trzeba potwierdzić na telefonie (pytanie 4).
+
+**Wyniki** (390×844, DPR 2, CPU ×4, 4 s na scenariusz):
+
+| Scenariusz | CPU p50 | CPU p95 | Obiekty / rysowane | Tekstury GPU |
+| :-- | --: | --: | --: | --: |
+| przelot całego poziomu (12 s) | 25,5 | 65,5 | 278 / 233 | 69 |
+| S1 kwarantanna | 16,5 | 31,3 | 278 / 225 | 69 |
+| S2 akwaria | 19,1 | 30,3 | 278 / 225 | 69 |
+| S3 filtracja | 17,9 | 26,4 | 278 / 225 | 69 |
+| S4 hala maszyn | 17,8 | 24,6 | 278 / 225 | 69 |
+| S5 lockdown | 17,7 | 23,2 | 278 / 233 | 69 |
+| S6 szyb | 18,4 | 27,3 | 278 / 233 | 69 |
+| hala: zoom-out | 21,4 | 30,8 | 278 / 225 | 69 |
+| zaciemnienie | 20,0 | 37,5 | 278 / 233 | 69 |
+| pościg | 16,6 | 28,9 | 278 / 235 | 70 |
+| finał | 19,5 | 43,0 | 278 / 233 | 70 |
+
+Start poziomu: ~0,7–1,2 s.
+
+**Wnioski:**
+1. **Sam greybox zjada przy ×4 już 16–21 ms CPU (p50)**, czyli cały budżet klatki, zanim dojdzie jakakolwiek oprawa. Bez throttlingu to ~6–10 ms p95.
+2. **Najdroższy jest przelot (p95 65 ms)**: ruch kamery przez cały poziom. To potwierdza, że rysowanie od nowa wszystkich zagrożeń co klatkę (`LabHazardsView`) i brak cullingu trzeba naprawić w fundamencie: H3 (culling pasmowy, render groups) i K1 (sprite’y zamiast `Graphics.clear()`).
+3. **Mała liczba obiektów (278)** przy wysokim koszcie CPU oznacza, że koszt to tesselacja `Graphics` przerysowywanych co klatkę, a nie liczba obiektów sceny.

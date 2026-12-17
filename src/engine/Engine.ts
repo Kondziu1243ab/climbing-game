@@ -1,5 +1,6 @@
 import { Application } from 'pixi.js';
 import { AudioManager } from '../audio/AudioManager';
+import { PerfMonitor } from '../debug/PerfMonitor';
 import { LevelManager } from '../levels/LevelManager';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
@@ -28,6 +29,9 @@ export class Engine {
   public readonly levels = new LevelManager();
   public readonly time = new TimeController();
 
+  /** Frame times and object counts (plan 03, H1); created in `init`. */
+  public perf!: PerfMonitor;
+
   private difficulty: DifficultyId = loadSavedDifficulty();
   private currentScene: Scene | null = null;
   private accumulator = 0;
@@ -55,6 +59,7 @@ export class Engine {
     });
 
     mountElement.appendChild(this.app.canvas);
+    this.perf = new PerfMonitor(this.app);
 
     this.app.renderer.on('resize', (width: number, height: number) => {
       this.currentScene?.onResize(width, height);
@@ -82,6 +87,8 @@ export class Engine {
 
     this.currentScene = scene;
     this.app.stage.addChild(scene.container);
+    // The performance overlay stays above every scene.
+    this.app.stage.addChild(this.perf.overlay);
     scene.onEnter({
       width: this.app.screen.width,
       height: this.app.screen.height,
