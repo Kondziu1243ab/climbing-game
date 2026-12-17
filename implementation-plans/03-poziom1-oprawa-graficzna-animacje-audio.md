@@ -520,7 +520,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap K — Przeszkody
 - [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
-- [ ] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
+- [x] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
 - [ ] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
@@ -915,3 +915,11 @@ Start poziomu: ~0,7–1,2 s.
   Koguty kręcą się tylko w alarmie. Przy reduced-motion nie ma migotania, koguty obracają się wolno, a puls jest płytki.
 - Rozmieszczenie lamp to `LEVEL1_BACKDROP.lamps` (cały poziom). Koguty biorą istniejące pozycje `beacons`.
 - Tekstury: atlas `light` (`light/cone`, `lamp`, `halo`, `beam`, `beacon`), wypieczone miękkie kształty zamiast filtrów blur. Pasy winiety biorą `backdrop/gradient`. Kolory z nowego `LIGHT_PALETTE`.
+
+### K2 — dysze (2026-12-17)
+
+- **Sztuka przeszkód po typach:** `HazardArt` (`ui/gameplay/hazardArt.ts`) przejmuje wybrane typy (`jets`, `nets`, …). `LabHazardsView` dostał `skip` i dalej rysuje typy bez sztuki, także swoje statyczne części per typ. W trybie greybox (`V`) wszystko wraca do starego widoku. Dzięki temu sztuka może dochodzić typ po typie, bez dziur w poziomie.
+- **`JetView`:** stalowy kielich z kratką (`hazard/jet/nozzle`, `grille`) obrócony na oś strumienia, podświetlone wnętrze (`add`, nad blackoutem) i dioda na dyszach pulsacyjnych. Wszystko z `jetLook`, `diodeLook` i `housingShake` (K1).
+  - **Strumień:** bąbelki w dwóch rozmiarach z puli `WorldVfx` (wspólny budżet jakości), `RateEmitter` proporcjonalny do długości i siły strumienia. Bąbelki przyspieszają w strefie i rozpraszają się na końcu (kołysanie, wzrost).
+  - **Telegraph:** kilka dużych, wolnych bąbelków i drżąca kratka. Po wygaśnięciu zostaje resztka bąbelków (`recover`).
+  - Dysze poza pasmem kamery nie emitują i nie zbierają zaległości.

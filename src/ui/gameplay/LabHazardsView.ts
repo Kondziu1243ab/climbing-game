@@ -9,6 +9,7 @@ import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { RectShape, Vec2 } from '../../physics/types';
 import { SURFACE_COLORS } from './GreyboxWorldView';
+import type { HazardKind } from './hazardArt';
 import { diodeLook } from './hazardVisuals';
 import { ALL_WORLD, inBand, type WorldBand } from './worldBand';
 
@@ -56,7 +57,10 @@ export class LabHazardsView {
   public readonly unlit = new Container();
   /** Drawn above the blackout overlay (diodes, arcs, nets, bubbles, ink). */
   public readonly lit = new Container();
-  private readonly staticG = new Graphics();
+  /** Static parts per kind (nozzles, housings, junction boxes), hidden when an art view draws that kind. */
+  private readonly staticG = { jets: new Graphics(), nets: new Graphics(), wires: new Graphics(), clamps: new Graphics() };
+  /** Kinds drawn by art views instead (plan 03, K): skipped here. */
+  public skip: ReadonlySet<HazardKind> = new Set();
   private readonly dynamicG = new Graphics();
   private readonly inkG = new Graphics();
   private readonly debugG = new Graphics();
@@ -67,7 +71,7 @@ export class LabHazardsView {
   public drawnCount = 0;
 
   constructor(private readonly runtime: GameplayRuntime) {
-    this.unlit.addChild(this.staticG);
+    this.unlit.addChild(this.staticG.jets, this.staticG.nets, this.staticG.wires, this.staticG.clamps);
     this.lit.addChild(this.inkG, this.dynamicG, this.debugG);
     this.drawStatic();
     this.measureExtents();
@@ -80,6 +84,11 @@ export class LabHazardsView {
   public update(dt: number, showDebug: boolean, band: WorldBand = ALL_WORLD): void {
     this.elapsed += dt;
     const g = this.dynamicG.clear();
+    const skip = this.skip;
+    this.staticG.jets.visible = !skip.has('jets');
+    this.staticG.nets.visible = !skip.has('nets');
+    this.staticG.wires.visible = !skip.has('wires');
+    this.staticG.clamps.visible = !skip.has('clamps');
     const shown = (hazard: object) => {
       const extent = this.extents.get(hazard);
       const visible = !extent || inBand(band, extent[0], extent[1]);
@@ -87,14 +96,14 @@ export class LabHazardsView {
       return visible;
     };
     this.drawnCount = 0;
-    for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
-    for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
-    for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
-    for (const wire of this.runtime.wires) if (shown(wire)) this.drawWire(g, wire);
-    for (const clamp of this.runtime.clamps) if (shown(clamp)) this.drawClamp(g, clamp);
+    if (!skip.has('jets')) for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
+    if (!skip.has('nets')) for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
+    if (!skip.has('sensors')) for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
+    if (!skip.has('wires')) for (const wire of this.runtime.wires) if (shown(wire)) this.drawWire(g, wire);
+    if (!skip.has('clamps')) for (const clamp of this.runtime.clamps) if (shown(clamp)) this.drawClamp(g, clamp);
 
     const ink = this.inkG.clear();
-    for (const cloud of this.runtime.inkClouds) {
+    for (const cloud of skip.has('ink') ? [] : this.runtime.inkClouds) {
       if (!inBand(band, cloud.position.y - cloud.radius, cloud.position.y + cloud.radius)) continue;
       const s = cloud.strength;
       const r = cloud.radius * (0.55 + 0.45 * (1 - s));
@@ -142,7 +151,7 @@ export class LabHazardsView {
   }
 
   private drawStatic(): void {
-    const g = this.staticG;
+    let g = this.staticG.jets;
     for (const jet of this.runtime.jets) {
       const { origin, axis, halfWidth, length } = jet.zone;
       const px = -axis.y;
@@ -174,6 +183,7 @@ export class LabHazardsView {
       g.stroke({ width: 1.5, color: 0x0f172a, alpha: 0.8 });
     }
 
+    g = this.staticG.nets;
     for (const net of this.runtime.nets) {
       const h = net.housing.shape as RectShape;
       const colors = SURFACE_COLORS[net.housing.surface];
@@ -183,6 +193,7 @@ export class LabHazardsView {
       for (let y = h.y; y < h.y + h.h; y += 8) g.rect(faceX, y, 5, 4).fill({ color: WARN_YELLOW, alpha: 0.85 });
     }
 
+    g = this.staticG.wires;
     for (const wire of this.runtime.wires) {
       // Junction box at the anchor
       const a = wire.a;

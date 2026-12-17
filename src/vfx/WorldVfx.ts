@@ -3,6 +3,7 @@ import { HAZARD_PALETTE, HERO_FX } from '../art/palette';
 import type { TextureFactory } from '../art/TextureFactory';
 import { bubbles, cloud, sparks, type Rand } from './emitters';
 import { ParticlePool } from './ParticlePool';
+import type { SpawnSpec } from './ParticleSim';
 import { VFX_FRAME, vfxFrames } from './vfxAtlas';
 
 /** Share of the particle budget for the normal pool; the rest goes to the additive glows. */
@@ -50,6 +51,25 @@ export class WorldVfx {
     bubbles(this.spawnNormal, this.rand, x, y, count, { frame: VFX_FRAME.bubble, size, vx, vy, spread });
   }
 
+  /**
+   * One bubble of a stream (jets): given velocity, acceleration up (`rise`), life and size.
+   * The bubble wobbles more and grows a little as it slows, so a stream disperses at its end.
+   */
+  public streamBubble(x: number, y: number, vx: number, vy: number, rise: number, life: number, size: number, alpha = 0.85): void {
+    const s = this.stream;
+    s.x = x;
+    s.y = y;
+    s.vx = vx;
+    s.vy = vy;
+    s.rise = rise;
+    s.life = life;
+    s.scaleFrom = size;
+    s.scaleTo = size * 1.35;
+    s.alpha = alpha;
+    s.wobble = 8 + 10 * this.rand();
+    this.normal.spawn(s);
+  }
+
   /** Ink cloud pushed along a direction (M3 makes it the shot's main look). */
   public ink(x: number, y: number, dirX: number, dirY: number, strength = 1): void {
     cloud(this.spawnNormal, this.rand, x, y, {
@@ -91,6 +111,7 @@ export class WorldVfx {
     this.container.destroy();
   }
 
+  private readonly stream: SpawnSpec = { x: 0, y: 0, life: 1, frame: VFX_FRAME.bubble, drag: 0.4 };
   private readonly spawnNormal = (s: Parameters<ParticlePool['spawn']>[0]) => this.normal.spawn(s);
   private readonly spawnGlow = (s: Parameters<ParticlePool['spawn']>[0]) => this.glow.spawn(s);
 }

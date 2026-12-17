@@ -29,6 +29,7 @@ import { DebugOverlay } from './DebugOverlay';
 import { DoorsView } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
+import type { HazardArt, HazardKind } from './hazardArt';
 import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
@@ -46,6 +47,7 @@ const GLASS_REACT_SPEED = 160;
 const FAIL_ANIM_S = 1;
 /** The eyes follow the last touch / pointer this long after it moved (idle, not aiming). */
 const POINTER_LOOK_S = 1.6;
+const NO_HAZARD_KINDS: ReadonlySet<HazardKind> = new Set();
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -101,6 +103,11 @@ export abstract class GameplayScene extends Scene {
   /** World-space layer drawn above the player (VFX, overlays). */
   protected readonly worldFront = new Container();
   protected readonly worldView: GreyboxWorldView;
+  /** Art views of hazard kinds (`useHazardArt`); the greybox keeps drawing the other kinds. */
+  private readonly hazardArts: HazardArt[] = [];
+  private hazardArtKinds: ReadonlySet<HazardKind> = new Set();
+  private readonly hazardArtUnlit = new Container({ label: 'hazards-art' });
+  private readonly hazardArtLit = new Container({ label: 'hazards-art-lit' });
   /** Art look of the solids and membranes, if the level has one (`useSurfacesArt`). */
   private surfacesArt: SurfacesArt | null = null;
   private readonly surfacesLayer = new Container({ label: 'surfaces-art' });
@@ -195,6 +202,7 @@ export abstract class GameplayScene extends Scene {
           this.heroFx.clear();
           this.vfx.clear();
           this.surfacesArt?.reset();
+          for (const art of this.hazardArts) art.reset();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -354,6 +362,14 @@ export abstract class GameplayScene extends Scene {
     this.views.register('surfaces', 'art', this.surfacesLayer);
   }
 
+  /** Gives some hazard kinds their art look (plan 03, K); `V` switches back to the greybox. */
+  protected useHazardArt(view: HazardArt): void {
+    this.hazardArts.push(view);
+    this.hazardArtKinds = new Set(this.hazardArts.flatMap((a) => a.kinds));
+    this.hazardArtUnlit.addChild(view.unlit);
+    this.hazardArtLit.addChild(view.lit);
+  }
+
   /** World point the hero glances at during a beat (a scientists' window), or null. */
   protected beatLookTarget(): Vec2 | null {
     return null;
@@ -379,9 +395,11 @@ export abstract class GameplayScene extends Scene {
       this.doorsView,
       this.worldDecor,
       this.labHazards.unlit,
+      this.hazardArtUnlit,
       this.blackout,
       this.worldView.lit,
       this.labHazards.lit,
+      this.hazardArtLit,
       ...(this.chaseView ? [this.chaseView.world] : []),
       this.trajectory,
       this.vfx.container,
@@ -457,6 +475,7 @@ export abstract class GameplayScene extends Scene {
     this.heroFx.destroy();
     this.vfx.destroy();
     this.surfacesArt?.destroy();
+    for (const art of this.hazardArts) art.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -537,6 +556,12 @@ export abstract class GameplayScene extends Scene {
     // Zones, shrimps and enemies live in the greybox view in both looks (K8 gives them art).
     this.worldView.update(worldDt);
     if (this.surfacesArt && this.views.shown('surfaces') === 'art') this.surfacesArt.update(worldDt, this.band);
+    // Kinds with an art view are drawn by it in the art look; the greybox draws the rest.
+    const hazardArt = this.views.mode === 'art' && this.hazardArts.length > 0;
+    this.labHazards.skip = hazardArt ? this.hazardArtKinds : NO_HAZARD_KINDS;
+    this.hazardArtUnlit.visible = hazardArt;
+    this.hazardArtLit.visible = hazardArt;
+    if (hazardArt) for (const art of this.hazardArts) art.update(worldDt, this.band, prefersReducedMotion());
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
