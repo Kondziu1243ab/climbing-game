@@ -23,7 +23,7 @@ describe('lab mechanics polygon map', () => {
   });
 
   it('has one section per stage B mechanic, the blackout included', () => {
-    expect(MAP.sections.map((s) => s.id)).toEqual(['jets', 'membranes', 'wires', 'nets', 'clamps', 'blackout', 'chase', 'finish']);
+    expect(MAP.sections.map((s) => s.id)).toEqual(['jets', 'membranes', 'wires', 'nets', 'clamps', 'blackout', 'chase', 'machines', 'finish']);
     expect(LAB_BLACKOUT_SECTION).toBe(5);
   });
 

@@ -43,8 +43,10 @@ function norm(x: number, y: number): Vec2 {
   return { x: x / len, y: y / len };
 }
 
-const TOP_Y = -6200;
-const FINISH = rect(130, -6100, 190, 24);
+const TOP_Y = -7200;
+const FINISH = rect(130, -7100, 190, 24);
+/** Machine group of the group-sensor station (arms + suction). */
+export const LAB_MACHINES_GROUP = 'polygon-machines';
 
 const SECTIONS: SectionDef[] = [
   { id: 'jets', bottom: 0, top: -760, spawn: onTop(225, 0), spawnNormal: UP },
@@ -54,7 +56,8 @@ const SECTIONS: SectionDef[] = [
   { id: 'clamps', bottom: -3040, top: -3800, spawn: onTop(225, -3080), spawnNormal: UP },
   { id: 'blackout', bottom: -3800, top: -4560, spawn: onTop(225, -3840), spawnNormal: UP },
   { id: 'chase', bottom: -4560, top: -5800, spawn: onTop(225, -4600), spawnNormal: UP },
-  { id: 'finish', bottom: -5800, top: TOP_Y, spawn: onTop(225, -5840), spawnNormal: UP },
+  { id: 'machines', bottom: -5800, top: -6800, spawn: onTop(225, -5840), spawnNormal: UP },
+  { id: 'finish', bottom: -6800, top: TOP_Y, spawn: onTop(225, -6840), spawnNormal: UP },
 ];
 
 const CHECKPOINTS: CheckpointDef[] = SECTIONS.map((s) => ({
@@ -131,14 +134,27 @@ export const LAB_MECHANICS_MAP: LevelDef = {
     S(300, -5400, 120, 20),
     S(130, -5620, 190, 20),
 
-    // 8. Finish
+    // 8. Machine hall in miniature: a group sensor on the left shelf switches off every arm and
+    // the downward suction (Level 1 section 3b)
     S(150, -5840, 150, 20),
-    ...walls(TOP_Y, -5800, 'SAFE_STICKY'),
+    ...walls(-6800, -5800, 'SAFE_STICKY'),
+    S(0, -6100, 90, 20),
+    S(330, -6200, 120, 20),
+    S(170, -6420, 110, 20),
+    S(0, -6600, 90, 20),
+    S(340, -6700, 110, 20),
+
+    // 9. Finish
+    S(150, -6840, 150, 20),
+    ...walls(TOP_Y, -6800, 'SAFE_STICKY'),
     S(-40, TOP_Y - 40, 530, 40),
     { shape: FINISH, surface: 'SAFE_STICKY' },
   ],
 
-  zones: [],
+  zones: [
+    { kind: 'directional', rect: rect(0, -6760, 450, 880), force: { x: 0, y: 260 }, group: LAB_MACHINES_GROUP },
+  ],
+  sensors: [{ id: 'polygon-sensor', pos: { x: 38, y: -6145 }, group: LAB_MACHINES_GROUP }],
   enemies: [],
   pulsing: [],
   shrimps: [],
@@ -163,6 +179,12 @@ export const LAB_MECHANICS_MAP: LevelDef = {
     { side: 'left', y: -2900, offset: 0.5 },
     // Blackout
     { side: 'right', y: -4080, sensor: true },
+    // Machine station: slick casings, all in one group
+    { side: 'left', y: -6000, group: LAB_MACHINES_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -6000, offset: 1.95, group: LAB_MACHINES_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -6330, offset: 1.0, group: LAB_MACHINES_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'left', y: -6500, offset: 2.0, group: LAB_MACHINES_GROUP, housingSurface: 'NON_STICKY' },
+    { side: 'right', y: -6600, offset: 2.8, group: LAB_MACHINES_GROUP, housingSurface: 'NON_STICKY' },
   ],
 
   clamps: [
