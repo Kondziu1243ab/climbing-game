@@ -592,7 +592,7 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 
 ### Etap R — Przegląd po pionowym wycinku
 Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (przegląd planu, §7). Sprawdzamy rozgrywkę, wydajność na telefonie i styl, zanim włożymy pracę w Sekcje 3–5.
-- [ ] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
+- [x] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
 - [ ] **R2** Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
 - [ ] **R3** Wstępny test wycinka na prawdziwym S20 FE (procedura P6, `?perf`): kontener nie ma GPU, więc tylko telefon pokaże prawdziwy czas klatki. Wynik w §9; przy przekroczeniu budżetu optymalizacje z P2 przed dalszą oprawą. `[P]`
 - [ ] **R4** Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
@@ -979,3 +979,35 @@ Start poziomu: ~0,7–1,2 s.
   - **Pasek atramentu** pod nimi, z ikoną kropli: jasny turkus, bursztyn poniżej jednego minimalnego strzału. Podczas celowania koszt strzału odcina się jako pulsujący jasny odcinek, więc widać, ile zostanie (`inkBarLook`, testy). Pusty zbiornik przy próbie strzału miga na czerwono.
 - Pełny ciemny pas pod HUD zastąpiony gradientem, który zanika w dół, więc świat jest widoczny do samej góry ekranu.
 - HUD dalej bez render group (kilkanaście obiektów). Animacje UI są na globalnej osi GSAP.
+
+### R1 — czas przejścia botem (2026-12-18)
+
+Metoda F3 z planu 02: `checkSectionRoute` znajduje trasę bez krewetek, a `replayRoute` gra ją w prawdziwym runtime ze wszystkimi zagrożeniami i pościgiem. `aimDelayS` to czas celowania przed każdym strzałem, jak u człowieka. Czasy w sekundach, bez przerywników (prolog, beaty, śluza, finał) i bez porażek. „!” oznacza, że bot utknął.
+
+| Sekcja | Wysokość (px) | Strzały | 0 s celowania | 0,6 s | 1,0 s |
+| :-- | --: | --: | --: | --: | --: |
+| 1 Kwarantanna | 1800 | 6 | 10,3 | 13,4 | 15,7 |
+| 2 Akwaria | 3000 | 14 | 24,9 | 33,5 | 38,1 |
+| 3 Filtracja | 3000 | 13 | 23,5 | 32,0 | 36,7 |
+| 3b Hala Maszyn | 2400 | 10 | 15,6 | 20,9 | 23,3 |
+| 4 Blokada | 2200 | 10 | 17,4 | 19,3 ! | 28,8 |
+| 5 Szyb | 4000 | 10 | 15,2 | ! | ! |
+| **Razem** | 16 400 | 63 | **107** | ok. 128 | ok. 148 |
+
+- **Wynik:** bot bez celowania potrzebuje 1:47 (plan 02: ok. 80 s przed halą i wydłużeniem szybu). Z ludzkim celowaniem (0,6–1 s na strzał) to ok. 2:10–2:30 bez przerywników i porażek, czyli 10–25% ponad cel 1,5–2 min.
+- **Decyzja o skróceniu:** na razie bez cięć. Długość oceni playtest R2 na telefonie (bot nie gra jak człowiek, a hala i szyb dają przerwy w tempie). Jeśli R2 potwierdzi, że poziom jest za długi, pierwszym kandydatem jest **Sekcja 3 (Filtracja, 3000 px, 32 s z celowaniem)**. Ma rytm podobny do S2 i nie ma jeszcze oprawy, więc cięcie nic nie kosztuje. Trzeba to rozstrzygnąć przed oprawą S3.
+- **Pościg po wydłużeniu szybu:** przy `CHASE_BASE_SPEED` 200 (strojone w F3 dla szybu 2400 px) bot celujący 0,4 s na strzał był łapany. F3 zakładało, że ostrożny gracz ma ok. 150 px zapasu. Przegląd tempa (minimalny zapas w px; X = złapany albo utknął):
+
+  | Tempo (px/s) | ×1, 0 s | ×1, 0,4 s | ×1,25, 0 s |
+  | --: | --: | --: | --: |
+  | 160 | 400 | 321 | 379 |
+  | 170 | 400 | 248 | 351 |
+  | **180** | **379** | **131** | **304** |
+  | 200 | 319 | X | 169 |
+
+  Zmienione na **180**: płynny gracz czuje grodzie (zapas spada poniżej startowych 400 px), a celujący 0,4 s widzi wskaźnik bliskości, ale przechodzi. Nowy test `the chase presses a careful climber (0.4 s of aiming per shot) without catching them` pilnuje tej granicy.
+- **Do R2 (playtest):**
+  - Przy celowaniu ≥ 0,6 s bot utyka na dwóch miejscach, niezależnie od pościgu:
+    - w Blokadzie wahadło `wire-6` (y ≈ −11 856) trafia gracza, który celuje na ścianie;
+    - w Szybie ostatnia półka przed zaworem (344, −15 430) leży w zasięgu zacisku `clamp-3-right`.
+  - Bot planuje tylko czekanie przed strzałem, a nie bezpieczne miejsce na celowanie. Człowiek może tam po prostu szybciej strzelić. Do sprawdzenia ręcznie, czy te miejsca nie są pułapką.
