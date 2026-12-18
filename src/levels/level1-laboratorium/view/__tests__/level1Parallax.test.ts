@@ -40,6 +40,7 @@ describe('level 1 parallax', () => {
       if (item.piece === 'rib' || item.piece === 'conveyor') expect(item.w).toBeGreaterThan(0);
       if (item.piece === 'bigWindow') expect(item.w! * item.h!).toBeGreaterThan(0);
       if (item.piece === 'sign') expect(item.text).toBeTruthy();
+      if (item.piece === 'placard') expect(item.icon).toBeTruthy();
     }
   });
 });

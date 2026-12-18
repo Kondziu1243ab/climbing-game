@@ -58,6 +58,25 @@ export const BUG_TESTS: readonly BugTest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'backgrounds-look',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Tła sekcji 3–6 i boki ekranu',
+    startSection: 2,
+    startLabel: 'Wieża filtracji',
+    steps: [
+      'Wybierz grafikę DOCELOWA i uruchom test. Wspinaj się aż do zaworu na szczycie.',
+      'Jeśli możesz, zagraj ten kawałek też na komputerze w szerokim oknie przeglądarki.',
+    ],
+    check: [
+      'Każda sekcja ma swoje tło: filtracja (para, zbiorniki z drżącymi wskazówkami, skośne rury, czarne bulaje), hala (suwnice z hakami, taśmociągi, ramiona w tle), blokada (żebra, szyny), szyb (żebra, bulaje, chłodna poświata na górze).',
+      'Tło nie myli się z półkami — od razu widać, czego można się złapać, a co jest tylko dekoracją.',
+      'W hali (kamera się oddala) i w szerokim oknie boki ekranu wypełnia stalowa ściana zamiast czarnych pasów.',
+      'Żółte tabliczki z ikonami (wykrzyknik, piorun, kłódka) stoją przy groźnych miejscach.',
+    ],
+    report: 'Czy któreś tło było za jasne albo myliło się z trasą? Która sekcja wygląda najlepiej, a która najsłabiej?',
+  },
+  {
     id: 'hazards-art',
     kind: 'stage',
     added: '2026-12-18',

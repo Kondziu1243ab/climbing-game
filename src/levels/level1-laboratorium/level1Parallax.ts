@@ -46,7 +46,9 @@ export type ParallaxPiece =
   /** Massive riveted rib across the shaft (mid, 9-slice in width). */
   | 'rib'
   /** Bulkhead guide rail along a wall (near, 9-slice in length). */
-  | 'rail';
+  | 'rail'
+  /** Hazard placard with an icon (near, untinted): `icon`. */
+  | 'placard';
 
 export interface ParallaxItem {
   layer: ParallaxLayerId;
@@ -61,6 +63,8 @@ export interface ParallaxItem {
   flip?: boolean;
   /** Rotation (rad) for slanted pieces (pipes). */
   angle?: number;
+  /** Placard icon (`placard` only). */
+  icon?: 'warning' | 'bolt' | 'lock';
   /** Sign text (`sign` only). */
   text?: string;
 }
@@ -76,6 +80,7 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'pipe', x: 64, y: -900, h: 1720 },
   { layer: 'near', piece: 'pipe', x: 388, y: -1000, h: 1560 },
   { layer: 'near', piece: 'sign', x: 240, y: -1580, text: '3000 m · QUARANTINE' },
+  { layer: 'near', piece: 'placard', x: 150, y: -1660, icon: 'bolt' },
 
   // --- S2 Aquariums: lighter navy, refractions, tall aquarium windows, centrifuges -------------
   { layer: 'far', piece: 'caustic', x: 150, y: -2050 },
@@ -93,6 +98,7 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'pipe', x: 64, y: -3300, h: 2900 },
   { layer: 'near', piece: 'pipe', x: 388, y: -3300, h: 2900 },
   { layer: 'near', piece: 'sign', x: 120, y: -4650, text: '2850 m · AQUARIUM COLUMN' },
+  { layer: 'near', piece: 'placard', x: 120, y: -3180, icon: 'warning' },
 
   // --- S3 Filtration: dark steel blue, steam, gauge tanks, slanted copper pipes ----------------
   { layer: 'far', piece: 'steam', x: 120, y: -5200 },
@@ -113,9 +119,12 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'porthole', x: 70, y: -5450 },
   { layer: 'near', piece: 'porthole', x: 380, y: -6550 },
   { layer: 'near', piece: 'sign', x: 300, y: -7600, text: '2350 m · FILTRATION' },
+  { layer: 'near', piece: 'placard', x: 300, y: -6780, icon: 'bolt' },
+  { layer: 'near', piece: 'placard', x: 170, y: -7600, icon: 'warning' },
 
   // --- Airlock: a tight chamber, only its sign ---------------------------------------------------
   { layer: 'near', piece: 'sign', x: 225, y: -8120, text: 'AIRLOCK' },
+  { layer: 'near', piece: 'placard', x: 140, y: -8120, icon: 'lock' },
 
   // --- S3b Machine hall: a huge space, cranes, conveyors, arms working behind --------------------
   { layer: 'far', piece: 'crane', x: 225, y: -8700 },
@@ -129,6 +138,7 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'arm', x: 140, y: -9600 },
   { layer: 'mid', piece: 'arm', x: 320, y: -10050, flip: true },
   { layer: 'near', piece: 'sign', x: 300, y: -10120, text: '2270 m · MACHINE HALL' },
+  { layer: 'near', piece: 'placard', x: 190, y: -10120, icon: 'warning' },
 
   // --- S4 Lockdown: navy turning violet, massive ribs, bulkhead rails ----------------------------
   { layer: 'far', piece: 'truss', x: 225, y: -11200 },
@@ -141,6 +151,8 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'rail', x: 48, y: -11300, h: 2200 },
   { layer: 'near', piece: 'rail', x: 402, y: -11300, h: 2200 },
   { layer: 'near', piece: 'sign', x: 130, y: -12300, text: '2180 m · LOCKDOWN NODE' },
+  { layer: 'near', piece: 'placard', x: 330, y: -10640, icon: 'bolt' },
+  { layer: 'near', piece: 'placard', x: 260, y: -12300, icon: 'lock' },
 
   // --- S5 Shaft: near-black, ribbed walls, rails, portholes, the ocean's cold glow on top ---------
   { layer: 'far', piece: 'caustic', x: 225, y: -15600 },
@@ -157,6 +169,8 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'porthole', x: 310, y: -14100 },
   { layer: 'near', piece: 'porthole', x: 140, y: -15100 },
   { layer: 'near', piece: 'sign', x: 225, y: -16330, text: 'PURGE // EXT' },
+  { layer: 'near', piece: 'placard', x: 150, y: -16330, icon: 'warning' },
+  { layer: 'near', piece: 'placard', x: 300, y: -16330, icon: 'warning' },
 ];
 
 /** Offset of a layer for the camera at world `cameraY` (the layer container's `y`). */

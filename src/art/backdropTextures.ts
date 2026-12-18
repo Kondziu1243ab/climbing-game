@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Text, type Texture } from 'pixi.js';
-import { UI_PALETTE } from './palette';
+import { HAZARD_PALETTE, UI_PALETTE } from './palette';
 import type { TextureFactory } from './TextureFactory';
 
 /**
@@ -333,5 +333,34 @@ export function signTexture(factory: TextureFactory, text: string): Texture {
       return c;
     },
     new Rectangle(-w / 2, -h / 2, w, h),
+  );
+}
+
+export type PlacardIcon = 'warning' | 'bolt' | 'lock';
+
+/**
+ * Hazard placard (J5): a yellow-and-black bordered plate with an icon, untinted (the station's own
+ * colours). Keys `backdrop/placard/<icon>`; origin at the centre, 30×30.
+ */
+export function placardTexture(factory: TextureFactory, icon: PlacardIcon): Texture {
+  return factory.bake(
+    `backdrop/placard/${icon}`,
+    () => {
+      const g = new Graphics().roundRect(-15, -15, 30, 30, 4).fill({ color: HAZARD_PALETTE.stripeB });
+      g.roundRect(-13, -13, 26, 26, 3).fill({ color: HAZARD_PALETTE.stripeA });
+      const ink = HAZARD_PALETTE.stripeB;
+      if (icon === 'warning') {
+        g.poly([0, -9, 10, 8, -10, 8]).stroke({ width: 2.4, color: ink, join: 'round' });
+        g.rect(-1.2, -3, 2.4, 6).circle(0, 5.4, 1.4).fill({ color: ink });
+      } else if (icon === 'bolt') {
+        g.poly([3, -10, -6, 2, -0.5, 2, -3, 10, 7, -3, 1.5, -3]).fill({ color: ink });
+      } else {
+        g.roundRect(-7, -2, 14, 11, 2).fill({ color: ink });
+        g.moveTo(-4.5, -2).lineTo(-4.5, -5).arc(0, -5, 4.5, Math.PI, 0).lineTo(4.5, -2).stroke({ width: 2.4, color: ink });
+        g.circle(0, 3, 1.6).fill({ color: HAZARD_PALETTE.stripeA });
+      }
+      return g;
+    },
+    new Rectangle(-16, -16, 32, 32),
   );
 }

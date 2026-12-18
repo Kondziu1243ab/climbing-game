@@ -518,7 +518,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
 - [x] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
 - [x] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
-- [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
+- [x] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
 
 ### Etap K — Przeszkody
 - [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
@@ -1176,3 +1176,9 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - Rysuje się tylko widoczny margines. Szerokość daje `GameplayScene.sideMarginWorld` (ekran ÷ skala z zoomem − 450 px), a wysokość pasmo kamery. Kafle są przypięte do świata (przesunięcie kafla = −góra pasma), więc nie „pływają”.
 - Tint `structure` sekcji, przygaszone (alfa 0,7), żeby ściany kanału zostały krawędzią, którą czyta oko.
 - Rozwiązuje ciemne marginesy przy zoomie 0,62 w hali i na szerokich ekranach.
+
+### J5 — narracja środowiskowa (2026-12-18)
+
+- Zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED` i bulaje istniały już wcześniej (`LabBackdropView`, L7). J2 dołożył bulaje S3 i S5 oraz tablice głębokości i sektorów wszystkich sekcji.
+- Nowe są **tabliczki ostrzegawcze** (`placardTexture`, klucze `backdrop/placard/<ikona>`, bez barwienia): wykrzyknik, piorun i kłódka. Stoją przy kablach (piorun), czujniku i hali (wykrzyknik) oraz przy śluzie i lockdownie (kłódka).
+- Test „Tła sekcji 3–6 i boki ekranu” na Liście testów.

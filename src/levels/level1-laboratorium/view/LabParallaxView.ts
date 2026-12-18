@@ -5,6 +5,7 @@ import {
   CATWALK_SLICE,
   CONVEYOR_SLICE,
   PIPE_SLICE,
+  placardTexture,
   RAIL_SLICE,
   RIB_SLICE,
   signTexture,
@@ -266,6 +267,11 @@ export class LabParallaxView {
         view = slice(this.tex.rail, 0, RAIL_SLICE, this.tex.rail.width, item.h ?? 1000);
         half = (item.h ?? 1000) / 2;
         break;
+      }
+      case 'placard': {
+        const sprite = new Sprite({ texture: placardTexture(textures, item.icon ?? 'warning'), anchor: 0.5, x, y });
+        this.signs.addChild(sprite);
+        return { item, view: sprite, half: 16 };
       }
       case 'sign': {
         const sprite = new Sprite({ texture: signTexture(textures, item.text ?? ''), anchor: 0.5, x, y });
