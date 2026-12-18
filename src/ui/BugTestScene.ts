@@ -3,6 +3,8 @@ import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE } from '../art/palette';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
+import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
+import { getDifficultyLabel } from '../i18n';
 import { Level1Laboratorium } from '../levels/level1-laboratorium/Level1Laboratorium';
 import { BUG_TESTS, loadDoneTests, saveDoneTests, type BugTest } from './bugTests';
 import { PillButton } from './PillButton';
@@ -111,6 +113,13 @@ export class BugTestScene extends Scene {
     engine.setScene(new Level1Laboratorium(engine, back, test.startSection));
   }
 
+  private pickDifficulty(id: DifficultyId): void {
+    if (this.drag?.moved) return;
+    this.engine.audio.playSfx('ui_click');
+    this.engine.setDifficulty(id);
+    this.layout(this.width, this.height);
+  }
+
   private toggleDone(test: BugTest): void {
     if (this.drag?.moved) return;
     this.engine.audio.playSfx('ui_click');
@@ -208,7 +217,19 @@ export class BugTestScene extends Scene {
     section('NA CO PATRZEĆ', test.check, false);
     section('CO MI NAPISAĆ', [test.report], false);
 
-    const startButton = new PillButton('▶  START TESTU', () => this.start(test), { width: w, height: 48, fontSize: 15 });
+    // Difficulty for this run (also the game's saved setting), picked before every start.
+    add(text('POZIOM TRUDNOŚCI', 11, ACCENT, '800'), 8);
+    const gap = 8;
+    const bw = (w - gap * (DIFFICULTY_ORDER.length - 1)) / DIFFICULTY_ORDER.length;
+    DIFFICULTY_ORDER.forEach((id, i) => {
+      const button = new PillButton(getDifficultyLabel(id), () => this.pickDifficulty(id), { width: bw, height: 40, fontSize: 13 });
+      button.setActive(this.engine.getDifficulty() === id);
+      button.position.set(left + bw / 2 + i * (bw + gap), y + 20);
+      this.scroll.addChild(button);
+    });
+    y += 56;
+
+    const startButton = new PillButton(`▶  START (${getDifficultyLabel(this.engine.getDifficulty())})`, () => this.start(test), { width: w, height: 48, fontSize: 15 });
     startButton.setActive(true);
     startButton.position.set(left + w / 2, y + 24);
     this.scroll.addChild(startButton);

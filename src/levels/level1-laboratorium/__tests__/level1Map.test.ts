@@ -13,6 +13,7 @@ import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { PhysicsBody, Vec2 } from '../../../physics/types';
 import { LEVEL1_BLACKOUT_ZONE, SHAFT_LEFT, SHAFT_RIGHT } from '../level1Map';
 import { LEVEL1 as MAP } from '../level1Script';
+import { DIFFICULTY_PRESETS } from '../../../engine/difficulty';
 
 const section = (id: string) => MAP.sections.find((s) => s.id === id)!;
 
@@ -80,7 +81,8 @@ describe('level 1 map: design rules', () => {
   it('section 5 (shaft) can be climbed on the hard difficulty', () => {
     const shaft = MAP.sections.length - 1;
     const route = checkSectionRoute(MAP, shaft);
-    const run = replayRoute(MAP, shaft, route.path, { hazardSpeedMultiplier: 1.25 });
+    const hard = DIFFICULTY_PRESETS.hard;
+    const run = replayRoute(MAP, shaft, route.path, { hazardSpeedMultiplier: hard.hazardSpeedMultiplier, chaseSpeedMultiplier: hard.chaseSpeedMultiplier });
     expect(run.blockedAt, run.reason).toBeNull();
   }, 60_000);
 

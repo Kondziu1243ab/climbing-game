@@ -68,6 +68,8 @@ export interface RuntimeOptions {
   maxHp: number;
   inkRestoreMultiplier: number;
   hazardSpeedMultiplier: number;
+  /** Chase speed (× base); default: derived from `hazardSpeedMultiplier` (`chaseDifficultyFactor`). */
+  chaseSpeedMultiplier?: number;
   /** Delay between a failure and the restart. */
   failDelayS?: number;
   events?: RuntimeEvents;
@@ -136,7 +138,7 @@ export class GameplayRuntime {
     this.events = options.events ?? {};
     this.player = new Player({ maxHp: options.maxHp, inkRestoreMultiplier: options.inkRestoreMultiplier });
     this.checkpoints = new CheckpointTracker(level.checkpoints);
-    this.chase = level.chase ? new BulkheadChase(level.chase, chaseDifficultyFactor(options.hazardSpeedMultiplier)) : null;
+    this.chase = level.chase ? new BulkheadChase(level.chase, options.chaseSpeedMultiplier ?? chaseDifficultyFactor(options.hazardSpeedMultiplier)) : null;
     this.script = level.script ? new LevelScript(level.script, (action, instant) => this.applyScript(action, instant)) : null;
     this.build();
   }

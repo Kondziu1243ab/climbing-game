@@ -488,6 +488,8 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - `[S]` zrzuty w smoke;
 - `[P]` pomiar wydajności.
 
+**Co znaczy `[x]` (doprecyzowane po R2):** pierwsza wersja jest w kodzie, przechodzi testy i smoke, a autor sprawdził ją na zrzutach. **To nie jest akceptacja gracza.** Animacje i wygląd są proceduralne (wektor z kodu) i czekają na ocenę w playteście (wpisy na Liście testów) oraz na rysowane assety (Etap Q). Zadanie z uwagami z playtestu wraca jako nowy wpis w §9.
+
 ### Etap H — Fundament oprawy i pomiar bazowy
 - [x] **H1** `PerfMonitor` + `npm run perf` + **pomiar bazowy greyboxu** (tabela w §9). `[P]`
 - [x] **H2** `art/palette.ts` (tokeny sekcji, stanów, powierzchni, UI), `TextureFactory` (wypiekanie, cache, atlas), `quality.ts` (presety). `[L]`
@@ -553,7 +555,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap N — Muzyka i dźwięk
 - [x] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
 - [x] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
-- [x] **N3** Podpięcie nowych hooków (celowanie z tonem, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
+- [x] **N3** Podpięcie nowych hooków (_ton celowania usunięty w R2_; celowanie, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
 - [ ] **N4** Ambient per sekcja z crossfade’em przy przejściach. `[A]`
 - [ ] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
 - [ ] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
@@ -593,7 +595,7 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 ### Etap R — Przegląd po pionowym wycinku
 Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (przegląd planu, §7). Sprawdzamy rozgrywkę, wydajność na telefonie i styl, zanim włożymy pracę w Sekcje 3–5.
 - [x] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
-- [ ] **R2** Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
+- [ ] **R2** _(w toku: dwie rundy 2026-12-18, §9)_ Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
 - [ ] **R3** Wstępny test wycinka na prawdziwym S20 FE (procedura P6, `?perf`): kontener nie ma GPU, więc tylko telefon pokaże prawdziwy czas klatki. Wynik w §9; przy przekroczeniu budżetu optymalizacje z P2 przed dalszą oprawą. `[P]`
 - [ ] **R4** Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
 
@@ -1034,3 +1036,26 @@ Uwagi gracza po zagraniu PR #8 i co z nimi zrobiono:
   - co odpisać.
 
   Gracz może odhaczyć test jako sprawdzony (zapis w przeglądarce). Dwa miejsca z R1 (kabel-wahadło w blokadzie i ostatnia półka pod zaworem) są w testach opisane tym, co widać na ekranie. **Zasada na przyszłość:** każda potrzeba ręcznego sprawdzenia to nowy wpis na górze `BUG_TESTS`.
+
+### R2 — druga runda (2026-12-18)
+
+- **Muzyka:** zaakceptowana.
+- **Pościg:** gracz ocenił, że trudny jest w sam raz, a łatwy i normalny trochę za łatwe.
+  - Tempo grodzi jest teraz osobnym polem trudności `chaseSpeedMultiplier`: łatwy 0,97, normalny 1,06, trudny 1,125 (bez zmian). Do tej pory wynikało z połowy `hazardSpeedMultiplier`: 0,9 / 1 / 1,125.
+  - Bot w szybie (minimalny zapas w px; X = nie przeszedł, bez rozróżnienia przyczyny):
+
+    | Trudność | 0 s celowania | 0,4 s | 0,6 s |
+    | :-- | --: | --: | --: |
+    | Łatwy | 392 | 215 | X |
+    | Normalny | 352 | X | X |
+    | Trudny | 304 | X | X |
+
+  - Gracz przechodzi trudny, więc gra szybciej niż bot z 0,4 s celowania.
+- **Napis porażki:** znikał razem z restartem i nie dało się go przeczytać.
+  - Teraz to komunikat „przyklejony”: trwa 2,8 s, także po powrocie do punktu kontrolnego, a inne komunikaty (punkt kontrolny, nazwa sekcji) czekają, aż zniknie.
+  - Tekst złapania był mylący („ZŁAPANA W ŚLUZIE”); zmieniony na „DOGONIŁY CIĘ GRODZIE!”.
+- **Narzędzia testów:**
+  - przycisk „TEST HERO” na ekranie startowym nazywa się teraz „TESTING”;
+  - z Playground zniknął podgląd ośmiornicy, który zasłaniał przyciski;
+  - w każdym teście przed startem wybiera się poziom trudności.
+- **Płynność:** gracz ocenia ją na telefonie jako bardzo dobrą. To subiektywne R3. Pomiar z `?perf` nadal do zrobienia.

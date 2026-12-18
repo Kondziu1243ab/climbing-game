@@ -8,7 +8,7 @@ import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
-import { GameplayScene } from '../../ui/gameplay/GameplayScene';
+import { FAIL_MESSAGE_S, GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
@@ -162,7 +162,7 @@ export class Level1Laboratorium extends GameplayScene {
   }
 
   protected override onFail(reason: FailReason): void {
-    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'level_fail_hp'), 0xfca5a5);
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'level_fail_hp'), 0xfca5a5, FAIL_MESSAGE_S, true);
   }
 
   protected override onCheckpoint(index: number): void {

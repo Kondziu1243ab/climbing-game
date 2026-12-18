@@ -23,6 +23,40 @@ export interface BugTest {
 
 export const BUG_TESTS: readonly BugTest[] = [
   {
+    id: 'hero-animations',
+    added: '2026-12-18',
+    title: 'Ocena animacji Oktusia',
+    startSection: 1,
+    startLabel: 'Kolumna akwariów',
+    steps: [
+      'Zagraj spokojnie 2–3 minuty i obserwuj samą ośmiornicę, nie trasę.',
+      'Celuj powoli, strzelaj daleko i blisko, odbij się od szyby i od turkusowej, sprężystej membrany, daj się raz trafić.',
+    ],
+    check: [
+      'Naciąganie: czy Oktuś „ściska się” i mruży oczy w stronę celu?',
+      'Lot: czy macki falują za głową, a z tyłu zostaje chmurka atramentu?',
+      'Przyssanie, uderzenie w szybę, odbicie od membrany, trafienie: czy każda reakcja jest widoczna i ładna?',
+    ],
+    report: 'Które animacje są w porządku, które sztywne, brzydkie albo niewidoczne? Wystarczy krótko, np. „lot ok, szyba — nic nie widać”.',
+  },
+  {
+    id: 'chase-difficulty',
+    added: '2026-12-18',
+    title: 'Pościg na łatwym i normalnym + napis porażki',
+    startSection: 5,
+    startLabel: 'Szyb wentylacyjny',
+    steps: [
+      'Wybierz poziom trudności NORMALNY i uruchom test. Uciekaj w górę szybu przed grodziami.',
+      'Raz celowo daj się złapać (poczekaj w miejscu) i przeczytaj napis, który się pojawi.',
+      'Wróć do listy, wybierz ŁATWY i przejdź szyb jeszcze raz.',
+    ],
+    check: [
+      'Grodzie na normalnym i łatwym są teraz trochę szybsze (trudny bez zmian).',
+      'Napis po złapaniu zostaje na ekranie także po powrocie do punktu kontrolnego — da się go spokojnie przeczytać.',
+    ],
+    report: 'Czy normalny i łatwy są teraz w sam raz, za łatwe czy za trudne? Czy napis porażki był czytelny?',
+  },
+  {
     id: 'chase-visible',
     added: '2026-12-18',
     title: 'Pościg grodzi w szybie',
