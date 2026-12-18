@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { drawnTexture } from '../../../art/drawnAssets';
+import { DRAWN_ASSETS } from '../../../art/drawnAssets';
 import type { TextureEntry } from '../../../art/TextureFactory';
 import { GROUP_LABELS, groupOfKey, STUDIO_COLORS, type StudioScreen, type TabHost } from '../studioKit';
 import { BACKGROUND_NAMES, StageBackground, type BackgroundMode } from './StageBackground';
@@ -97,8 +97,8 @@ export class AssetViewer implements StudioScreen {
       {
         caption: () => (s.drawn ? 'Wersja: rysunek' : 'Wersja: kod'),
         items: () => [
-          { text: 'Kod: grafika z gry. Rysunek: ręcznie rysowana podmiana (będzie w następnej wersji, na razie różowy zarys „brak rysunku”).' },
-          { label: 'Kod (tak jest w grze)', active: !s.drawn, onTap: () => this.setDrawn(false) },
+          { text: 'Kod: grafika rysowana kodem. Rysunek: podmiana z pliku assets/drawn/<klucz>.svg (różowy zarys „brak rysunku”, jeśli go nie ma). Gra używa rysunku, gdy plik istnieje.' },
+          { label: 'Kod', active: !s.drawn, onTap: () => this.setDrawn(false) },
           { label: 'Rysunek (podmiana)', active: s.drawn, onTap: () => this.setDrawn(true) },
         ],
       },
@@ -123,7 +123,7 @@ export class AssetViewer implements StudioScreen {
             { text: `Rozmiar: ${Math.round(t.width)} × ${Math.round(t.height)} px` },
             { text: `Kotwica (punkt zaczepienia): ${anchor.x.toFixed(2)}, ${anchor.y.toFixed(2)} — tu gra przykłada element, rysunek musi mieć ją w tym samym miejscu.` },
             { text: entry.owner ? `Zapisany w atlasie „${entry.owner}”.` : 'Osobna tekstura (poza atlasem).' },
-            { text: drawnTexture(entry.key) ? 'Rysunek: jest.' : 'Rysunek: brak (gra używa grafiki z kodu).' },
+            { text: entry.key in DRAWN_ASSETS ? `Rysunek: jest (assets/drawn/${DRAWN_ASSETS[entry.key]}) — gra używa rysunku.` : 'Rysunek: brak (gra używa grafiki z kodu).' },
           ];
         },
       },
@@ -159,7 +159,9 @@ export class AssetViewer implements StudioScreen {
     if (this.art) this.art.container.destroy({ children: true });
     const anchor = texture.defaultAnchor ?? { x: 0, y: 0 };
     const container = new Container();
-    const drawn = this.settings.drawn ? drawnTexture(entry.key) : null;
+    const textures = this.host.engine.textures;
+    const drawn = this.settings.drawn ? textures.version(entry.key, 'drawn') : null;
+    const code = this.settings.drawn ? null : textures.version(entry.key, 'code');
     const w = texture.width;
     const h = texture.height;
     if (this.settings.drawn && !drawn) {
@@ -178,7 +180,7 @@ export class AssetViewer implements StudioScreen {
       container.addChild(g);
     } else {
       // A sprite of the shared texture: destroyed with `children: true` only, never `destroy(true)`.
-      container.addChild(new Sprite({ texture: drawn ?? texture, anchor }));
+      container.addChild(new Sprite({ texture: drawn ?? code ?? texture, anchor }));
     }
     this.frame.world.addChild(container);
     this.art = { container, width: w, height: h, ax: anchor.x, ay: anchor.y };
