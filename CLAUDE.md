@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite). Szczegółowe plany: `implementation-plans/` (ostatni: `04-refaktor-struktura-studio-narzedzia.md`).
+Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite). Szczegółowe plany: `implementation-plans/` (ostatni: `05-poziom1-dluzsze-sekcje-przejscia-platformy.md`).
 
 ## Stos technologiczny i skille
 
@@ -16,15 +16,19 @@ Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin
 Zależności idą w dół: `game/`, `physics/`, `engine/` to czysta logika bez widoków; `render/` i `scenes/` rysują; `levels/` składa poziom z danych i widoków; `devtools/` czyta rejestr poziomów.
 
 - `engine/` — rdzeń (`Engine`, `Scene`, `Camera`, `InputManager`, `FrameGate`, `difficulty`, `viewMode`). `physics/` — fizyka i kolizje. `anim/` — `AnimClock`, `motion`, `gsapSetup`. `audio/`, `vfx/` (cząsteczki, `WorldVfx`), `save/` (postęp w localStorage), `i18n/`.
-- `game/` — logika rozgrywki **bez PixiJS**: `GameplayRuntime` (symulacja), `entities/` (Player, Shrimp, skórki), `hazards/` (dysze, siatki, kable, zaciski, czujnik grupowy, pościg grodzi, `CycleTimeline`), `enemies/`, `level/` (`LevelDef`, walidacja, checkpointy, mapowanie głębokości), `bots/` (`reachability`, `routeReplay` — boty przejezdności), `script/` (`LevelScript`, `StationState`).
+- `game/` — logika rozgrywki **bez PixiJS**: `GameplayRuntime` (symulacja), `entities/` (Player, Shrimp, skórki), `hazards/` (dysze, siatki, kable, zaciski, czujnik grupowy, pościg grodzi, ruchome platformy `MovingPlatform`, `CycleTimeline`), `enemies/`, `level/` (`LevelDef`, walidacja, checkpointy, mapowanie głębokości), `bots/` (`reachability`, `routeReplay` — boty przejezdności), `script/` (`LevelScript`, `StationState`).
 - `render/` — wspólne widoki świata: `hero/` (`PlayerView`, `HeroFx`, `HeroRig` — rig ośmiornicy), `world/` (greybox świata i przeszkód, drzwi, pościg, blackout), `looks/` (czyste mapowania z testami, `ViewSlots`, `worldBand`), `contracts/` (`HazardArt`, `SurfacesArt`, `ChaseArt`, `DoorArt` — interfejsy widoków oprawy, które implementuje poziom).
 - `scenes/gameplay/` — `GameplayScene` (baza scen poziomów i piaskownic) i jej pomocnicy: `GameplayCamera`, `GameplayChrome` (HUD, pauza, podpowiedzi), `ArtHost` (widoki oprawy), `ScriptEffects`, `ScriptDirector` (wspólne akcje skryptu), `RuntimeFeedback` (reakcje na zdarzenia runtime), `GameplayKeys` (skróty klawiszowe), `GameplayPointer` (proca i wzrok za palcem), `GreyboxWorld` (wspólne widoki greybox, drzwi, blackout, pościg, dźwięki przeszkód), `AimView`. Hooki dla podklas: `onScriptAction`, `onFail`, `sectionName` itd.
 - `ui/` — UI gry: `Hud`, `PillButton`, `PausePanel`, `FailOverlay`, `LevelCompleteOverlay`, `StartMenuOverlay`, `TipBubble`, `Toasts`.
 - `art/` — tylko wspólna grafika: `palette`, `TextureFactory` (bake/atlas, `entries()` dla Studia), `quality`, `heroTextures`, `lightTextures`, `uiTextures`, `drawnAssets`.
 - `app/` — start aplikacji (`startScreen`, `routes` — skróty przez hash, `Preloader`, fonty). `main.ts` tylko składa.
-- `levels/` — `types.ts` (**kontrakt `LevelModule`**), `registry.ts` (`LEVELS`, `getLevel`, `createLevel`), `PlaceholderLevel` (poziomy 2–4 „wkrótce”), `sandbox/` (mapa piaskownicy fizyki), `level1-laboratorium/` (moduł Poziomu 1: `index.ts`, `Level1Laboratorium`, `data/` — mapa, skrypt, tło, paralaksa; `art/` — generatory tekstur i `labPalette`; `view/` — widoki oprawy; `polygon/` — poligon mechanik; `playtests.ts`; `studio.ts`; `preload.ts`).
+- `levels/` — `types.ts` (**kontrakt `LevelModule`**), `registry.ts` (`LEVELS`, `getLevel`, `createLevel`), `PlaceholderLevel` (poziomy 2–4 „wkrótce”), `sandbox/` (mapa piaskownicy fizyki), `level1-laboratorium/` (moduł Poziomu 1: `index.ts`, `Level1Laboratorium`, `data/` — mapa, skrypt, tło, paralaksa, szczeliny `level1Gaps.ts` i ich zawartość `level1Extensions.ts`; `art/` — generatory tekstur i `labPalette`; `view/` — widoki oprawy; `polygon/` — poligon mechanik; `playtests.ts`; `studio.ts`; `preload.ts`).
 - `devtools/` — narzędzia (ładowane na żądanie przez `devtools/open.ts`): `PlaygroundScene`, `PlaytestScene` + `playtests.ts` (lista testów), `studio/` (Studio oprawy), `SandboxScene` (piaskownica fizyki), `DebugOverlay`, `PerfMonitor`, `flags`.
 - Poza `src/`: `assets/`, `scripts/` (`smoke/`, `perf-level1.mjs`), `designs/`, `implementation-plans/`.
+
+## Wydłużanie poziomu (szczeliny)
+
+Mapa Poziomu 1 jest zapisana w pierwotnych współrzędnych, a `level1Gaps.ts` mówi, gdzie wstawić dodatkowe px (`levelShift.ts`: wszystko wyżej przesuwa się, ściany się rozciągają, tło i paralaksa też). Zawartość wstawionego odcinka pisz w `level1Extensions.ts` we współrzędnych końcowych. Literały Y poza mapą (skrypt, testy, smoke) owijaj w `Y(...)`. Szczelinę umieszczaj w pustej wodzie między półkami, nigdy w środku półki. Każdy odcinek musi mieć trasę z samych przyczepnych półek (boty ignorują platformy, krewetki i czujniki).
 
 ## Jak dodać nowy poziom
 
@@ -35,7 +39,7 @@ Zależności idą w dół: `game/`, `physics/`, `engine/` to czysta logika bez w
 
 ## Testy i narzędzia
 
-- **Testy jednostkowe:** Vitest, w katalogach `__tests__` obok kodu. `npm test` (≈5 s) pomija testy wolne (`*.slow.test.ts`); `npm run test:slow` (≈45 s, boty przejezdności Poziomu 1) uruchamiaj **tylko** po zmianach w danych poziomu, fizyce, `game/hazards` lub `game/bots`. `npm run check` = `typecheck` + `test` z krótkim raportem.
+- **Testy jednostkowe:** Vitest, w katalogach `__tests__` obok kodu. `npm test` (≈5 s) pomija testy wolne (`*.slow.test.ts`); `npm run test:slow` (≈75–90 s, boty przejezdności Poziomu 1; używają `findPlayableRoute`, który próbuje kilku ustawień wyszukiwania, bo pierwsza trasa bota bywa krucha) uruchamiaj **tylko** po zmianach w danych poziomu, fizyce, `game/hazards` lub `game/bots`. `npm run check` = `typecheck` + `test` z krótkim raportem.
 - Przed zakończeniem pracy uruchom `npm run typecheck` i `npm test` (a przy zmianach wymienionych wyżej także `npm run test:slow`).
 - **Po skończonym zadaniu zawsze merguj do `main`:** zatwierdź zmiany na gałęzi roboczej, wypchnij ją, a potem zmerguj do `main` i wypchnij `main`. Nie zostawiaj zakończonej pracy tylko na gałęzi.
 - **Smoke w przeglądarce** (Playwright): `npm run smoke` = `smoke:level` (przejście Etapu 1) + `smoke:devtools` (Playground, lista testów, Studio: każdy asset i animacja). Wynik to lista ✓/✗; zrzuty ekranu tylko z `--shots` (np. `npm run smoke:devtools -- --shots`, trafiają do `smoke-output/`) — nie oglądaj ich bez potrzeby.
