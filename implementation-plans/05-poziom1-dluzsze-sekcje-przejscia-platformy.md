@@ -77,7 +77,7 @@ Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920
 
 ## 3. Etap U — Urozmaicenia (bez ciemności i bez nowych mechanik atramentu)
 
-- [ ] **U1 Pękające akwaria** (Sekcja 2): szyba `NON_STICKY` z licznikiem uderzeń (`hitsToBreak: 2`). Po pierwszym uderzeniu rysa (telegraph), po drugim szyba pęka: bryła znika, przez 0,6 s działa strefa kierunkowa (fala wody spychająca w bok). Za szybą krótszy przelot lub krewetka. Zawsze jest droga bez rozbijania.
+- [x] **U1 Pękające akwaria** (Sekcja 2): szyba `NON_STICKY` z licznikiem uderzeń (`hitsToBreak: 2`). Po pierwszym uderzeniu rysa (telegraph), po drugim szyba pęka: bryła znika, przez 0,6 s działa strefa kierunkowa (fala wody spychająca w bok). Za szybą krótszy przelot lub krewetka. Zawsze jest droga bez rozbijania. — gotowe (klasa `BreakableGlass`, 2 uderzenia, prąd wody po rozbiciu).
 - [ ] **U2 Cykliczne grodzie przesuwne** (Sekcja 4): drzwi `slide` otwierające się i zamykające w rytmie (`DoorDef` + `CycleTimeline`), z lampką ostrzegawczą. Drzwi nie zadają obrażeń, tylko blokują; zamykające się drzwi wypychają gracza (bez miażdżenia).
 - [ ] **U3 Odnoga ryzyka** (Sekcja 1): krótka boczna odnoga z krewetką pilnowaną przez kabel — pierwsza „nagroda za ryzyko”.
 - [ ] **U4 Drugie rozwidlenie** (Sekcja 2) i **rozwidlenie w szybie** (Sekcja 5): krótsza droga przy zaciskach albo dłuższa bez zagrożeń. Bot sprawdza obie.
@@ -113,7 +113,7 @@ Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 - [x] **W4** Hala +1 000 (dodatkowe ramiona i suwnica-wózek; taśmociąg odłożony do V4, jeśli test ręczny pokaże potrzebę) — boty 9/9.
 - [x] **W5** Węzeł +1 200 (drugi odcinek mieszany z siatką i wahadłem + spokojny odcinek w kieszeni; blackout przesunięty, nie wydłużany). Grodzie cykliczne (U2) odłożone do V4.
 - [x] **W6** Szyb +1 200 (po +600 w obu odcinkach, wąskie półki; pościg bez zmian, boty „ostrożny” i „sprawny” przechodzą). Rozwidlenie i klatka windy odłożone do V4.
-- [ ] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży).
+- [x] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży). — gotowe: `cp-aquariums-mid` i `cp-filtration-mid` (szczeliny mają `checkpoints` w rozszerzeniu).
 - [ ] **W8** Krewetki i ekonomia atramentu przeliczone dla dłuższych odcinków; tła i paralaksa (`level1Backdrop`, `level1Parallax`) rozciągnięte na nowe długości.
 
 Każdy krok: `validateLevel`, `npm run test:slow`, `npm run smoke:level`.
@@ -122,8 +122,8 @@ Każdy krok: `validateLevel`, `npm run test:slow`, `npm run smoke:level`.
 
 ## 6. Etap Z — Weryfikacja i testy ręczne
 
-- [ ] **Z1** Wpisy `stage` w `playtests.ts` dla każdej wydłużonej sekcji (oba tryby grafiki) i `feature` dla platform, taśmy, pękającego szkła, grodzi i windy. Opisy prostym językiem: gdzie zacząć, co zrobić, na co patrzeć, co zgłosić (np. „czy jazda windą nie dłuży się”, „czy wiesz, kiedy wózek ruszy”).
-- [ ] **Z2** Smoke: `npm run smoke` (przejście etapu + Studio z nowymi assetami i animacjami).
+- [x] **Z1** Wpisy `stage` w `playtests.ts` dla każdej wydłużonej sekcji (oba tryby grafiki) i `feature` dla platform, taśmy, pękającego szkła, grodzi i windy. Opisy prostym językiem: gdzie zacząć, co zrobić, na co patrzeć, co zgłosić (np. „czy jazda windą nie dłuży się”, „czy wiesz, kiedy wózek ruszy”). — wpisy dla każdej wydłużonej sekcji + `breakable-glass`, `moving-platforms` oraz „Cały Etap 1”.
+- [x] **Z2** Smoke: `npm run smoke` (przejście etapu + Studio z nowymi assetami i animacjami). — przechodzi (smoke:level + smoke:devtools).
 - [ ] **Z3** `npm run perf` na nowym, dłuższym poziomie (więcej obiektów w kadrze w hali i szybie).
 - [ ] **Z4** Aktualizacja designów Etapu 1 (`struktura-trasy-pacing-ekonomia.md`, `opis-eventow-mechanik.md`) i tabeli §0.2 planu 03.
 
@@ -178,3 +178,10 @@ Wpis `stage` „Cały Etap 1 — czy jest ciekawie i wymagająco” na górze `p
 - Trudność ≤ 2 → krótsze postoje platform, ciaśniejsze okna siatek i grodzi, mniej krewetek.
 - „Niesprawiedliwe” porażki → dłuższy telegraph albo więcej miejsca, nie mniej przeszkód.
 - Po strojeniu znowu V1 (progi) i `npm run test:slow`.
+
+
+## Status wykonania (2026-12-18)
+
+Zrobione: R (szczeliny), P (ruchome platformy), U1 (pękające szkło), W1–W7 (wydłużenie do ok. 24 200 px, boty 9/9), T1 (akcja `platform`), V1 (`npm run pacing` → `perf-output/pacing.md`, progi w `level1Pacing.slow.test.ts`), V3 (wpis `whole-stage-interesting`), Z1, Z2.
+
+Świadomie odłożone do następnej iteracji (po teście ręcznym gracza, V4): taśmociąg (`conveyor`), cykliczne grodzie (U2), odnoga ryzyka w Kwarantannie (U3), rozwidlenie w szybie i klatka windy, przejścia fabularne T2/T3 (właz, winda, suwnica), oprawa docelowa platform i szkła (tekstury `lab/platform/*`, Studio, dźwięki), statystyki sekcji na ekranie końcowym (V2), rozciągnięte dekoracje tła dla nowych odcinków (tło jest rozciągane automatycznie przez `Y`).

@@ -101,3 +101,7 @@ Napięcie
 ### 4.2. Zdrowie i Punkty Kontrolne
 * Gracz zaczyna z pełnym zdrowiem; w Etapie 1 nie ma leczenia (każdy punkt życia ma wartość przed finałem). Po powrocie z punktu kontrolnego zdrowie jest pełne.
 * Punkty kontrolne: początek Sekcji 3, śluza przed Halą Maszyn, początek Sekcji 4 (po hali) i bezpieczna kieszeń przed pościgiem (zob. [opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-eventow-mechanik.md)).
+
+## Aktualizacja: plan 05 (dłuższe sekcje, ruchome platformy)
+
+Poziom 1 ma teraz ok. 24 200 px (wcześniej 16 400): Kwarantanna 3000, Akwaria 4600, Wieża 4600, Hala+śluza 3400, Węzeł 3400, Szyb 5200. Dłuższe odcinki wstawiamy szczelinami (`level1Gaps.ts`, zawartość w `level1Extensions.ts`). Nowe elementy: ruchome platformy (wózek `shuttle`, winda `lift`), pękające szkło w Akwariach, pływaki w Wieży, dodatkowe ramiona i suwnica w Hali, drugi odcinek mieszany i spokojne półki w Węźle, zygzak wąskich półek w Szybie. Dodatkowe checkpointy: `cp-aquariums-mid`, `cp-filtration-mid`. Tempo mierzy `npm run pacing` (raport `perf-output/pacing.md`): bot przechodzi całość w ok. 170 s, człowiek potrzebuje 1,5–2× więcej.

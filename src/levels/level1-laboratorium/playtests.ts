@@ -7,6 +7,26 @@ import type { Playtest } from '../types';
  * jargon). Written in Polish: the tester plays in Polish.
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
+  {
+    id: 'whole-stage-interesting',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Cały Etap 1: czy jest ciekawie i wymagająco',
+    startSection: 0,
+    startLabel: 'Kwarantanna (początek poziomu)',
+    steps: [
+      'Przejdź cały Etap 1 od początku do końca, bez pomijania sekcji. Graj normalnie, nie śpiesz się i nie ścigaj.',
+      'Po każdej z sześciu sekcji (Kwarantanna, Akwaria, Wieża, Hala, Węzeł, Szyb) zapisz w głowie ocenę od 1 do 5: 1 = nuda albo za trudno, 3 = w sam raz, 5 = świetnie.',
+      'Zwróć uwagę, gdzie się znudziłeś, gdzie zginąłeś kilka razy z rzędu i gdzie brakowało punktu kontrolnego.',
+      'Sprawdź oba tryby grafiki: raz Basic, raz Docelową (przed startem).',
+    ],
+    check: [
+      'Całość trwa około 4–6 minut bez śmierci i nie ma w niej nudnego wspinania bez żadnego wyzwania.',
+      'Każda sekcja wnosi coś nowego: ruchome platformy, szkło, pływaki, nowe rytmy siatek, wąskie półki w szybie.',
+      'Trudność rośnie: Kwarantanna jest łatwa, Szyb najtrudniejszy.',
+    ],
+    report: 'Oceny 1–5 dla każdej z sześciu sekcji, czas całego przejścia, trzy najgorsze miejsca (nuda albo frustracja) i jedno miejsce, które najbardziej Ci się podobało.',
+  },
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
     id: 'lockdown-shaft-longer',
