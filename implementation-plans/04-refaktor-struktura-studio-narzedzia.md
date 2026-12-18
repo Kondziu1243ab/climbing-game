@@ -387,8 +387,7 @@ Grafika laboratorium (`levels/level1-laboratorium/art`, `view`), mapa, skrypt, t
 - `GameplayScene` ma około 900 linii (cel był ~400): zostały w niej obsługa wejścia, pętla i hooki podklas.
 - `OctopusPreview` zachowało nazwę (w `render/hero/`).
 - Kolory w widokach greybox/debug i skórki bohatera zostały poza regułą palety (opisane w `CLAUDE.md`). Do `UI_PALETTE` przeniesiono kolory przycisków, dymka i komunikatów. Zostały jeszcze: `StationState` (8 kolorów paneli) i `LabBackdropView` (greybox tła, 38 kolorów).
-- Zakładka „Drzwi i maszyny” w Studiu (śluza, gródź szybu, zawór finału) nie weszła do przeglądarki animacji: te widoki są sprzężone ze stanem skryptu. Do dodania razem z kolejnym poziomem.
-- Pościg grodzi i chmura atramentu nie mają osobnej karty animacji (chmura jest efektem czujnika grupowego).
+- Zakładka „Drzwi i maszyny” w Studiu ma pokrywę zbiornika, śluzę (cykl dolne → górne drzwi), gródź szybu, zawór i właz; pościg grodzi i chmura atramentu są w grupie „Przeszkody” (dodane po pierwszym przeglądzie). Studio ma 31 animacji.
 
 ### Ryzyka i kandydaci do podziału
 - `GameplayRuntime` (≈590 linii) łączy fizykę, zagrożenia, skrypt i pościg.

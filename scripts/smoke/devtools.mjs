@@ -69,7 +69,8 @@ try {
   const byGroup = {};
   for (const l of labels) byGroup[l.split('|')[0]] = (byGroup[l.split('|')[0]] ?? 0) + 1;
   check((byGroup['Sceny z naukowcami'] ?? 0) >= 6, `studio animations: scientist scenes (${byGroup['Sceny z naukowcami'] ?? 0})`);
-  check((byGroup['Przeszkody'] ?? 0) >= 8, `studio animations: moving hazards (${byGroup['Przeszkody'] ?? 0})`);
+  check((byGroup['Drzwi i maszyny'] ?? 0) >= 4, `studio animations: doors and machines (${byGroup['Drzwi i maszyny'] ?? 0})`);
+  check((byGroup['Przeszkody'] ?? 0) >= 10, `studio animations: moving hazards (${byGroup['Przeszkody'] ?? 0})`);
   let first = true;
   for (const l of labels) {
     const name = l.split('|')[1];
@@ -80,7 +81,10 @@ try {
       check(false, `studio animation "${name}" runs`);
       break;
     }
-    if (name === 'Szef i młody badacz' || name === 'Czujnik grupowy') await shot(`studio-anim-${name}`);
+    if (['Śluza (dolne i górne drzwi)', 'Pościg grodzi', 'Chmura atramentu', 'Zawór oczyszczania (finał)'].includes(name)) {
+      await page.waitForTimeout(2500);
+      await shot(`studio-anim-${name}`);
+    }
   }
   check(errors.length === 0, `studio animations: all ${labels.length} mount, run and unmount without errors${errors.length ? `: ${errors[0]}` : ''}`);
 

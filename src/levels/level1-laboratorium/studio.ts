@@ -4,7 +4,13 @@ import { placardTexture, signTexture, type PlacardIcon } from './art/backdropTex
 import { tankTextures } from './art/tankTextures';
 import { SECTION_PALETTES, STATION_LIGHT, type SectionId, type SectionPalette } from './art/labPalette';
 import { LEVEL1 } from './data/level1Script';
-import { HALL_GROUP } from './data/level1Map';
+import { AIRLOCK, HALL_GROUP, TANK } from './data/level1Map';
+import { LabDoorArt } from './view/LabDoorArt';
+import { TankView } from './view/TankView';
+import { ChaseArtView } from './view/ChaseArtView';
+import { BulkheadChase } from '../../game/hazards/BulkheadChase';
+import { InkCloud } from '../../game/hazards/InkCloud';
+import type { DoorDef } from '../../game/level/LevelDef';
 import { LEVEL1_PARALLAX } from './data/level1Parallax';
 import { LEVEL1_BACKDROP } from './data/level1Backdrop';
 import { LabParallaxView } from './view/LabParallaxView';
@@ -236,6 +242,199 @@ function scientistScene(mount: AnimationMount, steps: Extract<ScriptStep, { type
   };
 }
 
+
+// ---------------------------------------------------------------------------
+// Doors, machines, the chase and ink
+// ---------------------------------------------------------------------------
+
+const DOOR_NAMES: Record<string, string> = {
+  'shaft-door': 'Gródź szybu',
+  valve: 'Zawór oczyszczania (finał)',
+  'valve-hatch': 'Właz zaworu',
+};
+
+/** A frame with its own effects pool; `tick` runs every studio frame. */
+function stage(mount: AnimationMount, sectionIndex: number, focusAt: Vec2, scale: number, tick: (dt: number) => void, build: (world: Container, vfx: WorldVfx) => { reset(): void; destroy(): void; update?: (dt: number) => void }): AnimationRun {
+  const { world, focus } = frame(mount, sectionIndex);
+  focus(focusAt, scale);
+  const vfx = new WorldVfx(mount.engine.textures);
+  const parts = build(world, vfx);
+  world.addChild(vfx.container);
+  return {
+    update(dt) {
+      tick(dt);
+      parts.update?.(dt);
+      vfx.update(dt);
+    },
+    replay() {
+      parts.reset();
+      vfx.clear();
+    },
+    destroy() {
+      mount.clock.clear();
+      parts.destroy();
+      vfx.destroy();
+      mount.container.mask = null;
+      mount.container.destroy({ children: true });
+    },
+  };
+}
+
+/** Opens and closes a door in a loop (open 1.8 s, closed 1.8 s). */
+function doorLoop(art: { setOpen(open: boolean, instant: boolean): void }, period = 1.8): { tick(dt: number): void; restart(): void } {
+  let time = 0;
+  let open = false;
+  return {
+    tick(dt) {
+      time += dt;
+      if (time >= period) {
+        time = 0;
+        open = !open;
+        art.setOpen(open, false);
+      }
+    },
+    restart() {
+      time = 0;
+      open = false;
+      art.setOpen(false, true);
+    },
+  };
+}
+
+function doorEntry(def: DoorDef): AnimationEntry {
+  return {
+    group: 'Drzwi i maszyny',
+    label: DOOR_NAMES[def.id] ?? def.id,
+    hint: 'Otwiera się i zamyka na zegarze Studia (jak na rozkaz skryptu).',
+    mount(mount) {
+      const { x, y, w, h } = def.shape;
+      const scale = Math.min(2, (mount.width * 0.9) / w, (mount.height * 0.8) / Math.max(h, 40));
+      let art!: LabDoorArt;
+      let loop!: ReturnType<typeof doorLoop>;
+      return stage(mount, sectionAt(y), { x: x + w / 2, y: y + h / 2 }, scale, (dt) => loop.tick(dt), (world, vfx) => {
+        art = new LabDoorArt(def, mount.engine.textures, mount.clock, vfx);
+        loop = doorLoop(art);
+        world.addChild(art.view);
+        loop.restart();
+        return { reset: () => loop.restart(), destroy: () => art.destroy() };
+      });
+    },
+  };
+}
+
+function machineEntries(): AnimationEntry[] {
+  const doors = LEVEL1.doors ?? [];
+  const entries: AnimationEntry[] = [];
+  entries.push({
+    group: 'Drzwi i maszyny',
+    label: 'Pokrywa zbiornika (prolog)',
+    hint: 'Pokrywa zbiornika odchyla się na zawiasie.',
+    mount: (mount) => {
+      let tank!: TankView;
+      let loop!: ReturnType<typeof doorLoop>;
+      return stage(mount, 0, { x: (TANK.left + TANK.right) / 2, y: TANK.top + 20 }, 1.5, (dt) => loop.tick(dt), (world, vfx) => {
+        tank = new TankView(TANK, mount.engine.textures, mount.clock, vfx);
+        loop = doorLoop(tank);
+        world.addChild(tank.back, tank.view, tank.front);
+        loop.restart();
+        return { reset: () => loop.restart(), destroy: () => tank.destroy(), update: (dt) => tank.update(dt, ALL_WORLD, false) };
+      });
+    },
+  });
+  const low = doors.find((d) => d.id === 'airlock-low');
+  const high = doors.find((d) => d.id === 'airlock-high');
+  if (low && high) {
+    entries.push({
+      group: 'Drzwi i maszyny',
+      label: 'Śluza (dolne i górne drzwi)',
+      hint: 'Dolne drzwi zatrzaskują się, pompy pracują (lampka bursztynowa), potem otwierają się górne.',
+      mount: (mount) => {
+        const centre = { x: (AIRLOCK.left + AIRLOCK.right) / 2, y: (AIRLOCK.top + AIRLOCK.bottom) / 2 };
+        const scale = Math.min(1.4, (mount.height * 0.9) / (AIRLOCK.bottom - AIRLOCK.top));
+        let a!: LabDoorArt;
+        let b!: LabDoorArt;
+        let time = 0;
+        const restart = () => {
+          time = 0;
+          mount.clock.clear();
+          a.setOpen(true, true);
+          b.setOpen(false, true);
+        };
+        return stage(mount, sectionAt(centre.y), centre, scale, (dt) => {
+          time += dt;
+          // 0 s: low door closes (starts the cycle on the high one); 5 s: high opens; 8 s: restart.
+          if (time >= 0.5 && time - dt < 0.5) a.setOpen(false, false);
+          if (time >= 5 && time - dt < 5) b.setOpen(true, false);
+          if (time >= 8) restart();
+        }, (world, vfx) => {
+          a = new LabDoorArt(low, mount.engine.textures, mount.clock, vfx);
+          b = new LabDoorArt(high, mount.engine.textures, mount.clock, vfx);
+          a.onClosed = () => b.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
+          world.addChild(a.view, b.view);
+          restart();
+          return { reset: restart, destroy: () => (a.destroy(), b.destroy()) };
+        });
+      },
+    });
+  }
+  for (const def of doors) if (def.id !== 'tank-lid' && !def.id.startsWith('airlock')) entries.push(doorEntry(def));
+  entries.push({
+    group: 'Przeszkody',
+    label: 'Pościg grodzi',
+    hint: 'Grodzie zamykają się jedna po drugiej i dociskają szyb od dołu.',
+    mount(mount) {
+      const def = { ...LEVEL1.chase!, requiresArm: false };
+      const chase = new BulkheadChase(def, 1);
+      const startChase = () => {
+        chase.reset();
+        chase.arm();
+        chase.start(def.triggerY - 200);
+      };
+      startChase();
+      let view!: ChaseArtView;
+      let focus!: (at: Vec2, scale: number) => void;
+      const run = stage(mount, LEVEL1.sections.length - 1, { x: C.WORLD_WIDTH / 2, y: def.triggerY }, 1, (dt) => {
+        // The imaginary climber stays 700 px ahead, so the line is never caught up nor stopped early.
+        chase.update(dt, Math.max(chase.lineY - 700, def.stopY + 1));
+        if (chase.state !== 'running' || chase.lineY < def.stopY + 900) startChase();
+        focus({ x: C.WORLD_WIDTH / 2, y: chase.lineY - 120 }, 0.9);
+        view.update(dt, { top: chase.lineY - 600, bottom: chase.lineY + 300 }, false);
+      }, (world, vfx) => {
+        view = new ChaseArtView(chase, mount.engine.textures, vfx, () => {});
+        world.addChild(view.world);
+        focus = (at, scale) => {
+          world.scale.set(scale);
+          world.position.set(mount.width / 2 - at.x * scale, mount.height / 2 - at.y * scale);
+        };
+        return { reset: startChase, destroy: () => view.destroy() };
+      });
+      return run;
+    },
+  });
+  entries.push({
+    group: 'Przeszkody',
+    label: 'Chmura atramentu',
+    hint: 'Ośmiornica puszcza atrament: chmura rośnie, zasłania wzrok siatkom i opada.',
+    mount(mount) {
+      const { run, bench } = hazardBench(mount, (rt) => ({ x: C.WORLD_WIDTH / 2, y: rt.level.sections[1].spawn.y - 60 }), 1.5);
+      const at = { x: C.WORLD_WIDTH / 2, y: LEVEL1.sections[1].spawn.y - 60 };
+      let t = 10;
+      const base = run.update;
+      run.update = (dt) => {
+        t += dt;
+        if (t > 4) {
+          t = 0;
+          bench.runtime.inkClouds.push(new InkCloud({ ...at }, { x: 0, y: -1 }));
+          bench.vfx.inkSplash(at.x, at.y, 1.2);
+        }
+        base(dt);
+      };
+      return run;
+    },
+  });
+  return entries;
+}
+
 function animations(): AnimationEntry[] {
   const jets = (rt: GameplayRuntime, pulsed: boolean) => rt.jets.find((j) => j.pulsed === pulsed) ?? rt.jets[0];
   const wire = (rt: GameplayRuntime, kind: string) => rt.wires.find((w) => w.def.kind === kind) ?? rt.wires[0];
@@ -299,7 +498,7 @@ function animations(): AnimationEntry[] {
       },
     },
   ];
-  entries.push(...effectEntries(), ...easingEntries());
+  entries.push(...machineEntries(), ...effectEntries(), ...easingEntries());
   return entries;
 }
 
