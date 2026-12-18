@@ -72,7 +72,7 @@ export const BUG_TESTS: readonly BugTest[] = [
     ],
     check: [
       'Grodzie na normalnym i łatwym są teraz trochę szybsze (trudny bez zmian).',
-      'Napis po złapaniu zostaje na ekranie także po powrocie do punktu kontrolnego — da się go spokojnie przeczytać.',
+      'Po złapaniu pojawia się ekran porażki: gra czeka, aż dotkniesz „Spróbuj ponownie”, więc wszystko da się spokojnie przeczytać.',
     ],
     report: 'Czy normalny i łatwy są teraz w sam raz, za łatwe czy za trudne? Czy napis porażki był czytelny?',
   },

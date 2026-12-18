@@ -176,11 +176,13 @@ try {
     caught = (await state()).failing;
   }
   check(caught, 'standing still, the player is caught by the bulkheads');
-  await page.waitForTimeout(200);
-  const fits = await page.evaluate(`(() => { const sc = window.__engine.currentScene; return sc.messageText.width <= sc.viewWidth; })()`);
-  check(fits, 'the failure message fits on a narrow screen');
-  await page.screenshot({ path: `${OUT}/21-caught.png` });
+  // The failure screen (plan 03, O5) waits for "Try again".
   await page.waitForTimeout(1500);
+  const screen = await page.evaluate(`(() => { const sc = window.__engine.currentScene; const o = sc.failOverlay; const b = o.retryButton.getGlobalPosition(); return { open: o.visible, fits: o.title.width <= sc.viewWidth - 32, x: b.x, y: b.y, still: sc.runtime.isFailing }; })()`);
+  check(screen.open && screen.fits && screen.still, 'failure screen open and readable, the game waits for the player');
+  await page.screenshot({ path: `${OUT}/21-caught.png` });
+  await page.mouse.click(screen.x, screen.y);
+  await page.waitForTimeout(500);
   s = await state();
   check(s.restarts > restartsBefore && s.checkpoint === 4 && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
     `restart at checkpoint 2 (y ${Math.round(s.y)}, station ${s.station}, chase ${s.chase})`);

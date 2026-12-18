@@ -72,6 +72,8 @@ export interface GameplaySceneConfig {
   background?: [number, number];
   /** Graphic mode to start in; default: the player's setting (`Engine.getViewMode`). */
   viewMode?: ViewMode;
+  /** After a failure wait for the player (a failure screen calls `retry`) instead of restarting by itself. */
+  holdOnFail?: boolean;
 }
 
 type AimPreview = ReturnType<GameplayRuntime['aimPreview']>;
@@ -210,6 +212,7 @@ export abstract class GameplayScene extends Scene {
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
       hazardSpeedMultiplier: difficulty.hazardSpeedMultiplier,
       chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
+      failDelayS: config.holdOnFail ? Number.POSITIVE_INFINITY : undefined,
       events: {
         launch: (outcome) => this.handleLaunch(outcome),
         noInk: () => this.handleNoInk(),
