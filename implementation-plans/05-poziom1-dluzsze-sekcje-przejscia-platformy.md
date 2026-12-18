@@ -1,0 +1,135 @@
+# Plan implementacji 05 — Etap 1: dłuższe sekcje, przejścia, urozmaicenia i ruchome platformy
+
+> **Poprzednie plany:** [`02`](02-poziom1-laboratorium.md) (rozgrywka), [`03`](03-poziom1-oprawa-graficzna-animacje-audio.md) (oprawa), [`04`](04-refaktor-struktura-studio-narzedzia.md) (struktura i narzędzia).
+> **Cel:** Etap 1 ma trwać dłużej i mieć więcej różnorodności, **bez dodawania nowych sekcji**. Wydłużamy istniejące sekcje (więcej skoków, półek i odcinków), dokładamy fizyczne przejścia między sekcjami, kilka urozmaiceń i jedną nową rodzinę mechanik: **ruchome platformy**.
+> **Poza zakresem (decyzja użytkownika):** nowe sekcje, nowe etapy, mechaniki ciemności (latarki, mapa światła) i nowe mechaniki oparte na strzelaniu atramentem (zawory przełączane atramentem, chowanie się w atramencie). Istniejące czujniki i blackout zostają bez zmian.
+> **Zasady bez zmian:** jedna sekcja uczy jednej rzeczy, brak ślepych zaułków, cały etap przechodzi bez krewetek, każde zagrożenie ma telegraph, po trudnym odcinku przychodzi luźniejszy. Greybox zawsze grywalny, każdy nowy widok ma wersję `greybox` i `art` (`ViewSlots`).
+
+---
+
+## 0. Długość: dziś → docelowo
+
+| Sekcja | Dziś (px) | Docelowo (px) | Przyrost | Czym wypełniamy |
+| :-- | --: | --: | --: | :-- |
+| 1. Kwarantanna | 1 800 | 2 700 | +900 | dłuższy zygzak, odnoga z krewetką za kablem, **pierwsza ruchoma platforma** (bezpieczna) |
+| 2. Kolumna akwariów | 3 000 | 4 200 | +1 200 | dłuższy slalom szkło/stal, **pękające akwaria**, drugie rozwidlenie |
+| 3. Wieża filtracji | 3 000 | 4 200 | +1 200 | więcej fliperów i dysz, **pływaki** (platformy w górę i w dół w zbiorniku) |
+| 3b. Śluza + Hala Maszyn | 2 400 | 3 200 | +800 | **taśmociąg**, **suwnica** jadąca w poprzek, więcej ramion nad prądem |
+| 4. Węzeł blokady | 2 200 | 3 200 | +1 000 | **cykliczne grodzie przesuwne**, dłuższy slalom siatek, kaskada membran |
+| 5. Szyb (pościg) | 4 000 | 4 800 | +800 | **rozwidlenie** (krótko przy zaciskach albo dłużej i bezpiecznie), **klatka windy serwisowej** |
+| **Razem** | **16 400** | **22 300** | **+5 900 (+36 %)** | czysty bieg ~3–3,5 min (dziś ~2–2,5 min) |
+
+Głębokości sekcji (3000 → 2000 m) się nie zmieniają; zmienia się tylko liczba px na metr w `depth`. Liczby są punktem startowym: stroimy je po playteście.
+
+---
+
+## 1. Etap R — Refaktor mapy na współrzędne względne (bez zmiany rozgrywki)
+
+Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920`, `SHAFT_DOOR_Y = -12600`, triggery `-10200`). Każde wydłużenie wymagałoby ręcznego przeliczania setek liczb.
+
+- [ ] **R1** Każda sekcja dostaje własny układ: helper `at(section, dy)` (dy liczone od dołu sekcji w górę). Bryły, przeszkody, krewetki, drzwi, strefy i checkpointy sekcji opisane względem jej dołu.
+- [ ] **R2** Stałe eksportowane (`SHAFT_DOOR_Y`, `CHASE_TRIGGER_Y`, `LEVEL1_BLACKOUT_ZONE`, `AIRLOCK*`, `HALL*`, `LAB_SENSOR`) i triggery skryptu liczone z sekcji, nie wpisane na sztywno.
+- [ ] **R3** Wydłużanie sekcji przez wstawki: `SectionSpec` dostaje listę odcinków (`segments`), więc dopisanie odcinka przesuwa wszystko nad nim automatycznie.
+- [ ] **R4** Test „nic się nie zmieniło”: zrzut `LEVEL1_MAP` i skryptu przed refaktorem porównany z wynikiem po refaktorze (identyczne liczby). Dopiero potem zaczynamy zmieniać długości.
+
+Weryfikacja: `npm run typecheck`, `npm test`, `npm run test:slow`, `npm run smoke:level`.
+
+---
+
+## 2. Etap P — Ruchome platformy (nowa mechanika)
+
+### 2.1. Logika (`game/hazards/MovingPlatform.ts`, bez PixiJS)
+- Kinematyczna bryła prostokątna (`SAFE_STICKY` albo `NON_STICKY`) poruszająca się po odcinku `a → b` (lub po łamanej), z postojami na końcach.
+- Cykl na wzór `CycleTimeline`: `stop A → ruch → stop B → ruch`, `offset`, mnożnik trudności (na łatwym dłuższe postoje i wolniejszy ruch).
+- Easing ruchu z `game/hazards/easing.ts` (ruszanie i hamowanie, żeby było czytelnie).
+- **Przyssany gracz jedzie z platformą**: runtime przesuwa ciało o deltę platformy w każdym kroku (`ATTACHED` dziś nie rusza się wcale). Zeskok ma prędkość własną gracza; platforma nie dodaje impulsu (przewidywalność toru kropek).
+- Platforma najeżdżająca na gracza wypycha go (`resolveAttachedOverlap` działa już dla trzonów siatek). Platforma **nigdy nie miażdży**: jeśli nie ma gdzie wypchnąć, zatrzymuje się.
+- Telegraph: przed ruszeniem 0,4 s drgania i dźwięk (`platform_start`), na końcu toru ograniczniki.
+- Warianty danych (`LevelDef.platforms?: MovingPlatformDef[]`):
+  - `shuttle` — w poziomie lub w pionie między dwoma punktami (wózek, pływak, suwnica);
+  - `lift` — jednorazowy przejazd uruchamiany skryptem (winda towarowa, klatka w szybie);
+  - `conveyor` — taśmociąg: bryła stoi, ale przyssany gracz przesuwa się wzdłuż niej; na końcu taśmy odpada (detach).
+- Walidacja (`validateLevel`): tor platformy nie przecina ścian, w każdym punkcie toru zostaje prześwit ≥ średnica gracza, postoje ≥ 0,8 s.
+
+### 2.2. Widoki
+- Greybox: prostokąt w kolorze powierzchni + szyna/tor kreską + strzałka kierunku.
+- Docelowa: tekstury `lab/platform/*` w `TextureFactory` (wózek, pływak, suwnica z hakiem, taśma z przesuwanym wzorem, klatka windy), kolory z `labPalette`. Nowa grupa w `GROUP_LABELS`. Animacje ruchu na `worldClock`.
+- Studio: platformy w przeglądarce animacji (prawdziwa logika + widok).
+
+### 2.3. Boty przejezdności
+- `reachability`: platformy traktowane zachowawczo — sprawdzamy trasę z platformą stojącą w **każdym** punkcie postoju (A i B), osobno. Sekcja musi być przejezdna w obu położeniach albo ma bezpieczną ścianę obok.
+- `routeReplay`: czeka na postój platformy przed strzałem na nią i jedzie z nią, gdy jest przyssany.
+- Testy: jednostkowe `MovingPlatform` (cykl, przesuwanie gracza, brak miażdżenia, taśma), walidacja, poligon.
+
+### 2.4. Poligon i testy ręczne
+- Poligon mechanik (`level1-laboratorium/polygon/`): plac z każdym wariantem.
+- Wpis `feature` w `playtests.ts`: „Wskocz na jadący wózek, przejedź, zeskocz w trakcie jazdy; sprawdź, czy kropki toru pokazują dobrze, gdzie polecisz”.
+
+---
+
+## 3. Etap U — Urozmaicenia (bez ciemności i bez nowych mechanik atramentu)
+
+- [ ] **U1 Pękające akwaria** (Sekcja 2): szyba `NON_STICKY` z licznikiem uderzeń (`hitsToBreak: 2`). Po pierwszym uderzeniu rysa (telegraph), po drugim szyba pęka: bryła znika, przez 0,6 s działa strefa kierunkowa (fala wody spychająca w bok). Za szybą krótszy przelot lub krewetka. Zawsze jest droga bez rozbijania.
+- [ ] **U2 Cykliczne grodzie przesuwne** (Sekcja 4): drzwi `slide` otwierające się i zamykające w rytmie (`DoorDef` + `CycleTimeline`), z lampką ostrzegawczą. Drzwi nie zadają obrażeń, tylko blokują; zamykające się drzwi wypychają gracza (bez miażdżenia).
+- [ ] **U3 Odnoga ryzyka** (Sekcja 1): krótka boczna odnoga z krewetką pilnowaną przez kabel — pierwsza „nagroda za ryzyko”.
+- [ ] **U4 Drugie rozwidlenie** (Sekcja 2) i **rozwidlenie w szybie** (Sekcja 5): krótsza droga przy zaciskach albo dłuższa bez zagrożeń. Bot sprawdza obie.
+- [ ] **U5 Scenki w nowych odcinkach**: każda wydłużona sekcja dostaje jedno nowe okno z naukowcami (reakcje już istniejące w `ScientistReaction`, ewentualnie 1–2 nowe), żeby dłuższa trasa nie była pusta fabularnie.
+
+---
+
+## 4. Etap T — Przejścia między sekcjami
+
+Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z krótką chwilą oddechu.
+
+| Przejście | Co się dzieje | Z czego zbudowane |
+| :-- | :-- | :-- |
+| 1 → 2 **Właz serwisowy** | Oktuś przeciska się przez okrągły właz; właz zatrzaskuje się za nim (bez blokady sterowania), karta sekcji | drzwi `lid`, akcje `door`, `sfx`, `bubbles` |
+| 2 → 3 **Winda towarowa** (CP1) | 3–4 s jazdy w górę bez sterowania; za szybą przesuwają się piętra stacji, w mijanym oknie naukowcy nad mapą stacji; winda staje, drzwi się otwierają | platforma `lift` + nowa akcja skryptu `ride` (blokada sterowania, przyssanie do podłogi windy, kamera za windą) |
+| 3 → 3b **Śluza** | bez zmian (jest), przedłużona o krótkie pompowanie | istniejące |
+| 3b → 4 **Suwnica** | na szczycie hali Oktuś łapie się haka suwnicy, która przewozi go nad halą do wejścia Węzła; można zeskoczyć wcześniej | platforma `shuttle`, sterowanie działa |
+| 4 → 5 **Blokada** | bez zmian (jest: szef, przycisk, `LOCKDOWN`) | istniejące |
+| 5 (środek) **Klatka windy serwisowej** | w połowie szybu klatka rusza w górę; jazda na niej jest szybsza od grodzi, ale klatka staje przy zaciskach | platforma `lift` uruchamiana triggerem, opcjonalna (bot przechodzi bez niej) |
+
+- [ ] **T1** Akcja skryptu `ride` (`LevelScript`): `{ type: 'ride'; platform: string }` — przypina gracza do platformy, odpala jej przejazd, odblokowuje sterowanie na końcu. Restart od checkpointu ustawia windę w położeniu końcowym.
+- [ ] **T2** Właz 1 → 2, winda 2 → 3 (z checkpointem w kabinie), suwnica 3b → 4.
+- [ ] **T3** Oprawa: kabina windy, szyb windy z mijanymi piętrami (paralaksa), właz, suwnica; dźwięki (`lift_start`, `lift_loop`, `lift_stop`, `hatch_slam`).
+
+---
+
+## 5. Etap W — Wydłużenie sekcji (dane)
+
+Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
+
+- [ ] **W1** Kwarantanna +900 (zygzak, U3, pierwsza platforma `shuttle` nad bezpieczną półką — lekcja bez zagrożeń).
+- [ ] **W2** Akwaria +1 200 (U1, drugie rozwidlenie).
+- [ ] **W3** Wieża +1 200 (pływaki w zbiorniku między fliperami, więcej dysz pulsacyjnych z kablami).
+- [ ] **W4** Hala +800 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).
+- [ ] **W5** Węzeł +1 000 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).
+- [ ] **W6** Szyb +800 (rozwidlenie, klatka windy; strojenie tempa grodzi `ChaseDef`, żeby pościg nadal był napięty).
+- [ ] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży).
+- [ ] **W8** Krewetki i ekonomia atramentu przeliczone dla dłuższych odcinków; tła i paralaksa (`level1Backdrop`, `level1Parallax`) rozciągnięte na nowe długości.
+
+Każdy krok: `validateLevel`, `npm run test:slow`, `npm run smoke:level`.
+
+---
+
+## 6. Etap Z — Weryfikacja i testy ręczne
+
+- [ ] **Z1** Wpisy `stage` w `playtests.ts` dla każdej wydłużonej sekcji (oba tryby grafiki) i `feature` dla platform, taśmy, pękającego szkła, grodzi i windy. Opisy prostym językiem: gdzie zacząć, co zrobić, na co patrzeć, co zgłosić (np. „czy jazda windą nie dłuży się”, „czy wiesz, kiedy wózek ruszy”).
+- [ ] **Z2** Smoke: `npm run smoke` (przejście etapu + Studio z nowymi assetami i animacjami).
+- [ ] **Z3** `npm run perf` na nowym, dłuższym poziomie (więcej obiektów w kadrze w hali i szybie).
+- [ ] **Z4** Aktualizacja designów Etapu 1 (`struktura-trasy-pacing-ekonomia.md`, `opis-eventow-mechanik.md`) i tabeli §0.2 planu 03.
+
+---
+
+## 7. Kolejność i ryzyka
+
+**Kolejność:** R → P (logika + greybox + boty) → T1 → W1…W6 razem z U i T2 sekcja po sekcji → oprawa (P widoki docelowe, T3) → Z.
+
+| Ryzyko | Co robimy |
+| :-- | :-- |
+| Przyssanie do ruchomej bryły psuje fizykę (drgania, przenikanie) | przesuwanie gracza o deltę platformy przed krokiem fizyki; testy jednostkowe na skrajne przypadki (najazd, koniec taśmy, restart) |
+| Boty nie rozumieją ruchomych platform | zachowawczo: trasa musi być przejezdna przy platformie w każdym postoju; replay czeka na postój |
+| Dłuższy poziom = nuda | każde wydłużenie ma nowy element (U/T/P) albo scenkę; po każdym trudnym odcinku luźniejszy; playtest „czy się dłuży” |
+| Dłuższy szyb osłabia pościg | strojenie tempa grodzi i rubber-bandingu, klatka windy jako zastrzyk tempa |
+| Wydajność (więcej obiektów) | kulling istnieje; sprawdzamy `npm run perf` w Z3 |
