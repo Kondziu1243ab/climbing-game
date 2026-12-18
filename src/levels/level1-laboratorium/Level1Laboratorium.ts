@@ -3,14 +3,18 @@ import { Graphics } from 'pixi.js';
 import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
+import type { RespawnPoint } from '../../game/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
 import { musicLayers } from '../../audio/MusicDirector';
-import { FAIL_MESSAGE_S, GameplayScene } from '../../ui/gameplay/GameplayScene';
+import { depthAtY } from '../../game/depthMapping';
+import { GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
+import { FailOverlay } from '../../ui/FailOverlay';
+import { BlurFilter } from 'pixi.js';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
@@ -29,6 +33,7 @@ import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { FinaleView } from './view/FinaleView';
+import { ShotHintView } from '../../ui/gameplay/ShotHintView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
@@ -39,6 +44,8 @@ import { ClampView } from './view/hazards/ClampView';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
+/** The failure screen comes up once the hero has sunk (its fail animation is ~1 s). */
+const FAIL_SCREEN_DELAY_S = 0.8;
 
 /** The "drag and release" hint is shown once per session (the first prologue). */
 let firstShotHintShown = false;
@@ -81,6 +88,11 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly tintState = { alpha: 0 };
   private readonly overlay: LevelCompleteOverlay;
   private shotHint = false;
+  private readonly shotHintView = new ShotHintView();
+  /** Failure screen (O5); the runtime waits for "Try again". */
+  private readonly failOverlay: FailOverlay;
+  private readonly failBlur = new BlurFilter({ strength: 6, quality: 2 });
+  private failCall: gsap.core.Tween | null = null;
   private elapsed = 0;
 
   /**
@@ -100,7 +112,12 @@ export class Level1Laboratorium extends GameplayScene {
       musicTrack: Level1Laboratorium.metadata.musicTrack,
       onBack,
       background: [0x061a2e, 0x020a14],
+      holdOnFail: true,
     });
+    this.failOverlay = new FailOverlay(
+      () => this.retry(),
+      () => this.handleBack(),
+    );
     this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures, this.vfx);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
     this.windows = new LabWindowsView(
@@ -166,12 +183,15 @@ export class Level1Laboratorium extends GameplayScene {
     // Greybox light: the flat wash behind the world and the simple beacons.
     this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
     this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
-    this.ui.addChild(this.overlay);
+    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
   }
 
   public override destroy(): void {
+    this.closeFailScreen();
+    this.failBlur.destroy();
+    this.shotHintView.destroy();
     this.backdrop.destroy();
     this.finale.destroy();
     this.parallax.destroy();
@@ -203,17 +223,62 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override onLaunch(_outcome: LaunchOutcome): void {
     this.shotHint = false;
+    this.shotHintView.hide();
   }
 
+  /** Failure: the hero sinks, then the failure screen over the blurred frame (O5). */
   protected override onFail(reason: FailReason): void {
-    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'level_fail_hp'), 0xfca5a5, FAIL_MESSAGE_S, true);
+    this.failCall?.kill();
+    this.failCall = gsap.delayedCall(FAIL_SCREEN_DELAY_S, () => {
+      this.failCall = null;
+      const r = this.runtime;
+      const stops = this.level.depth;
+      const at = (y: number) => depthAtY(stops, y);
+      this.world.filters = [this.failBlur];
+      this.failOverlay.show(
+        {
+          title: t(reason === 'caught' ? 'fail_title_caught' : 'fail_title_hp'),
+          depth: r.depthMeters,
+          section: this.sectionName(r.sectionIndex),
+          stageBottom: stops[0].meters,
+          stageTop: stops[stops.length - 1].meters,
+          checkpoints: this.level.checkpoints.map((c) => Math.round(at(c.spawn.y))),
+          activeCheckpoint: r.checkpoints.index,
+        },
+        prefersReducedMotion(),
+      );
+    });
+  }
+
+  protected override onRespawn(point: RespawnPoint): void {
+    super.onRespawn(point);
+    this.closeFailScreen();
+  }
+
+  private retry(): void {
+    this.engine.audio.playSfx('ui_click');
+    this.runtime.respawn();
+  }
+
+  private closeFailScreen(): void {
+    this.failCall?.kill();
+    this.failCall = null;
+    this.failOverlay.hide();
+    this.world.filters = null;
   }
 
   protected override onCheckpoint(index: number): void {
     if (index > 0) {
       this.engine.audio.playSfx('checkpoint');
-      this.showMessage(t('level_checkpoint'), 0x99f6e4);
+      this.showToast('checkpoint', t('level_checkpoint'));
     }
+  }
+
+  protected override sectionCardText(index: number): string | null {
+    const section = this.level.sections[index];
+    if (!section) return null;
+    const depth = Math.round(depthAtY(this.level.depth, section.bottom) / 10) * 10;
+    return `${depth} m — ${this.sectionName(index)}`;
   }
 
   /** The valve is reached: the finale cutscene (level script) takes over. */
@@ -237,13 +302,14 @@ export class Level1Laboratorium extends GameplayScene {
         if (!firstShotHintShown) {
           firstShotHintShown = true;
           this.shotHint = true;
+          this.shotHintView.show(prefersReducedMotion());
           this.refreshTexts();
         }
         break;
       case 'tip':
         if (!sensorTipShown) {
           sensorTipShown = true;
-          this.showTip(t('level_tip_sensor'), action.target);
+          this.showTip(t('level_tip_sensor'), action.target, 'sensor');
         }
         break;
       default:
@@ -296,6 +362,7 @@ export class Level1Laboratorium extends GameplayScene {
   }
 
   protected override layoutExtra(width: number, height: number): void {
+    this.failOverlay.layout(width, height);
     this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
     this.lighting.layout(width, height);
     this.finale.layout(width, height);
@@ -311,6 +378,10 @@ export class Level1Laboratorium extends GameplayScene {
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     this.finale.update(dt);
+    if (this.shotHintView.visible) {
+      const p = this.world.toGlobal(this.runtime.player.body.position);
+      this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);
+    }
     // Adaptive music (N5): layers by station state, section and the hall's power.
     const r = this.runtime;
     this.engine.audio.setMusicLayers(

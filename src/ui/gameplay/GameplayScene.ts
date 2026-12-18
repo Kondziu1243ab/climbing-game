@@ -8,6 +8,8 @@ import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from './HitFlash';
 import { TrajectoryArt } from './TrajectoryArt';
+import type { TipIllustration } from './TipBubble';
+import { SectionCard, ToastStack, type ToastIcon } from './Toasts';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
@@ -70,6 +72,8 @@ export interface GameplaySceneConfig {
   background?: [number, number];
   /** Graphic mode to start in; default: the player's setting (`Engine.getViewMode`). */
   viewMode?: ViewMode;
+  /** After a failure wait for the player (a failure screen calls `retry`) instead of restarting by itself. */
+  holdOnFail?: boolean;
 }
 
 type AimPreview = ReturnType<GameplayRuntime['aimPreview']>;
@@ -102,6 +106,8 @@ export abstract class GameplayScene extends Scene {
   private readonly fade = new Graphics();
   private readonly fadeState = { flicker: 0, fade: 0 };
   private readonly hitFlash: HitFlash;
+  private readonly sectionCard = new SectionCard();
+  private readonly toasts = new ToastStack();
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
   /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
@@ -206,6 +212,7 @@ export abstract class GameplayScene extends Scene {
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
       hazardSpeedMultiplier: difficulty.hazardSpeedMultiplier,
       chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
+      failDelayS: config.holdOnFail ? Number.POSITIVE_INFINITY : undefined,
       events: {
         launch: (outcome) => this.handleLaunch(outcome),
         noInk: () => this.handleNoInk(),
@@ -246,7 +253,11 @@ export abstract class GameplayScene extends Scene {
         section: (index) => {
           // A short sting the first time a section is reached (not on restarts or teleports back).
           if (index > this.furthestSection) {
-            if (this.furthestSection >= 0) this.engine.audio.playSfx('section_sting');
+            if (this.furthestSection >= 0) {
+              this.engine.audio.playSfx('section_sting');
+              const card = this.sectionCardText(index);
+              if (card) this.sectionCard.show(card, prefersReducedMotion());
+            }
             this.furthestSection = index;
           }
           this.hud.setSection(this.hudSectionLabel(index));
@@ -308,6 +319,16 @@ export abstract class GameplayScene extends Scene {
 
   protected onFail(reason: FailReason): void {
     this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), 0xfca5a5, FAIL_MESSAGE_S, true);
+  }
+
+  /** Text of the section card shown on first reaching section `index` (O3); null = no card. */
+  protected sectionCardText(_index: number): string | null {
+    return null;
+  }
+
+  /** A toast under the HUD (O3): checkpoint, blinded sensor. */
+  protected showToast(icon: ToastIcon, text: string, duration?: number): void {
+    this.toasts.show(icon, text, prefersReducedMotion(), duration);
   }
 
   /** The player entered another section (also fired on teleports and respawns). */
@@ -517,6 +538,8 @@ export abstract class GameplayScene extends Scene {
       this.pullIndicator,
       this.hudBg,
       this.hud,
+      this.sectionCard,
+      this.toasts,
       this.debug.screen,
       this.hintText,
       this.messageText,
@@ -572,6 +595,8 @@ export abstract class GameplayScene extends Scene {
 
   public override destroy(): void {
     this.hitFlash.destroy();
+    this.toasts.clear();
+    this.sectionCard.hide();
     this.playerView.destroy();
     this.heroFx.destroy();
     this.vfx.destroy();
@@ -722,7 +747,7 @@ export abstract class GameplayScene extends Scene {
     this.engine.audio.playSfx('sensor_blind');
     this.engine.audio.playSfx('power_down');
     if (!prefersReducedMotion()) this.engine.camera.addShake(3);
-    this.showMessage(t('sensor_tripped'), 0x93c5fd, 1.8);
+    this.showToast('sensor', t('sensor_tripped'), 2.2);
   }
 
   private handleNoInk(): void {
@@ -978,7 +1003,7 @@ export abstract class GameplayScene extends Scene {
    * Freezes the game and points a speech bubble at a world position until the player taps.
    * The script, hazards and physics are all paused meanwhile.
    */
-  protected showTip(text: string, worldTarget: Vec2): void {
+  protected showTip(text: string, worldTarget: Vec2, illustration: TipIllustration | null = null): void {
     this.engine.input.cancelDrag();
     this.tipTarget = worldTarget;
     this.runtime.paused = true;
@@ -986,7 +1011,7 @@ export abstract class GameplayScene extends Scene {
     this.tip.show(text, () => {
       this.tipTarget = null;
       this.runtime.paused = false;
-    });
+    }, illustration);
   }
 
   /**
@@ -1102,6 +1127,8 @@ export abstract class GameplayScene extends Scene {
     });
     this.hudBg.clear().rect(0, 0, width, hudBottom + 26).fill(shade);
     this.hud.layout(width, top);
+    this.toasts.layout(width, hudBottom + 34);
+    this.sectionCard.layout(width, height * 0.28);
     this.backButton.position.set(52, top + 16);
     this.tip.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);
