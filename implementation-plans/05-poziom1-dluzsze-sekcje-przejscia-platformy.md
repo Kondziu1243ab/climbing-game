@@ -2,7 +2,7 @@
 
 > **Poprzednie plany:** [`02`](02-poziom1-laboratorium.md) (rozgrywka), [`03`](03-poziom1-oprawa-graficzna-animacje-audio.md) (oprawa), [`04`](04-refaktor-struktura-studio-narzedzia.md) (struktura i narzędzia).
 > **Cel:** Etap 1 ma trwać dłużej i mieć więcej różnorodności, **bez dodawania nowych sekcji**. Wydłużamy istniejące sekcje (więcej skoków, półek i odcinków), dokładamy fizyczne przejścia między sekcjami, kilka urozmaiceń i jedną nową rodzinę mechanik: **ruchome platformy**.
-> **Poza zakresem (decyzja użytkownika):** nowe sekcje, nowe etapy, mechaniki ciemności (latarki, mapa światła) i nowe mechaniki oparte na strzelaniu atramentem (zawory przełączane atramentem, chowanie się w atramencie). Istniejące czujniki i blackout zostają bez zmian.
+> **Poza zakresem (decyzja użytkownika):** nowe sekcje, nowe etapy, nowe scenki z naukowcami, mechaniki ciemności (latarki, mapa światła) i nowe mechaniki oparte na strzelaniu atramentem (zawory przełączane atramentem, chowanie się w atramencie). Istniejące czujniki i blackout zostają bez zmian.
 > **Zasady bez zmian:** jedna sekcja uczy jednej rzeczy, brak ślepych zaułków, cały etap przechodzi bez krewetek, każde zagrożenie ma telegraph, po trudnym odcinku przychodzi luźniejszy. Greybox zawsze grywalny, każdy nowy widok ma wersję `greybox` i `art` (`ViewSlots`).
 
 ---
@@ -11,13 +11,13 @@
 
 | Sekcja | Dziś (px) | Docelowo (px) | Przyrost | Czym wypełniamy |
 | :-- | --: | --: | --: | :-- |
-| 1. Kwarantanna | 1 800 | 2 700 | +900 | dłuższy zygzak, odnoga z krewetką za kablem, **pierwsza ruchoma platforma** (bezpieczna) |
-| 2. Kolumna akwariów | 3 000 | 4 200 | +1 200 | dłuższy slalom szkło/stal, **pękające akwaria**, drugie rozwidlenie |
-| 3. Wieża filtracji | 3 000 | 4 200 | +1 200 | więcej fliperów i dysz, **pływaki** (platformy w górę i w dół w zbiorniku) |
-| 3b. Śluza + Hala Maszyn | 2 400 | 3 200 | +800 | **taśmociąg**, **suwnica** jadąca w poprzek, więcej ramion nad prądem |
-| 4. Węzeł blokady | 2 200 | 3 200 | +1 000 | **cykliczne grodzie przesuwne**, dłuższy slalom siatek, kaskada membran |
-| 5. Szyb (pościg) | 4 000 | 4 800 | +800 | **rozwidlenie** (krótko przy zaciskach albo dłużej i bezpiecznie), **klatka windy serwisowej** |
-| **Razem** | **16 400** | **22 300** | **+5 900 (+36 %)** | czysty bieg ~3–3,5 min (dziś ~2–2,5 min) |
+| 1. Kwarantanna | 1 800 | 3 000 | +1 200 | dłuższy zygzak, odnoga z krewetką za kablem, **pierwsza ruchoma platforma** (bezpieczna) |
+| 2. Kolumna akwariów | 3 000 | 4 600 | +1 600 | dłuższy slalom szkło/stal, **pękające akwaria**, drugie rozwidlenie |
+| 3. Wieża filtracji | 3 000 | 4 600 | +1 600 | więcej fliperów i dysz, **pływaki** (platformy w górę i w dół w zbiorniku) |
+| 3b. Śluza + Hala Maszyn | 2 400 | 3 400 | +1 000 | **taśmociąg**, **suwnica** jadąca w poprzek, więcej ramion nad prądem |
+| 4. Węzeł blokady | 2 200 | 3 400 | +1 200 | **cykliczne grodzie przesuwne**, dłuższy slalom siatek, kaskada membran |
+| 5. Szyb (pościg) | 4 000 | 5 200 | +1 200 | **rozwidlenie** (krótko przy zaciskach albo dłużej i bezpiecznie), **klatka windy serwisowej** |
+| **Razem** | **16 400** | **24 200** | **+7 800 (+48 %)** | czysty bieg ~3,5–4 min (dziś ~2–2,5 min) |
 
 Głębokości sekcji (3000 → 2000 m) się nie zmieniają; zmienia się tylko liczba px na metr w `depth`. Liczby są punktem startowym: stroimy je po playteście.
 
@@ -73,7 +73,6 @@ Weryfikacja: `npm run typecheck`, `npm test`, `npm run test:slow`, `npm run smok
 - [ ] **U2 Cykliczne grodzie przesuwne** (Sekcja 4): drzwi `slide` otwierające się i zamykające w rytmie (`DoorDef` + `CycleTimeline`), z lampką ostrzegawczą. Drzwi nie zadają obrażeń, tylko blokują; zamykające się drzwi wypychają gracza (bez miażdżenia).
 - [ ] **U3 Odnoga ryzyka** (Sekcja 1): krótka boczna odnoga z krewetką pilnowaną przez kabel — pierwsza „nagroda za ryzyko”.
 - [ ] **U4 Drugie rozwidlenie** (Sekcja 2) i **rozwidlenie w szybie** (Sekcja 5): krótsza droga przy zaciskach albo dłuższa bez zagrożeń. Bot sprawdza obie.
-- [ ] **U5 Scenki w nowych odcinkach**: każda wydłużona sekcja dostaje jedno nowe okno z naukowcami (reakcje już istniejące w `ScientistReaction`, ewentualnie 1–2 nowe), żeby dłuższa trasa nie była pusta fabularnie.
 
 ---
 
@@ -84,7 +83,7 @@ Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z
 | Przejście | Co się dzieje | Z czego zbudowane |
 | :-- | :-- | :-- |
 | 1 → 2 **Właz serwisowy** | Oktuś przeciska się przez okrągły właz; właz zatrzaskuje się za nim (bez blokady sterowania), karta sekcji | drzwi `lid`, akcje `door`, `sfx`, `bubbles` |
-| 2 → 3 **Winda towarowa** (CP1) | 3–4 s jazdy w górę bez sterowania; za szybą przesuwają się piętra stacji, w mijanym oknie naukowcy nad mapą stacji; winda staje, drzwi się otwierają | platforma `lift` + nowa akcja skryptu `ride` (blokada sterowania, przyssanie do podłogi windy, kamera za windą) |
+| 2 → 3 **Winda towarowa** (CP1) | 3–4 s jazdy w górę bez sterowania; za szybą przesuwają się piętra stacji (bez nowych scenek z naukowcami); winda staje, drzwi się otwierają | platforma `lift` + nowa akcja skryptu `ride` (blokada sterowania, przyssanie do podłogi windy, kamera za windą) |
 | 3 → 3b **Śluza** | bez zmian (jest), przedłużona o krótkie pompowanie | istniejące |
 | 3b → 4 **Suwnica** | na szczycie hali Oktuś łapie się haka suwnicy, która przewozi go nad halą do wejścia Węzła; można zeskoczyć wcześniej | platforma `shuttle`, sterowanie działa |
 | 4 → 5 **Blokada** | bez zmian (jest: szef, przycisk, `LOCKDOWN`) | istniejące |
@@ -100,12 +99,12 @@ Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z
 
 Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 
-- [ ] **W1** Kwarantanna +900 (zygzak, U3, pierwsza platforma `shuttle` nad bezpieczną półką — lekcja bez zagrożeń).
-- [ ] **W2** Akwaria +1 200 (U1, drugie rozwidlenie).
-- [ ] **W3** Wieża +1 200 (pływaki w zbiorniku między fliperami, więcej dysz pulsacyjnych z kablami).
-- [ ] **W4** Hala +800 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).
-- [ ] **W5** Węzeł +1 000 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).
-- [ ] **W6** Szyb +800 (rozwidlenie, klatka windy; strojenie tempa grodzi `ChaseDef`, żeby pościg nadal był napięty).
+- [ ] **W1** Kwarantanna +1 200 (zygzak, U3, pierwsza platforma `shuttle` nad bezpieczną półką — lekcja bez zagrożeń).
+- [ ] **W2** Akwaria +1 600 (U1, drugie rozwidlenie).
+- [ ] **W3** Wieża +1 600 (pływaki w zbiorniku między fliperami, więcej dysz pulsacyjnych z kablami).
+- [ ] **W4** Hala +1 000 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).
+- [ ] **W5** Węzeł +1 200 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).
+- [ ] **W6** Szyb +1 200 (rozwidlenie, klatka windy; strojenie tempa grodzi `ChaseDef`, żeby pościg nadal był napięty).
 - [ ] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży).
 - [ ] **W8** Krewetki i ekonomia atramentu przeliczone dla dłuższych odcinków; tła i paralaksa (`level1Backdrop`, `level1Parallax`) rozciągnięte na nowe długości.
 
@@ -124,12 +123,50 @@ Każdy krok: `validateLevel`, `npm run test:slow`, `npm run smoke:level`.
 
 ## 7. Kolejność i ryzyka
 
-**Kolejność:** R → P (logika + greybox + boty) → T1 → W1…W6 razem z U i T2 sekcja po sekcji → oprawa (P widoki docelowe, T3) → Z.
+**Kolejność:** R → P (logika + greybox + boty) → T1 → W1…W6 razem z U i T2 sekcja po sekcji → oprawa (P widoki docelowe, T3) → Z → **V (ostatni punkt: czy rozgrywka jest ciekawa i wymagająca)**.
 
 | Ryzyko | Co robimy |
 | :-- | :-- |
 | Przyssanie do ruchomej bryły psuje fizykę (drgania, przenikanie) | przesuwanie gracza o deltę platformy przed krokiem fizyki; testy jednostkowe na skrajne przypadki (najazd, koniec taśmy, restart) |
 | Boty nie rozumieją ruchomych platform | zachowawczo: trasa musi być przejezdna przy platformie w każdym postoju; replay czeka na postój |
-| Dłuższy poziom = nuda | każde wydłużenie ma nowy element (U/T/P) albo scenkę; po każdym trudnym odcinku luźniejszy; playtest „czy się dłuży” |
+| Dłuższy poziom = nuda | każde wydłużenie ma nowy element (U/T/P) albo nowy układ znanych przeszkód; po każdym trudnym odcinku luźniejszy; sprawdzamy to w Etapie V |
 | Dłuższy szyb osłabia pościg | strojenie tempa grodzi i rubber-bandingu, klatka windy jako zastrzyk tempa |
 | Wydajność (więcej obiektów) | kulling istnieje; sprawdzamy `npm run perf` w Z3 |
+
+---
+
+## 8. Etap V — Ostatni punkt: czy rozgrywka jest ciekawa i wymagająca
+
+Na koniec sprawdzamy nie tylko, że poziom **da się** przejść, ale że **warto** go przechodzić. Dwie części: automatyczny raport tempa i ręczny playtest z konkretnymi pytaniami. Wynik obu prowadzi do strojenia.
+
+### V1. Raport tempa (automatyczny, `npm run pacing`)
+Skrypt puszcza bota trasy (`reachability` + `routeReplay`) na każdej trudności i wypisuje tabelę per sekcja:
+
+| Miara | Po co | Próg (start do strojenia) |
+| :-- | :-- | :-- |
+| Szacowany czas przejścia | czy sekcja nie jest za krótka ani za długa | zgodny z §0 (±20 %) |
+| Liczba skoków na trasie bota | „pare skoków więcej” faktycznie jest | rośnie razem z długością |
+| Liczba skoków wymagających wyczekania (siatka, kabel, platforma, gródź) | ile jest decyzji „kiedy”, nie tylko „gdzie” | ≥ 30 % skoków od Sekcji 2 |
+| Najdłuższy odcinek bez wyzwania (same bezpieczne półki) | wykrywa nudne fragmenty | ≤ 600 px (poza kieszeniami oddechu) |
+| Gęstość przeszkód na 1000 px | krzywa trudności rośnie w etapie | rośnie od Sekcji 1 do 5, z dołkami po trudnych odcinkach |
+| Odstęp czasowy między checkpointami | kara za błąd nie jest frustrująca | ≤ ~45 s gry |
+| Liczba dróg (rozwidlenia) | wybór i ponowna gra | ≥ 1 w Sekcjach 2, 4, 5 |
+
+Raport trafia do `perf-output/pacing.md`; test (`*.slow.test.ts`) pilnuje progów, żeby późniejsze zmiany ich nie zepsuły.
+
+### V2. Statystyki przejścia w trybie testowym
+- W `stage` z listy testów (i w buildzie dev) gra liczy per sekcja: **czas**, **liczbę porażek**, **miejsce porażek**, **liczbę strzałów** i **czas stania w miejscu**.
+- Ekran ukończenia w trybie testowym pokazuje tę tabelkę, żeby można ją było przepisać lub zrobić zrzut.
+
+### V3. Ręczny playtest „ciekawie i wymagająco”
+Wpis `stage` „Cały Etap 1 — czy jest ciekawie i wymagająco” na górze `playtests.ts`. Prostym językiem:
+- przejdź cały etap na trudności normalnej, potem jeszcze raz;
+- po każdej sekcji oceń w skali 1–5: **ciekawość** (czy działo się coś nowego) i **trudność** (czy trzeba było się skupić);
+- zgłoś: gdzie się nudziłeś, gdzie zginąłeś najwięcej razy i czy było to „moja wina” czy „niesprawiedliwe”, czy jazda windą lub suwnicą się dłużyła, czy przy drugim przejściu wybrałeś inną drogę;
+- dołącz tabelkę statystyk z ekranu ukończenia (V2).
+
+### V4. Strojenie
+- Sekcja z ciekawością ≤ 2 albo z długim odcinkiem bez wyzwania → przebudowa odcinka (inny układ, platforma, rozwidlenie).
+- Trudność ≤ 2 → krótsze postoje platform, ciaśniejsze okna siatek i grodzi, mniej krewetek.
+- „Niesprawiedliwe” porażki → dłuższy telegraph albo więcej miejsca, nie mniej przeszkód.
+- Po strojeniu znowu V1 (progi) i `npm run test:slow`.
