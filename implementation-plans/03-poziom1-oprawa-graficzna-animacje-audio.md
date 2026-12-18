@@ -525,7 +525,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
 - [x] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
-- [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
+- [x] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [x] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
 - [ ] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
@@ -1108,3 +1108,16 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - drzwi są czystym odczytem `lineY` (`chaseLook.ts`, testy), więc wygląd nie może wyprzedzić logiki;
   - bez dźwięku przy każdych drzwiach (miks sporadyczny).
 - `ChaseView` (greybox) nie ustawia już `world.visible`: widoczność slotu należy do `ViewSlots`. Wskaźnik bliskości na ekranie zostaje w obu trybach.
+
+### K5 — kable pod napięciem (2026-12-18)
+
+- **Tekstury** (`art/wireTextures.ts`): pasek kabla pod `MeshRope` (`wire/cable`) i atlas `wire` z uchwytem, postrzępioną miedzianą końcówką, żółtą taśmą, puszką przyłączeniową wahadła i poświatą.
+- **Kształt** (`ui/gameplay/wireShape.ts`, testy):
+  - `wirePoints` zgina kabel w wodzie: wiszący kołysze się mocniej na końcu, bramka zwisa, a wahadło ciągnie się za ruchem;
+  - `arcPoints` rysuje deterministyczny, poszarpany łuk.
+- **`WireView`** (`HazardArt` dla `wires`):
+  - ładowanie: niebieski impuls biegnie po kablu coraz szybciej, a koniec sypie iskrami;
+  - wyładowanie: jeden wspólny `Graphics` z łukiem (odświeżany 30×/s, a przy reduced-motion 6×/s i z mniejszym poszarpaniem) oraz addytywna poświata wzdłuż kabla;
+  - części świecące są w `lit`, więc widać je w blackoucie;
+  - wszystko jest odczytem `LiveWire` i `wireLook`;
+  - culling pasmowy obejmuje cały zasięg wahadła.
