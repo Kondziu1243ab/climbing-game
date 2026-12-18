@@ -12,6 +12,7 @@
 > - wzbogacony interfejs.
 >
 > Na końcu testy wydajności i optymalizacja pod telefony.
+> **Status (2026-12-18): zaimplementowany** (grafika proceduralna, animacje, efekty, muzyka i dźwięki syntezowane, cały interfejs z O8 i O9). Pozostają tylko pozycje świadomie odłożone: **Etap Q** (rysowane assety, następna duża wersja), **N7** (pliki dźwiękowe, czeka na decyzję o źródle), **R2** (playtest użytkownika) i **Z1** (pominięte, wydajność sprawdzona ręcznie).
 > **Numeracja etapów** jest kontynuacją planu 02 (A–G), więc ten plan zaczyna się od etapu **H**.
 
 ---

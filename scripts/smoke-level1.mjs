@@ -107,6 +107,7 @@ try {
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
 
   // Prologue (the lid pops 0.85 s into the script: checked right after the scene starts)
+  await page.waitForFunction(`${RT}.script.time > 0.05`);
   let s = await state();
   const scriptTime = await page.evaluate(`${RT}.script.time`);
   check(s.locked && !s.lidOpen, `prologue: controls locked, tank lid closed (script at ${scriptTime.toFixed(2)} s)`);
