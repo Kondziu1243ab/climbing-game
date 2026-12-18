@@ -1,10 +1,10 @@
 /**
- * Browser smoke test of Level 1 (plan step F2): `npm run smoke`.
+ * Browser smoke test of Level 1 (plan step F2): `npm run smoke:level` (with `smoke:devtools`: `npm run smoke`).
  *
  * Starts a Vite dev server, opens `#level1` in headless Chromium and checks the whole flow with
  * real mouse drags: prologue → first shots → every section (teleport, screenshot) → failure in
  * the bulkhead chase and restart at checkpoint 2 → finale → summary and saved progress → replay.
- * Screenshots go to `smoke-output/`. Exits with code 1 on a failed check or a console error.
+ * Screenshots only with `--shots` (they go to `smoke-output/`; without it the output is the ✓ / ✗ list). Exits with code 1 on a failed check or a console error.
  *
  * Needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`).
  * The game exposes its engine as `window.__engine` in dev builds only.
@@ -23,7 +23,8 @@ try {
 }
 
 const OUT = 'smoke-output';
-mkdirSync(OUT, { recursive: true });
+const SHOTS = process.argv.includes('--shots');
+if (SHOTS) mkdirSync(OUT, { recursive: true });
 
 const failures = [];
 const check = (ok, message) => {
@@ -36,6 +37,9 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
+// Screenshots are opt-in: a reader (or an agent) should not look at pictures it did not ask for.
+const takeShot = page.screenshot.bind(page);
+page.screenshot = async (options) => (SHOTS ? takeShot(options) : undefined);
 // Fixed quality: without a GPU the auto preset would lower the resolution during the run.
 await page.addInitScript(() => {
   try {
@@ -241,5 +245,5 @@ try {
   await server.close();
 }
 
-console.log(failures.length ? `\n${failures.length} check(s) failed` : `\nAll checks passed. Screenshots: ${OUT}/`);
+console.log(failures.length ? `\n${failures.length} check(s) failed` : `\nAll checks passed.`);
 process.exit(failures.length ? 1 : 0);

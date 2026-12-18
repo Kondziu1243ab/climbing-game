@@ -1,5 +1,5 @@
 /**
- * Browser smoke test of the dev tools (plan 04): `node scripts/smoke-devtools.mjs [--shots]`.
+ * Browser smoke test of the dev tools (plan 04): ``npm run smoke:devtools` (`--shots` keeps screenshots)`.
  *
  * Studio: every tab opens; the asset browser lists the game's real textures and works on white,
  * on the game background and in "Drawn" mode, with the detail view; every animation of the
@@ -94,6 +94,9 @@ try {
   // Leaving frees the studio's own textures
   await scene('(s.onBack(), 1)');
   await page.waitForTimeout(300);
+  const sceneName = await scene('s.constructor.name');
+  check(sceneName === 'PlaygroundScene', `studio: back leads to the Playground, loaded on demand (${sceneName})`);
+  await shot('playground');
   const left = await page.evaluate("window.__engine.textures.entries('studio/').length");
   check(left === 0, 'studio: its own textures are released on exit');
 

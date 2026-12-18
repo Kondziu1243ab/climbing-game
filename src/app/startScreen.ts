@@ -2,7 +2,7 @@ import type { Engine } from '../engine/Engine';
 import type { Scene } from '../engine/Scene';
 import { createLevel, getLevel } from '../levels/registry';
 import type { PreloadStep } from './Preloader';
-import { PlaygroundScene } from '../devtools/PlaygroundScene';
+import { openPlayground } from '../devtools/open';
 
 /**
  * The game's start screen: Level 1 with the start menu over its prologue (plan 03, O8).
@@ -12,7 +12,7 @@ export function createStartScene(engine: Engine): Scene {
   const toMenu = () => openStartScreen(engine);
   return createLevel(engine, 'level1-laboratorium', {
     onBack: toMenu,
-    startMenu: { playground: () => engine.setScene(new PlaygroundScene(engine, toMenu)) },
+    startMenu: { playground: () => openPlayground(engine, toMenu) },
   });
 }
 

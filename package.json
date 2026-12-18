@@ -8,9 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "smoke": "node scripts/smoke-level1.mjs",
-    "perf": "node scripts/perf-level1.mjs"
+    "test": "vitest run --exclude \"**/*.slow.test.ts\"",
+    "smoke": "node scripts/smoke/level.mjs && node scripts/smoke/devtools.mjs",
+    "perf": "node scripts/perf-level1.mjs",
+    "test:slow": "vitest run --dir src \"slow.test\"",
+    "check": "tsc --noEmit && vitest run --exclude \"**/*.slow.test.ts\" --reporter=dot",
+    "smoke:level": "node scripts/smoke/level.mjs",
+    "smoke:devtools": "node scripts/smoke/devtools.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
