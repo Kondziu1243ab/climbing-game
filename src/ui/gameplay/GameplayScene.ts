@@ -7,6 +7,7 @@ import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from './HitFlash';
+import { TrajectoryArt } from './TrajectoryArt';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
@@ -143,6 +144,7 @@ export abstract class GameplayScene extends Scene {
   protected readonly chaseView: ChaseView | null;
   private readonly chaseArt: ChaseArtView | null;
   private readonly trajectory = new TrajectoryDots();
+  private readonly trajectoryArt: TrajectoryArt;
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
@@ -277,6 +279,7 @@ export abstract class GameplayScene extends Scene {
         })
       : null;
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
+    this.trajectoryArt = new TrajectoryArt(engine.textures, C.TRAJECTORY_DOTS);
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
@@ -493,6 +496,7 @@ export abstract class GameplayScene extends Scene {
       ...(this.chaseView ? [this.chaseView.world] : []),
       ...(this.chaseArt ? [this.chaseArt.world] : []),
       this.trajectory,
+      this.trajectoryArt,
       this.vfx.container,
       this.heroFx,
       this.playerView,
@@ -531,6 +535,8 @@ export abstract class GameplayScene extends Scene {
     this.views.register('doors', 'greybox', this.doorsView);
     if (this.chaseView) this.views.register('chase', 'greybox', this.chaseView.world);
     if (this.chaseArt) this.views.register('chase', 'art', this.chaseArt.world);
+    this.views.register('aim', 'greybox', this.trajectory);
+    this.views.register('aim', 'art', this.trajectoryArt);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
@@ -610,9 +616,12 @@ export abstract class GameplayScene extends Scene {
         C.TRAJECTORY_DOTS,
         player.body.speedMultiplier,
       );
-      this.trajectory.show(dots, launch.weakened ? 0xfbbf24 : 0x67e8f9);
+      const color = launch.weakened ? UI_PALETTE.inkLow : UI_PALETTE.accent;
+      if (this.views.shown('aim') === 'art') this.trajectoryArt.show(dots, color, dt, prefersReducedMotion());
+      else this.trajectory.show(dots, color);
     } else {
       this.trajectory.hide();
+      this.trajectoryArt.hide();
     }
     this.drawPullIndicator(preview);
 
@@ -1010,6 +1019,11 @@ export abstract class GameplayScene extends Scene {
     this.config.onBack();
   }
 
+  /**
+   * Slingshot feedback in screen space (plan 03, O2): the pull line from the touch point, the
+   * minimum-pull ring and a power gauge, an arc around the touch point that fills with the pull
+   * (cyan, pink near full power, amber when weakened by low ink, red when the shot is not possible).
+   */
   private drawPullIndicator(preview: AimPreview): void {
     const g = this.pullIndicator.clear();
     const sling = this.engine.input.slingshot;
@@ -1017,23 +1031,39 @@ export abstract class GameplayScene extends Scene {
 
     const { dragStart, dragCurrent } = sling;
     const maxDrag = maxDragPx(this.viewWidth);
-    g.circle(dragStart.x, dragStart.y, C.MIN_DRAG_PX).stroke({ width: 1.5, color: 0xffffff, alpha: 0.35 });
-    g.circle(dragStart.x, dragStart.y, maxDrag).stroke({ width: 1, color: 0xffffff, alpha: 0.08 });
+    g.circle(dragStart.x, dragStart.y, C.MIN_DRAG_PX).stroke({ width: 1.5, color: UI_PALETTE.text, alpha: 0.35 });
+    g.circle(dragStart.x, dragStart.y, maxDrag).stroke({ width: 1, color: UI_PALETTE.text, alpha: 0.08 });
 
-    let color = 0x94a3b8;
+    let color: number = UI_PALETTE.textMuted;
     let power = 0;
     if (preview) {
       if (preview.outcome.kind === 'launch') {
         power = preview.outcome.power;
-        color = preview.outcome.weakened ? 0xfbbf24 : power > 0.85 ? 0xf472b6 : 0x67e8f9;
+        color = preview.outcome.weakened ? UI_PALETTE.inkLow : power > 0.85 ? UI_PALETTE.hpGlow : UI_PALETTE.accent;
       } else {
-        color = 0xf87171;
+        color = UI_PALETTE.danger;
       }
     }
     g.moveTo(dragStart.x, dragStart.y)
       .lineTo(dragCurrent.x, dragCurrent.y)
       .stroke({ width: 3 + power * 3, color, alpha: 0.75, cap: 'round' });
     g.circle(dragCurrent.x, dragCurrent.y, 7 + power * 6).fill({ color, alpha: 0.8 });
+
+    // Power gauge: a track with quarter ticks and an arc that fills clockwise from the top.
+    const r = C.MIN_DRAG_PX + 10;
+    const top = -Math.PI / 2;
+    g.circle(dragStart.x, dragStart.y, r).stroke({ width: 5, color: UI_PALETTE.panel, alpha: 0.55 });
+    for (let q = 0; q < 4; q++) {
+      const a = top + (q * Math.PI) / 2;
+      g.moveTo(dragStart.x + Math.cos(a) * (r - 4), dragStart.y + Math.sin(a) * (r - 4))
+        .lineTo(dragStart.x + Math.cos(a) * (r + 4), dragStart.y + Math.sin(a) * (r + 4))
+        .stroke({ width: 1.5, color: UI_PALETTE.text, alpha: 0.3 });
+    }
+    if (power > 0.01) {
+      g.moveTo(dragStart.x + Math.cos(top) * r, dragStart.y + Math.sin(top) * r)
+        .arc(dragStart.x, dragStart.y, r, top, top + power * Math.PI * 2)
+        .stroke({ width: 4, color, alpha: 0.95, cap: 'round' });
+    }
   }
 
   private layout(width: number, height: number): void {

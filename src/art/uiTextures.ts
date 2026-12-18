@@ -17,6 +17,10 @@ export interface UiTextures {
   barFill: Texture;
   /** Ink drop icon (white), centred. */
   drop: Texture;
+  /** Trajectory dot: a bright core in a soft glow (white), centred (O2). */
+  aimDot: Texture;
+  /** Landing ring at the end of the trajectory (white), centred (O2). */
+  aimRing: Texture;
 }
 
 const W = 0xffffff;
@@ -69,7 +73,21 @@ export function uiTextures(factory: TextureFactory): UiTextures {
       build: () => new Graphics().moveTo(0, -6).bezierCurveTo(4, -1, 5, 2, 0, 6).bezierCurveTo(-5, 2, -4, -1, 0, -6).fill({ color: W }),
       frame: new Rectangle(-5, -7, 10, 14),
     },
+    {
+      key: 'ui/aim-dot',
+      build: () => {
+        const g = new Graphics();
+        for (let i = 0; i < 5; i++) g.circle(0, 0, 9 - i * 1.4).fill({ color: W, alpha: 0.07 + i * 0.03 });
+        return g.circle(0, 0, 2.6).fill({ color: W });
+      },
+      frame: new Rectangle(-10, -10, 20, 20),
+    },
+    {
+      key: 'ui/aim-ring',
+      build: () => new Graphics().circle(0, 0, 13).stroke({ width: 2, color: W, alpha: 0.9 }).circle(0, 0, 16).stroke({ width: 4, color: W, alpha: 0.15 }),
+      frame: new Rectangle(-19, -19, 38, 38),
+    },
   ]);
   const get = (k: string) => t.get(k)!;
-  return { pill: get('ui/pill'), octopus: get('ui/octopus'), glow: get('ui/glow'), barTrack: get('ui/bar-track'), barFill: get('ui/bar-fill'), drop: get('ui/drop') };
+  return { pill: get('ui/pill'), octopus: get('ui/octopus'), glow: get('ui/glow'), barTrack: get('ui/bar-track'), barFill: get('ui/bar-fill'), drop: get('ui/drop'), aimDot: get('ui/aim-dot'), aimRing: get('ui/aim-ring') };
 }
