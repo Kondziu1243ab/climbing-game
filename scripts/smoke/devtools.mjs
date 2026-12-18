@@ -42,12 +42,33 @@ try {
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.currentTab');
   await page.waitForTimeout(500);
 
-  // Assets: catalog in groups → full-screen viewer with toolboxes
+  // Assets, category 1: finished items (default) → full-screen player, assembled, with their parts
+  check(await scene("s.activeTab.currentMode === 'items'"), 'studio assets: finished items are the default category');
+  const items = await scene('s.activeTab.itemList.map((i) => i.label)');
+  check(items.length >= 15, `studio assets: ${items.length} finished items`);
+  await scene('(s.activeTab.openItems.add("Przeszkody"), s.activeTab.openItems.add("Drzwi i maszyny"), s.activeTab.rebuild(), 1)');
+  await page.waitForTimeout(600);
+  await shot('studio-items-catalog');
+  const noParts = await scene('s.activeTab.itemList.filter((i) => s.activeTab.partsOf(i).length === 0).map((i) => i.label)');
+  check(noParts.length === 0, `studio assets: every finished item lists its parts${noParts.length ? ` (none: ${noParts.join(', ')})` : ''}`);
+  await scene('(s.activeTab.openItem(0), 1)');
+  for (let i = 0; i < items.length; i++) {
+    await scene(`(s.activeScreen.show(${i}), 1)`);
+    await page.waitForTimeout(80);
+    if (errors.length) break;
+  }
+  await shot('studio-item-player');
+  await scene('(s.activeTab.showPartsOf(s.activeTab.itemList[0]), 1)');
+  check(await scene("s.activeScreen === null && s.activeTab.currentMode === 'parts'"), 'studio assets: "Części" narrows the catalog to the parts of the item');
+  check(errors.length === 0, 'studio assets: every finished item opens assembled without errors');
+
+  // Assets, category 2: parts (every texture) → full-screen viewer with toolboxes
+  await scene("(s.activeTab.setMode('parts'), 1)");
   const count = await scene('s.activeTab.assetCount');
   check(count > 100, `studio assets: the game's real textures are listed (${count})`);
   const groups = await scene('s.activeTab.groups()');
   check(groups.length >= 10, `studio assets: ${groups.length} groups (${groups.join(', ')})`);
-  await scene('(groups => { for (const g of groups) s.activeTab.open.add(g); s.activeTab.rebuild(); return 1; })(s.activeTab.groups())');
+  await scene('(groups => { for (const g of groups) s.activeTab.openParts.add(g); s.activeTab.rebuild(); return 1; })(s.activeTab.groups())');
   await page.waitForTimeout(300);
   await shot('studio-assets-catalog');
   const modes = [['checker', 0, false], ['white', 0, false], ['game', 3, false], ['dark', 0, true]];

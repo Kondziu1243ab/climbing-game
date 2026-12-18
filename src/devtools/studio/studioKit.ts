@@ -34,8 +34,8 @@ export interface TabHost {
   /** True while the finger is scrolling the content (a tap at the end of a scroll is ignored). */
   readonly scrolling: boolean;
   /** Opens a full-screen view over the studio (the tab keeps its state underneath). */
-  openScreen(screen: StudioScreen): void;
-  /** Closes the full-screen view and shows the tab again. */
+  openScreen(screen: StudioScreen, onClose?: () => void): void;
+  /** Closes the full-screen view and shows the tab again (then runs the screen's `onClose`). */
   closeScreen(): void;
 }
 

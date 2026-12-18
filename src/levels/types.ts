@@ -139,6 +139,11 @@ export interface AnimationEntry {
   label: string;
   /** What to look at, one line. */
   hint?: string;
+  /**
+   * Texture keys (or key prefixes, e.g. `hazard/jet/`) this thing is assembled from. Set on the
+   * studio's "finished items"; the asset browser lists them as the item's parts.
+   */
+  parts?: readonly string[];
   mount(mount: AnimationMount): AnimationRun;
 }
 
@@ -150,6 +155,8 @@ export interface LevelStudio {
   /** The game's background of a section, fitted into `width` × `height` px. */
   backdrop(engine: Engine, sectionIndex: number, width: number, height: number): StudioBackdrop;
   animations(): AnimationEntry[];
+  /** Finished, assembled things (a whole jet, a door, a window with its scientist) with their parts. */
+  items?(): AnimationEntry[];
   /** Colour tokens of the level for the palette tab. */
   palette(): StudioPaletteGroup[];
 }

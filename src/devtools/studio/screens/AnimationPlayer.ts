@@ -11,6 +11,14 @@ export interface AnimationViewSettings {
   zoom: ZoomMode;
 }
 
+/** Extra behaviour when the player shows a finished item instead of a plain animation. */
+export interface ItemMode {
+  /** How many textures the item is assembled from. */
+  partsCount(entry: AnimationEntry): number;
+  /** Shows the item's parts in the asset catalog. */
+  showParts(entry: AnimationEntry): void;
+}
+
 export const DEFAULT_ANIMATION_VIEW: AnimationViewSettings = { background: 'checker', zoom: 'fit' };
 
 const ZOOMS: [ZoomMode, string][] = [['fit', 'Dopasuj (cały ruch na ekranie)'], [0.5, '½×'], [1, '1× (jak w grze)'], [2, '2×']];
@@ -31,6 +39,7 @@ export class AnimationPlayer implements StudioScreen {
     private readonly list: AnimationEntry[],
     private index: number,
     private readonly settings: AnimationViewSettings,
+    private readonly item?: ItemMode,
   ) {
     this.background = new StageBackground(host.engine, host.level);
     const bar = [
@@ -84,7 +93,19 @@ export class AnimationPlayer implements StudioScreen {
   private tools(): ToolSpec[] {
     const s = this.settings;
     const sections = this.host.level.studio?.sections ?? [];
+    const parts: ToolSpec[] = this.item
+      ? [
+          {
+            caption: () => `Części (${this.item!.partsCount(this.list[this.index])})`,
+            items: () => [
+              { text: 'Z czego ten element jest złożony. Pokażę je w katalogu osobno, każdą część można obejrzeć z bliska.' },
+              { label: 'Pokaż części w katalogu', onTap: () => this.item!.showParts(this.list[this.index]) },
+            ],
+          },
+        ]
+      : [];
     return [
+      ...parts,
       {
         caption: () => `Tło: ${BACKGROUND_NAMES[s.background]}`,
         items: () => [
@@ -146,6 +167,8 @@ export class AnimationPlayer implements StudioScreen {
     const container = new Container();
     this.frame.world.addChild(container);
     this.run = entry.mount({ engine: this.host.engine, clock: this.host.clock, container });
+    // A finished item is shown assembled: one tick so every view sits where it belongs.
+    if (this.item) this.run.update(1 / 30);
     this.frame.zoom = this.settings.zoom;
     this.applyBackground();
     this.frame.setTitle(entry.label, `${entry.group} • ${this.index + 1} / ${this.list.length}`);

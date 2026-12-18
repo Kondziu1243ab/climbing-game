@@ -17,13 +17,15 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
     startLabel: 'Kwarantanna',
     steps: [
       'Ten test nie wymaga grania. Wróć strzałką do Playground i wejdź w Studio oprawy → Assety.',
-      'Rozwiń kilka grup (dotknij paska grupy), potem dotknij dowolnego elementu. Otworzy się na całym ekranie.',
-      'W podglądzie rozwiń po kolei przyborniki u góry: „Tło” (szachownica, białe, ciemne, tło gry każdej części poziomu), „Wersja” (kod / rysunek), „Skala” (dopasuj, 1×–8×, ramka i krzyżyk) i „Info”. Przesuń element palcem, użyj − / + i „Dopasuj”, przejdź strzałkami ◀ ▶ po grupie, wróć „← Katalog”.',
+      'Na górze są dwie kategorie: „Gotowe elementy” (domyślnie, całe rzeczy jak w grze) i „Części” (każdy kawałek osobno). Rozwiń kilka grup gotowych elementów i dotknij dowolnego. Otworzy się na całym ekranie, złożony i wstrzymany (▶ 1× go uruchomi).',
+      'W gotowym elemencie wybierz przycisk „Części”, a potem „Pokaż części w katalogu”. Zobaczysz tylko jego kawałki; „◀ Wróć do elementu” wraca do niego, „Pokaż wszystkie części” pokazuje całą listę.',
+      'W kategorii „Części” dotknij dowolnej części.',
+      'W podglądzie części rozwiń po kolei przyborniki u góry: „Tło” (szachownica, białe, ciemne, tło gry każdej części poziomu), „Wersja” (kod / rysunek), „Skala” (dopasuj, 1×–8×, ramka i krzyżyk) i „Info”. Przesuń element palcem, użyj − / + i „Dopasuj”, przejdź strzałkami ◀ ▶ po grupie, wróć „← Katalog”.',
       'Wejdź w Animacje, rozwiń grupy i otwórz każdą animację (strzałkami ◀ ▶ przejdziesz przez wszystkie). Spróbuj prędkości ½× i ¼×, pauzy, „Od nowa” oraz przyborników „Tło” i „Widok”.',
       'Sprawdź też Poligon mechanik: lista testów → Poziom 1 → przycisk „Poligon mechanik”.',
     ],
     check: [
-      'W katalogu od razu wiadomo, co kliknąć: grupy mają nazwy, liczbę elementów i miniatury, a elementy są dobrze widoczne na szachownicy (także białe i ciemne).',
+      'W katalogu od razu wiadomo, co kliknąć: domyślnie widać gotowe elementy z miniaturami i nazwami, a części są osobną kategorią. Elementy są dobrze widoczne na szachownicy (także białe i ciemne).',
       'Podgląd zajmuje cały ekran, a otwarta lista przybornika nie zasłania niczego na stałe (dotknięcie obok ją zamyka).',
       'W każdej animacji cały ruch mieści się w kadrze. Pokrywa zbiornika otwiera się w całości na ekranie, a siatki i grodzie nie uciekają poza ramkę.',
       'Tryb „Rysunek” pokazuje różowy zarys „brak rysunku”, bo rysunków jeszcze nie ma.',

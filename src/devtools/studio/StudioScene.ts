@@ -49,6 +49,7 @@ export class StudioScene extends Scene implements TabHost {
   private tab: StudioTabId;
   private current: StudioTab | null = null;
   private screen: StudioScreen | null = null;
+  private screenBack: (() => void) | null = null;
   private clockSpeed = 1;
   private width = 1;
   private height = 1;
@@ -103,9 +104,10 @@ export class StudioScene extends Scene implements TabHost {
     return this.scrolled;
   }
 
-  public openScreen(screen: StudioScreen): void {
-    this.closeScreen();
+  public openScreen(screen: StudioScreen, onClose?: () => void): void {
+    this.dismissScreen();
     this.screen = screen;
+    this.screenBack = onClose ?? null;
     this.setSpeed(1);
     this.header.visible = false;
     this.content.visible = false;
@@ -114,14 +116,22 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   public closeScreen(): void {
-    if (!this.screen) return;
+    const back = this.screenBack;
+    if (this.dismissScreen()) back?.();
+  }
+
+  /** Removes the full-screen view without running its `onClose`. */
+  private dismissScreen(): boolean {
+    if (!this.screen) return false;
     const screen = this.screen;
     this.screen = null;
+    this.screenBack = null;
     screen.destroy();
     this.clock.clear();
     this.setSpeed(1);
     this.header.visible = true;
     this.content.visible = true;
+    return true;
   }
 
   // ---- smoke hooks --------------------------------------------------------------------------
@@ -191,7 +201,7 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   public override destroy(): void {
-    this.closeScreen();
+    this.dismissScreen();
     this.clearContent();
     this.clock.destroy();
     super.destroy();
@@ -212,7 +222,7 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   private showTab(tab: StudioTabId): void {
-    this.closeScreen();
+    this.dismissScreen();
     this.tab = tab;
     for (const [id, button] of this.tabButtons) button.setActive(id === tab);
     this.clearContent();

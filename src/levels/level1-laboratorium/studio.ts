@@ -518,6 +518,53 @@ function animations(): AnimationEntry[] {
   return entries;
 }
 
+// ---------------------------------------------------------------------------
+// Finished items: whole things, with the textures they are assembled from
+// ---------------------------------------------------------------------------
+
+/** Texture key prefixes of the parts of every finished item (by animation label). */
+const ITEM_PARTS: Record<string, readonly string[]> = {
+  'Dysza ciągła': ['hazard/jet/', 'hazard/glow'],
+  'Dysza pulsacyjna': ['hazard/jet/', 'hazard/glow', 'hazard/diode'],
+  'Siatka laboratorium': ['hazard/net/', 'hazard/diode', 'hazard/lens'],
+  'Ramię hali maszyn': ['hazard/arm/', 'hazard/net/', 'hazard/diode'],
+  'Kabel zwisający': ['wire/', 'hazard/cable'],
+  'Kabel — bramka': ['wire/', 'hazard/cable'],
+  'Kabel — wahadło': ['wire/', 'hazard/cable'],
+  'Zacisk boczny': ['shaft/clamp/'],
+  'Czujnik grupowy': ['sensor/'],
+  'Chmura atramentu': ['hazard/ink-'],
+  'Pościg grodzi': ['shaft/bulkhead/', 'shaft/block', 'shaft/glow-band'],
+  'Pokrywa zbiornika (prolog)': ['tank/'],
+  'Śluza (dolne i górne drzwi)': ['door/'],
+  'Gródź szybu': ['door/', 'shaft/'],
+  'Zawór oczyszczania (finał)': ['door/', 'finale/'],
+  'Właz zaworu': ['door/', 'finale/'],
+};
+
+/** Groups of the finished items (animation group → catalog group). */
+const ITEM_GROUPS: Record<string, string> = {
+  Przeszkody: 'Przeszkody',
+  'Drzwi i maszyny': 'Drzwi i maszyny',
+  'Sceny z naukowcami': 'Okna z naukowcami',
+};
+
+/**
+ * The whole things, made from the same real views as the animations: shown assembled, paused, with
+ * the list of textures they consist of (so a drawn replacement knows what to cover).
+ */
+function items(): AnimationEntry[] {
+  const out: AnimationEntry[] = [];
+  for (const entry of animations()) {
+    const group = ITEM_GROUPS[entry.group];
+    if (!group) continue;
+    const parts = entry.group === 'Sceny z naukowcami' ? ['window/', 'scientist/'] : ITEM_PARTS[entry.label];
+    if (!parts) continue;
+    out.push({ ...entry, group, parts });
+  }
+  return out;
+}
+
 /** One-off VFX loops: the shared pool of the world effects. */
 function effectEntries(): AnimationEntry[] {
   const loop = (label: string, period: number, fire: (vfx: WorldVfx, x: number, y: number) => void): AnimationEntry => ({
@@ -621,6 +668,7 @@ export const LEVEL1_STUDIO: LevelStudio = {
   sections: sectionIds.map((id) => ({ id, label: SECTION_NAMES[id] ?? id })),
   backdrop,
   animations,
+  items,
   palette,
 };
 
