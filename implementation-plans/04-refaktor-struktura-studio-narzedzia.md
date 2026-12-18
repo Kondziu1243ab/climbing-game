@@ -383,8 +383,9 @@ Dwa nowe wpisy `feature` dla poziomu 1, prostym językiem:
 Grafika laboratorium (`levels/level1-laboratorium/art`, `view`), mapa, skrypt, tło, paralaksa, poligon mechanik, `LabWindowsView` i choreografie naukowców. Poziom 2 ma własną paletę i własne widoki; wspólne są kontrakty i mechaniki z `game/hazards`.
 
 ### Odchylenia od planu
-- `render/contracts/` to trzy pliki (`hazardArt.ts`, `surfacesArt.ts`, `chaseArt.ts`), a nie jeden `contracts.ts`.
-- `GameplayScene` ma około 900 linii (cel był ~400): zostały w niej obsługa wejścia, pętla i hooki podklas.
+- `render/contracts/` to cztery pliki (`hazardArt.ts`, `surfacesArt.ts`, `chaseArt.ts`, `doorArt.ts`), a nie jeden `contracts.ts`.
+- `GameplayScene` ma 778 linii (cel był ~400, wcześniej 1234): oddała też `RuntimeFeedback`, `ScriptDirector` i `GameplayKeys`; zostały konstruktor, pętla i około 40 hooków dla podklas.
+- Routing hashy jest w `app/routes.ts`; `main.ts` tylko składa grę.
 - `OctopusPreview` zachowało nazwę (w `render/hero/`).
 - Kolory w widokach greybox/debug i skórki bohatera zostały poza regułą palety (opisane w `CLAUDE.md`). Do `UI_PALETTE` przeniesiono kolory przycisków, dymka i komunikatów. Zostały jeszcze: `StationState` (8 kolorów paneli) i `LabBackdropView` (greybox tła, 38 kolorów).
 - Zakładka „Drzwi i maszyny” w Studiu ma pokrywę zbiornika, śluzę (cykl dolne → górne drzwi), gródź szybu, zawór i właz; pościg grodzi i chmura atramentu są w grupie „Przeszkody” (dodane po pierwszym przeglądzie). Studio ma 31 animacji.
@@ -392,7 +393,7 @@ Grafika laboratorium (`levels/level1-laboratorium/art`, `view`), mapa, skrypt, t
 ### Ryzyka i kandydaci do podziału
 - `GameplayRuntime` (≈590 linii) łączy fizykę, zagrożenia, skrypt i pościg.
 - `LabWindowsView` (≈480 linii) łączy pokoje, kable i reakcje naukowców.
-- `GameplayScene` (≈900 linii) dalej największy plik.
+- `GameplayScene` (≈780 linii) dalej największy plik; kolejny krok to grupa hooków podklas w osobny interfejs.
 - Główny chunk (≈865 kB, 280 kB gzip) przekracza 500 kB: narzędzia już ładują się na żądanie, kolejny krok to osobny chunk dla `audio/musicSynth` i widoków laboratorium (po dodaniu poziomu 2 wystarczy podział według poziomu).
 - Boty przejezdności rosną liniowo z liczbą poziomów (≈42 s dla Poziomu 1): każdy poziom trzyma je w swoim `*.slow.test.ts`.
 

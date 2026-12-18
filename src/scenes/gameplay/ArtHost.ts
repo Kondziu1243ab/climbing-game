@@ -5,7 +5,8 @@ import type { HazardArt, HazardKind } from '../../render/contracts/hazardArt';
 import type { SurfacesArt } from '../../render/contracts/surfacesArt';
 import type { ViewSlots } from '../../render/looks/viewSlots';
 import type { WorldBand } from '../../render/looks/worldBand';
-import type { DoorArt, DoorsView } from '../../render/world/DoorsView';
+import type { DoorArt } from '../../render/contracts/doorArt';
+import type { DoorsView } from '../../render/world/DoorsView';
 import type { GreyboxWorldView } from '../../render/world/GreyboxWorldView';
 import type { LabHazardsView } from '../../render/world/HazardsGreyboxView';
 

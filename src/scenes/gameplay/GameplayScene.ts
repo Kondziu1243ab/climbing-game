@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
-import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
+import { UI_PALETTE } from '../../art/palette';
 import { HitFlash } from '../../render/world/HitFlash';
 import { vibrate } from '../../engine/haptics';
 import type { TipIllustration } from '../../ui/TipBubble';
@@ -20,12 +20,12 @@ import type { LevelDef } from '../../game/level/LevelDef';
 import { HazardSoundTracker } from '../../game/hazardSounds';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
-import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import type { Collider, ContactEvent, Vec2 } from '../../physics/types';
+import type { Vec2 } from '../../physics/types';
 import { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
 import { ChaseView } from '../../render/world/ChaseView';
 import { DebugOverlay } from '../../devtools/DebugOverlay';
-import { DoorsView, type DoorArt } from '../../render/world/DoorsView';
+import type { DoorArt } from '../../render/contracts/doorArt';
+import { DoorsView } from '../../render/world/DoorsView';
 import { GreyboxWorldView } from '../../render/world/GreyboxWorldView';
 import { LabHazardsView } from '../../render/world/HazardsGreyboxView';
 import type { HazardArt } from '../../render/contracts/hazardArt';
@@ -38,12 +38,13 @@ import { AimView } from './AimView';
 import { ArtHost } from './ArtHost';
 import { GameplayCamera } from './GameplayCamera';
 import { GameplayChrome } from './GameplayChrome';
+import { GameplayKeys } from './GameplayKeys';
+import { RuntimeFeedback } from './RuntimeFeedback';
+import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
 
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
-/** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
-const GLASS_REACT_SPEED = 160;
 /** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
 const FAIL_ANIM_S = 1;
 /** The eyes follow the last touch / pointer this long after it moved (idle, not aiming). */
@@ -124,8 +125,10 @@ export abstract class GameplayScene extends Scene {
   /** Screen-space layer for subclass UI (drawn above the HUD). */
   protected readonly ui = new Container();
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
-  /** Time until glass may trigger the bump reaction again (s, world time). */
-  private glassCooldown = 0;
+  /** Shared feedback of runtime events (hero, effects, sounds). */
+  private feedback!: RuntimeFeedback;
+  private director!: ScriptDirector;
+  private keys!: GameplayKeys;
   /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
   private readonly pointerLook = { x: 0, y: 0 };
   private pointerLookAge = Infinity;
@@ -153,11 +156,11 @@ export abstract class GameplayScene extends Scene {
       chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
       failDelayS: config.holdOnFail ? Number.POSITIVE_INFINITY : undefined,
       events: {
-        launch: (outcome) => this.handleLaunch(outcome),
-        noInk: () => this.handleNoInk(),
-        contact: (contact) => this.handleContact(contact),
-        attached: (contact) => this.handleAttached(contact),
-        hit: (collider) => this.handleHit(collider),
+        launch: (outcome) => this.feedback.handleLaunch(outcome),
+        noInk: () => this.feedback.handleNoInk(),
+        contact: (contact) => this.feedback.handleContact(contact),
+        attached: (contact) => this.feedback.handleAttached(contact),
+        hit: (collider) => this.feedback.handleHit(collider),
         netBlinded: (net) => {
           this.engine.audio.playSfx('sensor_blind');
           // Ink splashes over the lens (M3).
@@ -165,7 +168,7 @@ export abstract class GameplayScene extends Scene {
         },
         sensorTripped: (sensor) => {
           this.vfx.inkSplash(sensor.pos.x, sensor.pos.y, 1.6);
-          this.handleSensorTripped();
+          this.feedback.handleSensorTripped();
         },
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
@@ -203,8 +206,8 @@ export abstract class GameplayScene extends Scene {
           this.onSection(index);
         },
         finish: () => this.onFinish(),
-        scriptAction: (action, instant) => this.handleScriptAction(action, instant),
-        scriptReset: () => this.handleScriptReset(),
+        scriptAction: (action, instant) => this.director.handleAction(action, instant),
+        scriptReset: () => this.director.handleReset(),
         complete: () => this.onComplete(),
       },
     });
@@ -235,6 +238,52 @@ export abstract class GameplayScene extends Scene {
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
+    this.director = new ScriptDirector({
+      engine,
+      runtime: this.runtime,
+      playerView: this.playerView,
+      doorsView: this.doorsView,
+      art: this.art,
+      chrome: this.chrome,
+      camera: this.camera,
+      effects: this.effects,
+      setBlackout: (active, instant) => this.setBlackout(active, instant),
+      beatLookTarget: () => this.beatLookTarget(),
+      shake: (amount) => this.shake(amount),
+      playOutro: (duration) => this.playOutro(duration),
+      onScriptAction: (action, instant) => this.onScriptAction(action, instant),
+      onScriptReset: () => this.onScriptReset(),
+    });
+    this.keys = new GameplayKeys({
+      engine,
+      runtime: this.runtime,
+      level: this.level,
+      chrome: this.chrome,
+      debug: this.debug,
+      views: this.views,
+      inputEnabled: () => this.inputEnabled(),
+      teleport: (index) => this.teleport(index),
+      handleExtraKey: (key) => this.handleExtraKey(key),
+      refreshTexts: () => this.refreshTexts(),
+      toggleSlow: () => this.toggleSlow(),
+      showMessage: (text, color, seconds) => this.showMessage(text, color, seconds),
+      openPause: () => this.openPause(),
+      closePause: () => this.closePause(),
+    });
+    this.feedback = new RuntimeFeedback({
+      engine,
+      runtime: this.runtime,
+      playerView: this.playerView,
+      heroFx: this.heroFx,
+      hitFlash: this.hitFlash,
+      worldView: this.worldView,
+      art: this.art,
+      chrome: this.chrome,
+      shake: (amount) => this.shake(amount),
+      hideHint: () => this.hideHint(),
+      onLaunch: (outcome) => this.onLaunch(outcome),
+      showToast: (icon, text, duration) => this.showToast(icon, text, duration),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -520,7 +569,7 @@ export abstract class GameplayScene extends Scene {
     this.container.on('pointerup', this.handlePointerUp, this);
     this.container.on('pointerupoutside', this.handlePointerUp, this);
     this.container.on('pointercancel', this.handlePointerCancel, this);
-    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keydown', this.keys.handleKeyDown);
 
     chrome.hud.setDepthLabel(t('sandbox_height'));
     this.layout(ctx.width, ctx.height);
@@ -532,7 +581,7 @@ export abstract class GameplayScene extends Scene {
   }
 
   public onExit(): void {
-    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keydown', this.keys.handleKeyDown);
     this.container.off('pointerdown', this.handlePointerDown, this);
     this.container.off('globalpointermove', this.handlePointerMove, this);
     this.container.off('pointerup', this.handlePointerUp, this);
@@ -614,7 +663,7 @@ export abstract class GameplayScene extends Scene {
     this.heroFx.update(worldDt);
     this.vfx.setBudget(this.engine.getQualitySettings().particles);
     this.vfx.update(worldDt);
-    this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
+    this.feedback.update(worldDt);
 
     this.chrome.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
@@ -625,129 +674,9 @@ export abstract class GameplayScene extends Scene {
   // Runtime event handlers (shared feedback)
   // ---------------------------------------------------------------------------
 
-  private handleLaunch(outcome: LaunchOutcome): void {
-    this.playerView.playLaunch();
-    this.heroFx.shot(this.runtime.player.body.position, outcome.direction, outcome.power);
-    this.hideHint();
-    this.engine.audio.playSfx('slingshot_release');
-    this.onLaunch(outcome);
-  }
-
-  /** A group sensor shorted out: its machines power down. */
-  private handleSensorTripped(): void {
-    this.engine.audio.playSfx('sensor_blind');
-    this.engine.audio.playSfx('power_down');
-    if (!prefersReducedMotion()) this.engine.camera.addShake(3);
-    this.showToast('sensor', t('sensor_tripped'), 2.2);
-  }
-
-  private handleNoInk(): void {
-    this.chrome.hud.flashNoInk();
-    this.playerView.playNoInk();
-    this.engine.audio.playSfx('ink_empty');
-  }
-
-  private handleContact(contact: ContactEvent): void {
-    const surface = contact.collider.surface;
-    if (surface === 'BOUNCE_PAD') {
-      this.worldView.pulsePad(contact.collider);
-      this.art.pulsePad(contact.collider);
-      this.shake(2);
-      this.playerView.playMembrane(contact.impactSpeed);
-      this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));
-      this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
-      for (let i = 0; i < 3; i++) this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 60, contact.normal.y * 60);
-    } else if (surface === 'NON_STICKY' && contact.impactSpeed > GLASS_REACT_SPEED && this.glassCooldown <= 0) {
-      // Sliding along glass sends a contact every step: react to real bumps only, once in a while.
-      this.glassCooldown = 0.3;
-      this.playerView.playGlass(contact.impactSpeed);
-      this.engine.audio.playSfx('glass_bump', 0.5 + 0.7 * Math.min(1, contact.impactSpeed / 900));
-      this.heroFx.suctionMarks(contact.point, contact.normal, SURFACE_PALETTE.NON_STICKY.contact);
-    }
-  }
-
-  private handleAttached(contact: ContactEvent): void {
-    this.playerView.playAttach(contact.impactSpeed);
-    this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE[contact.collider.surface].contact, Math.min(1, contact.impactSpeed / 700));
-    this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 40, contact.normal.y * 40, 0.5);
-    this.engine.audio.playSfx('attach_suction');
-  }
-
-  /** Effects every level shares; the rest goes to `onScriptAction`. */
-  private handleScriptAction(action: ScriptAction, instant: boolean): void {
-    switch (action.type) {
-      case 'door':
-        this.doorsView.setOpen(action.id, action.open, instant);
-        this.art.setDoorOpen(action.id, action.open, instant);
-        break;
-      case 'blackout':
-        this.setBlackout(action.on, instant);
-        break;
-      case 'beat':
-        // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
-        // glances toward the scientists' window (design §3.4).
-        if (!instant) {
-          const target = this.beatLookTarget();
-          this.playerView.playBeat(action.duration, target, this.runtime.player.body.position);
-          this.effects.bulletTime(action.duration);
-          this.camera.leanBeat(action.duration, target, action.push ?? false);
-        }
-        break;
-      case 'launchPlayer':
-        if (!instant) this.playerView.playFinale();
-        break;
-      case 'shake':
-        this.shake(action.amount);
-        break;
-      case 'flicker':
-        this.effects.flickerLights();
-        break;
-      case 'bubbles':
-        this.effects.burstBubbles(action.pos.x, action.pos.y);
-        break;
-      case 'zoom':
-        this.camera.zoomTo(action.to, action.duration, instant);
-        break;
-      case 'fade':
-        this.effects.fadeOut(action.duration);
-        break;
-      case 'outro':
-        if (!instant && !this.playOutro(action.duration)) this.effects.fadeOutroFallback(action.duration);
-        break;
-      case 'controls':
-        if (action.locked) this.engine.input.cancelDrag();
-        break;
-      case 'sfx':
-        this.engine.audio.playSfx(action.sound);
-        break;
-      default:
-        break;
-    }
-    this.onScriptAction(action, instant);
-  }
-
-  private handleScriptReset(): void {
-    this.doorsView.reset();
-    this.art.resetDoors();
-    this.chrome.dismissTipForRestart();
-    this.setBlackout(false, true);
-    this.camera.resetScripted();
-    this.effects.reset();
-    this.onScriptReset();
-  }
-
   /** Camera shake, at 40 % with reduced motion (plan 03, M6). */
   protected shake(amount: number): void {
     this.engine.camera.addShake(prefersReducedMotion() ? amount * 0.4 : amount);
-  }
-
-  private handleHit(collider: Collider): void {
-    this.shake(collider.tag === 'electric' ? 12 : 9);
-    vibrate(collider.tag === 'electric' ? [25, 20, 25] : 40);
-    this.hitFlash.play(collider.tag === 'electric', prefersReducedMotion());
-    this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
-    if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
-    this.engine.audio.playSfx('hurt');
   }
 
   // ---------------------------------------------------------------------------
@@ -777,64 +706,6 @@ export abstract class GameplayScene extends Scene {
   private handlePointerCancel(): void {
     this.engine.input.cancelDrag();
   }
-
-  private handleKeyDown = (e: KeyboardEvent): void => {
-    if (this.chrome.tip.isOpen) {
-      this.chrome.tip.dismiss();
-      return;
-    }
-    const key = e.key.toLowerCase();
-    if (!this.inputEnabled() && key !== 'v') return;
-    const runtime = this.runtime;
-    const player = runtime.player;
-    if (key.length === 1 && key >= '0' && key <= '9') {
-      const index = key === '0' ? 9 : Number(key) - 1;
-      if (index < this.level.sections.length) {
-        this.teleport(index);
-        return;
-      }
-    }
-    if (this.handleExtraKey(key)) {
-      this.refreshTexts();
-      return;
-    }
-    switch (key) {
-      case 'd':
-        this.debug.setVisible(!this.debug.visible);
-        break;
-      case 'r':
-        runtime.respawn();
-        break;
-      case 'i':
-        player.infiniteInk = !player.infiniteInk;
-        break;
-      case 'g':
-        player.godMode = !player.godMode;
-        break;
-      case 't':
-        this.toggleSlow();
-        break;
-      case 'p':
-        runtime.paused = !runtime.paused;
-        break;
-      case '.':
-        runtime.stepOnce = true;
-        break;
-      case 'm':
-        this.engine.input.toggleAimMode();
-        break;
-      case 'v':
-        this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), UI_PALETTE.textSoft, 0.8);
-        break;
-      case 'escape':
-        if (this.chrome.pausePanel.isOpen) this.closePause();
-        else this.openPause();
-        return;
-      default:
-        return;
-    }
-    this.refreshTexts();
-  };
 
   // ---------------------------------------------------------------------------
   // UI helpers

@@ -3,13 +3,12 @@ import './anim/gsapSetup';
 import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
-import { LEVELS, createLevel, getLevel } from './levels/registry';
-import { SandboxScene } from './devtools/SandboxScene';
-import { createPlaytests, createStudio, openPlayground, STUDIO_TAB_IDS } from './devtools/open';
+import { openPlayground } from './devtools/open';
 import type { Scene } from './engine/Scene';
 import { loadUiFonts } from './app/fontLoader';
 import { Preloader, nextFrame, type PreloadStep } from './app/Preloader';
-import { createStartScene, level1TexturesStep, openStartScreen } from './app/startScreen';
+import { resolveRoute } from './app/routes';
+import { level1TexturesStep, openStartScreen } from './app/startScreen';
 
 (async () => {
   const mount = document.getElementById('app');
@@ -39,29 +38,12 @@ import { createStartScene, level1TexturesStep, openStartScreen } from './app/sta
   const toMenu = () => openStartScreen(engine);
   const toPlayground = () => openPlayground(engine, toMenu);
 
-  // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
-  // `#tests` the playtest checklist. Without one: the start screen.
-  const hash = window.location.hash;
-  const studio = /^#(?:studio|art-gallery)(?:-([a-z]+))?$/.exec(hash);
-  const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
-  const tests = /^#tests(?:-(level\d+))?$/.exec(hash);
-  const findLevelId = (slug: string) => LEVELS.find((level) => level.metadata.id.startsWith(slug))?.metadata.id;
-  const isLevel = !studio && !tests && !['#sandbox', '#lab-sandbox'].includes(hash);
-  const makeScene = async (): Promise<Scene> => {
-    if (hash === '#sandbox') return new SandboxScene(engine, toPlayground);
-    if (tests) return createPlaytests(engine, toPlayground, { level: tests[1] ? findLevelId(tests[1]) : undefined });
-    if (hash === '#lab-sandbox') return getLevel('level1-laboratorium').polygon!(engine, toPlayground);
-    if (studio) {
-      return createStudio(engine, toPlayground, STUDIO_TAB_IDS.find((id) => id === studio[1]));
-    }
-    if (level1) return createLevel(engine, 'level1-laboratorium', { onBack: toPlayground, startSection: level1[1] ? Number(level1[1]) - 1 : 0 });
-    return createStartScene(engine);
-  };
+  const route = resolveRoute(window.location.hash, engine, toPlayground);
 
   let scene: Scene | null = null;
   const steps: PreloadStep[] = [{ label: 'loading_fonts', weight: 1, run: async (progress) => void (await loadUiFonts(progress)) }];
-  if (isLevel) steps.push(level1TexturesStep(engine));
-  steps.push({ label: 'loading_level', weight: 1, run: async () => void (scene = await makeScene()) });
+  if (route.isLevel) steps.push(level1TexturesStep(engine));
+  steps.push({ label: 'loading_level', weight: 1, run: async () => void (scene = await route.make()) });
   await preloader.run(steps);
   engine.setScene(scene!);
   await nextFrame();

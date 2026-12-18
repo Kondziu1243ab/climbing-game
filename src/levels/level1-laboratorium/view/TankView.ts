@@ -6,7 +6,7 @@ import { lightTextures } from '../../../art/lightTextures';
 import { TANK_PALETTE } from '../art/labPalette';
 import { TANK_SHEEN_H, tankTextures, type TankTextures } from '../art/tankTextures';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { DoorArt } from '../../../render/world/DoorsView';
+import type { DoorArt } from '../../../render/contracts/doorArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { RateEmitter } from '../../../vfx/emitters';
 import type { WorldVfx } from '../../../vfx/WorldVfx';

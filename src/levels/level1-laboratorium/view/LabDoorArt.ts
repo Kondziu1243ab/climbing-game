@@ -6,7 +6,7 @@ import { doorTextures, GASKET_SLICE, PLATE_SLICE, RIVET_TILE_H, type DoorTexture
 import { HAZARD_PALETTE, HERO_FX } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { DoorDef } from '../../../game/level/LevelDef';
-import type { DoorArt } from '../../../render/world/DoorsView';
+import type { DoorArt } from '../../../render/contracts/doorArt';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
 
 const STRIPE_H = 5;
