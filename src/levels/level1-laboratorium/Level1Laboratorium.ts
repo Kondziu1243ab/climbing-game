@@ -27,6 +27,7 @@ import { FaunaView } from './view/FaunaView';
 import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
+import { FinaleView } from './view/FinaleView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
@@ -61,6 +62,7 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  private readonly finale: FinaleView;
   /** Ambient bubbles: grates, FEED tubes, leaky joints, stray bubbles (M2). */
   private readonly ambient: LabAmbientFx;
   /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
@@ -109,6 +111,7 @@ export class Level1Laboratorium extends GameplayScene {
       this.vfx,
     );
     this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
+    this.finale = new FinaleView(engine.textures, this.worldClock);
     this.useDoorArt(this.tank);
     const doorArts = new Map<string, LabDoorArt>();
     for (const door of LEVEL1.doors ?? []) {
@@ -158,7 +161,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.views.register('backdrop', 'art', this.frames.container, this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
     this.views.register('backdrop', 'greybox', this.backdrop.windows);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
-    this.screenFront.addChild(this.lighting.screen);
+    this.screenFront.addChild(this.lighting.screen, this.finale.container);
     // Greybox light: the flat wash behind the world and the simple beacons.
     this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
     this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
@@ -169,6 +172,7 @@ export class Level1Laboratorium extends GameplayScene {
 
   public override destroy(): void {
     this.backdrop.destroy();
+    this.finale.destroy();
     this.parallax.destroy();
     this.frames.destroy();
     this.windows.destroy();
@@ -246,12 +250,20 @@ export class Level1Laboratorium extends GameplayScene {
     }
   }
 
+  /** The trench outro in the target graphics; the greybox keeps the plain fade (plan 03, L10). */
+  protected override playOutro(duration: number): boolean {
+    if (this.views.shown('backdrop') !== 'art') return false;
+    this.finale.play(duration, prefersReducedMotion());
+    return true;
+  }
+
   protected override beatLookTarget(): Vec2 | null {
     return this.backdrop.windowNear(this.runtime.player.body.position.y);
   }
 
   protected override onScriptReset(): void {
     this.backdrop.reset();
+    this.finale.reset();
     this.windows.reset();
     this.applyStation(true);
   }
@@ -285,6 +297,7 @@ export class Level1Laboratorium extends GameplayScene {
   protected override layoutExtra(width: number, height: number): void {
     this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
     this.lighting.layout(width, height);
+    this.finale.layout(width, height);
     this.overlay.layout(width, height);
   }
 
@@ -296,6 +309,7 @@ export class Level1Laboratorium extends GameplayScene {
     if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
+    this.finale.update(dt);
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.frames.update(this.band, this.sideMarginWorld);

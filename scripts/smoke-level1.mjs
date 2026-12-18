@@ -191,6 +191,9 @@ try {
   s = await state();
   check(s.finished && s.locked && s.station === 'PURGE', 'finale: valve reached, controls locked, PURGE');
   await page.screenshot({ path: `${OUT}/30-finale.png` });
+  // The trench outro (plan 03, L10) plays before the summary.
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: `${OUT}/31-outro.png` });
   await page.waitForTimeout(2600);
   s = await state();
   check(s.overlay, 'summary overlay shown');

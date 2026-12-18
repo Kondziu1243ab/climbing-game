@@ -540,9 +540,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
 - [x] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
 - [x] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
-- [ ] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
+- [x] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
 - [x] **L11** Operator hali w pełnej oprawie (sterownia, konsola z czerwonym ekranem, rig technika). Logika, design i greybox zrobione w H5. `[V][G]`
-- [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
+- [x] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
 - [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
@@ -1192,3 +1192,10 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - **L8 Śluza:** trzaśnięcie dolnych drzwi uruchamia cykl na górnych (`LabDoorArt.cycle`): lampka miga na bursztynowo, a kratki pomp w ścianach komory puszczają bąbelki. Przy otwarciu lampka robi się zielona. Ciężkie drzwi z drganiem dał K7, a płynny zoom-out był już w skrypcie. Przywarcie Oktusia i rozglądanie się zostaje na M/O, jeśli będzie potrzebne.
 - **L9 Beaty (forma mieszana z §7):** każdy beat lekko przechyla kadr ku oknu sceny (`beatCam`, do 40 px). Beaty `push` (blackout, lockdown) dodatkowo najeżdżają kamerą (×1,14, do 70 px). Przy reduced-motion kamera się nie rusza. Pasmo cullingu i ramy boczne uwzględniają przesunięcie.
 - **L11 Operator hali:** sterownia, konsola z czerwonym ekranem i rig technika były gotowe w oprawie (L1/H5). Weryfikacja na zrzucie.
+
+### L10, L12 — finał i restarty (2026-12-18)
+
+- **L10:** nowa akcja skryptu `outro` (przejściowa, nie wraca przy restarcie) zastąpiła `fade`. W oprawie gra ją `FinaleView` (`art/finaleTextures.ts`, atlas `finale`): błysk fali ciśnienia i zasłona bąbli, potem czerń Rowu z kopułą „ABYSS”, która oddala się w dół. Daleki błysk na włazie pokrywa się z dźwiękiem zatrzaśnięcia zaworu. Potem gaśnie alarm, gaśnie stacja i zostaje sam blask Oktusia. Przy reduced-motion nie ma najazdu i błysk jest słabszy. Greybox ściemnia ekran jak dawniej (`GameplayScene.playOutro` zwraca `false`). Podsumowanie przychodzi po 4,5 s.
+- **L12:** test skryptu dla każdego checkpointu. Restart podaje tylko trwałe akcje i wszystkie natychmiast, a jego stan (nastrój, blackout, drzwi, sterowanie, ostatnie pozy naukowców, zoom) jest taki sam jak po przejściu tego odcinka. Smoke przechodzi.
+- Test „Finał etapu i restarty z punktów kontrolnych” na Liście testów.
+

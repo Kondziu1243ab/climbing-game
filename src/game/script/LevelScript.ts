@@ -68,6 +68,11 @@ export type ScriptAction =
   /** Camera zoom (< 1 shows more). Lasting: a restart past it applies the zoom at once. */
   | { type: 'zoom'; to: number; duration: number }
   | { type: 'fade'; duration: number }
+  /**
+   * The level's closing cutscene on screen (Level 1: the ABYSS dome seen from the trench). Scenes
+   * without one, and the greybox, fade to black over part of `duration` instead.
+   */
+  | { type: 'outro'; duration: number }
   /** Sound hook (played by the scene's AudioManager). */
   | { type: 'sfx'; sound: SoundId }
   /** The level is complete (save progress, show the summary). */
@@ -95,6 +100,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'beat',
   'launchPlayer',
   'fade',
+  'outro',
   'complete',
   'sfx',
 ]);

@@ -58,6 +58,25 @@ export const BUG_TESTS: readonly BugTest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'finale-and-restarts',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Finał etapu i restarty z punktów kontrolnych',
+    startSection: 5,
+    startLabel: 'Szyb wentylacyjny',
+    steps: [
+      'Ucieknij w górę szybu i wpłyń do zaworu na samej górze.',
+      'Obejrzyj przerywnik do końca, aż pojawi się podsumowanie etapu.',
+      'Zagraj jeszcze raz od początku etapu. Po drodze daj się kilka razy trafić lub złapać, żeby wrócić do różnych punktów kontrolnych (śluza, za halą, kieszeń przed pościgiem).',
+    ],
+    check: [
+      'Grafika docelowa: biały błysk, chmura bąbli, potem w ciemności kopuła z napisem ABYSS oddala się w dół. Na jej szczycie błyska zatrzaśnięcie zaworu, czerwone światła gasną, a na końcu zostaje tylko świecący Oktuś.',
+      'Grafika Basic: ekran po prostu ściemnia się do czerni i pojawia się podsumowanie.',
+      'Po każdym powrocie do punktu kontrolnego światło, drzwi i naukowcy w oknach od razu wyglądają tak, jak powinni w tym miejscu. Nic nie odgrywa się drugi raz, nie ma błysków ani wstrząsów.',
+    ],
+    report: 'Czy finał był czytelny i nie za długi? Czy po którymś restarcie coś wyglądało inaczej niż przy normalnym przejściu (np. zły kolor światła, zamknięte drzwi)?',
+  },
+  {
     id: 'backgrounds-look',
     kind: 'stage',
     added: '2026-12-18',

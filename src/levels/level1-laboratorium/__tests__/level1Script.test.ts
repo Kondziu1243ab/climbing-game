@@ -173,10 +173,53 @@ describe('level 1 script', () => {
     expect(door(r, 'valve')).toBe('closed');
     expect(door(r, 'valve-hatch')).toBe('closed');
     expect(r.player.body.position.y).toBeLessThan(hatch.y);
+    // The outro plays before the summary.
+    expect(completed).toBe(false);
+    run(r, 1.5);
     expect(completed).toBe(true);
     expect(r.paused).toBe(true);
-    expect(types).toEqual(expect.arrayContaining(['launchPlayer', 'zoom', 'fade', 'complete']));
+    expect(types).toEqual(expect.arrayContaining(['launchPlayer', 'zoom', 'outro', 'complete']));
     expect(r.station.state).toBe('PURGE');
+  });
+
+  describe('restarts (plan 03, L12)', () => {
+    /** The lasting look of the level, as the scene sees it through script actions. */
+    function snapshot(r: GameplayRuntime, log: [ScriptAction, boolean][]) {
+      const scientists: Record<string, string> = {};
+      let zoom = 1;
+      for (const [a] of log) {
+        if (a.type === 'scientist') scientists[a.id] = a.reaction;
+        if (a.type === 'zoom') zoom = a.to;
+      }
+      const doors = Object.fromEntries([...r.doors.keys()].map((id) => [id, door(r, id)]));
+      return { station: r.station.state, blackout: r.blackout, controls: r.controlsLocked, doors, scientists, zoom };
+    }
+
+    for (const [index, cp] of LEVEL1.checkpoints.entries()) {
+      it(`checkpoint "${cp.id}" restores the look of the climb at once, without effects`, () => {
+        const replay: [ScriptAction, boolean][] = [];
+        const restarted = make({ scriptAction: (a, instant) => replay.push([a, instant]) }, false);
+        replay.length = 0;
+        restarted.restartAtCheckpoint(index);
+        // Only lasting actions, all applied instantly (no transitions, no sounds, no shakes).
+        for (const [a, instant] of replay) {
+          expect(instant).toBe(true);
+          expect(['shake', 'flicker', 'bubbles', 'beat', 'sfx', 'fade', 'outro', 'complete', 'hint', 'tip']).not.toContain(a.type);
+        }
+
+        // The same stretch climbed: every trigger on the way fires and its cutscene plays out.
+        const climb: [ScriptAction, boolean][] = [];
+        const climbed = make({ scriptAction: (a, instant) => climb.push([a, instant]) }, false);
+        const script = climbed.script!;
+        // About 200 px/s: cutscenes on the way finish in the order a player meets them.
+        for (let y = 0; y >= cp.spawn.y; y -= 10) {
+          for (let x = 0; x <= C.WORLD_WIDTH; x += 15) script.update(x === 0 ? 0.05 : 0, { x, y });
+        }
+        for (let t = 0; t < 30; t += 0.1) script.update(0.1, cp.spawn);
+
+        expect(snapshot(restarted, replay)).toEqual(snapshot(climbed, climb));
+      });
+    }
   });
 
   describe('extension: group sensors, airlock and machine hall', () => {

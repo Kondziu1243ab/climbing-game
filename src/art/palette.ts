@@ -312,6 +312,17 @@ export const CURRENT_PALETTE = {
   bubble: 0xbae6fd,
 } as const;
 
+/** The finale outside the station (plan 03, L10): the trench, the ABYSS dome, its lights. */
+export const FINALE_PALETTE = {
+  trench: 0x01040a,
+  dome: 0x16202e,
+  domeRim: 0x3b4a5c,
+  window: 0x67e8f9,
+  alarm: 0xef4444,
+  flash: 0xffffff,
+  hero: 0x22d3ee,
+} as const;
+
 /** Hero colours live in `entities/skins.ts` (per skin); these are the shared effect colours. */
 export const HERO_FX = {
   ink: 0x0f172a,

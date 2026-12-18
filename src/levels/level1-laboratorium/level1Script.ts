@@ -162,8 +162,9 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
       { type: 'door', id: 'valve-hatch', open: false, at: 1.6 },
       { type: 'sfx', sound: 'valve_slam', at: 1.6 },
       { type: 'shake', amount: 5, at: 1.6 },
-      { type: 'fade', duration: 1, at: 1.7 },
-      { type: 'complete', at: 2.9 },
+      // The hero is out: the trench outro (the slam at 1.6 lands as a flash on the dome hatch).
+      { type: 'outro', duration: 3.4, at: 1.0 },
+      { type: 'complete', at: 4.5 },
     ],
   },
 ];

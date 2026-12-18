@@ -335,6 +335,11 @@ export abstract class GameplayScene extends Scene {
   /** Level-script actions the base scene does not handle itself (station, scientists, hint). */
   protected onScriptAction(_action: ScriptAction, _instant: boolean): void {}
 
+  /** Plays the level's outro cutscene; `false` (the default) falls back to a fade to black. */
+  protected playOutro(_duration: number): boolean {
+    return false;
+  }
+
   /** A restart is about to replay the script: return script-driven views to the initial look. */
   protected onScriptReset(): void {}
 
@@ -776,6 +781,11 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'fade':
         this.worldClock.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
+        break;
+      case 'outro':
+        if (!instant && !this.playOutro(action.duration)) {
+          this.worldClock.to(this.fadeState, { fade: 1, duration: action.duration * 0.4, delay: action.duration * 0.3, ease: 'power1.in' });
+        }
         break;
       case 'controls':
         if (action.locked) this.engine.input.cancelDrag();
