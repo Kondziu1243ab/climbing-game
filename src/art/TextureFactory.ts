@@ -1,5 +1,9 @@
 import { Container, Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { packShelves } from './atlasPacking';
+import { drawnSource } from './drawnAssets';
+
+/** Which version of a piece: the code-drawn one or the hand-drawn replacement. */
+export type ArtVersion = 'code' | 'drawn';
 
 /**
  * Logical size limit of one atlas. At resolution 2 that is 4096 device px, the safe maximum on
@@ -33,10 +37,17 @@ export interface TextureEntry {
  * The factory owns every texture it makes: callers never destroy them, and must not call
  * `destroy(true)` on sprites that show them (that would destroy the shared source for everyone).
  * `release` / `releaseAll` free them.
+ *
+ * Hand-drawn replacements (`art/drawnAssets`): when `assets/drawn/<key>.svg` exists, that drawing is
+ * baked instead of `build`, in the same frame, so the anchor and the size stay the same.
  */
 export class TextureFactory {
   private readonly baked = new Map<string, { source: Texture; texture: Texture }>();
   private readonly atlases = new Map<string, { source: Texture; pieces: Map<string, Texture> }>();
+  /** How each texture was made (key → code builder and frame), so the Studio can bake either version. */
+  private readonly recipes = new Map<string, { build: () => Container; frame: Rectangle | undefined }>();
+  /** Studio previews of one version (`code:key` / `drawn:key`); not listed in `entries`. */
+  private readonly previews = new Map<string, { source: Texture; texture: Texture }>();
 
   /** @param resolution texture resolution; defaults to the renderer's (crisp at the screen's DPR). */
   constructor(
@@ -74,6 +85,35 @@ export class TextureFactory {
   public bake(key: string, build: () => Container, frame?: Rectangle): Texture {
     const cached = this.baked.get(key);
     if (cached) return cached.texture;
+    this.recipes.set(key, { build, frame });
+    const drawn = drawnSource(key);
+    const baked = drawn ? this.render(drawn.build, frame ?? drawn.frame ?? undefined) : this.render(build, frame);
+    this.baked.set(key, baked);
+    return baked.texture;
+  }
+
+  /**
+   * One version of `key` for the Studio's code / drawing comparison, baked on first ask and kept
+   * until the key is released; null when `key` is unknown, or for `drawn` while it has no drawing.
+   */
+  public version(key: string, version: ArtVersion): Texture | null {
+    const recipe = this.recipes.get(key);
+    if (!recipe) return null;
+    const id = `${version}:${key}`;
+    const cached = this.previews.get(id);
+    if (cached) return cached.texture;
+    let baked: { source: Texture; texture: Texture };
+    if (version === 'code') baked = this.render(recipe.build, recipe.frame);
+    else {
+      const drawn = drawnSource(key);
+      if (!drawn) return null;
+      baked = this.render(drawn.build, recipe.frame ?? drawn.frame ?? undefined);
+    }
+    this.previews.set(id, baked);
+    return baked.texture;
+  }
+
+  private render(build: () => Container, frame: Rectangle | undefined): { source: Texture; texture: Texture } {
     const target = build();
     // `frame` must be a Rectangle instance (a plain object throws at runtime).
     const region = frame ?? target.getLocalBounds().rectangle.clone();
@@ -89,8 +129,7 @@ export class TextureFactory {
       frame: new Rectangle(0, 0, source.frame.width, source.frame.height),
       defaultAnchor: anchorFor(region),
     });
-    this.baked.set(key, { source, texture });
-    return texture;
+    return { source, texture };
   }
 
   /**
@@ -109,7 +148,8 @@ export class TextureFactory {
     const sheet = new Container();
     for (const entry of entries) {
       const slot = packed.rects.get(entry.key)!;
-      const piece = entry.build();
+      this.recipes.set(entry.key, { build: entry.build, frame: entry.frame });
+      const piece = (drawnSource(entry.key)?.build ?? entry.build)();
       // The piece's frame origin lands on its slot.
       const holder = new Container();
       holder.position.set(slot.x - entry.frame.x, slot.y - entry.frame.y);
@@ -146,6 +186,7 @@ export class TextureFactory {
 
   /** Frees one bake or one whole atlas. Sprites still showing it must be gone first. */
   public release(key: string): void {
+    this.forget(key);
     const baked = this.baked.get(key);
     if (baked) {
       baked.texture.destroy(false);
@@ -154,9 +195,24 @@ export class TextureFactory {
     }
     const atlas = this.atlases.get(key);
     if (atlas) {
-      for (const piece of atlas.pieces.values()) piece.destroy(false);
+      for (const [pieceKey, piece] of atlas.pieces) {
+        this.forget(pieceKey);
+        piece.destroy(false);
+      }
       atlas.source.destroy(true);
       this.atlases.delete(key);
+    }
+  }
+
+  /** Drops the recipe and the Studio previews of one key. */
+  private forget(key: string): void {
+    this.recipes.delete(key);
+    for (const version of ['code', 'drawn'] as const) {
+      const preview = this.previews.get(`${version}:${key}`);
+      if (!preview) continue;
+      preview.texture.destroy(false);
+      preview.source.destroy(true);
+      this.previews.delete(`${version}:${key}`);
     }
   }
 

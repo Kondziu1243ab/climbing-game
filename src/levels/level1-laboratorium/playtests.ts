@@ -28,7 +28,7 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
       'W katalogu od razu wiadomo, co kliknąć: domyślnie widać gotowe elementy z miniaturami i nazwami, a części są osobną kategorią. Elementy są dobrze widoczne na szachownicy (także białe i ciemne).',
       'Podgląd zajmuje cały ekran, a otwarta lista przybornika nie zasłania niczego na stałe (dotknięcie obok ją zamyka).',
       'W każdej animacji cały ruch mieści się w kadrze. Pokrywa zbiornika otwiera się w całości na ekranie, a siatki i grodzie nie uciekają poza ramkę.',
-      'Tryb „Rysunek” pokazuje różowy zarys „brak rysunku”, bo rysunków jeszcze nie ma.',
+      'Tryb „Rysunek” pokazuje różowy zarys „brak rysunku” wszędzie poza krewetką (to jedyny rysunek na razie).',
     ],
     report: 'Co jest nadal niejasne albo niewygodne na telefonie? Której animacji lub elementu nie widać dobrze (podaj nazwę z góry ekranu)?',
   },
@@ -73,6 +73,26 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   },
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
+  {
+    id: 'drawn-shrimp',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Pierwszy rysunek: krewetka podmieniona z pliku',
+    startSection: 1,
+    startLabel: 'Kolumna akwariów',
+    steps: [
+      'Najpierw Studio: wróć do Playground → Studio oprawy → Assety → „Części” → grupa „Fauna i prądy” → „shrimp”.',
+      'Ustaw „Skala” na 8× i przełączaj „Wersja”: „Kod” (stara krewetka rysowana kodem) i „Rysunek” (nowa, z pliku). Sprawdź oba na białym tle i na tle gry „Hala maszyn”.',
+      'Potem wybierz grafikę DOCELOWA, uruchom ten test i graj w górę i podlatuj do różowych krewetek, które spotkasz po drodze; kilka zjedz.',
+    ],
+    check: [
+      'W Studiu obie wersje mają tę samą niebieską ramkę i różowy krzyżyk w tym samym miejscu (rysunek niczego nie przesuwa).',
+      'W grze krewetki to już nowy rysunek: wygięty grzbiet, paski segmentów, czarne oko, długie czułki i wachlarz ogona.',
+      'Krewetka siedzi w swojej poświacie tak jak wcześniej, nie jest przesunięta ani obcięta, a po zjedzeniu „pęka” z bąbelkami jak dawniej.',
+      'Rysunek jest ostry na telefonie (nie rozmyty i nie poszarpany).',
+    ],
+    report: 'Czy nowa krewetka podoba Ci się bardziej niż stara? Co zmienić w rysunku (kształt, kolor, wielkość szczegółów)? Czy w grze jest dobrze widoczna?',
+  },
   {
     id: 'after-refactor-full-run',
     kind: 'stage',

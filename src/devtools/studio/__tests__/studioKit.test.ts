@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawnCount, drawnTexture } from '../../../art/drawnAssets';
+import { DRAWN_ASSETS, drawnCount, drawnSource, keyOfDrawnFile, parseViewBox } from '../../../art/drawnAssets';
 import { GROUP_LABELS, groupOfKey } from '../studioKit';
 
 describe('studioKit', () => {
@@ -15,8 +15,27 @@ describe('studioKit', () => {
 });
 
 describe('drawnAssets', () => {
-  it('has no hand-drawn art yet: every key falls back to the code version', () => {
-    expect(drawnTexture('hazard/jet/nozzle')).toBeNull();
-    expect(drawnCount(['hazard/jet/nozzle', 'hero/fx/ink'])).toBe(0);
+  it('names a drawing by the texture key it replaces', () => {
+    expect(keyOfDrawnFile('../../assets/drawn/fauna/shrimp.svg')).toBe('fauna/shrimp');
+    expect(keyOfDrawnFile('/assets/drawn/hazard/jet/nozzle.svg')).toBe('hazard/jet/nozzle');
+  });
+
+  it('reads the frame from the viewBox', () => {
+    const r = parseViewBox('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-23 -10 50 20">');
+    expect([r?.x, r?.y, r?.width, r?.height]).toEqual([-23, -10, 50, 20]);
+    expect(parseViewBox('<svg viewBox="0,0,12,8">')?.width).toBe(12);
+    expect(parseViewBox('<svg width="10">')).toBeNull();
+    expect(parseViewBox('<svg viewBox="0 0 0 5">')).toBeNull();
+  });
+
+  it('has the shrimp drawing, framed like the code version', () => {
+    expect(DRAWN_ASSETS['fauna/shrimp']).toBe('fauna/shrimp.svg');
+    const frame = drawnSource('fauna/shrimp')?.frame;
+    expect([frame?.x, frame?.y, frame?.width, frame?.height]).toEqual([-23, -10, 50, 20]);
+  });
+
+  it('falls back to the code version where there is no drawing', () => {
+    expect(drawnSource('hazard/jet/nozzle')).toBeNull();
+    expect(drawnCount(['hazard/jet/nozzle', 'hero/fx/ink', 'fauna/shrimp'])).toBe(1);
   });
 });
