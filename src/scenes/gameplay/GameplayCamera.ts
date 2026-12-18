@@ -99,7 +99,7 @@ export class GameplayCamera {
 
   /**
    * L9 (§7, question 3, mixed form): every beat leans the frame a little toward the scene's window;
-   * the big ones (`push`: blackout, lockdown) also push the camera in. Nothing with reduced motion.
+   * scenes with scientists (`push`) also push the camera in. Nothing with reduced motion.
    */
   public leanBeat(duration: number, target: Vec2 | null, push: boolean): void {
     gsap.killTweensOf(this.beatCam);

@@ -39,7 +39,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // Section 1: the night watch notices the specimen; the station switches to ANOMALY.
-  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }, { type: 'beat', scale: 0.3, duration: 1.1 }] },
+  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
   { id: 's1-anomaly', when: { kind: 'above', y: -900 }, steps: [{ type: 'station', state: 'ANOMALY' }] },
 
   // Section 2: breach warning; the gallery wakes the nets, the young researcher backs away.
@@ -48,7 +48,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 's2-gallery',
     when: { kind: 'above', y: -2640 },
     steps: [
-      { type: 'beat', scale: 0.3, duration: 1.1 },
+      { type: 'beat', scale: 0.3, duration: 1.1, push: true },
       { type: 'scientist', id: 'gallery-tapper', reaction: 'tapGlass' },
       { type: 'scientist', id: 'gallery-clicker', reaction: 'pressPanel', at: 0.3 },
       { type: 'scientist', id: 'gallery-young', reaction: 'backAway', at: 0.6 },
@@ -61,7 +61,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 
   // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
   { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
-  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1 }] },
+  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
   { id: 's3-voltage', when: { kind: 'above', y: -6000 }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
 
   // Section 3b: the airlock cycles behind the player and opens into the machine hall; the camera
@@ -94,7 +94,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 'hall-operator',
     when: { kind: 'signal', name: `sensor:${HALL_GROUP}` },
     steps: [
-      { type: 'beat', scale: 0.5, duration: 0.6 },
+      { type: 'beat', scale: 0.5, duration: 0.6, push: true },
       { type: 'sfx', sound: 'hall_down' },
       { type: 'scientist', id: 'hall-operator', reaction: 'slamConsole', at: 0.15 },
       { type: 'flicker', at: 0.45 },

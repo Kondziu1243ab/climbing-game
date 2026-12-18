@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'scientist-closeup',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Przybliżenie kamery w każdej scenie z naukowcami',
+    startSection: 0,
+    startLabel: 'Kwarantanna',
+    steps: [
+      'Wspinaj się w górę poziomu i zwracaj uwagę na momenty, w których czas zwalnia, a w oknie lub na galerii coś robią naukowcy.',
+      'Takich scen jest sześć: nocny obserwator na początku, galeria z akwariami (stukanie w szybę), technik biegnący do dźwigni, operator hali po zwarciu czujnika, wyłączenie prądu i przycisk blokady.',
+      'Przy każdej z nich kamera ma się lekko przybliżyć i przesunąć w stronę naukowców, a potem płynnie wrócić.',
+    ],
+    check: [
+      'Przybliżenie jest w każdej z sześciu scen, tak samo jak przy wyłączeniu prądu.',
+      'Po scenie obraz wraca do normy i nie zostaje przybliżony.',
+      'Przybliżenie nie zasłania ośmiornicy ani najbliższych chwytów i nie utrudnia dalszej wspinaczki.',
+    ],
+    report: 'W której scenie przybliżenie jest za mocne, za słabe albo go brakuje? Czy któraś scena przeszkadza w skoku?',
+  },
+  {
     id: 'studio-fullscreen',
     kind: 'feature',
     added: '2026-12-18',

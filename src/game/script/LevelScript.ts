@@ -60,7 +60,7 @@ export type ScriptAction =
   | { type: 'tip'; id: 'sensor'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
-   * leans toward the scene's window; `push` (blackout, lockdown) also pushes the camera in (§7, 3).
+   * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).
    */
   | { type: 'beat'; scale: number; duration: number; push?: boolean }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
