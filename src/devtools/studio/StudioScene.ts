@@ -41,6 +41,7 @@ export class StudioScene extends Scene implements TabHost {
   private readonly title = label('STUDIO OPRAWY', 16, UI_PALETTE.text);
   private readonly backButton: PillButton;
   private readonly levelButton: PillButton;
+  private readonly levelName = label('', 10, UI_PALETTE.textMuted);
   private readonly tabButtons = new Map<StudioTabId, PillButton>();
   private readonly contentMask = new Graphics();
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
@@ -152,7 +153,12 @@ export class StudioScene extends Scene implements TabHost {
   public onEnter(ctx: SceneContext): void {
     this.engine.audio.playMusic('menu');
     this.title.anchor.set(0.5);
-    this.header.addChild(this.title, this.backButton, this.levelButton, ...this.tabButtons.values());
+    this.header.addChild(this.title, this.backButton, this.levelButton, this.levelName, ...this.tabButtons.values());
+    // A button only when there is something to switch to; with one level it is a plain caption.
+    const several = LEVELS.filter((l) => l.studio).length > 1;
+    this.levelButton.visible = several;
+    this.levelName.visible = !several;
+    this.levelName.text = this.level.metadata.name;
     this.content.mask = this.contentMask;
     this.container.addChild(this.bg, this.content, this.contentMask, this.header);
     this.container.eventMode = 'static';
@@ -201,6 +207,7 @@ export class StudioScene extends Scene implements TabHost {
     const next = available[(available.indexOf(this.level) + 1) % available.length];
     this.level = next;
     this.levelButton.setLabel(next.metadata.name);
+    this.levelName.text = next.metadata.name;
     this.showTab(this.tab);
   }
 
@@ -261,6 +268,7 @@ export class StudioScene extends Scene implements TabHost {
       button.position.set(left + buttonW / 2 + i * (buttonW + gap), top + 52);
     });
     this.levelButton.position.set(left + 75, top + 88);
+    this.levelName.position.set(left, top + 80);
     this.contentTop = top + 106;
     this.content.x = (width - this.columnWidth(this.tab)) / 2;
     this.contentMask.clear().rect(0, this.contentTop, width, height - this.contentTop).fill({ color: 0xffffff });
