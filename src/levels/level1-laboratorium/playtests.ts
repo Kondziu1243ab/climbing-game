@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'filtration-longer',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Wieża filtracji: dłuższa, z pływakami',
+    startSection: 2,
+    startLabel: 'Wieża filtracji (początek sekcji)',
+    steps: [
+      'Przejdź całą „Wieżę filtracji” od początku do końca.',
+      'W nowym odcinku nad fliperami wskocz na pionowy pływak i pojedź nim w górę; potem wejdź tą samą trasą pieszo po półkach.',
+      'W odcinku przed komorą wyrównawczą spróbuj poziomego pływaka, siatki po prawej i pulsującej dyszy po lewej.',
+    ],
+    check: [
+      'Nowe odcinki zmieniają rytm: pływaki, dysze i siatka nie powtarzają tego, co było wcześniej.',
+      'Pływak pionowy nie wpycha Oktusia w dyszę ani w półkę.',
+      'Dysza pulsująca ma wyraźny rytm i da się ją przeczekać.',
+    ],
+    report: 'Ile minut zajęła sekcja? Który odcinek był za długi, a który za trudny? Czy brakowało punktu kontrolnego w środku wieży?',
+  },
+  {
     id: 'breakable-glass',
     kind: 'feature',
     added: '2026-12-18',

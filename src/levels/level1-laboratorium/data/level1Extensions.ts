@@ -1,6 +1,6 @@
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
 import { makeShift } from './levelShift';
 
 /**
@@ -107,4 +107,58 @@ const aquariumsLanes: Level1Extension = {
   ],
 };
 
-export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes];
+/**
+ * Filtration A, +800 px: the flipper ladder goes on in the tank. A zig-zag of sticky ledges on both
+ * walls is the route; in the middle a vertical float carries a rider up the whole stretch, and a
+ * continuous jet and a pulsing jet push from the first ledges (never over the float's lane).
+ */
+const F0 = base(GAP_FILTRATION_FLOATS.at);
+const filtrationFloats: Level1Extension = {
+  solids: [
+    S(30, F0 - 90, 110, 18),
+    S(300, F0 - 260, 110, 18),
+    S(30, F0 - 430, 110, 18),
+    S(300, F0 - 600, 110, 18),
+    S(30, F0 - 770, 110, 18),
+  ],
+  jets: [
+    { origin: { x: 85, y: F0 - 90 }, length: 260 },
+    { origin: { x: 355, y: F0 - 600 }, length: 260, pulse: true, offset: 0.8 },
+  ],
+  platforms: [
+    { id: 'filtration-float', kind: 'shuttle', from: { x: 175, y: F0 - 130 }, to: { x: 175, y: F0 - 710 }, w: 90, h: 16, travel: 3.5, dwell: 1.4 },
+  ],
+  shrimps: [
+    { x: 220, y: F0 - 330 },
+    { x: 85, y: F0 - 520 },
+    { x: 355, y: F0 - 430 },
+  ],
+};
+
+/**
+ * Filtration B, +800 px: the approach to the equalisation chamber. Ledges alternate across the
+ * channel, a rhythm net guards the right side's middle, a pulsing jet rises from the first left
+ * ledge, and a horizontal float crosses the channel's centre as a shortcut.
+ */
+const G0 = base(GAP_FILTRATION_CHAMBER.at);
+const filtrationChamber: Level1Extension = {
+  solids: [
+    S(190, G0 - 90, 100, 18),
+    S(20, G0 - 260, 90, 18),
+    S(340, G0 - 430, 100, 18),
+    S(20, G0 - 600, 90, 18),
+    S(250, G0 - 770, 100, 18),
+  ],
+  nets: [{ side: 'right', y: G0 - 515, offset: 0.5 }],
+  jets: [{ origin: { x: 65, y: G0 - 260 }, length: 260, pulse: true, offset: 1.2 }],
+  platforms: [
+    { id: 'filtration-shuttle', kind: 'shuttle', from: { x: 140, y: G0 - 345 }, to: { x: 260, y: G0 - 345 }, w: 90, h: 16, travel: 2.6, dwell: 1.4 },
+  ],
+  shrimps: [
+    { x: 225, y: G0 - 180 },
+    { x: 65, y: G0 - 520 },
+    { x: 225, y: G0 - 690 },
+  ],
+};
+
+export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes, filtrationFloats, filtrationChamber];
