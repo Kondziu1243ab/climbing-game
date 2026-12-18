@@ -36,7 +36,9 @@ Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920
 - [x] **R1–R3** Szczeliny, przeliczone stałe, skrypt przez `Y`.
 - [x] **R4** Test „nic się nie zmieniło”: bez szczelin mapa jest taka sama jak przed refaktorem (327 testów, 9 wolnych testów przejezdności); testy `levelShift` pilnują przesuwania, rozciągania ścian i tożsamości mety.
 
-**Uwaga do etapu W:** tła i paralaksa (`level1Backdrop`, `level1Parallax`) oraz widoki z wpisanymi na sztywno położeniami nie przesuną się same; to zadanie W8.
+**Tła:** `level1Backdrop` i `level1Parallax` przechodzą przez te same szczeliny (tło przesuwa się, rury i szyny rozciągają się nad szczeliną), więc nie wymagają ręcznych poprawek. Nowy odcinek dostaje jednak własne dekoracje dopiero w kroku W8.
+
+**Boty a przesunięcie:** wyszło, że trasa znaleziona przez bota bywa krucha (zależnie od drobnych różnic liczb po przesunięciu o inną liczbę px pierwsza znaleziona trasa czasem nie przechodzi powtórki). Dlatego testy przejezdności używają `findPlayableRoute` (`game/bots/routeReplay.ts`): próbuje kilku ustawień wyszukiwania i wystarcza, że któraś trasa da się odegrać z włączonymi przeszkodami. Siatka scalania węzłów bota liczona jest od startu sekcji. Wolne testy trwają teraz ok. 75 s (wcześniej ok. 40 s), bo sprawdzają dłuższy poziom.
 
 ---
 
@@ -105,7 +107,7 @@ Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z
 
 Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 
-- [ ] **W1** Kwarantanna +1 200 (zygzak, U3, pierwsza platforma `shuttle` nad bezpieczną półką — lekcja bez zagrożeń).
+- [x] **W1** Kwarantanna +1 200 px (3 000 px). Szczelina `GAP_QUARANTINE` w `data/level1Gaps.ts`, nowa zawartość w `data/level1Extensions.ts` (7 półek w zygzaku, 3 krewetki, pierwszy wózek `quarantine-shuttle` w otwartej wodzie, daleko od przeszkód). Półki tworzą całą trasę, wózek to skrót i dodatkowe krewetki. U3 zmieniono: zamiast kabla dla krewetek jest krewetka nad końcem szyny wózka (nagroda za skorzystanie z platformy), bo kabel na trasie psułby powtórki botów. Test ręczny: `quarantine-longer`.
 - [ ] **W2** Akwaria +1 600 (U1, drugie rozwidlenie).
 - [ ] **W3** Wieża +1 600 (pływaki w zbiorniku między fliperami, więcej dysz pulsacyjnych z kablami).
 - [ ] **W4** Hala +1 000 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).

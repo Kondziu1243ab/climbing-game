@@ -1,4 +1,4 @@
-import { TANK } from './level1Map';
+import { TANK, Y } from './level1Map';
 
 /**
  * Background story layer of Level 1 (greybox, plan §3.14): observation windows with the
@@ -71,7 +71,7 @@ export interface LabBackdropDef {
   vents: { x: number; y: number; side: 'left' | 'right' }[];
 }
 
-export const LEVEL1_BACKDROP: LabBackdropDef = {
+const RAW_BACKDROP: LabBackdropDef = {
   windows: [
     // S1: night watch at the console
     { x: 230, y: -470, w: 150, h: 90, scientists: [{ id: 'night-watch', kind: 'scientist', x: 50, item: 'mug', look: 0.8, idle: 'desk' }], prop: 'console', propX: 105 },
@@ -209,4 +209,22 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
     { x: 446, y: -9420, side: 'right' },
     { x: 4, y: -9860, side: 'left' },
   ],
+};
+
+/** Shifts a list of placements by the level's gaps (`LEVEL1_GAPS`). */
+const shifted = <T extends { y: number }>(list: readonly T[]): T[] => list.map((p) => ({ ...p, y: Y(p.y) }));
+
+/** The backdrop as placed in the level: every position goes through the gaps like the map does. */
+export const LEVEL1_BACKDROP: LabBackdropDef = {
+  windows: RAW_BACKDROP.windows.map((w) => ({ ...w, y: Y(w.y), cables: w.cables ? shifted(w.cables) : undefined })),
+  panels: shifted(RAW_BACKDROP.panels),
+  tanks: shifted(RAW_BACKDROP.tanks),
+  feeders: shifted(RAW_BACKDROP.feeders),
+  beacons: shifted(RAW_BACKDROP.beacons),
+  portholes: shifted(RAW_BACKDROP.portholes),
+  tankLabel: { ...RAW_BACKDROP.tankLabel, y: Y(RAW_BACKDROP.tankLabel.y) },
+  lamps: shifted(RAW_BACKDROP.lamps),
+  grates: shifted(RAW_BACKDROP.grates),
+  leaks: shifted(RAW_BACKDROP.leaks),
+  vents: shifted(RAW_BACKDROP.vents),
 };

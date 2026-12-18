@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAB_CONSTANTS as L } from '../../../../game/hazards/labConstants';
-import { checkSectionRoute } from '../../../../game/bots/reachability';
-import { replayRoute } from '../../../../game/bots/routeReplay';
+import { findPlayableRoute } from '../../../../game/bots/routeReplay';
 import { LEVEL1 as MAP } from '../level1Script';
 import { DIFFICULTY_PRESETS } from '../../../../engine/difficulty';
 
@@ -15,9 +14,8 @@ describe('level 1 map: route bots (slow)', () => {
   // chase running, waiting on the wall for safe moments like a careful player.
   MAP.sections.forEach((s, i) => {
     it(`section ${i + 1} (${s.id}) can be climbed without shrimps, with hazards running`, () => {
-      const route = checkSectionRoute(MAP, i);
+      const { route, run } = findPlayableRoute(MAP, i);
       expect(route.passable, `no route, highest attach y=${route.highestY.toFixed(0)}`).toBe(true);
-      const run = replayRoute(MAP, i, route.path);
       const blocked = run.blockedAt !== null ? route.path[run.blockedAt].position : null;
       expect(run.blockedAt, blocked ? `shot to ${blocked.x.toFixed(0)},${blocked.y.toFixed(0)}: ${run.reason}` : '').toBeNull();
       // Hazards never make the player wait longer than one net cycle.
@@ -28,9 +26,8 @@ describe('level 1 map: route bots (slow)', () => {
   // The chase and the faster hazards of the hard difficulty still leave the shaft beatable.
   it('section 5 (shaft) can be climbed on the hard difficulty', () => {
     const shaft = MAP.sections.length - 1;
-    const route = checkSectionRoute(MAP, shaft);
     const hard = DIFFICULTY_PRESETS.hard;
-    const run = replayRoute(MAP, shaft, route.path, { hazardSpeedMultiplier: hard.hazardSpeedMultiplier, chaseSpeedMultiplier: hard.chaseSpeedMultiplier });
+    const { run } = findPlayableRoute(MAP, shaft, { hazardSpeedMultiplier: hard.hazardSpeedMultiplier, chaseSpeedMultiplier: hard.chaseSpeedMultiplier });
     expect(run.blockedAt, run.reason).toBeNull();
   }, 60_000);
 
@@ -38,8 +35,7 @@ describe('level 1 map: route bots (slow)', () => {
   // start close enough to be seen at once.
   it('the chase presses an efficient climber without catching them', () => {
     const shaft = MAP.sections.length - 1;
-    const route = checkSectionRoute(MAP, shaft);
-    const run = replayRoute(MAP, shaft, route.path);
+    const { run } = findPlayableRoute(MAP, shaft);
     expect(run.blockedAt, run.reason).toBeNull();
     // The bot never waits to aim, so it only keeps the start gap; humans lose ground and get pressed.
     expect(run.minChaseGap).toBeLessThanOrEqual(L.CHASE_START_GAP);
@@ -50,8 +46,7 @@ describe('level 1 map: route bots (slow)', () => {
   // the tuned pace presses them hard (the proximity warning shows) but lets them through.
   it('the chase presses a careful climber (0.4 s of aiming per shot) without catching them', () => {
     const shaft = MAP.sections.length - 1;
-    const route = checkSectionRoute(MAP, shaft);
-    const run = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.4 });
+    const { run } = findPlayableRoute(MAP, shaft, { aimDelayS: 0.4 });
     expect(run.blockedAt, run.reason).toBeNull();
     expect(run.minChaseGap).toBeLessThan(L.CHASE_NEAR_GAP);
     expect(run.minChaseGap).toBeGreaterThan(50);

@@ -1,3 +1,5 @@
+import { Y } from './level1Map';
+
 /**
  * Parallax background of Level 1 (plan 03, J2, §3.1) as data: three layers moving slower than the
  * route (far 0.18, mid 0.5) or with it (near 1). Each item is given by the world Y at which it sits
@@ -69,7 +71,7 @@ export interface ParallaxItem {
   text?: string;
 }
 
-export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
+const RAW_PARALLAX: readonly ParallaxItem[] = [
   // --- S1 Quarantine: navy water behind huge windows, the tower's lattice ----------------------
   { layer: 'far', piece: 'bigWindow', x: 225, y: -900, w: 300, h: 520 },
   { layer: 'far', piece: 'truss', x: 70, y: -650 },
@@ -172,6 +174,22 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'placard', x: 150, y: -16330, icon: 'warning' },
   { layer: 'near', piece: 'placard', x: 300, y: -16330, icon: 'warning' },
 ];
+
+/**
+ * The parallax as placed in the level: every item's Y goes through the gaps like the map does;
+ * long straight pieces (pipes, rails) stretch over a gap instead of floating apart.
+ */
+export function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) => number): ParallaxItem[] {
+  return items.map((item) => {
+    const stretches = item.h !== undefined && item.angle === undefined && (item.piece === 'pipe' || item.piece === 'rail');
+    if (!stretches) return { ...item, y: fn(item.y) };
+    const top = fn(item.y - item.h! / 2);
+    const bottom = fn(item.y + item.h! / 2);
+    return { ...item, y: (top + bottom) / 2, h: bottom - top };
+  });
+}
+
+export const LEVEL1_PARALLAX: readonly ParallaxItem[] = shiftParallax(RAW_PARALLAX, Y);
 
 /** Offset of a layer for the camera at world `cameraY` (the layer container's `y`). */
 export function layerOffset(cameraY: number, factor: number): number {

@@ -2,7 +2,9 @@ import { LAB_CONSTANTS as L } from '../../../game/hazards/labConstants';
 import type { CheckpointDef, DepthStop, DoorDef, LevelDef, SectionDef, SolidDef } from '../../../game/level/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { RectShape, Vec2 } from '../../../physics/types';
-import { makeShift, shiftLevel, type Gap } from './levelShift';
+import { LEVEL1_GAPS } from './level1Gaps';
+import { LEVEL1_EXTENSIONS } from './level1Extensions';
+import { makeShift, shiftLevel } from './levelShift';
 
 /**
  * Level 1 — Underwater Laboratory (3000 m → 2000 m), greybox data.
@@ -532,8 +534,7 @@ const RAW_MAP: LevelDef = {
 // new stretch is then filled with ledges and hazards authored in final coordinates (`Y`).
 // With no gaps the level is exactly the original one (a test pins that down).
 
-/** Insertions that lengthen the level, in raw Y (see plan 05, stage W). */
-export const LEVEL1_GAPS: readonly Gap[] = [];
+export { LEVEL1_GAPS };
 
 /** Raw Y → final Y. Use it for every position written as a literal outside this file (the script). */
 export const Y = makeShift(LEVEL1_GAPS);
@@ -550,4 +551,12 @@ export const SHAFT_DOOR_Y = Y(RAW_SHAFT_DOOR_Y);
 export const LEVEL1_BLACKOUT_ZONE = { top: Y(RAW_LEVEL1_BLACKOUT_ZONE.top), bottom: Y(RAW_LEVEL1_BLACKOUT_ZONE.bottom) };
 export const CHASE_TRIGGER_Y = Y(RAW_CHASE_TRIGGER_Y);
 
-export const LEVEL1_MAP: LevelDef = shiftLevel(RAW_MAP, Y);
+const SHIFTED_MAP = shiftLevel(RAW_MAP, Y);
+
+/** The shifted map plus the content of every inserted stretch (final coordinates). */
+export const LEVEL1_MAP: LevelDef = {
+  ...SHIFTED_MAP,
+  solids: [...SHIFTED_MAP.solids, ...LEVEL1_EXTENSIONS.flatMap((e) => e.solids)],
+  shrimps: [...SHIFTED_MAP.shrimps, ...LEVEL1_EXTENSIONS.flatMap((e) => e.shrimps)],
+  platforms: [...(SHIFTED_MAP.platforms ?? []), ...LEVEL1_EXTENSIONS.flatMap((e) => e.platforms)],
+};

@@ -117,6 +117,27 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'quarantine-longer',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Dłuższa Kwarantanna (pierwsza sekcja) i pierwszy ruchomy wózek',
+    startSection: 0,
+    startLabel: 'Prolog (zbiornik)',
+    steps: [
+      'Zagraj pierwszą sekcję od prologu aż do szarej tabliczki „QUARANTINE” i pierwszego kabla (w obu trybach grafiki; przełączasz klawiszem V).',
+      'Po pierwszej dyszy z bąbelkami wspinaj się dalej zygzakiem w górę. W otwartej wodzie zobaczysz szary wózek na szynie: chwilę stoi, drży, potem jedzie w poprzek. Spróbuj z niego skorzystać, a potem przejść ten odcinek bez niego, tylko po półkach.',
+      'Podlatuj do krewetek po drodze (jedna wisi nad prawym końcem szyny wózka).',
+      'Zginąć możesz specjalnie, żeby sprawdzić, czy po restarcie wózek wraca na swoje miejsce.',
+    ],
+    check: [
+      'Sekcja jest wyraźnie dłuższa niż wcześniej (około 3 000 px zamiast 1 800), ale nie nudzi: cały czas jest nowe miejsce do skoku.',
+      'Po drodze nic Cię nie zaskakuje: wózek jest bezpieczny, nic go nie otacza, nie ma przeszkód zadających obrażenia poza kablem na końcu sekcji.',
+      'Bez wózka też da się wspiąć: półki wystarczą.',
+      'Tło (okna, lampy, rury w oprawie Docelowa) nie ma dziur ani przesunięć w nowym odcinku, a licznik głębokości płynnie spada z 3000 m.',
+    ],
+    report: 'Czy sekcja się dłuży? Gdzie była nuda lub za duża przerwa bez wyzwania? Czy wózek jest czytelny i czy chciało Ci się z niego skorzystać?',
+  },
+  {
     id: 'drawn-shrimp',
     kind: 'stage',
     added: '2026-12-18',

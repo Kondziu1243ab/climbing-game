@@ -68,6 +68,8 @@ const state = () =>
     };
   })()`);
 const place = (x, y) => page.evaluate(`${RT}.player.respawn({ x: ${x}, y: ${y} })`);
+// Positions below are written in the map's raw coordinates; the level may have been lengthened (gaps).
+const rawY = (y) => page.evaluate(`import('/src/levels/level1-laboratorium/data/level1Map.ts').then((m) => m.Y(${y}))`);
 const shot = async (dx, dy) => {
   // Slingshot aim (default): drag away from where you want to go and release.
   await page.mouse.move(210, 500);
@@ -133,7 +135,7 @@ try {
   await page.screenshot({ path: `${OUT}/01-first-shots.png` });
 
   // Group-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
-  await place(380, -3100);
+  await place(380, await rawY(-3100));
   await page.waitForTimeout(500);
   const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.chrome.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y, clock: window.__engine.currentScene.worldClock.time })`);
   let tipS = await tipState();
@@ -168,10 +170,10 @@ try {
       offline: r.isGroupOffline('hall'), armed: r.nets.filter((n) => n.def.group === 'hall' && n.armed).length }; })()`);
   let hall = await hallState();
   check(hall.zoom < 0.8 && hall.high && !hall.low, `airlock checkpoint: airlock cycled, camera pulled back (zoom ${hall.zoom.toFixed(2)})`);
-  await place(225, -8900);
+  await place(225, await rawY(-8900));
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/18-machine-hall.png` });
-  await place(50, -9540 - 16);
+  await place(50, (await rawY(-9540)) - 16);
   await page.waitForTimeout(300);
   await shot(-60, 120);
   await page.waitForTimeout(500);
@@ -191,7 +193,7 @@ try {
   s = await state();
   check(s.checkpoint === 4 && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
   const restartsBefore = s.restarts;
-  await place(115, -13476); // a shaft ledge above the chase trigger; then stay still
+  await place(115, await rawY(-13476)); // a shaft ledge above the chase trigger; then stay still
   await page.waitForTimeout(400);
   s = await state();
   check(s.chase === 'running', 'the chase starts above its trigger');

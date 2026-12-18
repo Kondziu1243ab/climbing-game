@@ -3,7 +3,7 @@ import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Vec2 } from '../../physics/types';
 import { GameplayRuntime } from '../GameplayRuntime';
 import type { LevelDef } from '../level/LevelDef';
-import { aimAt, type ReachNode } from './reachability';
+import { aimAt, checkSectionRoute, type ReachNode, type ReachOptions, type ReachResult } from './reachability';
 
 /**
  * Plays a route found by `checkSectionRoute` in the real gameplay runtime, with every timed
@@ -148,4 +148,53 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
     waits.push(chosen);
   }
   return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: null };
+}
+
+/**
+ * Search settings tried in turn by `findPlayableRoute`. The route search takes the first route it
+ * finds, and a route can be fragile (a landing that a real run misses by a few px); a level is
+ * passable when *some* route can be played, so the next settings pick a different route.
+ */
+export const ROUTE_SEARCH_VARIANTS: readonly ReachOptions[] = [
+  {},
+  { angles: 36 },
+  { angles: 44 },
+  { angles: 48 },
+  { cell: 18 },
+  { cell: 26 },
+  { angles: 32, powers: [1, 0.8, 0.55, 0.35] },
+  { angles: 60, powers: [1, 0.85, 0.7, 0.55, 0.4] },
+];
+
+export interface PlayableRoute {
+  route: ReachResult;
+  run: ReplayResult;
+  /** How many search settings were tried (1 = the default one worked). */
+  attempts: number;
+}
+
+/**
+ * Finds a route for a section that the real runtime can play with every hazard running: the first
+ * search variant whose route replays cleanly. When none does, returns the default variant's result
+ * (so the failure message is the usual one).
+ */
+export function findPlayableRoute(
+  level: LevelDef,
+  sectionIndex: number,
+  replay: ReplayOptions = {},
+  variants: readonly ReachOptions[] = ROUTE_SEARCH_VARIANTS,
+): PlayableRoute {
+  let first: PlayableRoute | null = null;
+  for (let i = 0; i < variants.length; i++) {
+    const route = checkSectionRoute(level, sectionIndex, variants[i]);
+    if (!route.passable) {
+      first ??= { route, run: { landed: 0, shots: 0, waits: [], timeS: 0, minChaseGap: null, blockedAt: 0, reason: 'no route' }, attempts: i + 1 };
+      continue;
+    }
+    const run = replayRoute(level, sectionIndex, route.path, replay);
+    const result = { route, run, attempts: i + 1 };
+    if (run.blockedAt === null) return result;
+    first ??= result;
+  }
+  return first!;
 }

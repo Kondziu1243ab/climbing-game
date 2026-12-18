@@ -196,8 +196,11 @@ export function checkSectionRoute(level: LevelDef, sectionIndex: number, options
   const { world, finishId } = routeWorld(level, section.top - 500, section.bottom + 400, section.spawn.y);
   const fallLimitY = section.bottom + 300;
 
+  // The merge grid is laid out from the section's spawn, so lengthening the level below a section
+  // (shifting it as a whole) cannot change which attach points the search merges.
+  const originY = section.spawn.y;
   const key = (p: Vec2, n: Vec2) =>
-    `${Math.round(p.x / opts.cell)},${Math.round(p.y / opts.cell)},${Math.round(n.x)},${Math.round(n.y)}`;
+    `${Math.round(p.x / opts.cell)},${Math.round((p.y - originY) / opts.cell)},${Math.round(n.x)},${Math.round(n.y)}`;
   const start: ReachNode = { position: { ...section.spawn }, normal: { ...section.spawnNormal } };
   const parent = new Map<string, string | null>();
   const nodes = new Map<string, ReachNode>();

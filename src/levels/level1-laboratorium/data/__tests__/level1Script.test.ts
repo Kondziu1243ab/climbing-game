@@ -4,7 +4,7 @@ import { GameplayRuntime, type RuntimeEvents } from '../../../../game/GameplayRu
 import type { ScriptAction } from '../../../../game/script/LevelScript';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
 import type { Vec2 } from '../../../../physics/types';
-import { AIRLOCK, HALL_GROUP, LAB_GROUP, LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK } from '../level1Map';
+import { AIRLOCK, HALL_GROUP, LAB_GROUP, LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK, Y } from '../level1Map';
 import { LEVEL1_BACKDROP } from '../level1Backdrop';
 import { LEVEL1 } from '../level1Script';
 
@@ -78,7 +78,7 @@ describe('level 1 script', () => {
   it('the station mood follows the climb', () => {
     const r = make({}, false);
     const states: string[] = [];
-    for (const y of [-300, -1000, -1900, -4900, -6100, -10300]) {
+    for (const y of [-300, -1000, -1900, -4900, -6100, -10300].map(Y)) {
       place(r, { x: 225, y });
       run(r, 0.05);
       states.push(`${r.station.state}:${r.station.panel}`);
@@ -110,7 +110,7 @@ describe('level 1 script', () => {
     r.teleportToSection(4);
     expect(door(r, 'shaft-door')).toBe('closed');
     expect(r.chase!.armed).toBe(false);
-    place(r, { x: 100, y: -12100 - 16 });
+    place(r, { x: 100, y: Y(-12100) - 16 });
     run(r, 0.5);
     expect(r.station.state).toBe('LOCKDOWN');
     expect(door(r, 'shaft-door')).toBe('closed');
@@ -122,7 +122,7 @@ describe('level 1 script', () => {
   it('the closed shaft door blocks the way up', () => {
     const r = make({}, false);
     r.teleportToSection(4);
-    place(r, { x: 225, y: -12456 });
+    place(r, { x: 225, y: Y(-12456) });
     r.player.body.state = 'SWIMMING';
     r.player.body.velocity.y = -900;
     run(r, 0.5);
@@ -229,7 +229,7 @@ describe('level 1 script', () => {
     it('a shot from the shelf beside the lab sensor shuts all its arms down until a restart', () => {
       const r = make({}, false);
       r.teleportToSection(1);
-      place(r, { x: 40, y: -3230 - C.PLAYER_PHYSICS_R });
+      place(r, { x: 40, y: Y(-3230) - C.PLAYER_PHYSICS_R });
       expect(groupNets(r, LAB_GROUP)).toHaveLength(3);
       r.queueRelease({ x: 60, y: -120 });
       run(r, 0.1);
@@ -246,7 +246,7 @@ describe('level 1 script', () => {
       let tripped = 0;
       const r = make({ sensorTripped: () => tripped++ }, false);
       r.teleportToSection(3);
-      const probe = { x: 225, y: -9000 };
+      const probe = { x: 225, y: Y(-9000) };
       expect(suction(r).kind === 'directional' && suction(r).contains(probe)).toBe(true);
       const sensor = r.sensors.find((s) => s.group === HALL_GROUP)!;
       r.tripSensor(sensor);
