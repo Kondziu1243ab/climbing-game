@@ -9,6 +9,7 @@ import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
 import { musicLayers } from '../../audio/MusicDirector';
+import { depthAtY } from '../../game/depthMapping';
 import { FAIL_MESSAGE_S, GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
@@ -212,8 +213,15 @@ export class Level1Laboratorium extends GameplayScene {
   protected override onCheckpoint(index: number): void {
     if (index > 0) {
       this.engine.audio.playSfx('checkpoint');
-      this.showMessage(t('level_checkpoint'), 0x99f6e4);
+      this.showToast('checkpoint', t('level_checkpoint'));
     }
+  }
+
+  protected override sectionCardText(index: number): string | null {
+    const section = this.level.sections[index];
+    if (!section) return null;
+    const depth = Math.round(depthAtY(this.level.depth, section.bottom) / 10) * 10;
+    return `${depth} m — ${this.sectionName(index)}`;
   }
 
   /** The valve is reached: the finale cutscene (level script) takes over. */
