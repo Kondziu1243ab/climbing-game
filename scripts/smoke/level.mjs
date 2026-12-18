@@ -69,6 +69,7 @@ const state = () =>
   })()`);
 const place = (x, y) => page.evaluate(`${RT}.player.respawn({ x: ${x}, y: ${y} })`);
 // Positions below are written in the map's raw coordinates; the level may have been lengthened (gaps).
+const cpIndex = (id) => page.evaluate(`import('/src/levels/level1-laboratorium/data/level1Map.ts').then((m) => m.LEVEL1_MAP.checkpoints.findIndex((c) => c.id === '${id}'))`);
 const rawY = (y) => page.evaluate(`import('/src/levels/level1-laboratorium/data/level1Map.ts').then((m) => m.Y(${y}))`);
 const shot = async (dx, dy) => {
   // Slingshot aim (default): drag away from where you want to go and release.
@@ -163,7 +164,7 @@ try {
 
   // Machine hall: restart at the airlock checkpoint (airlock cycled, camera pulled back), then the
   // hall sensor shuts the arms and the suction down
-  await page.evaluate(`${RT}.restartAtCheckpoint(2)`);
+  await page.evaluate(`${RT}.restartAtCheckpoint(${await cpIndex('cp-airlock')})`);
   await page.waitForTimeout(600);
   const hallState = () => page.evaluate(`(() => { const sc = window.__engine.currentScene; const r = sc.runtime;
     return { zoom: sc.camera.zoomState.zoom, high: !r.doors.get('airlock-high').enabled, low: !r.doors.get('airlock-low').enabled,
@@ -191,7 +192,7 @@ try {
   await page.keyboard.press('7');
   await page.waitForTimeout(300);
   s = await state();
-  check(s.checkpoint === 4 && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
+  check(s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
   const restartsBefore = s.restarts;
   await place(115, await rawY(-13476)); // a shaft ledge above the chase trigger; then stay still
   await page.waitForTimeout(400);
@@ -212,7 +213,7 @@ try {
   await page.mouse.click(screen.x, screen.y);
   await page.waitForTimeout(500);
   s = await state();
-  check(s.restarts > restartsBefore && s.checkpoint === 4 && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
+  check(s.restarts > restartsBefore && s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
     `restart at checkpoint 2 (y ${Math.round(s.y)}, station ${s.station}, chase ${s.chase})`);
 
   // Finale: into the valve from below

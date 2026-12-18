@@ -32,13 +32,14 @@ describe('level 1 map: structure', () => {
   });
 
   it('places CP1 at section 3, checkpoints before and after the machine hall and CP2 before the chase', () => {
-    const [start, cp1, airlock, afterHall, cp2] = MAP.checkpoints;
+    const byId = (id: string) => MAP.checkpoints.find((c) => c.id === id)!;
+    const [start, cp1, airlock, afterHall, cp2] = ['start', 'cp1-filtration', 'cp-airlock', 'cp-after-hall', 'cp2-safe-pocket'].map(byId);
     expect(start.spawn.y).toBeLessThanOrEqual(0);
     expect(cp1.activateY).toBe(MAP.sections[2].bottom);
     expect(airlock.activateY).toBe(MAP.sections[3].bottom);
     expect(afterHall.activateY).toBe(MAP.sections[4].bottom);
     expect(cp2.activateY).toBe(MAP.sections[5].bottom);
-    expect(MAP.checkpoints).toHaveLength(5);
+    expect(MAP.checkpoints).toHaveLength(7); // + the two mid-section ones of the lengthened stretches
   });
 
   it('keeps eaten shrimps eaten until a restart', () => {

@@ -574,4 +574,9 @@ export const LEVEL1_MAP: LevelDef = {
   jets: [...(SHIFTED_MAP.jets ?? []), ...extra('jets')],
   clamps: [...(SHIFTED_MAP.clamps ?? []), ...extra('clamps')],
   doors: [...(SHIFTED_MAP.doors ?? []), ...extra('doors')],
+  // Extra checkpoints stand on top of ledges of the new stretches; the list stays ordered bottom → top.
+  checkpoints: [
+    ...SHIFTED_MAP.checkpoints,
+    ...LEVEL1_EXTENSIONS.flatMap((e) => e.checkpoints ?? []).map((c) => ({ id: c.id, spawn: onTop(c.x, c.ledgeTop), spawnNormal: UP, activateY: c.ledgeTop })),
+  ].sort((a, b) => b.activateY - a.activateY),
 };

@@ -20,6 +20,15 @@ export interface Level1Extension {
   clamps?: SideClampDef[];
   doors?: DoorDef[];
   zones?: ZoneDef[];
+  /** Extra checkpoints: a respawn standing on top of a sticky ledge of this stretch. */
+  checkpoints?: ExtensionCheckpoint[];
+}
+
+export interface ExtensionCheckpoint {
+  id: string;
+  /** Centre x and top y of the ledge the player respawns on. */
+  x: number;
+  ledgeTop: number;
 }
 
 const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: { kind: 'rect', x, y, w, h }, surface: 'SAFE_STICKY' });
@@ -71,6 +80,7 @@ const aquariumsGlass: Level1Extension = {
     S(175, A0 - 550, 100, 18), // centre
     S(330, A0 - 720, 120, 18), // right (the old first net ledge sits at A0 - 890)
   ],
+  checkpoints: [{ id: 'cp-aquariums-mid', x: 390, ledgeTop: A0 - 720 }],
   breakables: [
     { shape: { kind: 'rect', x: 0, y: A0 - 330, w: 110, h: 110 } },
     { shape: { kind: 'rect', x: 0, y: A0 - 690, w: 110, h: 110 } },
@@ -121,6 +131,7 @@ const filtrationFloats: Level1Extension = {
     S(300, F0 - 600, 110, 18),
     S(30, F0 - 770, 110, 18),
   ],
+  checkpoints: [{ id: 'cp-filtration-mid', x: 85, ledgeTop: F0 - 770 }],
   jets: [
     { origin: { x: 85, y: F0 - 90 }, length: 260 },
     { origin: { x: 355, y: F0 - 600 }, length: 260, pulse: true, offset: 0.8 },

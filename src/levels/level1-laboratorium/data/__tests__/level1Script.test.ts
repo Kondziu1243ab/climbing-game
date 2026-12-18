@@ -300,12 +300,12 @@ describe('level 1 script', () => {
     it('restarting at the airlock checkpoint finds the airlock cycled; past the hall the zoom is back to 1', () => {
       const zooms: number[] = [];
       const r = make({ scriptAction: (a) => a.type === 'zoom' && zooms.push(a.to) }, false);
-      r.restartAtCheckpoint(2);
+      r.restartAtCheckpoint(LEVEL1.checkpoints.findIndex((c) => c.id === 'cp-airlock'));
       expect(door(r, 'airlock-low')).toBe('closed');
       expect(door(r, 'airlock-high')).toBe('open');
       expect(r.controlsLocked).toBe(false);
       expect(zooms.at(-1)).toBeLessThan(0.8);
-      r.restartAtCheckpoint(3);
+      r.restartAtCheckpoint(LEVEL1.checkpoints.findIndex((c) => c.id === 'cp-after-hall'));
       expect(zooms.at(-1)).toBe(1);
     });
   });

@@ -14,7 +14,8 @@
     "test:slow": "vitest run --dir src \"slow.test\"",
     "check": "tsc --noEmit && vitest run --exclude \"**/*.slow.test.ts\" --reporter=dot",
     "smoke:level": "node scripts/smoke/level.mjs",
-    "smoke:devtools": "node scripts/smoke/devtools.mjs"
+    "smoke:devtools": "node scripts/smoke/devtools.mjs",
+    "pacing": "vitest run --dir src \"Pacing.slow\""
   },
   "dependencies": {
     "gsap": "^3.15.1",
