@@ -10,12 +10,12 @@ import {
   RIB_SLICE,
   signTexture,
   type BackdropTextures,
-} from '../../../art/backdropTextures';
+} from '../art/backdropTextures';
 import { sectionPaletteAt } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { SectionDef } from '../../../game/LevelDef';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
-import { itemWorldY, layerOffset, PARALLAX_FACTOR, type ParallaxItem, type ParallaxLayerId } from '../level1Parallax';
+import type { SectionDef } from '../../../game/level/LevelDef';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
+import { itemWorldY, layerOffset, PARALLAX_FACTOR, type ParallaxItem, type ParallaxLayerId } from '../data/level1Parallax';
 
 const FLANGE_SPACING = 260;
 const MULLION_PX = 8;

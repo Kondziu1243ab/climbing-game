@@ -1,5 +1,5 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
-import type { OctopusPalette, OctopusShape, OctopusSkin } from '../entities/skins';
+import type { OctopusPalette, OctopusShape, OctopusSkin } from '../game/entities/skins';
 import { HERO_FX } from './palette';
 import type { TextureFactory } from './TextureFactory';
 

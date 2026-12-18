@@ -3,9 +3,9 @@ import { Circle, Container, Graphics, Text } from 'pixi.js';
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
-import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } from '../entities/skins';
+import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } from '../game/entities/skins';
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
-import { UI_FONT } from './fonts';
+import { UI_FONT } from '../app/fonts';
 import { PillButton } from './PillButton';
 
 /** What the start menu asks of the level scene under it. */

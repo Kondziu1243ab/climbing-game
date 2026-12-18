@@ -1,9 +1,9 @@
 import { Container, Sprite } from 'pixi.js';
-import { hazardTextures, INK_PUFF_R } from '../../../../art/hazardTextures';
+import { hazardTextures, INK_PUFF_R } from '../../art/hazardTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import type { InkCloud } from '../../../../entities/hazards/InkCloud';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import type { InkCloud } from '../../../../game/hazards/InkCloud';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 
 /** Puffs per cloud and clouds drawn at once (a shot leaves one cloud that lives about a second). */
 const PUFFS = 6;

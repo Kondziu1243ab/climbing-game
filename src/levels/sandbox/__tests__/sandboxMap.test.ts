@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import { PhysicsWorld } from '../../../physics/PhysicsWorld';
 import type { PhysicsBody } from '../../../physics/types';
-import { staticWorldFor, validateLevel } from '../../../game/levelValidation';
+import { staticWorldFor, validateLevel } from '../../../game/level/levelValidation';
 import { SANDBOX_MAP } from '../sandboxMap';
 
 function worldFromMap(): PhysicsWorld {

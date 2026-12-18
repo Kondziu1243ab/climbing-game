@@ -1,5 +1,5 @@
 import type { SoundId } from '../audio/types';
-import type { CyclePhase, CycleTimeline } from '../entities/hazards/CycleTimeline';
+import type { CyclePhase, CycleTimeline } from './hazards/CycleTimeline';
 import type { GameplayRuntime } from './GameplayRuntime';
 
 /** Hazards farther than this from the player (vertically, world px) stay silent. */

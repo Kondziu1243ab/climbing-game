@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../engine/TimeController';
-import { LAB_CONSTANTS as L } from '../../entities/hazards/labConstants';
+import { LAB_CONSTANTS as L } from '../hazards/labConstants';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { RectShape, Vec2 } from '../../physics/types';
 import { GameplayRuntime, type RuntimeEvents } from '../GameplayRuntime';
-import type { LevelDef } from '../LevelDef';
+import type { LevelDef } from '../level/LevelDef';
 
 const UP = { x: 0, y: -1 };
 const rect = (x: number, y: number, w: number, h: number): RectShape => ({ kind: 'rect', x, y, w, h });

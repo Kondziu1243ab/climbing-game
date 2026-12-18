@@ -1,12 +1,12 @@
 import { Container, Sprite } from 'pixi.js';
-import { backdropTextures } from '../../../art/backdropTextures';
+import { backdropTextures } from '../art/backdropTextures';
 import { AMBIENT_FX_PALETTE, sectionPaletteAt } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { SectionDef } from '../../../game/LevelDef';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import type { SectionDef } from '../../../game/level/LevelDef';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { RateEmitter } from '../../../vfx/emitters';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
-import type { LabBackdropDef } from '../level1Backdrop';
+import type { LabBackdropDef } from '../data/level1Backdrop';
 
 const GRATE_RATE = 3;
 const FEED_RATE = 2.5;

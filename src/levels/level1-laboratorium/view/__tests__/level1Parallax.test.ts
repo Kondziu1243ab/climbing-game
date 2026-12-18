@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { itemWorldY, LEVEL1_PARALLAX, PARALLAX_FACTOR } from '../../level1Parallax';
-import { LEVEL1 } from '../../level1Script';
+import { itemWorldY, LEVEL1_PARALLAX, PARALLAX_FACTOR } from '../../data/level1Parallax';
+import { LEVEL1 } from '../../data/level1Script';
 
 describe('level 1 parallax', () => {
   it('lines an item up with the camera at its own Y, and drifts slower around it', () => {

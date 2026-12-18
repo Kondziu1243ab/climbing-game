@@ -1,13 +1,13 @@
 import { Container, Sprite, TilingSprite } from 'pixi.js';
-import { faunaTextures, type FaunaTextures } from '../../../art/faunaTextures';
+import { faunaTextures, type FaunaTextures } from '../art/faunaTextures';
 import { CURRENT_PALETTE, SHRIMP_PALETTE } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { Shrimp } from '../../../entities/Shrimp';
+import type { Shrimp } from '../../../game/entities/Shrimp';
 import type { RectShape, Vec2 } from '../../../physics/types';
-import type { HazardArt, HazardKind } from '../../../ui/gameplay/hazardArt';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import type { HazardArt, HazardKind } from '../../../render/contracts/hazardArt';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
-import type { ZoneDef } from '../../../game/LevelDef';
+import type { ZoneDef } from '../../../game/level/LevelDef';
 
 /** A machine-driven current winds down over about this long once its group goes offline (s). */
 const WIND_DOWN_S = 1.8;

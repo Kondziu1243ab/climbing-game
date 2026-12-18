@@ -3,8 +3,7 @@ import { AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type Quali
 import { TextureFactory } from '../art/TextureFactory';
 import { FrameGate } from './FrameGate';
 import { AudioManager } from '../audio/AudioManager';
-import { PerfMonitor } from '../debug/PerfMonitor';
-import { LevelManager } from '../levels/LevelManager';
+import { PerfMonitor } from '../devtools/PerfMonitor';
 import { PHYSICS_CONSTANTS } from '../physics/constants';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { Camera } from './Camera';
@@ -30,7 +29,6 @@ export class Engine {
   public readonly audio = new AudioManager();
   public readonly camera = new Camera();
   public readonly input = new InputManager();
-  public readonly levels = new LevelManager();
   public readonly time = new TimeController();
 
   /** Frame times and object counts (plan 03, H1); created in `init`. */

@@ -1,13 +1,13 @@
 import { Container, NineSliceSprite, Sprite } from 'pixi.js';
-import { hazardTextures } from '../../../../art/hazardTextures';
+import { hazardTextures } from '../../art/hazardTextures';
 import { HAZARD_PALETTE, SHAFT_PALETTE } from '../../../../art/palette';
-import { BOLT_SLICE, FACE_REPEAT, RAIL_SLICE, shaftTextures, type ShaftTextures } from '../../../../art/shaftTextures';
+import { BOLT_SLICE, FACE_REPEAT, RAIL_SLICE, shaftTextures, type ShaftTextures } from '../../art/shaftTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import { LAB_CONSTANTS as L } from '../../../../entities/hazards/labConstants';
-import type { SideClamp } from '../../../../entities/hazards/SideClamp';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { clampLook } from '../../../../ui/gameplay/hazardVisuals';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import { LAB_CONSTANTS as L } from '../../../../game/hazards/labConstants';
+import type { SideClamp } from '../../../../game/hazards/SideClamp';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { clampLook } from '../../../../render/looks/hazardVisuals';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../../vfx/WorldVfx';
 
 const BAND_PAD = 30;

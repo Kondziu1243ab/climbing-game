@@ -1,0 +1,151 @@
+import { TimeController } from '../../engine/TimeController';
+import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
+import type { Vec2 } from '../../physics/types';
+import { GameplayRuntime } from '../GameplayRuntime';
+import type { LevelDef } from '../level/LevelDef';
+import { aimAt, type ReachNode } from './reachability';
+
+/**
+ * Plays a route found by `checkSectionRoute` in the real gameplay runtime, with every timed
+ * hazard running. Like a careful player, before each shot it may wait on the wall (in steps of
+ * `waitStepS`, up to `maxWaitS`) for a moment when the shot lands where planned without a hit.
+ *
+ * Before each shot it re-aims from where it really landed (`aimAt`). The runtime is
+ * deterministic, so each candidate wait is tried by replaying the section from its spawn with the
+ * waits chosen so far.
+ */
+
+export interface ReplayOptions {
+  maxWaitS?: number;
+  waitStepS?: number;
+  /** How close the landing must be to the planned attach point. */
+  tolerance?: number;
+  /** Difficulty hazard speed (1 = normal). */
+  hazardSpeedMultiplier?: number;
+  /** Chase speed (× base); default derived from the hazard speed. */
+  chaseSpeedMultiplier?: number;
+  /** Extra time spent aiming before every shot, like a human player (s). Default 0. */
+  aimDelayS?: number;
+}
+
+export interface ReplayResult {
+  /** Shots that landed safely, out of `path.length - 1`. */
+  landed: number;
+  shots: number;
+  /** Chosen wait before each landed shot (s). */
+  waits: number[];
+  /** Simulated time of the clean run (s). */
+  timeS: number;
+  /** Closest the bulkhead chase came to the player during the clean run (px), or null without a chase. */
+  minChaseGap: number | null;
+  /** First shot no wait could make safe (index into the path), or null. */
+  blockedAt: number | null;
+  /** What went wrong with the blocked shot when fired without waiting. */
+  reason?: string;
+}
+
+const MAX_DRAG = 200;
+/** Ink refills 0.15 s after attaching; a player never shoots faster than this. */
+const SETTLE_STEPS = 15;
+const MAX_FLIGHT_STEPS = 60 * 4;
+
+function pullFor(dir: Vec2, power: number): Vec2 {
+  const raw = Math.pow(power, 1 / C.POWER_CURVE_EXPONENT);
+  const len = C.MIN_DRAG_PX + raw * (MAX_DRAG - C.MIN_DRAG_PX) + 0.01;
+  return { x: dir.x * len, y: dir.y * len };
+}
+
+interface Attempt {
+  ok: boolean;
+  timeS: number;
+  minChaseGap?: number | null;
+  reason?: string;
+}
+
+function attempt(
+  level: LevelDef,
+  sectionIndex: number,
+  path: ReachNode[],
+  waitSteps: number[],
+  tolerance: number,
+  speed: number,
+  aimSteps: number,
+  chaseSpeed: number | undefined,
+): Attempt {
+  let hit: string | null = null;
+  const runtime = new GameplayRuntime(level, {
+    time: new TimeController(),
+    getPull: () => null,
+    getMaxDrag: () => MAX_DRAG,
+    maxHp: 99,
+    inkRestoreMultiplier: 1,
+    hazardSpeedMultiplier: speed,
+    chaseSpeedMultiplier: chaseSpeed,
+    events: { hit: (collider) => (hit ??= `hit by ${collider.id} at y=${Math.round(runtime.player.body.position.y)}`) },
+  });
+  // The bot proves the route with every machine running: a sensor it brushes past with ink would
+  // switch currents off and change its pre-computed shots, so sensors are ignored here.
+  runtime.sensors.length = 0;
+  runtime.respawn();
+  runtime.teleportToSection(sectionIndex);
+  let steps = 0;
+  let minChaseGap: number | null = null;
+  const tick = () => {
+    runtime.fixedUpdate(C.FIXED_DT);
+    steps++;
+    const chase = runtime.chase;
+    if (chase?.running) {
+      const gap = chase.gap(runtime.player.body.position.y);
+      minChaseGap = minChaseGap === null ? gap : Math.min(minChaseGap, gap);
+    }
+  };
+  for (let i = 0; i < waitSteps.length; i++) {
+    const node = path[i + 1];
+    for (let k = 0; k < SETTLE_STEPS + aimSteps + waitSteps[i]; k++) tick();
+    if (hit) return { ok: false, timeS: 0, reason: `while waiting: ${hit}` };
+    if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'not attached before the shot' };
+    // Re-aim from where the player really landed (a few px off the plan changes a lot).
+    const body = runtime.player.body;
+    const from = { position: { ...body.position }, normal: { ...body.surfaceNormal } };
+    const shot = aimAt(level, sectionIndex, from, node.position, node.shot!) ?? node.shot!;
+    runtime.queueRelease(pullFor(shot.direction, shot.power));
+    tick();
+    for (let k = 0; k < MAX_FLIGHT_STEPS && runtime.player.body.state !== 'ATTACHED'; k++) tick();
+    const p = runtime.player.body.position;
+    if (hit) return { ok: false, timeS: 0, reason: hit };
+    if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'never attached' };
+    if (Math.hypot(p.x - node.position.x, p.y - node.position.y) > tolerance) {
+      return { ok: false, timeS: 0, reason: `landed at ${Math.round(p.x)},${Math.round(p.y)}` };
+    }
+  }
+  return { ok: true, timeS: steps * C.FIXED_DT, minChaseGap };
+}
+
+export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNode[], options: ReplayOptions = {}): ReplayResult {
+  const maxWait = Math.round((options.maxWaitS ?? 4) / C.FIXED_DT);
+  const waitStep = Math.max(1, Math.round((options.waitStepS ?? 0.1) / C.FIXED_DT));
+  const tolerance = options.tolerance ?? 30;
+  const speed = options.hazardSpeedMultiplier ?? 1;
+  const aimSteps = Math.round((options.aimDelayS ?? 0) / C.FIXED_DT);
+  const waits: number[] = [];
+  let timeS = 0;
+  let minChaseGap: number | null = null;
+  for (let n = 1; n < path.length; n++) {
+    let chosen: number | null = null;
+    for (let w = 0; w <= maxWait; w += waitStep) {
+      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed, aimSteps, options.chaseSpeedMultiplier);
+      if (result.ok) {
+        chosen = w;
+        timeS = result.timeS;
+        minChaseGap = result.minChaseGap ?? null;
+        break;
+      }
+    }
+    if (chosen === null) {
+      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed, aimSteps, options.chaseSpeedMultiplier).reason;
+      return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: n, reason };
+    }
+    waits.push(chosen);
+  }
+  return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: null };
+}

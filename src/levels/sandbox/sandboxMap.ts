@@ -1,4 +1,4 @@
-import type { CheckpointDef, LevelDef, SectionDef, SolidDef } from '../../game/LevelDef';
+import type { CheckpointDef, LevelDef, SectionDef, SolidDef } from '../../game/level/LevelDef';
 import type { RectShape, Vec2 } from '../../physics/types';
 
 /**

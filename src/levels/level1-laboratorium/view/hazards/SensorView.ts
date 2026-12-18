@@ -1,13 +1,13 @@
 import { Container, Sprite } from 'pixi.js';
 import { HAZARD_PALETTE, HERO_FX } from '../../../../art/palette';
-import { sensorTextures, type SensorTextures } from '../../../../art/sensorTextures';
+import { sensorTextures, type SensorTextures } from '../../art/sensorTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import type { GroupSensor } from '../../../../entities/hazards/GroupSensor';
-import type { NetArm } from '../../../../entities/hazards/NetArm';
+import type { GroupSensor } from '../../../../game/hazards/GroupSensor';
+import type { NetArm } from '../../../../game/hazards/NetArm';
 import type { RectShape } from '../../../../physics/types';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { sensorLook, shutdownDelay } from '../../../../ui/gameplay/hazardVisuals';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { sensorLook, shutdownDelay } from '../../../../render/looks/hazardVisuals';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../../vfx/WorldVfx';
 
 const BAND_PAD = 60;

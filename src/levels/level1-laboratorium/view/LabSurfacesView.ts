@@ -1,11 +1,11 @@
 import { Container, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
-import { SURFACE_SLICE, surfaceTextures, type SurfaceTextures } from '../../../art/surfaceTextures';
+import { SURFACE_SLICE, surfaceTextures, type SurfaceTextures } from '../art/surfaceTextures';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { LevelDef, SolidDef } from '../../../game/LevelDef';
+import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape, Shape } from '../../../physics/types';
-import type { SurfacesArt } from '../../../ui/gameplay/surfacesArt';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { chunkOf, glints, padArrow, padSize, plates, rivets, spread } from './surfaceLayout';
 
 /** World px of Y per detail chunk (rivets, plates, glints): one visibility switch per chunk. */

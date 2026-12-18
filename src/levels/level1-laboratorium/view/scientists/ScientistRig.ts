@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { RIG, type ScientistTextures, type ScientistVariant } from '../../../../art/scientistTextures';
+import { RIG, type ScientistTextures, type ScientistVariant } from '../../art/scientistTextures';
 import { depthScale, restPose, type RigPose } from './rigPose';
 
 /** Loops played while nobody animates the scientist (only when the window is on screen). */

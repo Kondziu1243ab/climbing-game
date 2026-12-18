@@ -1,9 +1,9 @@
 import { Container, TilingSprite } from 'pixi.js';
-import { FRAME_PANEL, FRAME_PIPE, frameTextures } from '../../../art/frameTextures';
+import { FRAME_PANEL, FRAME_PIPE, frameTextures } from '../art/frameTextures';
 import { sectionPaletteAt } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { SectionDef } from '../../../game/LevelDef';
-import type { WorldBand } from '../../../ui/gameplay/worldBand';
+import type { SectionDef } from '../../../game/level/LevelDef';
+import type { WorldBand } from '../../../render/looks/worldBand';
 
 interface Side {
   panel: TilingSprite;

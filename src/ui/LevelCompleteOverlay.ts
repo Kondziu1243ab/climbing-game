@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../anim/motion';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
 import { PillButton } from './PillButton';
-import { UI_FONT } from './fonts';
+import { UI_FONT } from '../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 /** Share of the screen height the panel may take, from the bottom (the finale stays visible above). */

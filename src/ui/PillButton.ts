@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
-import { UI_FONT } from './fonts';
+import { UI_FONT } from '../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 

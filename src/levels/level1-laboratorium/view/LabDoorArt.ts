@@ -2,11 +2,11 @@ import { prefersReducedMotion } from '../../../anim/motion';
 import { Container, Graphics, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { EASES } from '../../../anim/gsapSetup';
-import { doorTextures, GASKET_SLICE, PLATE_SLICE, RIVET_TILE_H, type DoorTextures } from '../../../art/doorTextures';
+import { doorTextures, GASKET_SLICE, PLATE_SLICE, RIVET_TILE_H, type DoorTextures } from '../art/doorTextures';
 import { HAZARD_PALETTE, HERO_FX } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { DoorDef } from '../../../game/LevelDef';
-import type { DoorArt } from '../../../ui/gameplay/DoorsView';
+import type { DoorDef } from '../../../game/level/LevelDef';
+import type { DoorArt } from '../../../render/world/DoorsView';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
 
 const STRIPE_H = 5;

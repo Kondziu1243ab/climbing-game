@@ -3,8 +3,8 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import type { ScientistReaction } from '../../../game/script/LevelScript';
 import type { StationLook } from '../../../game/script/StationState';
-import type { LabBackdropDef, ObservationWindow, ScientistKind, ScientistPlacement, WindowProp } from '../level1Backdrop';
-import { UI_FONT } from '../../../ui/fonts';
+import type { LabBackdropDef, ObservationWindow, ScientistKind, ScientistPlacement, WindowProp } from '../data/level1Backdrop';
+import { UI_FONT } from '../../../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 

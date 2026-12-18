@@ -1,12 +1,12 @@
 import { Container, Graphics, MeshRope, Point, Sprite } from 'pixi.js';
 import { HAZARD_PALETTE } from '../../../../art/palette';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import { wireTextures, type WireTextures } from '../../../../art/wireTextures';
-import type { LiveWire } from '../../../../entities/hazards/LiveWire';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { wireLook } from '../../../../ui/gameplay/hazardVisuals';
-import { arcPoints, wirePoints } from '../../../../ui/gameplay/wireShape';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import { wireTextures, type WireTextures } from '../../art/wireTextures';
+import type { LiveWire } from '../../../../game/hazards/LiveWire';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { wireLook } from '../../../../render/looks/hazardVisuals';
+import { arcPoints, wirePoints } from '../../../../render/looks/wireShape';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 import { RateEmitter } from '../../../../vfx/emitters';
 import type { WorldVfx } from '../../../../vfx/WorldVfx';
 

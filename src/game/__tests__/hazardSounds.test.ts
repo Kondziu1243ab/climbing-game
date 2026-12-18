@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SoundId } from '../../audio/types';
 import { TimeController } from '../../engine/TimeController';
-import { LAB_CONSTANTS as L } from '../../entities/hazards/labConstants';
+import { LAB_CONSTANTS as L } from '../hazards/labConstants';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { GameplayRuntime } from '../GameplayRuntime';
 import { HazardSoundTracker, HEARING_RANGE } from '../hazardSounds';
-import type { LevelDef } from '../LevelDef';
+import type { LevelDef } from '../level/LevelDef';
 
 const UP = { x: 0, y: -1 };
 

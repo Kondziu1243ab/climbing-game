@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { FINALE_PALETTE as P } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import { DOME_H, finaleTextures, type FinaleTextures } from '../../../art/finaleTextures';
+import { DOME_H, finaleTextures, type FinaleTextures } from '../art/finaleTextures';
 
 /** Dome beacons (relative to the dome's base centre): two on the shoulders, one by the hatch. */
 const BEACONS: [number, number][] = [

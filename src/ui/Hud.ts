@@ -4,8 +4,8 @@ import { UI_PALETTE as P } from '../art/palette';
 import type { TextureFactory } from '../art/TextureFactory';
 import { UI_BAR_SLICE, UI_PILL_SLICE, uiTextures, type UiTextures } from '../art/uiTextures';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
-import { inkBarLook } from './hudLooks';
-import { UI_FONT } from './fonts';
+import { inkBarLook } from '../render/looks/hudLooks';
+import { UI_FONT } from '../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 /** Bitmap font of the HUD numbers (a text change only moves glyph quads, §3.9). */

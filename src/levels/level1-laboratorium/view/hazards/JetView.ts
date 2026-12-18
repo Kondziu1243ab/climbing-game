@@ -1,11 +1,11 @@
 import { Container, Sprite } from 'pixi.js';
-import { hazardTextures, NOZZLE_WIDTH, type HazardTextures } from '../../../../art/hazardTextures';
+import { hazardTextures, NOZZLE_WIDTH, type HazardTextures } from '../../art/hazardTextures';
 import { HAZARD_PALETTE } from '../../../../art/palette';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import type { BubbleJet } from '../../../../entities/hazards/BubbleJet';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { diodeLook, housingShake, jetLook } from '../../../../ui/gameplay/hazardVisuals';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import type { BubbleJet } from '../../../../game/hazards/BubbleJet';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { diodeLook, housingShake, jetLook } from '../../../../render/looks/hazardVisuals';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../../vfx/WorldVfx';
 import { RateEmitter } from '../../../../vfx/emitters';
 

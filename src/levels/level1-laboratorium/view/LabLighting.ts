@@ -1,12 +1,12 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { backdropTextures } from '../../../art/backdropTextures';
+import { backdropTextures } from '../art/backdropTextures';
 import { CONE_HALF, CONE_LENGTH, lightTextures, type LightTextures } from '../../../art/lightTextures';
 import { LIGHT_PALETTE } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { StationStateId } from '../../../game/script/StationState';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
-import type { LabBackdropDef } from '../level1Backdrop';
+import type { LabBackdropDef } from '../data/level1Backdrop';
 import { alarmPulse, beaconLook, lampLook, vignetteStrength, washColor } from './lightingLooks';
 
 const CONE_REACH = 240;

@@ -1,17 +1,17 @@
 import './style.css';
 import './anim/gsapSetup';
 import { nextQuality } from './art/quality';
-import { DEBUG_TOOLS } from './debug/flags';
+import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
-import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';
-import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './ui/ArtGalleryScene';
-import { BugTestScene } from './ui/BugTestScene';
-import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
-import { PlaygroundScene } from './ui/PlaygroundScene';
+import { createLevel, getLevel } from './levels/registry';
+import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './devtools/ArtGalleryScene';
+import { BugTestScene } from './devtools/BugTestScene';
+import { SandboxScene } from './devtools/SandboxScene';
+import { PlaygroundScene } from './devtools/PlaygroundScene';
 import type { Scene } from './engine/Scene';
-import { loadUiFonts } from './ui/fontLoader';
-import { Preloader, nextFrame, type PreloadStep } from './ui/Preloader';
-import { createStartScene, level1TexturesStep, openStartScreen } from './ui/startScreen';
+import { loadUiFonts } from './app/fontLoader';
+import { Preloader, nextFrame, type PreloadStep } from './app/Preloader';
+import { createStartScene, level1TexturesStep, openStartScreen } from './app/startScreen';
 
 (async () => {
   const mount = document.getElementById('app');
@@ -48,14 +48,14 @@ import { createStartScene, level1TexturesStep, openStartScreen } from './ui/star
   const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
   const isLevel = !gallery && !['#sandbox', '#tests', '#lab-sandbox'].includes(hash);
   const makeScene = (): Scene => {
-    if (hash === '#sandbox') return new PhysicsSandboxScene(engine, toPlayground);
+    if (hash === '#sandbox') return new SandboxScene(engine, toPlayground);
     if (hash === '#tests') return new BugTestScene(engine, toPlayground);
-    if (hash === '#lab-sandbox') return new PhysicsSandboxScene(engine, toPlayground, 'lab');
+    if (hash === '#lab-sandbox') return getLevel('level1-laboratorium').polygon!(engine, toPlayground);
     if (gallery) {
       const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
       return new ArtGalleryScene(engine, toPlayground, tab);
     }
-    if (level1) return new Level1Laboratorium(engine, toPlayground, level1[1] ? Number(level1[1]) - 1 : 0);
+    if (level1) return createLevel(engine, 'level1-laboratorium', { onBack: toPlayground, startSection: level1[1] ? Number(level1[1]) - 1 : 0 });
     return createStartScene(engine);
   };
 

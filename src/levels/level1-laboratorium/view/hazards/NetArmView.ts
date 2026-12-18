@@ -1,15 +1,15 @@
 import { Container, NineSliceSprite, Sprite } from 'pixi.js';
 import type { AnimClock } from '../../../../anim/AnimClock';
 import { EASES } from '../../../../anim/gsapSetup';
-import { hazardTextures, REACH_W, TUBE_SLICE, type HazardTextures } from '../../../../art/hazardTextures';
+import { hazardTextures, REACH_W, TUBE_SLICE, type HazardTextures } from '../../art/hazardTextures';
 import { HAZARD_PALETTE } from '../../../../art/palette';
 import type { TextureFactory } from '../../../../art/TextureFactory';
-import { LAB_CONSTANTS as L } from '../../../../entities/hazards/labConstants';
-import type { NetArm } from '../../../../entities/hazards/NetArm';
+import { LAB_CONSTANTS as L } from '../../../../game/hazards/labConstants';
+import type { NetArm } from '../../../../game/hazards/NetArm';
 import type { RectShape } from '../../../../physics/types';
-import type { HazardArt, HazardKind } from '../../../../ui/gameplay/hazardArt';
-import { DIODE_OFF, netLook, shutdownDelay } from '../../../../ui/gameplay/hazardVisuals';
-import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import type { HazardArt, HazardKind } from '../../../../render/contracts/hazardArt';
+import { DIODE_OFF, netLook, shutdownDelay } from '../../../../render/looks/hazardVisuals';
+import { inBand, type WorldBand } from '../../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../../vfx/WorldVfx';
 
 /** Telescope segments: heights of the nested tubes, outermost first. */

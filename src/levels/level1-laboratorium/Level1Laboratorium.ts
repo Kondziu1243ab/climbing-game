@@ -3,23 +3,22 @@ import { Graphics } from 'pixi.js';
 import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
-import type { RespawnPoint } from '../../game/checkpoints';
+import type { RespawnPoint } from '../../game/level/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
 import { musicLayers } from '../../audio/MusicDirector';
-import { depthAtY } from '../../game/depthMapping';
-import { GameplayScene } from '../../ui/gameplay/GameplayScene';
+import { depthAtY } from '../../game/level/depthMapping';
+import { GameplayScene } from '../../scenes/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { FailOverlay } from '../../ui/FailOverlay';
 import { BlurFilter } from 'pixi.js';
-import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
-import type { LevelMetadata } from '../types';
-import { LEVEL1_BACKDROP } from './level1Backdrop';
-import { AIRLOCK, HALL, HALL_GROUP, TANK } from './level1Map';
-import { LEVEL1 } from './level1Script';
+import type { LevelLaunch, LevelMetadata } from '../types';
+import { LEVEL1_BACKDROP } from './data/level1Backdrop';
+import { AIRLOCK, HALL, HALL_GROUP, TANK } from './data/level1Map';
+import { LEVEL1 } from './data/level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
 import { JetView } from './view/hazards/JetView';
@@ -33,22 +32,15 @@ import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { FinaleView } from './view/FinaleView';
-import { ShotHintView } from '../../ui/gameplay/ShotHintView';
+import { ShotHintView } from '../../ui/ShotHintView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
-import { LEVEL1_PARALLAX } from './level1Parallax';
+import { LEVEL1_PARALLAX } from './data/level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import type { ViewMode } from '../../engine/viewMode';
 import { SensorView } from './view/hazards/SensorView';
 import { WireView } from './view/hazards/WireView';
 import { ClampView } from './view/hazards/ClampView';
 import { StartMenuOverlay } from '../../ui/StartMenuOverlay';
-import { getSelectedOctopusSkin } from '../../entities/skins';
-
-/** Level 1 opened as the game's start screen: the menu lies over the prologue (plan 03, O8). */
-export interface StartMenuOptions {
-  /** Where the menu's Playground button leads. */
-  playground: () => void;
-}
+import { getSelectedOctopusSkin } from '../../game/entities/skins';
 
 /** The camera glide from the menu close-up into the level (s). */
 const MENU_GLIDE_S = 1.1;
@@ -109,18 +101,12 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly startMenu: StartMenuOverlay | null = null;
   private elapsed = 0;
 
-  /**
-   * @param startSection optional debug start (0-based section index, e.g. from `#level1-s3`).
-   * @param onNext where "Next" on the summary leads (default: the stage 2 placeholder).
-   */
-  constructor(
-    engine: Engine,
-    private readonly onBack: () => void,
-    private readonly startSection = 0,
-    onNext?: () => void,
-    viewMode?: ViewMode,
-    startMenu?: StartMenuOptions,
-  ) {
+  private readonly onBack: () => void;
+  private readonly startSection: number;
+
+  /** @param launch where it was opened from: back target, debug start section, graphics, next level, start menu. */
+  constructor(engine: Engine, launch: LevelLaunch) {
+    const { viewMode, startMenu, onBack, onNext } = launch;
     super(engine, {
       viewMode,
       level: LEVEL1,
@@ -129,6 +115,8 @@ export class Level1Laboratorium extends GameplayScene {
       background: [0x061a2e, 0x020a14],
       holdOnFail: true,
     });
+    this.onBack = onBack;
+    this.startSection = launch.startSection ?? 0;
     if (startMenu) {
       this.startMenu = new StartMenuOverlay(engine, {
         start: () => this.leaveStartMenu(),
@@ -181,7 +169,7 @@ export class Level1Laboratorium extends GameplayScene {
     ];
     const online = (group: string) => !this.runtime.isGroupOffline(group);
     this.useHazardArt(new FaunaView(LEVEL1.zones, this.runtime.shrimps, fans, engine.textures, this.vfx, online));
-    const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
+    const next = onNext ?? onBack;
     this.overlay = new LevelCompleteOverlay(
       () => {
         engine.audio.playSfx('ui_click');
@@ -189,7 +177,7 @@ export class Level1Laboratorium extends GameplayScene {
       },
       () => {
         engine.audio.playSfx('ui_click');
-        engine.setScene(new Level1Laboratorium(engine, this.onBack, 0, onNext, this.views.mode));
+        engine.setScene(new Level1Laboratorium(engine, { onBack: this.onBack, onNext, viewMode: this.views.mode }));
       },
     );
   }

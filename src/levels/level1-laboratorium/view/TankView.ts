@@ -1,13 +1,13 @@
 import gsap from 'gsap';
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
-import { hazardTextures } from '../../../art/hazardTextures';
+import { hazardTextures } from '../art/hazardTextures';
 import { lightTextures } from '../../../art/lightTextures';
 import { TANK_PALETTE } from '../../../art/palette';
-import { TANK_SHEEN_H, tankTextures, type TankTextures } from '../../../art/tankTextures';
+import { TANK_SHEEN_H, tankTextures, type TankTextures } from '../art/tankTextures';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import type { DoorArt } from '../../../ui/gameplay/DoorsView';
-import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import type { DoorArt } from '../../../render/world/DoorsView';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { RateEmitter } from '../../../vfx/emitters';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
 import { tankDiodeLook, type TankDiodeState } from './tankLook';
