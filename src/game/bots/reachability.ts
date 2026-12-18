@@ -74,7 +74,8 @@ const DEFAULTS: Required<ReachOptions> = {
 export function closedDoorsAt(level: LevelDef, spawnY: number): DoorDef[] {
   // Each door as the player finds it on arrival: the script triggers passed between the spawn and
   // the door's bottom have already run (an airlock opens before you reach its upper door).
-  return (level.doors ?? []).filter((d) => !doorOpenAfter(level, d, Math.min(spawnY, d.shape.y + d.shape.h)));
+  // Cyclic bulkheads count as open: the replay waits for them like for any timed hazard.
+  return (level.doors ?? []).filter((d) => !d.cycle && !doorOpenAfter(level, d, Math.min(spawnY, d.shape.y + d.shape.h)));
 }
 
 function doorOpenAfter(level: LevelDef, door: DoorDef, y: number): boolean {

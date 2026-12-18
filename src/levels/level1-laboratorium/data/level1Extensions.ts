@@ -215,14 +215,16 @@ const filtrationChamber: Level1Extension = {
  * Machine hall, +1000 px: the gantry lift. The walls are behind slick casings and the suction makes
  * every jump short, so the way up is the lift rising through the middle of the hall. Arms with a
  * short reach shoot out on both sides: they never reach the lift's lane, but they guard the
- * boarding jump at the bottom and the jump off at the top, so both need timing. The hall sensor
+ * boarding jump at the bottom (from a slow conveyor belt) and the jump off at the top, so both need timing. The hall sensor
  * above the stretch still shuts every arm down.
  */
 const H0 = base(GAP_HALL.at);
 const HALL_NET = { group: 'hall', housingSurface: 'NON_STICKY', reach: 110 } as const;
 const hall: Level1Extension = {
   solids: [
-    S(370, H0 - 80, 80, 18),
+    // A conveyor belt slowly carries the player left, toward the drop under the gantry lift: board
+    // the lift before the belt's end (it never runs faster than the lift comes back).
+    { ...S(270, H0 - 80, 180, 18), conveyor: -15 },
     S(370, H0 - 1020, 80, 18),
     G(0, H0 - 960, 14, 840), // casings over the walls
     G(436, H0 - 960, 14, 840),
@@ -268,7 +270,8 @@ const hallExit: Level1Extension = {
 
 /**
  * Lockdown A, +600 px: a second mixed stretch before the net slalom: ledges across the channel, a
- * rhythm net on the right between the first two, a pendulum wire over the middle.
+ * cyclic bulkhead between the centre and the left ledge (pass it while it is open), a pendulum
+ * wire over the middle.
  */
 const K0 = base(GAP_LOCKDOWN_MIXED.at);
 const lockdownMixed: Level1Extension = {
@@ -278,7 +281,11 @@ const lockdownMixed: Level1Extension = {
     S(30, K0 - 420, 110, 18),
     S(330, K0 - 590, 110, 18),
   ],
-  nets: [{ side: 'right', y: K0 - 340, offset: 1.2 }],
+  // A cyclic bulkhead across the channel between the centre ledge and the left one (plan 05, U2):
+  // open, amber lamps blink, it slams shut for a moment, opens again.
+  doors: [
+    { id: 'lockdown-bulkhead', shape: { kind: 'rect', x: 0, y: K0 - 345, w: 450, h: 14 }, surface: 'NON_STICKY', style: 'slide', open: true, cycle: { rest: 1.6, telegraph: 0.8, active: 1.6, recover: 0, offset: 0.5 } },
+  ],
   wires: [{ kind: 'pendulum', anchor: { x: 225, y: K0 - 520 }, length: 100, amplitude: 0.7, period: 2.8 }],
   shrimps: [
     { x: 225, y: K0 - 170 },

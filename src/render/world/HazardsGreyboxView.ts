@@ -104,6 +104,7 @@ export class HazardsGreyboxView {
     const pg = this.platformsG.clear();
     if (!skip.has('platforms')) for (const platform of this.runtime.platforms) if (shown(platform)) this.drawPlatform(pg, platform);
     if (!skip.has('glass')) for (const glass of this.runtime.breakables) if (shown(glass)) this.drawGlass(pg, glass);
+    if (!skip.has('platforms')) for (const [belt, speed] of this.runtime.conveyors) if (shown(belt)) this.drawConveyor(pg, belt.shape as RectShape, speed);
     if (!skip.has('jets')) for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
     if (!skip.has('nets')) for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
     if (!skip.has('sensors')) for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
@@ -143,6 +144,10 @@ export class HazardsGreyboxView {
       const ys = [h.y, h.y + h.h, net.def.y - L.NET_HEAD_H, net.def.y + L.NET_HEAD_H];
       if (net.sensorPosition) ys.push(net.sensorPosition.y - L.SENSOR_RADIUS, net.sensorPosition.y + L.SENSOR_RADIUS);
       set(net, ...ys);
+    }
+    for (const belt of this.runtime.conveyors.keys()) {
+      const r = belt.shape as RectShape;
+      set(belt, r.y, r.y + r.h);
     }
     for (const sensor of this.runtime.sensors) {
       // The cables run to every housing of the group.
@@ -245,6 +250,19 @@ export class HazardsGreyboxView {
   }
 
   /** Glass block with cracks that grow with every hit; a short stream of bubbles while it surges. */
+  /** Conveyor belt: a dark belt with chevrons moving its way and rollers at both ends. */
+  private drawConveyor(g: Graphics, r: RectShape, speed: number): void {
+    g.roundRect(r.x, r.y, r.w, r.h, r.h / 2).fill({ color: 0x334155 }).stroke({ width: 1.5, color: 0x94a3b8 });
+    for (const cx of [r.x + r.h / 2, r.x + r.w - r.h / 2]) g.circle(cx, r.y + r.h / 2, r.h / 2 - 2).stroke({ width: 1.5, color: 0xcbd5e1 });
+    const dir = Math.sign(speed) || 1;
+    const step = 22;
+    const shift = (((this.elapsed * speed) % step) + step) % step;
+    for (let x = r.x + r.h + shift; x < r.x + r.w - r.h; x += step) {
+      g.moveTo(x - dir * 4, r.y + 4).lineTo(x + dir * 3, r.y + r.h / 2).lineTo(x - dir * 4, r.y + r.h - 4);
+    }
+    g.stroke({ width: 2, color: 0xfbbf24, alpha: 0.85 });
+  }
+
   private drawGlass(g: Graphics, glass: BreakableGlass): void {
     const s = glass.shape;
     if (!glass.broken) {

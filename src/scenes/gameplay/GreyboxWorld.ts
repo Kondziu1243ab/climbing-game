@@ -67,6 +67,16 @@ export class GreyboxWorld {
     const pos = this.runtime.player.body.position;
     for (const hazard of this.sounds.update(pos.y)) engine.audio.playSfx(hazard.sound);
     this.worldView.update(worldDt);
+    // Cyclic bulkheads run on their own (no script action): follow the runtime, warn, sound.
+    for (const door of this.runtime.cyclicDoors) {
+      const open = !door.collider.enabled;
+      if (this.doors.isOpen(door.id) !== open) {
+        this.doors.setOpen(door.id, open);
+        art.setDoorOpen(door.id, open, false);
+        if (Math.abs(door.collider.shape.kind === 'rect' ? door.collider.shape.y - pos.y : 0) < 700) engine.audio.playSfx(open ? 'airlock_door' : 'bulkhead_slam');
+      }
+      this.doors.setWarning(door.id, door.timeline.phase === 'telegraph' ? door.timeline.progress : null);
+    }
     art.update(worldDt, band, reduced, { worldView: this.worldView, hazardsGreybox: this.hazards, doorsView: this.doors });
     if (views.shown('hazards') === 'greybox') this.hazards.update(worldDt, debugVisible, band);
     this.blackout.sync(pos.x, pos.y);

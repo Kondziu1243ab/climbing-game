@@ -49,6 +49,26 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   },
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'bulkhead-conveyor',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Cykliczna gródź w Węźle i taśmociąg w Hali',
+    startSection: 3,
+    startLabel: 'Hala maszyn (dół wydłużonego odcinka), potem Węzeł blokady',
+    steps: [
+      'W Hali maszyn wskocz na taśmociąg (półka z żółtymi strzałkami). Powoli przesuwa Cię w lewo, w stronę przepaści pod suwnicą.',
+      'Poczekaj na suwnicę i wskocz na nią, zanim taśma zrzuci Cię z końca. Raz daj się zrzucić, żeby zobaczyć, co się dzieje.',
+      'W Węźle blokady, w drugim odcinku mieszanym, jest pozioma gródź w poprzek kanału. Obserwuj żółte lampki: migają przed zamknięciem.',
+      'Przeskocz przez gródź, gdy jest otwarta. Spróbuj też wskoczyć w nią w chwili zamykania.',
+    ],
+    check: [
+      'Taśma jedzie wolno i widać kierunek (strzałki), a do suwnicy zawsze da się zdążyć.',
+      'Lampki grodzi ostrzegają wyraźnie i z wyprzedzeniem; słychać zamknięcie i otwarcie.',
+      'Gródź zamykająca się na Oktusiu tylko go odpycha (bez obrażeń i bez utknięcia).',
+    ],
+    report: 'Czy gródź jest otwarta za krótko albo za długo? Czy taśma jest za wolna, żeby czuć presję, albo za szybka?',
+  },
+  {
     id: 'pocket-lift-call',
     kind: 'feature',
     added: '2026-12-18',

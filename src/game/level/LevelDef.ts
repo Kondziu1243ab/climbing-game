@@ -1,3 +1,4 @@
+import type { CycleTiming } from '../hazards/CycleTimeline';
 import type { PatrolPath } from '../enemies/PatrolEnemy';
 import type { BubbleJetDef } from '../hazards/BubbleJet';
 import type { GroupSensorDef } from '../hazards/GroupSensor';
@@ -22,6 +23,11 @@ export interface SolidDef {
   bounceSpeed?: number;
   /** BOUNCE_PAD: launch direction instead of the surface normal (angled membranes). */
   bounceDirection?: Vec2;
+  /**
+   * Conveyor belt (plan 05): px/s an attached player is carried along the surface (on the top face
+   * positive = to the right). Past the belt's end the player slides off into the water.
+   */
+  conveyor?: number;
 }
 
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
@@ -73,6 +79,12 @@ export interface DoorDef {
   open?: boolean;
   /** How the greybox view animates it: a lid flipping up, a slab sliding into the wall, two wings. */
   style?: 'lid' | 'slide' | 'wings';
+  /**
+   * Cyclic bulkhead (plan 05, U2): opens and closes on its own. `rest` = open, `telegraph` = open
+   * with the warning lamp, `active` = closed, `recover` = still closed. The script leaves it alone;
+   * closing on the player pushes them out to the nearer side (never crushes).
+   */
+  cycle?: CycleTiming;
 }
 
 /** Depth counter key point: world Y ↔ metres. The counter interpolates linearly between stops. */

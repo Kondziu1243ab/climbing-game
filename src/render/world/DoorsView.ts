@@ -9,6 +9,8 @@ interface DoorView {
   /** Parts that shrink toward their hinge when the door opens. */
   parts: Graphics[];
   open: boolean;
+  /** Warning lamps of a cyclic bulkhead (blink before it closes). */
+  lamps: Graphics | null;
 }
 
 const OPEN_S = 0.45;
@@ -28,7 +30,7 @@ export class DoorsView extends Container {
   constructor(doors: readonly DoorDef[], private readonly clock: AnimClock) {
     super();
     for (const def of doors) {
-      const view: DoorView = { def, parts: this.build(def), open: false };
+      const view: DoorView = { def, parts: this.build(def), open: false, lamps: def.cycle ? this.buildLamps(def) : null };
       this.views.set(def.id, view);
       this.setOpen(def.id, Boolean(def.open), true);
     }
@@ -58,6 +60,25 @@ export class DoorsView extends Container {
     }
   }
 
+  public isOpen(id: string): boolean {
+    return this.views.get(id)?.open ?? false;
+  }
+
+  /**
+   * Warning lamps of a cyclic bulkhead: `progress` 0..1 through the warning (blinking faster toward
+   * the end), or null when it is not about to close.
+   */
+  public setWarning(id: string, progress: number | null): void {
+    const lamps = this.views.get(id)?.lamps;
+    if (!lamps) return;
+    if (progress === null) {
+      lamps.alpha = 0.18;
+      return;
+    }
+    const blinks = 3 + progress * 5;
+    lamps.alpha = Math.floor(progress * blinks * 2) % 2 === 0 ? 1 : 0.25;
+  }
+
   /** Hides a door's greybox look (its art view draws it). */
   public setHidden(id: string, hidden: boolean): void {
     const view = this.views.get(id);
@@ -75,6 +96,17 @@ export class DoorsView extends Container {
       gsap.killTweensOf(view.parts.map((p) => p.scale));
     }
     super.destroy({ children: true });
+  }
+
+  /** Two amber lamps on the walls at the ends of a cyclic bulkhead (they never move). */
+  private buildLamps(def: DoorDef): Graphics {
+    const { x, y, w, h } = def.shape;
+    const g = new Graphics();
+    for (const cx of [x + 7, x + w - 7]) g.circle(cx, y - 8, 5).fill({ color: 0xfbbf24 }).circle(cx, y - 8, 9).fill({ color: 0xfbbf24, alpha: 0.25 });
+    g.rect(x, y + h, w, 2).fill({ color: 0xfbbf24, alpha: 0.5 });
+    g.alpha = 0.18;
+    this.addChild(g);
+    return g;
   }
 
   private build(def: DoorDef): Graphics[] {

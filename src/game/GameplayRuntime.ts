@@ -9,6 +9,7 @@ import { LAB_CONSTANTS as L } from './hazards/labConstants';
 import { LiveWire } from './hazards/LiveWire';
 import { GroupSensor } from './hazards/GroupSensor';
 import { MovingPlatform } from './hazards/MovingPlatform';
+import { CycleTimeline } from './hazards/CycleTimeline';
 import { NetArm } from './hazards/NetArm';
 import { SideClamp } from './hazards/SideClamp';
 import { Shrimp } from './entities/Shrimp';
@@ -16,7 +17,7 @@ import type { TimeController } from '../engine/TimeController';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { evaluateShot, type ShotOutcome } from '../physics/slingshot';
-import type { Collider, ContactEvent, Vec2 } from '../physics/types';
+import type { Collider, ContactEvent, RectShape, Vec2 } from '../physics/types';
 import { CheckpointTracker, type RespawnPoint } from './level/checkpoints';
 import { depthAtY } from './level/depthMapping';
 import { guardNoDownward, knockbackDirection } from './level/knockback';
@@ -113,6 +114,10 @@ export class GameplayRuntime {
   public finishCollider: Collider | null = null;
   /** Script-controlled solids by door id (collider disabled = open). */
   public readonly doors = new Map<string, Collider>();
+  /** Conveyor belts by collider (plan 05): speed along the surface, px/s. */
+  public readonly conveyors = new Map<Collider, number>();
+  /** Doors that open and close on their own (plan 05, U2). */
+  public readonly cyclicDoors: { id: string; collider: Collider; timeline: CycleTimeline }[] = [];
   public readonly station = new StationState();
   public readonly script: LevelScript | null;
   /** Lab blackout state set by the script (the view reads it). */
@@ -234,6 +239,7 @@ export class GameplayRuntime {
     for (const wire of this.wires) wire.update(worldDt);
     for (const clamp of this.clamps) clamp.update(worldDt);
     this.updatePlatforms(worldDt);
+    this.updateCyclicDoors(worldDt);
     for (const glass of this.breakables) glass.update(worldDt);
     for (const shrimp of this.shrimps) shrimp.update(worldDt);
     this.updateInkAndNets(worldDt);
@@ -318,6 +324,7 @@ export class GameplayRuntime {
     for (const clamp of this.clamps) clamp.reset();
     for (const platform of this.platforms) platform.reset();
     for (const glass of this.breakables) glass.reset();
+    for (const door of this.cyclicDoors) door.timeline.reset();
     this.attachedCollider = null;
     this.inkClouds.length = 0;
     this.chase?.reset();
@@ -377,6 +384,7 @@ export class GameplayRuntime {
         bounceDirection: solid.bounceDirection,
       });
       if (solid.surface === 'BOUNCE_PAD') this.padColliders.push(collider);
+      if (solid.conveyor) this.conveyors.set(collider, solid.conveyor);
       if (solid.shape === level.finish) this.finishCollider = collider;
     }
     for (const door of level.doors ?? []) {
@@ -388,6 +396,7 @@ export class GameplayRuntime {
       });
       this.doors.set(door.id, collider);
       if (door.shape === level.finish) this.finishCollider = collider;
+      if (door.cycle) this.cyclicDoors.push({ id: door.id, collider, timeline: new CycleTimeline(door.cycle, this.options.hazardSpeedMultiplier) });
     }
 
     for (const zone of level.zones) {
@@ -474,6 +483,29 @@ export class GameplayRuntime {
         body.position.y += platform.delta.y;
       }
     }
+    this.updateConveyor(dt);
+  }
+
+  /** A conveyor belt carries the attached player along its face; past the end they slide off. */
+  private updateConveyor(dt: number): void {
+    const body = this.player.body;
+    const belt = this.attachedCollider;
+    const speed = belt ? this.conveyors.get(belt) : undefined;
+    if (!belt || speed === undefined || body.state !== 'ATTACHED') return;
+    const n = body.surfaceNormal;
+    const tx = -n.y;
+    const ty = n.x;
+    body.position.x += tx * speed * dt;
+    body.position.y += ty * speed * dt;
+    const r = belt.shape as RectShape;
+    const along = Math.abs(tx) > Math.abs(ty) ? body.position.x : body.position.y;
+    const [lo, hi] = Math.abs(tx) > Math.abs(ty) ? [r.x, r.x + r.w] : [r.y, r.y + r.h];
+    if (along >= lo && along <= hi) return;
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.velocity.x = tx * speed;
+    body.velocity.y = ty * speed;
+    this.attachedCollider = null;
   }
 
   /** A hard bounce off breakable glass cracks it; the second one breaks it (events: `glassBroken`). */
@@ -486,12 +518,46 @@ export class GameplayRuntime {
     else if (glass.hits > before) this.events.glassCracked?.(glass);
   }
 
-  /** The platform a spawn point rests on (the player then rides it), if any. */
+  /**
+   * Cyclic bulkheads: closed while active or recovering. A slab closing on the player pushes them
+   * out to the nearer side of it (a short shove, never a crush or a hit).
+   */
+  private updateCyclicDoors(dt: number): void {
+    const body = this.player.body;
+    for (const door of this.cyclicDoors) {
+      door.timeline.update(dt);
+      const closed = door.timeline.phase === 'active' || door.timeline.phase === 'recover';
+      if (closed === door.collider.enabled) continue;
+      door.collider.enabled = closed;
+      if (!closed) continue;
+      const r = door.collider.shape as RectShape;
+      const R = body.radius;
+      const p = body.position;
+      if (p.x + R <= r.x || p.x - R >= r.x + r.w || p.y + R <= r.y || p.y - R >= r.y + r.h) continue;
+      const up = p.y - (r.y - R);
+      const down = r.y + r.h + R - p.y;
+      const dir = up <= down ? -1 : 1;
+      p.y = dir < 0 ? r.y - R - 0.5 : r.y + r.h + R + 0.5;
+      if (this.attachedCollider === door.collider || body.state === 'ATTACHED') {
+        body.state = 'SWIMMING';
+        body.canAttach = false;
+        this.attachedCollider = null;
+      }
+      body.velocity.x *= 0.3;
+      body.velocity.y = dir * C.MIN_IMPULSE * 0.4;
+    }
+  }
+
+  /** The platform or conveyor a spawn point rests on (the player then rides it), if any. */
   private platformUnder(spawn: Vec2): Collider | null {
     const feet = spawn.y + C.PLAYER_PHYSICS_R;
     for (const p of this.platforms) {
       const s = p.shape;
       if (spawn.x >= s.x && spawn.x <= s.x + s.w && Math.abs(feet - s.y) <= 4) return p.collider;
+    }
+    for (const belt of this.conveyors.keys()) {
+      const s = belt.shape as RectShape;
+      if (spawn.x >= s.x && spawn.x <= s.x + s.w && Math.abs(feet - s.y) <= 4) return belt;
     }
     return null;
   }
@@ -564,6 +630,7 @@ export class GameplayRuntime {
     this.blackout = false;
     this.station.reset();
     for (const door of this.level.doors ?? []) this.doors.get(door.id)!.enabled = !door.open;
+    for (const door of this.cyclicDoors) door.collider.enabled = door.timeline.phase === 'active' || door.timeline.phase === 'recover';
     if (!this.script) return;
     this.events.scriptReset?.();
     this.script.resetTo(spawnY, intro);
@@ -580,7 +647,8 @@ export class GameplayRuntime {
         break;
       case 'door': {
         const collider = this.doors.get(action.id);
-        if (collider) collider.enabled = !action.open;
+        // Cyclic bulkheads run on their own: the script never moves them.
+        if (collider && !this.cyclicDoors.some((d) => d.id === action.id)) collider.enabled = !action.open;
         break;
       }
       case 'platform': {
