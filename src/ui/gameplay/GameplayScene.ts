@@ -6,6 +6,7 @@ import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
+import { HitFlash } from './HitFlash';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
@@ -99,6 +100,7 @@ export abstract class GameplayScene extends Scene {
   /** Full-screen black used by the lights flicker and the finale fade. */
   private readonly fade = new Graphics();
   private readonly fadeState = { flicker: 0, fade: 0 };
+  private readonly hitFlash: HitFlash;
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
   /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
@@ -274,6 +276,7 @@ export abstract class GameplayScene extends Scene {
           if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
         })
       : null;
+    this.hitFlash = new HitFlash(engine.textures, this.worldClock);
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
@@ -348,7 +351,7 @@ export abstract class GameplayScene extends Scene {
 
   protected onChaseStarted(): void {
     this.engine.audio.playSfx('bulkhead_slam');
-    this.engine.camera.addShake(6);
+    this.shake(6);
   }
 
   protected onChaseStopped(): void {}
@@ -506,6 +509,7 @@ export abstract class GameplayScene extends Scene {
       this.world,
       this.screenFront,
       ...(this.chaseView ? [this.chaseView.screen] : []),
+      this.hitFlash.container,
       this.pullIndicator,
       this.hudBg,
       this.hud,
@@ -561,6 +565,7 @@ export abstract class GameplayScene extends Scene {
   }
 
   public override destroy(): void {
+    this.hitFlash.destroy();
     this.playerView.destroy();
     this.heroFx.destroy();
     this.vfx.destroy();
@@ -638,6 +643,7 @@ export abstract class GameplayScene extends Scene {
     );
     this.band = visibleBand(viewY, this.viewHeight, scale, anchorY);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
+    this.hitFlash.update();
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
     for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
@@ -721,7 +727,7 @@ export abstract class GameplayScene extends Scene {
     if (surface === 'BOUNCE_PAD') {
       this.worldView.pulsePad(contact.collider);
       this.surfacesArt?.pulsePad(contact.collider);
-      this.engine.camera.addShake(2);
+      this.shake(2);
       this.playerView.playMembrane(contact.impactSpeed);
       this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));
       this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
@@ -766,7 +772,7 @@ export abstract class GameplayScene extends Scene {
         if (!instant) this.playerView.playFinale();
         break;
       case 'shake':
-        this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
+        this.shake(action.amount);
         break;
       case 'flicker':
         this.flickerLights();
@@ -817,6 +823,11 @@ export abstract class GameplayScene extends Scene {
   }
 
   /** The station lights dip (prologue tremor); a soft dim when reduced motion is preferred. */
+  /** Camera shake, at 40 % with reduced motion (plan 03, M6). */
+  protected shake(amount: number): void {
+    this.engine.camera.addShake(prefersReducedMotion() ? amount * 0.4 : amount);
+  }
+
   private flickerLights(): void {
     gsap.killTweensOf(this.fadeState, 'flicker');
     const tl = this.worldClock.sequence();
@@ -839,7 +850,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   private handleHit(collider: Collider): void {
-    this.engine.camera.addShake(collider.tag === 'electric' ? 12 : 9);
+    this.shake(collider.tag === 'electric' ? 12 : 9);
+    this.hitFlash.play(collider.tag === 'electric', prefersReducedMotion());
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
     if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
     this.engine.audio.playSfx('hurt');
@@ -1070,6 +1082,7 @@ export abstract class GameplayScene extends Scene {
     this.messageText.position.set(width / 2, height * 0.38);
     this.messageText.style.wordWrapWidth = Math.min(width - 32, 520);
     this.chaseView?.layout(width, height);
+    this.hitFlash.layout(width, height);
     this.layoutExtra(width, height, hudBottom);
     this.refreshTexts();
   }

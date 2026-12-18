@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../../../anim/motion';
 import { Container, Graphics, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { EASES } from '../../../anim/gsapSetup';
@@ -103,7 +104,7 @@ export class LabDoorArt implements DoorArt {
     const { x, y, w, h } = this.def.shape;
     const seamX = this.wings ? x + w / 2 : x + w;
     if (open) {
-      if (this.heavy) seq.to(this.roots(), { x: '+=2.5', duration: 0.35, ease: EASES.rattle });
+      if (this.heavy && !prefersReducedMotion()) seq.to(this.roots(), { x: '+=2.5', duration: 0.35, ease: EASES.rattle });
       if (this.wings) {
         seq.to(this.allTeeth(), { x: (i: number) => this.toothTarget(i, true), duration: 0.2, ease: 'power2.in' });
         seq.call(() => this.burst(seamX, y + h / 2));
@@ -117,7 +118,7 @@ export class LabDoorArt implements DoorArt {
         seq.to(leaf.root, { x: leaf.closedX, duration: this.heavy ? 0.55 : 0.4, ease: 'power3.in' }, 0);
       }
       seq.call(() => this.slam(seamX, y + h / 2));
-      if (this.heavy) seq.to(this.roots(), { x: '-=2', duration: 0.3, ease: EASES.rattle });
+      if (this.heavy && !prefersReducedMotion()) seq.to(this.roots(), { x: '-=2', duration: 0.3, ease: EASES.rattle });
       if (this.wings) seq.to(this.allTeeth(), { x: (i: number) => this.toothTarget(i, false), duration: 0.15, ease: 'back.out(2)' });
     }
   }

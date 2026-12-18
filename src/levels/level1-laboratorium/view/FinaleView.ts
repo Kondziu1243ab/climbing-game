@@ -44,6 +44,7 @@ export class FinaleView {
   private width = 1;
   private height = 1;
   private time = 0;
+  private reduced = false;
 
   public constructor(
     textures: TextureFactory,
@@ -84,6 +85,7 @@ export class FinaleView {
   /** Plays the outro over `duration` seconds; `reduced` drops the zoom and softens the flash. */
   public play(duration: number, reduced: boolean): void {
     this.reset();
+    this.reduced = reduced;
     this.container.visible = true;
     const k = duration / 3.4;
     const st = this.state;
@@ -121,9 +123,9 @@ export class FinaleView {
     const s = this.dome.scale.x;
     this.dome.position.set(w / 2, h * (0.8 + (1.5 - s) * 0.12));
     this.dome.alpha = st.back * (0.15 + 0.85 * st.lights);
-    const flicker = 0.85 + 0.15 * Math.sin(this.time * 23) * Math.sin(this.time * 7);
+    const flicker = this.reduced ? 1 : 0.85 + 0.15 * Math.sin(this.time * 23) * Math.sin(this.time * 7);
     this.windows.alpha = st.lights * flicker;
-    const blink = 0.5 + 0.5 * Math.sin(this.time * 9);
+    const blink = this.reduced ? 0.8 : 0.5 + 0.5 * Math.sin(this.time * 9);
     for (const b of this.beacons) b.alpha = st.alarm * st.lights * blink;
     // Oktuś: a cyan glow rising above the dome, breathing once alone in the dark.
     const breath = 1 + st.pulse * 0.25 * Math.sin(this.time * 3);

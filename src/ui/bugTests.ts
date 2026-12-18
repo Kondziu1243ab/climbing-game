@@ -58,6 +58,27 @@ export const BUG_TESTS: readonly BugTest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'effects-look',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Efekty: kurz w świetle, iskry, para, błysk trafienia',
+    startSection: 3,
+    startLabel: 'Hala maszyn',
+    steps: [
+      'Zagraj w grafice docelowej. Przejdź przez halę maszyn i dalej do węzła blokady.',
+      'Celowo daj się raz trafić siatką lub dyszą, a raz kablem pod prądem.',
+      'Jeśli możesz, włącz w systemie telefonu „ogranicz ruch” i powtórz trafienie kablem.',
+    ],
+    check: [
+      'W snopach światła lamp powoli opadają drobinki kurzu.',
+      'Z kratek w ścianach hali co chwilę bucha jasna para. Po wyłączeniu hali czujnikiem para przestaje lecieć.',
+      'Od alarmu lampy co jakiś czas krótko przygasają i sypią iskrami.',
+      'Przy trafieniu krawędzie ekranu na chwilę świecą na czerwono, a przy prądzie na niebiesko-biało.',
+      'Z ograniczonym ruchem nic nie miga szybko, a wstrząsy są wyraźnie słabsze.',
+    ],
+    report: 'Czy któryś efekt przeszkadzał w grze albo był ledwo widoczny?',
+  },
+  {
     id: 'finale-and-restarts',
     kind: 'stage',
     added: '2026-12-18',

@@ -312,6 +312,11 @@ export const CURRENT_PALETTE = {
   bubble: 0xbae6fd,
 } as const;
 
+/** Ambient effects of the lab (plan 03, M4): the hot exhaust plumes of the machine hall. */
+export const AMBIENT_FX_PALETTE = {
+  steam: 0xcbd5e1,
+} as const;
+
 /** The finale outside the station (plan 03, L10): the trench, the ABYSS dome, its lights. */
 export const FINALE_PALETTE = {
   trench: 0x01040a,

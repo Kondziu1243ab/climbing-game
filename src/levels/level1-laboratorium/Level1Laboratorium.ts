@@ -100,7 +100,7 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
-    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
+    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures, this.vfx);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
     this.windows = new LabWindowsView(
       LEVEL1_BACKDROP.windows,
@@ -313,7 +313,7 @@ export class Level1Laboratorium extends GameplayScene {
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.frames.update(this.band, this.sideMarginWorld);
-      this.ambient.update(dt, this.band);
+      this.ambient.update(dt, this.band, !this.runtime.isGroupOffline(HALL_GROUP));
       this.tank.update(dt, this.band, prefersReducedMotion());
       this.windows.update(dt, this.band, prefersReducedMotion());
     }

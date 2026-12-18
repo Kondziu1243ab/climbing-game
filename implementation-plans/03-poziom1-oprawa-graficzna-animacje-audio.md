@@ -548,9 +548,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
 - [x] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
 - [x] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
-- [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
-- [ ] **M5** Efekty ekranowe: błysk trafienia, winieta alarmu i pościgu, piana i fala finału. `[V]`
-- [ ] **M6** Warianty reduced-motion dla wszystkich efektów migających i wstrząsów. `[V]`
+- [x] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
+- [x] **M5** Efekty ekranowe: błysk trafienia, winieta alarmu i pościgu, piana i fala finału. `[V]`
+- [x] **M6** Warianty reduced-motion dla wszystkich efektów migających i wstrząsów. `[V]`
 
 ### Etap N — Muzyka i dźwięk
 - [x] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
@@ -1198,4 +1198,22 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - **L10:** nowa akcja skryptu `outro` (przejściowa, nie wraca przy restarcie) zastąpiła `fade`. W oprawie gra ją `FinaleView` (`art/finaleTextures.ts`, atlas `finale`): błysk fali ciśnienia i zasłona bąbli, potem czerń Rowu z kopułą „ABYSS”, która oddala się w dół. Daleki błysk na włazie pokrywa się z dźwiękiem zatrzaśnięcia zaworu. Potem gaśnie alarm, gaśnie stacja i zostaje sam blask Oktusia. Przy reduced-motion nie ma najazdu i błysk jest słabszy. Greybox ściemnia ekran jak dawniej (`GameplayScene.playOutro` zwraca `false`). Podsumowanie przychodzi po 4,5 s.
 - **L12:** test skryptu dla każdego checkpointu. Restart podaje tylko trwałe akcje i wszystkie natychmiast, a jego stan (nastrój, blackout, drzwi, sterowanie, ostatnie pozy naukowców, zoom) jest taki sam jak po przejściu tego odcinka. Smoke przechodzi.
 - Test „Finał etapu i restarty z punktów kontrolnych” na Liście testów.
+
+### M4–M6 — efekty (2026-12-18)
+
+- **M4:**
+  - Kurz: w stożku każdej lampy opada 5 drobin (`LabLighting`), widocznych tylko tam, gdzie stożek świeci.
+  - Elektryczność: migotanie lampy w WARNING sypie iskrami. Od ALARM lampy co 4–10 s mają zwarcie, czyli krótki spadek światła i iskry.
+  - Para: kratki wylotowe w ścianach hali (`vents` w `level1Backdrop`) buchają parą, ale tylko gdy hala pracuje.
+  - Iskry mechaniczne były już wcześniej: zaciski, grodzie, drzwi, rozdzielnica operatora.
+- **M5:** błysk trafienia (`ui/gameplay/HitFlash`): krawędzie ekranu na czerwono, przy prądzie niebiesko-białe, na zegarze świata. Winiety alarmu (J4) i pościgu (`ChaseView`) już były. Pianę i falę finału daje `FinaleView` (L10).
+- **M6:**
+  - Wszystkie wstrząsy kamery idą przez `GameplayScene.shake` (40 % przy reduced-motion).
+  - Bez szybkiego migania:
+    - stroboskop przy porażeniu bohatera zastąpiony jednym wygaszeniem;
+    - zwarcia lamp nie przygasają;
+    - drzwi śluzy nie drgają;
+    - koguty i okna kopuły w finale świecą równo.
+  - Wcześniejsze widoki (łuki, czujnik, okna, blackout, koguty stacji) już miały warianty.
+- Test „Efekty: kurz w świetle, iskry, para, błysk trafienia” na Liście testów.
 
