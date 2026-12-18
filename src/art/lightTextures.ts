@@ -19,8 +19,8 @@ export interface LightTextures {
 }
 
 const W = 0xffffff;
-const CONE_LENGTH = 240;
-const CONE_HALF = 70;
+export const CONE_LENGTH = 240;
+export const CONE_HALF = 70;
 
 function cone(): Graphics {
   // Stacked trapezoids, each shorter and narrower: bright near the lamp, fading out and to the sides.

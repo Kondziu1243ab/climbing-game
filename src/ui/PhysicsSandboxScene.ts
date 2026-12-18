@@ -12,6 +12,10 @@ import { InkCloudView } from '../levels/level1-laboratorium/view/hazards/InkClou
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
+import { FaunaView } from '../levels/level1-laboratorium/view/FaunaView';
+import { SensorView } from '../levels/level1-laboratorium/view/hazards/SensorView';
+import { WireView } from '../levels/level1-laboratorium/view/hazards/WireView';
+import { ClampView } from '../levels/level1-laboratorium/view/hazards/ClampView';
 
 /** Which test map the sandbox runs. */
 export type SandboxVariant = 'physics' | 'lab';
@@ -55,6 +59,10 @@ export class PhysicsSandboxScene extends GameplayScene {
       this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
       this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, LAB_MACHINES_GROUP));
       this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
+      this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
+      this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
+      this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
+      this.useHazardArt(new FaunaView(config.level.zones, this.runtime.shrimps, [], engine.textures, this.vfx, (g) => !this.runtime.isGroupOffline(g)));
     }
 
     const runtime = this.runtime;

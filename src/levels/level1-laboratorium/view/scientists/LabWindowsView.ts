@@ -8,6 +8,8 @@ import { scientistTextures, type ScientistTextures } from '../../../../art/scien
 import type { TextureFactory } from '../../../../art/TextureFactory';
 import { WINDOW_FRAME_SLICE, windowTextures, type WindowTextures } from '../../../../art/windowTextures';
 import type { ScientistReaction } from '../../../../game/script/LevelScript';
+import type { StationStateId } from '../../../../game/script/StationState';
+import type { WorldVfx } from '../../../../vfx/WorldVfx';
 import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
 import type { ObservationWindow } from '../../level1Backdrop';
 import { cableRoute, pointAlong, routeLength, type RoutePoint } from './cableRoute';
@@ -16,6 +18,18 @@ import { buildReaction, endReaction, type SceneSpots } from './scientistScenes';
 import { ScientistRig, type IdleLoop } from './ScientistRig';
 
 /** Reactions after which the machinery of the room stays switched on (red). */
+/** Time for the rooms' light to follow a station change (s). */
+const MOOD_S = 0.6;
+
+function lerpColor(a: number, b: number, t: number): number {
+  const ch = (shift: number) => {
+    const x = (a >> shift) & 0xff;
+    const y = (b >> shift) & 0xff;
+    return Math.round(x + (y - x) * t) << shift;
+  };
+  return ch(16) | ch(8) | ch(0);
+}
+
 const PRESSES: ReadonlySet<ScientistReaction> = new Set(['pressPanel', 'cutPower', 'pressButton', 'slamConsole']);
 const FRAME_PAD = 5;
 const BAND_PAD = 20;
@@ -82,6 +96,10 @@ export class LabWindowsView {
   private readonly halo: Texture;
   private readonly point = { x: 0, y: 0 };
   private time = 0;
+  private mood: number = P.filter;
+  private moodFrom: number = P.filter;
+  private moodTarget: number = P.filter;
+  private moodT = 1;
 
   constructor(
     windows: readonly ObservationWindow[],
@@ -90,6 +108,8 @@ export class LabWindowsView {
     private readonly worldWidth: number,
     /** A finger hits the glass (the scene plays the knock). */
     private readonly onTap: () => void = () => {},
+    /** Steam and sparks of the rooms' machinery. */
+    private readonly vfx: WorldVfx | null = null,
   ) {
     this.tex = windowTextures(textures);
     this.sci = scientistTextures(textures);
@@ -122,8 +142,15 @@ export class LabWindowsView {
       press: () => {
         this.switchOn(room, false);
         if (reaction === 'pressPanel') this.runCables(room);
+        // The operator's switchboard sparks as the main lever goes down.
+        if (reaction === 'cutPower') this.vfx?.sparks(spots.propX, room.def.y + room.def.h - 30, 8, P.spark);
       },
       flash: () => this.flashLights(room),
+      steam: () => {
+        const x = spots.propX;
+        const y = room.def.y + room.def.h - 26;
+        this.vfx?.puff(x, y, 0.4, -1, P.steam, 4);
+      },
     });
   }
 
@@ -156,8 +183,26 @@ export class LabWindowsView {
     }
   }
 
+  /**
+   * The rooms' light follows the station (L5): a cooled filter normally, red emergency light on
+   * the faces in alarm / lockdown / chase, nearly dark in the blackout. Eased, never cut.
+   */
+  public setStation(state: StationStateId, instant = false): void {
+    const target = state === 'BLACKOUT' ? P.filterDark : state === 'ALARM' || state === 'LOCKDOWN' || state === 'CHASE' ? P.filterAlarm : P.filter;
+    if (target === this.moodTarget && !instant) return;
+    this.moodTarget = target;
+    this.moodFrom = this.mood;
+    this.moodT = instant ? 1 : 0;
+    if (instant) this.mood = target;
+  }
+
   public update(dt: number, band: WorldBand, reduced: boolean): void {
     this.time += dt;
+    if (this.moodT < 1) {
+      this.moodT = Math.min(1, this.moodT + dt / MOOD_S);
+      this.mood = lerpColor(this.moodFrom, this.moodTarget, this.moodT);
+      for (const room of this.rooms) room.interior.tint = this.mood;
+    }
     const flicker = reduced ? 0.9 : 0.85 + Math.sin(this.time * 9) * 0.08;
     for (const room of this.rooms) {
       const { def } = room;
@@ -213,7 +258,7 @@ export class LabWindowsView {
     const glass = new Container();
     const floorY = def.y + def.h - 4;
     // The glass filter: everything in the room is dimmed and cooled by the inherited tint.
-    interior.tint = P.filter;
+    interior.tint = this.mood;
     interior.alpha = 0.92;
 
     const wall = new Sprite({ texture: Texture.WHITE, tint: P.wall });

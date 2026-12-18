@@ -58,13 +58,21 @@ export type ScriptAction =
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
   | { type: 'tip'; id: 'sensor'; target: Vec2 }
-  /** A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). */
-  | { type: 'beat'; scale: number; duration: number }
+  /**
+   * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
+   * leans toward the scene's window; `push` (blackout, lockdown) also pushes the camera in (§7, 3).
+   */
+  | { type: 'beat'; scale: number; duration: number; push?: boolean }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
   | { type: 'launchPlayer'; speed: number; towardX: number }
   /** Camera zoom (< 1 shows more). Lasting: a restart past it applies the zoom at once. */
   | { type: 'zoom'; to: number; duration: number }
   | { type: 'fade'; duration: number }
+  /**
+   * The level's closing cutscene on screen (Level 1: the ABYSS dome seen from the trench). Scenes
+   * without one, and the greybox, fade to black over part of `duration` instead.
+   */
+  | { type: 'outro'; duration: number }
   /** Sound hook (played by the scene's AudioManager). */
   | { type: 'sfx'; sound: SoundId }
   /** The level is complete (save progress, show the summary). */
@@ -92,6 +100,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'beat',
   'launchPlayer',
   'fade',
+  'outro',
   'complete',
   'sfx',
 ]);

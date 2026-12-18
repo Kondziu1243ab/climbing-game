@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { midiToHz, MUSIC_TRACKS, scoreBar } from '../musicSynth';
+import { layerBar, midiToHz, MUSIC_TRACKS, scoreBar } from '../musicSynth';
 import { GAMEPLAY_LOOPS, GAMEPLAY_SFX, gameplaySfxGain } from '../soundMix';
 import { SOUND_IDS } from '../types';
 
@@ -68,6 +68,45 @@ describe('sporadic gameplay mix', () => {
       expect(SOUND_IDS).toContain(id);
       expect(gain).toBeGreaterThan(0);
       expect(gain).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('adaptive layers (plan 03, N5)', () => {
+  const track = MUSIC_TRACKS.level1_lab!;
+  const extra = ['sonar', 'arp', 'machines', 'alarm', 'pulse', 'chase'] as const;
+
+  it('the level track is layered, the menu is not', () => {
+    expect(track.layered).toBe(true);
+    expect(MUSIC_TRACKS.menu!.layered).toBeFalsy();
+  });
+
+  it('every extra layer plays inside its bar and is deterministic', () => {
+    for (const layer of extra) {
+      for (let bar = 0; bar < 8; bar++) {
+        const events = layerBar(track, layer, bar);
+        expect(events.length).toBeGreaterThan(0);
+        for (const e of events) {
+          expect(e.t).toBeGreaterThanOrEqual(0);
+          expect(e.t).toBeLessThan(track.bar);
+        }
+        expect(layerBar(track, layer, bar)).toEqual(events);
+      }
+    }
+  });
+
+  it('the chase is the densest layer, the sonar the sparsest', () => {
+    const count = (l: (typeof extra)[number]) => layerBar(track, l, 0).length;
+    for (const l of extra) {
+      expect(count('chase')).toBeGreaterThanOrEqual(count(l));
+      expect(count('sonar')).toBeLessThanOrEqual(count(l));
+    }
+  });
+
+  it('the arpeggio uses the notes of the bar chord', () => {
+    for (let bar = 0; bar < 4; bar++) {
+      const chord = track.chords[bar].map((n) => n + 12);
+      for (const e of layerBar(track, 'arp', bar)) expect(chord).toContain((e as { note: number }).note);
     }
   });
 });

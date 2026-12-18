@@ -66,8 +66,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 
   // Section 3b: the airlock cycles behind the player and opens into the machine hall; the camera
   // pulls far back for the hall and returns to normal at its top.
-  // TODO(animacje): śluza — pompy (bąbelki z kratek), lampka cyklu żółta → zielona, drzwi
-  // przesuwają się ciężko; Oktuś na chwilę przywiera do ściany i rozgląda się po hali.
+  // The art look adds the heavy rattling doors, the amber cycle lamp and the pumps (L8, LabDoorArt).
   {
     id: 's3b-airlock',
     when: { kind: 'above', y: AIRLOCK_TRIGGER_Y },
@@ -108,7 +107,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 'blackout-on',
     when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.bottom },
     steps: [
-      { type: 'beat', scale: 0.3, duration: 1.1 },
+      { type: 'beat', scale: 0.3, duration: 1.1, push: true },
       { type: 'scientist', id: 'operator', reaction: 'cutPower' },
       { type: 'sfx', sound: 'power_down' },
       { type: 'station', state: 'BLACKOUT' },
@@ -130,10 +129,12 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
     id: 'lockdown',
     when: { kind: 'above', y: POCKET_ENTRY_Y },
     steps: [
-      { type: 'station', state: 'LOCKDOWN' },
-      { type: 'sfx', sound: 'siren' },
-      { type: 'beat', scale: 0.3, duration: 1.4 },
+      { type: 'beat', scale: 0.3, duration: 1.4, push: true },
       { type: 'scientist', id: 'chief', reaction: 'pressButton' },
+      // The slam of the button (0.45 s into the chief's move) switches the station to lockdown:
+      // every beacon sweeps in unison, LOCKDOWN panels, the siren.
+      { type: 'station', state: 'LOCKDOWN', at: 0.45 },
+      { type: 'sfx', sound: 'siren', at: 0.45 },
       { type: 'scientist', id: 'young-lockdown', reaction: 'restrain', at: 0.2 },
       { type: 'shake', amount: 4, at: 0.4 },
       { type: 'door', id: 'shaft-door', open: true, at: LOCKDOWN_OPEN_DELAY_S },
@@ -161,8 +162,9 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
       { type: 'door', id: 'valve-hatch', open: false, at: 1.6 },
       { type: 'sfx', sound: 'valve_slam', at: 1.6 },
       { type: 'shake', amount: 5, at: 1.6 },
-      { type: 'fade', duration: 1, at: 1.7 },
-      { type: 'complete', at: 2.9 },
+      // The hero is out: the trench outro (the slam at 1.6 lands as a flash on the dome hatch).
+      { type: 'outro', duration: 3.4, at: 1.0 },
+      { type: 'complete', at: 4.5 },
     ],
   },
 ];

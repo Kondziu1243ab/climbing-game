@@ -6,6 +6,8 @@ import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
+import { HitFlash } from './HitFlash';
+import { TrajectoryArt } from './TrajectoryArt';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
@@ -34,6 +36,7 @@ import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 import type { ViewMode } from '../../engine/viewMode';
+import { ChaseArtView } from './ChaseArtView';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -98,8 +101,11 @@ export abstract class GameplayScene extends Scene {
   /** Full-screen black used by the lights flicker and the finale fade. */
   private readonly fade = new Graphics();
   private readonly fadeState = { flicker: 0, fade: 0 };
+  private readonly hitFlash: HitFlash;
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
+  /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
+  private readonly beatCam = { x: 0, y: 0, zoom: 1 };
   private readonly hudBg = new Graphics();
   /**
    * World-space container (scrolls with the camera). A render group: moving or zooming it is one
@@ -136,7 +142,9 @@ export abstract class GameplayScene extends Scene {
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
+  private readonly chaseArt: ChaseArtView | null;
   private readonly trajectory = new TrajectoryDots();
+  private readonly trajectoryArt: TrajectoryArt;
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
@@ -231,6 +239,7 @@ export abstract class GameplayScene extends Scene {
           this.vfx.clear();
           this.surfacesArt?.reset();
           for (const art of this.hazardArts) art.reset();
+          this.chaseArt?.reset();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -264,6 +273,13 @@ export abstract class GameplayScene extends Scene {
     this.doorsView = new DoorsView(config.level.doors ?? [], this.worldClock);
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
+    this.chaseArt = this.runtime.chase
+      ? new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
+          if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
+        })
+      : null;
+    this.hitFlash = new HitFlash(engine.textures, this.worldClock);
+    this.trajectoryArt = new TrajectoryArt(engine.textures, C.TRAJECTORY_DOTS);
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
@@ -325,6 +341,11 @@ export abstract class GameplayScene extends Scene {
   /** Level-script actions the base scene does not handle itself (station, scientists, hint). */
   protected onScriptAction(_action: ScriptAction, _instant: boolean): void {}
 
+  /** Plays the level's outro cutscene; `false` (the default) falls back to a fade to black. */
+  protected playOutro(_duration: number): boolean {
+    return false;
+  }
+
   /** A restart is about to replay the script: return script-driven views to the initial look. */
   protected onScriptReset(): void {}
 
@@ -333,7 +354,7 @@ export abstract class GameplayScene extends Scene {
 
   protected onChaseStarted(): void {
     this.engine.audio.playSfx('bulkhead_slam');
-    this.engine.camera.addShake(6);
+    this.shake(6);
   }
 
   protected onChaseStopped(): void {}
@@ -370,6 +391,30 @@ export abstract class GameplayScene extends Scene {
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
 
   /** Bullet-time sound: a whoosh in, music muffled, a whoosh out when time speeds up again. */
+  /**
+   * L9 (§7, question 3, mixed form): every beat leans the frame a little toward the scene's window;
+   * the big ones (`push`: blackout, lockdown) also push the camera in. Nothing with reduced motion.
+   */
+  private leanBeat(duration: number, target: Vec2 | null, push: boolean): void {
+    gsap.killTweensOf(this.beatCam);
+    if (prefersReducedMotion() || (!target && !push)) return;
+    const player = this.runtime.player.body.position;
+    const lean = push ? 0.4 : 0.25;
+    const max = push ? 70 : 40;
+    const clamp = (v: number) => Math.max(-max, Math.min(max, v));
+    const to = {
+      x: target ? clamp((target.x - player.x) * lean) : 0,
+      y: target ? clamp((target.y - player.y) * lean) : 0,
+      zoom: push ? 1.14 : 1,
+    };
+    const tl = this.worldClock.sequence();
+    tl.to(this.beatCam, { ...to, duration: Math.min(0.45, duration * 0.4), ease: 'power2.out' }).to(
+      this.beatCam,
+      { x: 0, y: 0, zoom: 1, duration: 0.6, ease: 'sine.inOut' },
+      Math.max(duration, 0.5),
+    );
+  }
+
   private playBulletTime(duration: number): void {
     const audio = this.engine.audio;
     audio.playSfx('bullet_in');
@@ -406,6 +451,13 @@ export abstract class GameplayScene extends Scene {
   }
 
   /** How far the station lights are dipped by a script flicker now (0–1). */
+  /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
+  protected get sideMarginWorld(): number {
+    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    // A beat's lean shifts the channel sideways: the wider side decides.
+    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
+  }
+
   protected get lightDip(): number {
     return this.fadeState.flicker;
   }
@@ -442,7 +494,9 @@ export abstract class GameplayScene extends Scene {
       this.labHazards.lit,
       this.hazardArtLit,
       ...(this.chaseView ? [this.chaseView.world] : []),
+      ...(this.chaseArt ? [this.chaseArt.world] : []),
       this.trajectory,
+      this.trajectoryArt,
       this.vfx.container,
       this.heroFx,
       this.playerView,
@@ -459,6 +513,7 @@ export abstract class GameplayScene extends Scene {
       this.world,
       this.screenFront,
       ...(this.chaseView ? [this.chaseView.screen] : []),
+      this.hitFlash.container,
       this.pullIndicator,
       this.hudBg,
       this.hud,
@@ -478,6 +533,10 @@ export abstract class GameplayScene extends Scene {
     this.views.register('surfaces', 'greybox', this.worldView.surfaces);
     this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
     this.views.register('doors', 'greybox', this.doorsView);
+    if (this.chaseView) this.views.register('chase', 'greybox', this.chaseView.world);
+    if (this.chaseArt) this.views.register('chase', 'art', this.chaseArt.world);
+    this.views.register('aim', 'greybox', this.trajectory);
+    this.views.register('aim', 'art', this.trajectoryArt);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
@@ -512,6 +571,7 @@ export abstract class GameplayScene extends Scene {
   }
 
   public override destroy(): void {
+    this.hitFlash.destroy();
     this.playerView.destroy();
     this.heroFx.destroy();
     this.vfx.destroy();
@@ -523,6 +583,7 @@ export abstract class GameplayScene extends Scene {
     this.doorsView.destroy();
     this.blackout.destroy();
     this.chaseView?.destroy();
+    this.chaseArt?.destroy();
     this.hud.destroy();
     this.debug.destroy();
     this.worldClock.destroy();
@@ -555,9 +616,12 @@ export abstract class GameplayScene extends Scene {
         C.TRAJECTORY_DOTS,
         player.body.speedMultiplier,
       );
-      this.trajectory.show(dots, launch.weakened ? 0xfbbf24 : 0x67e8f9);
+      const color = launch.weakened ? UI_PALETTE.inkLow : UI_PALETTE.accent;
+      if (this.views.shown('aim') === 'art') this.trajectoryArt.show(dots, color, dt, prefersReducedMotion());
+      else this.trajectory.show(dots, color);
     } else {
       this.trajectory.hide();
+      this.trajectoryArt.hide();
     }
     this.drawPullIndicator(preview);
 
@@ -566,7 +630,7 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
-    const scale = this.worldScale * this.zoomState.zoom;
+    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
     const chaseOn = !!chase && chase.state === 'running';
@@ -580,12 +644,15 @@ export abstract class GameplayScene extends Scene {
     }
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
+    // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
+    const viewY = camera.y + this.beatCam.y;
     this.world.position.set(
-      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
-      this.viewHeight * anchorY - camera.y * scale + shake.offsetY,
+      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
+      this.viewHeight * anchorY - viewY * scale + shake.offsetY,
     );
-    this.band = visibleBand(camera.y, this.viewHeight, scale, anchorY);
+    this.band = visibleBand(viewY, this.viewHeight, scale, anchorY);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
+    this.hitFlash.update();
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
     for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
@@ -598,12 +665,14 @@ export abstract class GameplayScene extends Scene {
     }
 
     // Views
-    // Zones, shrimps and enemies live in the greybox view in both looks (K8 gives them art).
+    // Zones, shrimps and enemies animate in the greybox view in both looks; art views of currents
+    // and shrimps (K8) cover them in the art look.
     this.worldView.update(worldDt);
     if (this.surfacesArt && this.views.shown('surfaces') === 'art') this.surfacesArt.update(worldDt, this.band);
     // Kinds with an art view are drawn by it in the art look; the greybox draws the rest.
     const hazardArt = this.views.mode === 'art' && this.hazardArts.length > 0;
     this.labHazards.skip = hazardArt ? this.hazardArtKinds : NO_HAZARD_KINDS;
+    this.worldView.setCovered(this.labHazards.skip);
     this.hazardArtUnlit.visible = hazardArt;
     this.hazardArtLit.visible = hazardArt;
     if (hazardArt) for (const art of this.hazardArts) art.update(worldDt, this.band, prefersReducedMotion());
@@ -613,6 +682,7 @@ export abstract class GameplayScene extends Scene {
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
+    if (this.chaseArt && this.views.shown('chase') === 'art') this.chaseArt.update(worldDt, this.band, prefersReducedMotion());
     const pos = player.body.position;
     // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
     this.pointerLookAge += dt;
@@ -666,7 +736,7 @@ export abstract class GameplayScene extends Scene {
     if (surface === 'BOUNCE_PAD') {
       this.worldView.pulsePad(contact.collider);
       this.surfacesArt?.pulsePad(contact.collider);
-      this.engine.camera.addShake(2);
+      this.shake(2);
       this.playerView.playMembrane(contact.impactSpeed);
       this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));
       this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
@@ -701,15 +771,17 @@ export abstract class GameplayScene extends Scene {
         // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
         // glances toward the scientists' window (design §3.4).
         if (!instant) {
-          this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+          const target = this.beatLookTarget();
+          this.playerView.playBeat(action.duration, target, this.runtime.player.body.position);
           this.playBulletTime(action.duration);
+          this.leanBeat(action.duration, target, action.push ?? false);
         }
         break;
       case 'launchPlayer':
         if (!instant) this.playerView.playFinale();
         break;
       case 'shake':
-        this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
+        this.shake(action.amount);
         break;
       case 'flicker':
         this.flickerLights();
@@ -724,6 +796,11 @@ export abstract class GameplayScene extends Scene {
         break;
       case 'fade':
         this.worldClock.to(this.fadeState, { fade: 1, duration: action.duration, ease: 'power1.in' });
+        break;
+      case 'outro':
+        if (!instant && !this.playOutro(action.duration)) {
+          this.worldClock.to(this.fadeState, { fade: 1, duration: action.duration * 0.4, delay: action.duration * 0.3, ease: 'power1.in' });
+        }
         break;
       case 'controls':
         if (action.locked) this.engine.input.cancelDrag();
@@ -746,7 +823,8 @@ export abstract class GameplayScene extends Scene {
       this.runtime.paused = false;
     }
     this.setBlackout(false, true);
-    gsap.killTweensOf([this.fadeState, this.zoomState]);
+    gsap.killTweensOf([this.fadeState, this.zoomState, this.beatCam]);
+    Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
     this.fadeState.flicker = 0;
     this.fadeState.fade = 0;
     this.zoomState.zoom = 1;
@@ -754,6 +832,11 @@ export abstract class GameplayScene extends Scene {
   }
 
   /** The station lights dip (prologue tremor); a soft dim when reduced motion is preferred. */
+  /** Camera shake, at 40 % with reduced motion (plan 03, M6). */
+  protected shake(amount: number): void {
+    this.engine.camera.addShake(prefersReducedMotion() ? amount * 0.4 : amount);
+  }
+
   private flickerLights(): void {
     gsap.killTweensOf(this.fadeState, 'flicker');
     const tl = this.worldClock.sequence();
@@ -776,7 +859,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   private handleHit(collider: Collider): void {
-    this.engine.camera.addShake(collider.tag === 'electric' ? 12 : 9);
+    this.shake(collider.tag === 'electric' ? 12 : 9);
+    this.hitFlash.play(collider.tag === 'electric', prefersReducedMotion());
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
     if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
     this.engine.audio.playSfx('hurt');
@@ -935,6 +1019,11 @@ export abstract class GameplayScene extends Scene {
     this.config.onBack();
   }
 
+  /**
+   * Slingshot feedback in screen space (plan 03, O2): the pull line from the touch point, the
+   * minimum-pull ring and a power gauge, an arc around the touch point that fills with the pull
+   * (cyan, pink near full power, amber when weakened by low ink, red when the shot is not possible).
+   */
   private drawPullIndicator(preview: AimPreview): void {
     const g = this.pullIndicator.clear();
     const sling = this.engine.input.slingshot;
@@ -942,23 +1031,39 @@ export abstract class GameplayScene extends Scene {
 
     const { dragStart, dragCurrent } = sling;
     const maxDrag = maxDragPx(this.viewWidth);
-    g.circle(dragStart.x, dragStart.y, C.MIN_DRAG_PX).stroke({ width: 1.5, color: 0xffffff, alpha: 0.35 });
-    g.circle(dragStart.x, dragStart.y, maxDrag).stroke({ width: 1, color: 0xffffff, alpha: 0.08 });
+    g.circle(dragStart.x, dragStart.y, C.MIN_DRAG_PX).stroke({ width: 1.5, color: UI_PALETTE.text, alpha: 0.35 });
+    g.circle(dragStart.x, dragStart.y, maxDrag).stroke({ width: 1, color: UI_PALETTE.text, alpha: 0.08 });
 
-    let color = 0x94a3b8;
+    let color: number = UI_PALETTE.textMuted;
     let power = 0;
     if (preview) {
       if (preview.outcome.kind === 'launch') {
         power = preview.outcome.power;
-        color = preview.outcome.weakened ? 0xfbbf24 : power > 0.85 ? 0xf472b6 : 0x67e8f9;
+        color = preview.outcome.weakened ? UI_PALETTE.inkLow : power > 0.85 ? UI_PALETTE.hpGlow : UI_PALETTE.accent;
       } else {
-        color = 0xf87171;
+        color = UI_PALETTE.danger;
       }
     }
     g.moveTo(dragStart.x, dragStart.y)
       .lineTo(dragCurrent.x, dragCurrent.y)
       .stroke({ width: 3 + power * 3, color, alpha: 0.75, cap: 'round' });
     g.circle(dragCurrent.x, dragCurrent.y, 7 + power * 6).fill({ color, alpha: 0.8 });
+
+    // Power gauge: a track with quarter ticks and an arc that fills clockwise from the top.
+    const r = C.MIN_DRAG_PX + 10;
+    const top = -Math.PI / 2;
+    g.circle(dragStart.x, dragStart.y, r).stroke({ width: 5, color: UI_PALETTE.panel, alpha: 0.55 });
+    for (let q = 0; q < 4; q++) {
+      const a = top + (q * Math.PI) / 2;
+      g.moveTo(dragStart.x + Math.cos(a) * (r - 4), dragStart.y + Math.sin(a) * (r - 4))
+        .lineTo(dragStart.x + Math.cos(a) * (r + 4), dragStart.y + Math.sin(a) * (r + 4))
+        .stroke({ width: 1.5, color: UI_PALETTE.text, alpha: 0.3 });
+    }
+    if (power > 0.01) {
+      g.moveTo(dragStart.x + Math.cos(top) * r, dragStart.y + Math.sin(top) * r)
+        .arc(dragStart.x, dragStart.y, r, top, top + power * Math.PI * 2)
+        .stroke({ width: 4, color, alpha: 0.95, cap: 'round' });
+    }
   }
 
   private layout(width: number, height: number): void {
@@ -1007,6 +1112,7 @@ export abstract class GameplayScene extends Scene {
     this.messageText.position.set(width / 2, height * 0.38);
     this.messageText.style.wordWrapWidth = Math.min(width - 32, 520);
     this.chaseView?.layout(width, height);
+    this.hitFlash.layout(width, height);
     this.layoutExtra(width, height, hudBottom);
     this.refreshTexts();
   }

@@ -50,4 +50,10 @@ describe('lighting looks', () => {
     expect(fast).toBeGreaterThan(slow);
     expect(beaconLook('LOCKDOWN', 1, 0, false).color).toBe(LIGHT_PALETTE.alarm);
   });
+
+  it('sweeps every beacon in unison from the lockdown on, each on its own in the alarm', () => {
+    expect(beaconLook('ALARM', 2, 0.9, false).rotation).not.toBeCloseTo(beaconLook('ALARM', 2, 1.8, false).rotation);
+    expect(beaconLook('LOCKDOWN', 2, 0.9, false).rotation).toBeCloseTo(beaconLook('LOCKDOWN', 2, 1.8, false).rotation);
+    expect(beaconLook('CHASE', 2, 0.9, false).rotation).toBeCloseTo(beaconLook('CHASE', 2, 2.7, false).rotation);
+  });
 });

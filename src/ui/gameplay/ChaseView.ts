@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { BulkheadChase } from '../../entities/hazards/BulkheadChase';
-import { HAZARD_PALETTE } from '../../art/palette';
+import { HAZARD_PALETTE, SHAFT_PALETTE } from '../../art/palette';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
 /** Spacing of the closed bulkhead doors below the cut-off line. */
@@ -33,7 +33,7 @@ export class ChaseView {
 
   /** Lays out the screen indicator at the bottom centre. */
   public layout(width: number, height: number): void {
-    this.indicator.position.set(width / 2, height - 46);
+    this.indicator.position.set(width / 2, height - 52);
     this.width = width;
     this.height = height;
   }
@@ -43,7 +43,8 @@ export class ChaseView {
     const g = this.g.clear();
     const chase = this.chase;
     const visible = chase.state !== 'idle';
-    this.world.visible = visible;
+    // The slot (`ViewSlots`) owns `world.visible`; the drawing only shows while the chase runs.
+    this.g.visible = visible;
     if (visible) {
       const line = chase.lineY;
       const W = C.WORLD_WIDTH;
@@ -81,11 +82,21 @@ export class ChaseView {
         const k = 1 - i / 8;
         edge.rect(0, this.height - (i + 1) * (h / 8), this.width, h / 8).fill({ color: HAZARD_PALETTE.chase, alpha: (0.12 + 0.22 * near) * (0.7 + 0.3 * pulse) * k * k });
       }
+      // Bulkhead icon (plan 03, O2): a striped door closing from below, an arrow up ("climb!")
+      // and a bar of how close it is. Blinks faster as it closes in.
       const blink = 0.6 + 0.4 * Math.sin(this.elapsed * (6 + proximity * 14));
       const s = 1 + proximity * 0.35;
-      ind.poly([0, -22 * s, 24 * s, 16 * s, -24 * s, 16 * s]).fill({ color: 0x7f1d1d, alpha: 0.85 }).stroke({ width: 2.5, color: 0xef4444, alpha: blink });
-      ind.rect(-12 * s, 2 * s, 24 * s, 5 * s).fill({ color: 0xfecaca });
-      ind.rect(-12 * s, 9 * s, 24 * s, 3 * s).fill({ color: 0xfecaca, alpha: 0.7 });
+      const w = 30 * s;
+      const ih = 14 * s;
+      ind.roundRect(-w - 6, -34 * s, (w + 6) * 2, 52 * s + 10, 10).fill({ color: SHAFT_PALETTE.plateDark, alpha: 0.85 }).stroke({ width: 2, color: HAZARD_PALETTE.chase, alpha: blink });
+      // Two wings meeting in the middle, hazard stripes along their top edge.
+      ind.rect(-w, 0, w - 1, ih).fill({ color: SHAFT_PALETTE.plate }).rect(1, 0, w - 1, ih).fill({ color: SHAFT_PALETTE.plate });
+      for (let x = -w; x < w; x += 8 * s) ind.poly([x, 0, x + 4 * s, 0, x + 1 * s, 4 * s, x - 3 * s, 4 * s]).fill({ color: HAZARD_PALETTE.stripeA });
+      // Arrow up.
+      ind.poly([0, -28 * s, 10 * s, -16 * s, 4 * s, -16 * s, 4 * s, -6 * s, -4 * s, -6 * s, -4 * s, -16 * s, -10 * s, -16 * s]).fill({ color: HAZARD_PALETTE.ledDanger, alpha: blink });
+      // Proximity bar.
+      ind.roundRect(-w, ih + 5, w * 2, 4, 2).fill({ color: HAZARD_PALETTE.stripeB, alpha: 0.9 });
+      ind.roundRect(-w, ih + 5, w * 2 * Math.max(0.05, Math.max(near, proximity)), 4, 2).fill({ color: HAZARD_PALETTE.chase });
       ind.alpha = 0.5 + 0.5 * Math.max(near, proximity);
     }
   }

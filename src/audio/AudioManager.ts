@@ -1,6 +1,7 @@
 import { loadAudioSettings, saveAudioSettings } from './audioSettings';
+import { BASE_LAYERS, type LayerGains } from './MusicDirector';
 import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
-import { GAMEPLAY_LOOPS, gameplaySfxGain } from './soundMix';
+import { DUCKING_SFX, GAMEPLAY_LOOPS, gameplaySfxGain } from './soundMix';
 import { WebAudioBackend } from './WebAudioBackend';
 
 /**
@@ -38,7 +39,14 @@ export class AudioManager {
   public playMusic(track: MusicTrackId): void {
     if (this.currentTrack === track) return;
     this.currentTrack = track;
+    // A new track starts plain; its scene sets its own layers.
+    this.backend.setMusicLayers(BASE_LAYERS);
     this.backend.setMusic(track);
+  }
+
+  /** Adaptive music layers (plan 03, N5); a track without layers ignores them. */
+  public setMusicLayers(gains: LayerGains): void {
+    this.backend.setMusicLayers(gains);
   }
 
   public stopMusic(): void {
@@ -53,6 +61,7 @@ export class AudioManager {
   public playSfx(sound: SoundId, gainScale = 1): void {
     const mix = gameplaySfxGain(sound);
     if (this.settings.muted || mix <= 0) return;
+    if (DUCKING_SFX.has(sound)) this.backend.duck();
     this.backend.playSfx(sound, gainScale * mix);
   }
 
@@ -84,7 +93,7 @@ export class AudioManager {
     this.backend.setAimTone(power);
   }
 
-  /** Muffles music and ambience (1 = open): bullet-time. */
+  /** Muffles music and ambience (1 = open) and opens their echo: bullet-time. */
   public setMuffle(amount: number): void {
     this.backend.setMuffle(amount);
   }

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../anim/motion';
 import gsap from 'gsap';
 import { Container } from 'pixi.js';
 import type { AnimClock } from '../anim/AnimClock';
@@ -263,7 +264,9 @@ export class PlayerView extends Container {
     this.clock.fromTo(this.surprise, { v: kind === 'electric' ? 0.45 : 0.3 }, { v: 0, duration: 0.9, ease: 'power2.out' });
     if (kind === 'electric') {
       this.flashColor = { r: 120, g: 190, b: 255 };
-      this.clock.fromTo(this.flash, { amount: 1 }, { amount: 0.25, duration: 0.06, repeat: 5, yoyo: true, ease: 'none', onComplete: () => { this.flash.amount = 0; } });
+      // Reduced motion: one steady fade instead of the strobe (plan 03, M6).
+      if (prefersReducedMotion()) this.clock.fromTo(this.flash, { amount: 0.7 }, { amount: 0, duration: 0.5, ease: 'power2.out' });
+      else this.clock.fromTo(this.flash, { amount: 1 }, { amount: 0.25, duration: 0.06, repeat: 5, yoyo: true, ease: 'none', onComplete: () => { this.flash.amount = 0; } });
     } else {
       this.flashColor = { r: 255, g: 77, b: 77 };
       this.clock.fromTo(this.flash, { amount: 1 }, { amount: 0, duration: 0.35, ease: 'power2.out' });

@@ -17,21 +17,30 @@ describe('level 1 parallax', () => {
     expect(itemWorldY({ layer: 'near', y: -1234 }, -5000)).toBeCloseTo(-1234);
   });
 
-  it('places everything inside the channel and inside the first two sections', () => {
-    const s2 = LEVEL1.sections.find((s) => s.id === 'aquariums')!;
+  it('places everything inside the channel and the level', () => {
+    const top = LEVEL1.sections[LEVEL1.sections.length - 1].top;
     for (const item of LEVEL1_PARALLAX) {
       expect(item.x).toBeGreaterThanOrEqual(0);
       expect(item.x).toBeLessThanOrEqual(C.WORLD_WIDTH);
       expect(item.y).toBeLessThanOrEqual(0);
-      expect(item.y).toBeGreaterThan(s2.top);
+      expect(item.y).toBeGreaterThan(top);
+    }
+  });
+
+  it('dresses every section of the level', () => {
+    for (const section of LEVEL1.sections) {
+      const inside = LEVEL1_PARALLAX.filter((i) => i.y <= section.bottom && i.y > section.top);
+      expect(inside.length, section.id).toBeGreaterThanOrEqual(6);
     }
   });
 
   it('gives stretchable pieces a size and signs a text', () => {
     for (const item of LEVEL1_PARALLAX) {
-      if (item.piece === 'pipe') expect(item.h).toBeGreaterThan(0);
+      if (item.piece === 'pipe' || item.piece === 'rail') expect(item.h).toBeGreaterThan(0);
+      if (item.piece === 'rib' || item.piece === 'conveyor') expect(item.w).toBeGreaterThan(0);
       if (item.piece === 'bigWindow') expect(item.w! * item.h!).toBeGreaterThan(0);
       if (item.piece === 'sign') expect(item.text).toBeTruthy();
+      if (item.piece === 'placard') expect(item.icon).toBeTruthy();
     }
   });
 });

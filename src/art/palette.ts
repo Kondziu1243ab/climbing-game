@@ -205,6 +205,14 @@ export const WINDOW_PALETTE = {
   frameDark: 0x334155,
   /** The glass filter: everything behind the pane is dimmed and cooled (§3.5). */
   filter: 0x9cc3d6,
+  /** The same filter under the red emergency light (alarm, lockdown, chase): red on the faces. */
+  filterAlarm: 0xd98a8a,
+  /** The room with its power cut (blackout): only the screens' faint glow remains. */
+  filterDark: 0x1c2533,
+  /** Steam from the technician's valves. */
+  steam: 0xdbe7f0,
+  /** Sparks of the operator's switchboard. */
+  spark: 0xfde68a,
   glass: 0x67e8f9,
   monitor: 0x22d3ee,
   curve: 0x5eead4,
@@ -270,6 +278,54 @@ export const HAZARD_PALETTE = {
   stripeB: 0x111827,
   /** Chase glow from below. */
   chase: 0xdc2626,
+} as const;
+
+/** Shaft clamps and the bulkhead chase (plan 03, K6). */
+export const SHAFT_PALETTE = {
+  /** Heavy bulkhead plate and its darker ribs. */
+  plate: 0x3b4a5c,
+  plateDark: 0x1e2935,
+  plateLight: 0x7b8ea3,
+  rivet: 0x94a3b8,
+  /** Clamp bolt body (machined steel). */
+  bolt: 0x56687c,
+  boltLight: 0xb6c4d3,
+  /** Closed zone below the cut-off line. */
+  sealed: 0x12080a,
+  /** Red-hot seam of a slammed door. */
+  seam: 0xff7a45,
+} as const;
+
+/** Shrimps to collect (plan 03, K8): warm coral against the cold lab, with a soft halo. */
+export const SHRIMP_PALETTE = {
+  body: 0xfb7185,
+  tail: 0xfda4af,
+  shine: 0xffe4e6,
+  halo: 0xfb7185,
+} as const;
+
+/** Force currents (plan 03, K8): the hall suction's streaks and chevrons. */
+export const CURRENT_PALETTE = {
+  streak: 0x7dd3fc,
+  chevron: 0x7dd3fc,
+  /** Bubbles pulled into the intake fans. */
+  bubble: 0xbae6fd,
+} as const;
+
+/** Ambient effects of the lab (plan 03, M4): the hot exhaust plumes of the machine hall. */
+export const AMBIENT_FX_PALETTE = {
+  steam: 0xcbd5e1,
+} as const;
+
+/** The finale outside the station (plan 03, L10): the trench, the ABYSS dome, its lights. */
+export const FINALE_PALETTE = {
+  trench: 0x01040a,
+  dome: 0x16202e,
+  domeRim: 0x3b4a5c,
+  window: 0x67e8f9,
+  alarm: 0xef4444,
+  flash: 0xffffff,
+  hero: 0x22d3ee,
 } as const;
 
 /** Hero colours live in `entities/skins.ts` (per skin); these are the shared effect colours. */

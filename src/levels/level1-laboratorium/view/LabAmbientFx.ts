@@ -1,6 +1,6 @@
 import { Container, Sprite } from 'pixi.js';
 import { backdropTextures } from '../../../art/backdropTextures';
-import { sectionPaletteAt } from '../../../art/palette';
+import { AMBIENT_FX_PALETTE, sectionPaletteAt } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/LevelDef';
 import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
@@ -17,6 +17,9 @@ const LEAK_MIN_S = 2.5;
 const LEAK_SPREAD_S = 3.5;
 /** FEED tube height (matches the backdrop's tube). */
 const FEED_TUBE_H = 60;
+/** A hall vent breathes out a plume every VENT_MIN..VENT_MIN+VENT_SPREAD seconds. */
+const VENT_MIN_S = 1.6;
+const VENT_SPREAD_S = 2.2;
 
 interface Source {
   x: number;
@@ -41,6 +44,7 @@ export class LabAmbientFx {
   private readonly grates: (Source & { sprite: Sprite })[] = [];
   private readonly feeds: Source[] = [];
   private readonly leaks: Leak[] = [];
+  private readonly vents: (Leak & { dir: number })[] = [];
   private readonly ambient = new RateEmitter(AMBIENT_RATE);
   private time = 0;
 
@@ -58,10 +62,12 @@ export class LabAmbientFx {
       this.grates.push({ x: g.x, y: g.y, emitter: new RateEmitter(GRATE_RATE), sprite });
     }
     for (const f of def.feeders) this.feeds.push({ x: f.x, y: f.y, emitter: new RateEmitter(FEED_RATE) });
+    def.vents.forEach((v, i) => this.vents.push({ x: v.x, y: v.y, dir: v.side === 'left' ? 1 : -1, next: 0.5 + i * 0.7 }));
     def.leaks.forEach((l, i) => this.leaks.push({ x: l.x, y: l.y, next: LEAK_MIN_S * (0.4 + 0.3 * i) }));
   }
 
-  public update(dt: number, band: WorldBand): void {
+  /** @param hallRunning the machine hall is powered (its vents steam). */
+  public update(dt: number, band: WorldBand, hallRunning = true): void {
     if (dt <= 0 || !Number.isFinite(band.top)) return;
     this.time += dt;
     const palette = sectionPaletteAt(this.sections, (band.top + band.bottom) / 2);
@@ -84,6 +90,14 @@ export class LabAmbientFx {
       if (this.time < l.next) continue;
       l.next = this.time + LEAK_MIN_S + Math.random() * LEAK_SPREAD_S;
       if (inBand(band, l.y)) this.vfx.bubbles(l.x, l.y, 5, 0.7, (l.x < this.worldWidth / 2 ? 1 : -1) * 40, -20, 2);
+    }
+    for (const v of this.vents) {
+      if (this.time < v.next) continue;
+      v.next = this.time + VENT_MIN_S + Math.random() * VENT_SPREAD_S;
+      if (!hallRunning || !inBand(band, v.y)) continue;
+      // Hot water out of the machines: a pale plume rolling off the wall and up.
+      this.vfx.puff(v.x, v.y, v.dir, -0.35, AMBIENT_FX_PALETTE.steam, 5);
+      this.vfx.bubbles(v.x + v.dir * 6, v.y, 2, 0.5, v.dir * 30, -20, 3);
     }
     const n = this.ambient.tick(dt);
     for (let i = 0; i < n; i++) {

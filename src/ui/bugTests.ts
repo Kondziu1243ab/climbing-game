@@ -38,6 +38,27 @@ export const BUG_TEST_KINDS: readonly { kind: BugTestKind; title: string; note: 
 export const BUG_TESTS: readonly BugTest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'adaptive-music',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Muzyka zmienia się z alarmem stacji',
+    startSection: 0,
+    startLabel: 'Kwarantanna',
+    steps: [
+      'Włącz dźwięk i przejdź cały etap od początku (możesz z punktami kontrolnymi).',
+      'Słuchaj muzyki w tle przy przejściu do kolejnych sekcji, w hali maszyn, w blackoucie, przy blokadzie i w pościgu.',
+      'W pewnym momencie daj się trafić i zwróć uwagę na muzykę w tej chwili.',
+    ],
+    check: [
+      'Na początku cicho „pinguje” sonar. Dalej dochodzą arpeggio i bas, w hali miękki rytm maszyn (milknie po wyłączeniu hali), a przy alarmie dwudźwiękowe wołanie.',
+      'W blackoucie prawie cisza, tylko bicie serca i pojedyncze nuty. W pościgu szybki puls.',
+      'Zmiany są płynne i przychodzą na początku taktu, bez urwanych dźwięków.',
+      'Przy trafieniu muzyka na chwilę przycicha. W zwolnionym czasie jest przytłumiona i ma echo.',
+      'Muzyka wciąż jest w tle i nie męczy.',
+    ],
+    report: 'Czy muzyka gdzieś była za głośna, męcząca albo za bardzo „zajęta”? Czy zmiany było w ogóle słychać?',
+  },
+  {
     id: 'chase-difficulty',
     kind: 'feature',
     added: '2026-12-18',
@@ -57,6 +78,87 @@ export const BUG_TESTS: readonly BugTest[] = [
   },
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
+  {
+    id: 'effects-look',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Efekty: kurz w świetle, iskry, para, błysk trafienia',
+    startSection: 3,
+    startLabel: 'Hala maszyn',
+    steps: [
+      'Zagraj w grafice docelowej. Przejdź przez halę maszyn i dalej do węzła blokady.',
+      'Celowo daj się raz trafić siatką lub dyszą, a raz kablem pod prądem.',
+      'Jeśli możesz, włącz w systemie telefonu „ogranicz ruch” i powtórz trafienie kablem.',
+    ],
+    check: [
+      'W snopach światła lamp powoli opadają drobinki kurzu.',
+      'Z kratek w ścianach hali co chwilę bucha jasna para. Po wyłączeniu hali czujnikiem para przestaje lecieć.',
+      'Od alarmu lampy co jakiś czas krótko przygasają i sypią iskrami.',
+      'Przy trafieniu krawędzie ekranu na chwilę świecą na czerwono, a przy prądzie na niebiesko-biało.',
+      'Z ograniczonym ruchem nic nie miga szybko, a wstrząsy są wyraźnie słabsze.',
+    ],
+    report: 'Czy któryś efekt przeszkadzał w grze albo był ledwo widoczny?',
+  },
+  {
+    id: 'finale-and-restarts',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Finał etapu i restarty z punktów kontrolnych',
+    startSection: 5,
+    startLabel: 'Szyb wentylacyjny',
+    steps: [
+      'Ucieknij w górę szybu i wpłyń do zaworu na samej górze.',
+      'Obejrzyj przerywnik do końca, aż pojawi się podsumowanie etapu.',
+      'Zagraj jeszcze raz od początku etapu. Po drodze daj się kilka razy trafić lub złapać, żeby wrócić do różnych punktów kontrolnych (śluza, za halą, kieszeń przed pościgiem).',
+    ],
+    check: [
+      'Grafika docelowa: biały błysk, chmura bąbli, potem w ciemności kopuła z napisem ABYSS oddala się w dół. Na jej szczycie błyska zatrzaśnięcie zaworu, czerwone światła gasną, a na końcu zostaje tylko świecący Oktuś.',
+      'Grafika Basic: ekran po prostu ściemnia się do czerni i pojawia się podsumowanie.',
+      'Po każdym powrocie do punktu kontrolnego światło, drzwi i naukowcy w oknach od razu wyglądają tak, jak powinni w tym miejscu. Nic nie odgrywa się drugi raz, nie ma błysków ani wstrząsów.',
+    ],
+    report: 'Czy finał był czytelny i nie za długi? Czy po którymś restarcie coś wyglądało inaczej niż przy normalnym przejściu (np. zły kolor światła, zamknięte drzwi)?',
+  },
+  {
+    id: 'backgrounds-look',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Tła sekcji 3–6 i boki ekranu',
+    startSection: 2,
+    startLabel: 'Wieża filtracji',
+    steps: [
+      'Wybierz grafikę DOCELOWA i uruchom test. Wspinaj się aż do zaworu na szczycie.',
+      'Jeśli możesz, zagraj ten kawałek też na komputerze w szerokim oknie przeglądarki.',
+    ],
+    check: [
+      'Każda sekcja ma swoje tło: filtracja (para, zbiorniki z drżącymi wskazówkami, skośne rury, czarne bulaje), hala (suwnice z hakami, taśmociągi, ramiona w tle), blokada (żebra, szyny), szyb (żebra, bulaje, chłodna poświata na górze).',
+      'Tło nie myli się z półkami — od razu widać, czego można się złapać, a co jest tylko dekoracją.',
+      'W hali (kamera się oddala) i w szerokim oknie boki ekranu wypełnia stalowa ściana zamiast czarnych pasów.',
+      'Żółte tabliczki z ikonami (wykrzyknik, piorun, kłódka) stoją przy groźnych miejscach.',
+    ],
+    report: 'Czy któreś tło było za jasne albo myliło się z trasą? Która sekcja wygląda najlepiej, a która najsłabiej?',
+  },
+  {
+    id: 'hazards-art',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Przeszkody w nowej grafice: kable, czujniki, drzwi, krewetki',
+    startSection: 1,
+    startLabel: 'Kolumna akwariów',
+    steps: [
+      'Wybierz grafikę DOCELOWA i uruchom test. Graj normalnie w górę aż do szczytu poziomu.',
+      'Przy czerwonym czujniku (na lewej ścianie) wystrzel się tuż obok niego, żeby go zalać atramentem. To samo zrób z czujnikiem w Hali Maszyn.',
+      'Po drodze zbieraj krewetki.',
+      'Na koniec możesz przełączyć grafikę na BASIC (w Playground → Ustawienia) i przejść ten sam kawałek dla porównania.',
+    ],
+    check: [
+      'Kable pod napięciem: kołyszą się, przed wyładowaniem biegnie po nich niebieskie światełko, a potem strzela łuk. Czy da się wyczuć, kiedy można przelecieć?',
+      'Czujnik: omiata szyb czerwoną wiązką. Po trafieniu atramentem soczewka robi się czarna, a niebieska iskra biegnie przewodami do ramion, które gasną jedno po drugim.',
+      'Hala Maszyn: strzałki prądu płyną w dół do dwóch wentylatorów. Po zalaniu czujnika prąd powoli zwalnia i znika, a wentylatory stają.',
+      'Drzwi: śluza drga i ciężko się przesuwa, gródź w szybie chowa się w ścianę, zawór na szczycie rozsuwa się z bąbelkami.',
+      'Krewetki: są dobrze widoczne (także w ciemności), a po zjedzeniu „pękają” z bąbelkami.',
+    ],
+    report: 'Co wyglądało dobrze, a co nieczytelnie albo dziwnie? Czy w którymś miejscu grafika przeszkadzała w ocenie, czy coś jest groźne?',
+  },
   {
     id: 'stage1-full',
     kind: 'stage',

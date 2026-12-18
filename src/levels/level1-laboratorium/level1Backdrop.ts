@@ -67,6 +67,8 @@ export interface LabBackdropDef {
   grates: { x: number; y: number; side: 'left' | 'right' }[];
   /** Leaky pipe joints puffing a short burst of bubbles now and then (M2). */
   leaks: { x: number; y: number }[];
+  /** Hot exhaust vents of the machine hall: plumes of steam while the machines run (M4). */
+  vents: { x: number; y: number; side: 'left' | 'right' }[];
 }
 
 export const LEVEL1_BACKDROP: LabBackdropDef = {
@@ -199,5 +201,12 @@ export const LEVEL1_BACKDROP: LabBackdropDef = {
     { x: 388, y: -420 },
     { x: 64, y: -2630 },
     { x: 388, y: -3770 },
+  ],
+  vents: [
+    { x: 4, y: -8330, side: 'left' },
+    { x: 446, y: -8620, side: 'right' },
+    { x: 4, y: -9120, side: 'left' },
+    { x: 446, y: -9420, side: 'right' },
+    { x: 4, y: -9860, side: 'left' },
   ],
 };

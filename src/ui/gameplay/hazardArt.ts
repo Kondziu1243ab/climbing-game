@@ -2,7 +2,8 @@ import type { Container } from 'pixi.js';
 import type { WorldBand } from './worldBand';
 
 /** Kinds of lab hazards; an art view takes some of them over from the greybox (`LabHazardsView`). */
-export type HazardKind = 'jets' | 'nets' | 'sensors' | 'wires' | 'clamps' | 'ink';
+/** `zones` covers the directional currents and `shrimps` the shrimps (both drawn by `GreyboxWorldView`). */
+export type HazardKind = 'jets' | 'nets' | 'sensors' | 'wires' | 'clamps' | 'ink' | 'zones' | 'shrimps';
 
 /**
  * Art view of some hazard kinds (plan 03, K): shown in the art look, while `LabHazardsView` keeps

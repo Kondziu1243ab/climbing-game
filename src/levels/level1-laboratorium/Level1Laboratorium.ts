@@ -8,12 +8,13 @@ import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
+import { musicLayers } from '../../audio/MusicDirector';
 import { FAIL_MESSAGE_S, GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
-import { HALL, HALL_GROUP, TANK } from './level1Map';
+import { AIRLOCK, HALL, HALL_GROUP, TANK } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
@@ -23,11 +24,18 @@ import { InkCloudView } from './view/hazards/InkCloudView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
+import { FaunaView } from './view/FaunaView';
+import { ShaftFramesView } from './view/ShaftFramesView';
+import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
+import { FinaleView } from './view/FinaleView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { ViewMode } from '../../engine/viewMode';
+import { SensorView } from './view/hazards/SensorView';
+import { WireView } from './view/hazards/WireView';
+import { ClampView } from './view/hazards/ClampView';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
@@ -55,6 +63,7 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  private readonly finale: FinaleView;
   /** Ambient bubbles: grates, FEED tubes, leaky joints, stray bubbles (M2). */
   private readonly ambient: LabAmbientFx;
   /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
@@ -65,6 +74,8 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly tank: TankView;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
   private readonly parallax: LabParallaxView;
+  /** Riveted steel beside the channel on wide screens and in the hall's zoom-out (J3). */
+  private readonly frames: ShaftFramesView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
   private readonly tint = new Graphics();
   private readonly tintState = { alpha: 0 };
@@ -90,18 +101,46 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
-    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
+    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures, this.vfx);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
-    this.windows = new LabWindowsView(LEVEL1_BACKDROP.windows, engine.textures, this.worldClock, C.WORLD_WIDTH, () =>
-      engine.audio.playSfx('glass_tap'),
+    this.windows = new LabWindowsView(
+      LEVEL1_BACKDROP.windows,
+      engine.textures,
+      this.worldClock,
+      C.WORLD_WIDTH,
+      () => engine.audio.playSfx('glass_tap'),
+      this.vfx,
     );
     this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
+    this.finale = new FinaleView(engine.textures, this.worldClock);
     this.useDoorArt(this.tank);
+    const doorArts = new Map<string, LabDoorArt>();
+    for (const door of LEVEL1.doors ?? []) {
+      if (door.id === this.tank.doorId) continue;
+      const art = new LabDoorArt(door, engine.textures, this.worldClock, this.vfx);
+      doorArts.set(door.id, art);
+      this.useDoorArt(art);
+    }
+    // The lower airlock door slamming starts the cycle on the upper one (amber lamp, pumps).
+    const airlockLow = doorArts.get('airlock-low');
+    const airlockHigh = doorArts.get('airlock-high');
+    if (airlockLow && airlockHigh) airlockLow.onClosed = () => airlockHigh.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
+    this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
     this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));
     this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
+    this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
+    this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
+    this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
+    // Intake fans of the hall suction: in the airlock's wall blocks right under the hall floor.
+    const fans = [
+      { x: AIRLOCK.left / 2, y: HALL.bottom + 45 },
+      { x: (AIRLOCK.right + C.WORLD_WIDTH) / 2, y: HALL.bottom + 45 },
+    ];
+    const online = (group: string) => !this.runtime.isGroupOffline(group);
+    this.useHazardArt(new FaunaView(LEVEL1.zones, this.runtime.shrimps, fans, engine.textures, this.vfx, online));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {
@@ -118,12 +157,12 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
+    this.worldBack.addChild(this.frames.container, this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
     this.worldFront.addChild(this.tank.front);
-    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'art', this.frames.container, this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
     this.views.register('backdrop', 'greybox', this.backdrop.windows);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
-    this.screenFront.addChild(this.lighting.screen);
+    this.screenFront.addChild(this.lighting.screen, this.finale.container);
     // Greybox light: the flat wash behind the world and the simple beacons.
     this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
     this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
@@ -134,7 +173,9 @@ export class Level1Laboratorium extends GameplayScene {
 
   public override destroy(): void {
     this.backdrop.destroy();
+    this.finale.destroy();
     this.parallax.destroy();
+    this.frames.destroy();
     this.windows.destroy();
     this.lighting.destroy();
     this.ambient.destroy();
@@ -210,12 +251,20 @@ export class Level1Laboratorium extends GameplayScene {
     }
   }
 
+  /** The trench outro in the target graphics; the greybox keeps the plain fade (plan 03, L10). */
+  protected override playOutro(duration: number): boolean {
+    if (this.views.shown('backdrop') !== 'art') return false;
+    this.finale.play(duration, prefersReducedMotion());
+    return true;
+  }
+
   protected override beatLookTarget(): Vec2 | null {
     return this.backdrop.windowNear(this.runtime.player.body.position.y);
   }
 
   protected override onScriptReset(): void {
     this.backdrop.reset();
+    this.finale.reset();
     this.windows.reset();
     this.applyStation(true);
   }
@@ -249,6 +298,7 @@ export class Level1Laboratorium extends GameplayScene {
   protected override layoutExtra(width: number, height: number): void {
     this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
     this.lighting.layout(width, height);
+    this.finale.layout(width, height);
     this.overlay.layout(width, height);
   }
 
@@ -260,9 +310,16 @@ export class Level1Laboratorium extends GameplayScene {
     if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
+    this.finale.update(dt);
+    // Adaptive music (N5): layers by station state, section and the hall's power.
+    const r = this.runtime;
+    this.engine.audio.setMusicLayers(
+      musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
+    );
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
-      this.ambient.update(dt, this.band);
+      this.frames.update(this.band, this.sideMarginWorld);
+      this.ambient.update(dt, this.band, !this.runtime.isGroupOffline(HALL_GROUP));
       this.tank.update(dt, this.band, prefersReducedMotion());
       this.windows.update(dt, this.band, prefersReducedMotion());
     }
@@ -280,6 +337,7 @@ export class Level1Laboratorium extends GameplayScene {
     const station = this.runtime.station;
     const look = station.look;
     this.backdrop.setStation(look, station.panel);
+    this.windows.setStation(station.state, instant);
     this.tint.tint = look.color;
     gsap.killTweensOf(this.tintState);
     if (instant) this.tintState.alpha = look.tint;

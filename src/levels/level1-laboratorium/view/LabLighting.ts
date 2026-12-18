@@ -1,10 +1,11 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { backdropTextures } from '../../../art/backdropTextures';
-import { lightTextures, type LightTextures } from '../../../art/lightTextures';
+import { CONE_HALF, CONE_LENGTH, lightTextures, type LightTextures } from '../../../art/lightTextures';
 import { LIGHT_PALETTE } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { StationStateId } from '../../../game/script/StationState';
 import { inBand, type WorldBand } from '../../../ui/gameplay/worldBand';
+import type { WorldVfx } from '../../../vfx/WorldVfx';
 import type { LabBackdropDef } from '../level1Backdrop';
 import { alarmPulse, beaconLook, lampLook, vignetteStrength, washColor } from './lightingLooks';
 
@@ -16,6 +17,23 @@ const VIGNETTE_SIDE = 0.35;
 const VIGNETTE_SIDE_WIDTH = 0.18;
 /** How fast lamps follow a state change (1/s): a change of mood, not a switch. */
 const LAMP_FOLLOW = 6;
+/** Dust motes drifting in each lamp cone (plan 03, M4). */
+const MOTES = 5;
+const MOTE_SCALE = 0.07;
+/** In alarm states a lamp shorts out every SHORT_MIN..SHORT_MIN+SHORT_SPREAD seconds. */
+const SHORT_MIN_S = 4;
+const SHORT_SPREAD_S = 6;
+const SHORT_DIP_S = 0.12;
+
+interface Mote {
+  sprite: Sprite;
+  /** Across the cone, -1..1. */
+  u: number;
+  /** Down the cone, 0..1. */
+  v: number;
+  speed: number;
+  phase: number;
+}
 
 interface Lamp {
   x: number;
@@ -24,6 +42,12 @@ interface Lamp {
   cone: Sprite;
   seed: number;
   alpha: number;
+  motes: Mote[];
+  /** Time of the next short (alarm states) and the end of the current one. */
+  nextShort: number;
+  shortUntil: number;
+  /** The WARNING flicker was on last frame (a new flicker throws sparks). */
+  flickering: boolean;
 }
 
 interface Beacon {
@@ -55,7 +79,11 @@ export class LabLighting {
   private readonly tex: LightTextures;
   private time = 0;
 
-  constructor(def: LabBackdropDef, textures: TextureFactory) {
+  constructor(
+    def: LabBackdropDef,
+    textures: TextureFactory,
+    private readonly vfx: WorldVfx | null = null,
+  ) {
     this.tex = lightTextures(textures);
     def.lamps.forEach((p, i) => this.addLamp(p.x, p.y, i));
     def.beacons.forEach((p, i) => this.addBeacon(p.x, p.y, i));
@@ -109,10 +137,13 @@ export class LabLighting {
       lamp.cone.visible = on;
       if (!on) continue;
       const look = lampLook(state, this.time, lamp.seed, reduced);
+      this.shorts(lamp, look.alpha, state, on);
+      if (!reduced && this.time < lamp.shortUntil) look.alpha *= 0.2;
       // A flicker drops at once; recovering and colour changes are eased.
       lamp.alpha = look.alpha < lamp.alpha * 0.5 ? look.alpha : lamp.alpha + (look.alpha - lamp.alpha) * follow;
       lamp.cone.alpha = lamp.alpha * 0.55 * (1 - dip);
       lamp.cone.tint = look.color;
+      this.drift(lamp, dt, on, look.color);
       lamp.fixture.tint = look.color;
     }
 
@@ -142,7 +173,44 @@ export class LabLighting {
     const fixture = new Sprite({ texture: this.tex.lamp, anchor: 0.5, x, y });
     this.glows.addChild(cone);
     this.fixtures.addChild(fixture);
-    this.lamps.push({ x, y, fixture, cone, seed: i * 1.37, alpha: 1 });
+    const motes: Mote[] = [];
+    for (let m = 0; m < MOTES; m++) {
+      const sprite = new Sprite({ texture: this.tex.halo, anchor: 0.5, blendMode: 'add', scale: MOTE_SCALE });
+      this.glows.addChild(sprite);
+      motes.push({ sprite, u: Math.random() * 2 - 1, v: Math.random(), speed: 0.03 + Math.random() * 0.04, phase: Math.random() * 6 });
+    }
+    this.lamps.push({ x, y, fixture, cone, seed: i * 1.37, alpha: 1, motes, nextShort: SHORT_MIN_S + i * 1.7, shortUntil: 0, flickering: false });
+  }
+
+  /** Dust in the light: motes sink slowly through the cone and show only where it is bright. */
+  private drift(lamp: Lamp, dt: number, on: boolean, color: number): void {
+    for (const m of lamp.motes) {
+      m.sprite.visible = on;
+      if (!on) continue;
+      m.v += m.speed * dt;
+      if (m.v > 1) {
+        m.v = 0;
+        m.u = Math.random() * 2 - 1;
+      }
+      const v = 0.08 + m.v * 0.8;
+      const half = CONE_HALF * (0.1 + 0.6 * v);
+      m.sprite.position.set(lamp.x + (m.u * 0.8 + 0.15 * Math.sin(this.time * 0.7 + m.phase)) * half, lamp.y + 2 + v * CONE_LENGTH * 0.75);
+      m.sprite.alpha = lamp.alpha * 0.7 * Math.sin(Math.PI * m.v) * (1 - Math.abs(m.u) * 0.5);
+      m.sprite.tint = color;
+    }
+  }
+
+  /** Electricity (M4): a WARNING flicker and the random shorts of alarm states throw sparks. */
+  private shorts(lamp: Lamp, alpha: number, state: StationStateId, on: boolean): void {
+    const flicker = state === 'WARNING' && alpha < 0.5;
+    if (flicker && !lamp.flickering && on) this.vfx?.sparks(lamp.x, lamp.y + 3, 3);
+    lamp.flickering = flicker;
+    const alarm = state === 'ALARM' || state === 'LOCKDOWN' || state === 'CHASE';
+    if (this.time < lamp.nextShort) return;
+    lamp.nextShort = this.time + SHORT_MIN_S + Math.random() * SHORT_SPREAD_S;
+    if (!alarm || !on) return;
+    lamp.shortUntil = this.time + SHORT_DIP_S;
+    this.vfx?.sparks(lamp.x, lamp.y + 3, 6);
   }
 
   private addBeacon(x: number, y: number, i: number): void {
