@@ -94,6 +94,12 @@ function routeWorld(level: LevelDef, top: number, bottom: number, spawnY: number
       bounceDirection: s.bounceDirection,
     });
   });
+  // Breakable glass counts as intact glass (the conservative case: a route never needs it broken).
+  (level.breakables ?? []).forEach((g, i) => {
+    const s = g.shape;
+    if (s.y > bottom || s.y + s.h < top) return;
+    world.addCollider({ id: `glass-${i}`, shape: s, surface: 'NON_STICKY', enabled: true });
+  });
   // Net housings are static solids on the walls.
   (level.nets ?? []).forEach((def, i) => {
     if (def.y > bottom || def.y < top) return;

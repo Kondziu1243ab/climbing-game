@@ -9,6 +9,45 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'breakable-glass',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Pękające szkło w Akwariach',
+    startSection: 1,
+    startLabel: 'Akwaria, wydłużony odcinek ze szkłem',
+    steps: [
+      'Wejdź na początek sekcji „Akwaria” i wspinaj się do odcinka z dwoma szklanymi blokami przy lewej ścianie.',
+      'Uderz w szklany blok z rozpędu (skok z półki naprzeciwko). Pierwsze uderzenie ma tylko pęknąć szkło, drugie je rozbić.',
+      'Po rozbiciu wpłyń w strumień pęcherzyków i zobacz, dokąd Cię niesie.',
+      'Spróbuj uderzyć w szkło powoli (zsuń się lub dotknij) — nie powinno się zbić.',
+    ],
+    check: [
+      'Powolny dotyk nie niszczy szkła, a mocne uderzenie je pęka i rozbija.',
+      'Po rozbiciu pęcherzyki wyraźnie pokazują prąd i pomagają wskoczyć wyżej.',
+      'Szkło nie przyssie Oktusia (jest śliskie).',
+    ],
+    report: 'Czy szkło pęka za łatwo albo za trudno? Czy prąd po rozbiciu jest za słaby, za silny albo nie wiadomo, dokąd niesie?',
+  },
+  {
+    id: 'aquariums-longer',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Akwaria: dłuższa sekcja z nowymi odcinkami',
+    startSection: 1,
+    startLabel: 'Akwaria (początek sekcji)',
+    steps: [
+      'Przejdź całą sekcję „Akwaria” od początku do końca, bez pomijania odcinków.',
+      'Zwróć uwagę na dwa nowe odcinki: ze szkłem do rozbicia oraz z siatką i pływającym wózkiem po prawej.',
+      'W odcinku z wózkiem spróbuj obu dróg: pieszo po półkach i skrótem na wózku.',
+    ],
+    check: [
+      'Sekcja jest wyraźnie dłuższa, ale nie nudna: co kilka skoków coś się zmienia.',
+      'Skrót wózkiem jest szybszy, ale wymaga wyczucia czasu.',
+      'Nie ma miejsca, w którym nie wiadomo, dokąd skakać.',
+    ],
+    report: 'Ile minut zajęła sekcja? Gdzie się nudziłeś, a gdzie było za trudno? Czy brakowało punktu kontrolnego?',
+  },
+  {
     id: 'moving-platforms',
     kind: 'feature',
     added: '2026-12-18',

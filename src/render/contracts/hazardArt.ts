@@ -3,7 +3,7 @@ import type { WorldBand } from '../looks/worldBand';
 
 /** Kinds of lab hazards; an art view takes some of them over from the greybox (`HazardsGreyboxView`). */
 /** `zones` covers the directional currents and `shrimps` the shrimps (both drawn by `GreyboxWorldView`). */
-export type HazardKind = 'jets' | 'nets' | 'sensors' | 'wires' | 'clamps' | 'ink' | 'zones' | 'shrimps' | 'platforms';
+export type HazardKind = 'jets' | 'nets' | 'sensors' | 'wires' | 'clamps' | 'ink' | 'zones' | 'shrimps' | 'platforms' | 'glass';
 
 /**
  * Art view of some hazard kinds (plan 03, K): shown in the art look, while `HazardsGreyboxView` keeps

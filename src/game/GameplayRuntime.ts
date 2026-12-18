@@ -1,6 +1,7 @@
 import { PatrolEnemy } from './enemies/PatrolEnemy';
 import { PulsingHazard } from './enemies/PulsingHazard';
 import { Player } from './entities/Player';
+import { BreakableGlass } from './hazards/BreakableGlass';
 import { BubbleJet } from './hazards/BubbleJet';
 import { BulkheadChase, chaseDifficultyFactor } from './hazards/BulkheadChase';
 import { InkCloud } from './hazards/InkCloud';
@@ -39,6 +40,9 @@ export interface RuntimeEvents {
   netBlinded?(net: NetArm): void;
   /** A group sensor was shorted by ink: its machine group went offline. */
   sensorTripped?(sensor: GroupSensor): void;
+  /** Breakable glass took a hard hit and cracked / broke (plan 05, U1). */
+  glassCracked?(glass: BreakableGlass): void;
+  glassBroken?(glass: BreakableGlass): void;
   chaseStarted?(): void;
   chaseStopped?(): void;
   shrimp?(shrimp: Shrimp): void;
@@ -100,6 +104,7 @@ export class GameplayRuntime {
   public readonly wires: LiveWire[] = [];
   public readonly clamps: SideClamp[] = [];
   public readonly platforms: MovingPlatform[] = [];
+  public readonly breakables: BreakableGlass[] = [];
   /** The solid the player is attached to (a moving platform carries the player along). */
   private attachedCollider: Collider | null = null;
   public readonly inkClouds: InkCloud[] = [];
@@ -229,6 +234,7 @@ export class GameplayRuntime {
     for (const wire of this.wires) wire.update(worldDt);
     for (const clamp of this.clamps) clamp.update(worldDt);
     this.updatePlatforms(worldDt);
+    for (const glass of this.breakables) glass.update(worldDt);
     for (const shrimp of this.shrimps) shrimp.update(worldDt);
     this.updateInkAndNets(worldDt);
 
@@ -240,6 +246,7 @@ export class GameplayRuntime {
     if (this.scriptedFlightX !== null) this.steerScriptedFlight();
     const result = this.physics.step(player.body, worldDt);
     for (const contact of result.contacts) {
+      this.hitGlass(contact);
       // A bounce pad is an active launcher: every real bounce refills the ink.
       if (contact.collider.surface === 'BOUNCE_PAD') player.ink = C.INK_MAX;
       this.events.contact?.(contact);
@@ -310,6 +317,7 @@ export class GameplayRuntime {
     for (const wire of this.wires) wire.reset();
     for (const clamp of this.clamps) clamp.reset();
     for (const platform of this.platforms) platform.reset();
+    for (const glass of this.breakables) glass.reset();
     this.attachedCollider = null;
     this.inkClouds.length = 0;
     this.chase?.reset();
@@ -439,6 +447,12 @@ export class GameplayRuntime {
       this.physics.addCollider(clamp.left);
       this.physics.addCollider(clamp.right);
     });
+    (level.breakables ?? []).forEach((def, i) => {
+      const glass = new BreakableGlass(`glass-${i}`, def);
+      this.breakables.push(glass);
+      this.physics.addCollider(glass.collider);
+      this.physics.addForceZone(glass.zone);
+    });
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
       this.platforms.push(platform);
@@ -460,6 +474,16 @@ export class GameplayRuntime {
         body.position.y += platform.delta.y;
       }
     }
+  }
+
+  /** A hard bounce off breakable glass cracks it; the second one breaks it (events: `glassBroken`). */
+  private hitGlass(contact: ContactEvent): void {
+    const glass = this.breakables.find((g) => g.collider === contact.collider);
+    if (!glass) return;
+    const before = glass.hits;
+    const broke = glass.registerHit(contact.impactSpeed);
+    if (broke) this.events.glassBroken?.(glass);
+    else if (glass.hits > before) this.events.glassCracked?.(glass);
   }
 
   /** The platform a spawn point rests on (the player then rides it), if any. */

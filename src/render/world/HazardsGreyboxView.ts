@@ -3,6 +3,7 @@ import type { BubbleJet } from '../../game/hazards/BubbleJet';
 import type { GroupSensor } from '../../game/hazards/GroupSensor';
 import { LAB_CONSTANTS as L } from '../../game/hazards/labConstants';
 import type { LiveWire } from '../../game/hazards/LiveWire';
+import type { BreakableGlass } from '../../game/hazards/BreakableGlass';
 import type { MovingPlatform } from '../../game/hazards/MovingPlatform';
 import type { NetArm } from '../../game/hazards/NetArm';
 import type { SideClamp } from '../../game/hazards/SideClamp';
@@ -102,6 +103,7 @@ export class HazardsGreyboxView {
     this.platformsG.visible = !skip.has('platforms');
     const pg = this.platformsG.clear();
     if (!skip.has('platforms')) for (const platform of this.runtime.platforms) if (shown(platform)) this.drawPlatform(pg, platform);
+    if (!skip.has('glass')) for (const glass of this.runtime.breakables) if (shown(glass)) this.drawGlass(pg, glass);
     if (!skip.has('jets')) for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
     if (!skip.has('nets')) for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
     if (!skip.has('sensors')) for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
@@ -154,6 +156,7 @@ export class HazardsGreyboxView {
     }
     for (const wire of this.runtime.wires) set(wire, wire.a.y, wire.b.y);
     for (const clamp of this.runtime.clamps) set(clamp, clamp.def.y - 12, clamp.def.y + clamp.def.height + 12);
+    for (const glass of this.runtime.breakables) set(glass, glass.shape.y - 20, glass.shape.y + glass.shape.h + 20);
     for (const platform of this.runtime.platforms) set(platform, platform.def.from.y, platform.def.to.y, platform.def.from.y + platform.def.h, platform.def.to.y + platform.def.h);
   }
 
@@ -239,6 +242,29 @@ export class HazardsGreyboxView {
       g.moveTo(cx - ux * 4 - uy * 4, cy - uy * 4 + ux * 4).lineTo(cx + ux * 3, cy + uy * 3).lineTo(cx - ux * 4 + uy * 4, cy - uy * 4 - ux * 4);
     }
     g.stroke({ width: 1.5, color: platform.phase === 'telegraph' ? WARN_YELLOW : STEEL, alpha: platform.phase === 'telegraph' ? 1 : 0.7 });
+  }
+
+  /** Glass block with cracks that grow with every hit; a short stream of bubbles while it surges. */
+  private drawGlass(g: Graphics, glass: BreakableGlass): void {
+    const s = glass.shape;
+    if (!glass.broken) {
+      const colors = SURFACE_COLORS.NON_STICKY;
+      g.rect(s.x, s.y, s.w, s.h).fill({ color: colors.fill, alpha: 0.8 }).stroke({ width: 1.5, color: colors.stroke, alignment: 1 });
+      const lines = Math.ceil(glass.crack * 4);
+      for (let i = 0; i < lines; i++) {
+        const k = (i + 1) / 5;
+        g.moveTo(s.x + s.w * k, s.y).lineTo(s.x + s.w * (0.25 + k * 0.5), s.y + s.h * 0.5).lineTo(s.x + s.w * (1 - k), s.y + s.h);
+      }
+      if (lines > 0) g.stroke({ width: 1.5, color: 0xe0f2fe, alpha: 0.9 });
+    } else if (glass.surgeLeft > 0) {
+      const t = this.elapsed;
+      for (let i = 0; i < 10; i++) {
+        const along = ((t * 260 + hash(i) * 150) % 150) * glass.surgeDir;
+        const x = glass.surgeDir > 0 ? s.x + along : s.x + s.w + along;
+        g.circle(x, s.y + hash(i + 5) * s.h, 2 + hash(i + 9) * 3);
+      }
+      g.stroke({ width: 1.3, color: 0xe0f2fe, alpha: 0.7 * (glass.surgeLeft / 0.9) });
+    }
   }
 
   private drawJet(g: Graphics, jet: BubbleJet): void {

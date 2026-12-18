@@ -108,7 +108,7 @@ Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z
 Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 
 - [x] **W1** Kwarantanna +1 200 px (3 000 px). Szczelina `GAP_QUARANTINE` w `data/level1Gaps.ts`, nowa zawartość w `data/level1Extensions.ts` (7 półek w zygzaku, 3 krewetki, pierwszy wózek `quarantine-shuttle` w otwartej wodzie, daleko od przeszkód). Półki tworzą całą trasę, wózek to skrót i dodatkowe krewetki. U3 zmieniono: zamiast kabla dla krewetek jest krewetka nad końcem szyny wózka (nagroda za skorzystanie z platformy), bo kabel na trasie psułby powtórki botów. Test ręczny: `quarantine-longer`.
-- [ ] **W2** Akwaria +1 600 (U1, drugie rozwidlenie).
+- [x] **W2** Akwaria +1 600 (U1 pękające szkło, drugie rozwidlenie „tory” z pływakiem-wózkiem) — gotowe, boty 9/9.
 - [ ] **W3** Wieża +1 600 (pływaki w zbiorniku między fliperami, więcej dysz pulsacyjnych z kablami).
 - [ ] **W4** Hala +1 000 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).
 - [ ] **W5** Węzeł +1 200 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).

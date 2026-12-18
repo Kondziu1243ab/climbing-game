@@ -9,4 +9,9 @@ import type { Gap } from './levelShift';
 /** Section 1, between the last ledge of the first jet's column and the climb to the island. */
 export const GAP_QUARANTINE: Gap = { at: -1400, add: 1200 };
 
-export const LEVEL1_GAPS: readonly Gap[] = [GAP_QUARANTINE];
+/** Section 2, end of the glass lesson (between the last glass block and the first net): +800 of aquarium glass. */
+export const GAP_AQUARIUMS_GLASS: Gap = { at: -2690, add: 800 };
+/** Section 2, sensor lesson: +800 of a two-lane climb with a vertical shuttle as the shortcut. */
+export const GAP_AQUARIUMS_LANES: Gap = { at: -3520, add: 800 };
+
+export const LEVEL1_GAPS: readonly Gap[] = [GAP_QUARANTINE, GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES];

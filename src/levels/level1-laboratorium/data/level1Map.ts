@@ -553,10 +553,25 @@ export const CHASE_TRIGGER_Y = Y(RAW_CHASE_TRIGGER_Y);
 
 const SHIFTED_MAP = shiftLevel(RAW_MAP, Y);
 
+type ExtraKey = 'platforms' | 'breakables' | 'nets' | 'wires' | 'jets' | 'clamps' | 'doors' | 'zones';
+
+function extra<K extends ExtraKey>(key: K): NonNullable<LevelDef[K]> {
+  const out: unknown[] = [];
+  for (const e of LEVEL1_EXTENSIONS) out.push(...(e[key] ?? []));
+  return out as NonNullable<LevelDef[K]>;
+}
+
 /** The shifted map plus the content of every inserted stretch (final coordinates). */
 export const LEVEL1_MAP: LevelDef = {
   ...SHIFTED_MAP,
   solids: [...SHIFTED_MAP.solids, ...LEVEL1_EXTENSIONS.flatMap((e) => e.solids)],
   shrimps: [...SHIFTED_MAP.shrimps, ...LEVEL1_EXTENSIONS.flatMap((e) => e.shrimps)],
-  platforms: [...(SHIFTED_MAP.platforms ?? []), ...LEVEL1_EXTENSIONS.flatMap((e) => e.platforms)],
+  zones: [...SHIFTED_MAP.zones, ...extra('zones')],
+  platforms: [...(SHIFTED_MAP.platforms ?? []), ...extra('platforms')],
+  breakables: [...(SHIFTED_MAP.breakables ?? []), ...extra('breakables')],
+  nets: [...(SHIFTED_MAP.nets ?? []), ...extra('nets')],
+  wires: [...(SHIFTED_MAP.wires ?? []), ...extra('wires')],
+  jets: [...(SHIFTED_MAP.jets ?? []), ...extra('jets')],
+  clamps: [...(SHIFTED_MAP.clamps ?? []), ...extra('clamps')],
+  doors: [...(SHIFTED_MAP.doors ?? []), ...extra('doors')],
 };

@@ -3,6 +3,7 @@ import type { BubbleJetDef } from '../hazards/BubbleJet';
 import type { GroupSensorDef } from '../hazards/GroupSensor';
 import type { ChaseDef } from '../hazards/BulkheadChase';
 import type { LiveWireDef } from '../hazards/LiveWire';
+import type { BreakableGlassDef } from '../hazards/BreakableGlass';
 import type { MovingPlatformDef } from '../hazards/MovingPlatform';
 import type { NetArmDef } from '../hazards/NetArm';
 import type { SideClampDef } from '../hazards/SideClamp';
@@ -23,7 +24,7 @@ export interface SolidDef {
   bounceDirection?: Vec2;
 }
 
-export type { BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
+export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
   /** `group`: a group sensor of that group switches the zone off (machine-driven currents). */
@@ -108,6 +109,8 @@ export interface LevelDef {
   clamps?: SideClampDef[];
   /** Moving platforms (shuttles and lifts), plan 05. */
   platforms?: MovingPlatformDef[];
+  /** Glass that cracks and breaks under hard hits (plan 05, U1). */
+  breakables?: BreakableGlassDef[];
   chase?: ChaseDef;
   /** Y ranges where a hit never throws the player downward (chase sections). */
   noDownwardKnockback?: { top: number; bottom: number }[];

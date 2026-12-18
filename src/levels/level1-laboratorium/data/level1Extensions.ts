@@ -1,7 +1,7 @@
-import type { MovingPlatformDef } from '../../../game/hazards/MovingPlatform';
-import type { SolidDef } from '../../../game/level/LevelDef';
+import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_QUARANTINE } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
+import { makeShift } from './levelShift';
 
 /**
  * Content of the stretches inserted by `LEVEL1_GAPS`, written in final coordinates (plan 05,
@@ -12,10 +12,20 @@ import { GAP_QUARANTINE } from './level1Gaps';
 export interface Level1Extension {
   solids: SolidDef[];
   shrimps: Vec2[];
-  platforms: MovingPlatformDef[];
+  platforms?: MovingPlatformDef[];
+  breakables?: BreakableGlassDef[];
+  nets?: NetArmDef[];
+  wires?: LiveWireDef[];
+  jets?: BubbleJetDef[];
+  clamps?: SideClampDef[];
+  doors?: DoorDef[];
+  zones?: ZoneDef[];
 }
 
 const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: { kind: 'rect', x, y, w, h }, surface: 'SAFE_STICKY' });
+
+/** Raw Y → final Y for a gap's own position (the stretch above it starts there and grows upward). */
+const base = makeShift(LEVEL1_GAPS);
 
 /** Final Y of the stretch's bottom (where the old Section 1 ledges end). */
 const Q0 = GAP_QUARANTINE.at;
@@ -46,4 +56,55 @@ const quarantine: Level1Extension = {
   ],
 };
 
-export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine];
+/**
+ * Aquariums A, +800 px: the glass lesson goes on. Sticky ledges alternate between the right wall
+ * and the centre (the whole route); on the left wall two aquarium blocks of breakable glass crack
+ * at the first hard bounce and break at the second, and the surge of water pushes toward the
+ * centre, a gift when a jump went short. Shrimps hang in front of the glass.
+ */
+const A0 = base(GAP_AQUARIUMS_GLASS.at);
+const aquariumsGlass: Level1Extension = {
+  solids: [
+    S(330, A0 - 40, 120, 18), // right
+    S(175, A0 - 210, 100, 18), // centre
+    S(330, A0 - 380, 120, 18), // right
+    S(175, A0 - 550, 100, 18), // centre
+    S(330, A0 - 720, 120, 18), // right (the old first net ledge sits at A0 - 890)
+  ],
+  breakables: [
+    { shape: { kind: 'rect', x: 0, y: A0 - 330, w: 110, h: 110 } },
+    { shape: { kind: 'rect', x: 0, y: A0 - 690, w: 110, h: 110 } },
+  ],
+  shrimps: [
+    { x: 150, y: A0 - 300 },
+    { x: 225, y: A0 - 470 },
+    { x: 150, y: A0 - 640 },
+  ],
+};
+
+/**
+ * Aquariums B, +800 px: two lanes. A sticky zig-zag on the left and centre is the whole route; on
+ * the right a vertical shuttle ("float") carries a rider from the bottom to the top of the stretch
+ * in one ride, and a rhythm net guards the left lane's middle (the shuttle's lane is net-free).
+ */
+const B0 = base(GAP_AQUARIUMS_LANES.at);
+const aquariumsLanes: Level1Extension = {
+  solids: [
+    S(40, B0 - 90, 110, 18),
+    S(190, B0 - 260, 80, 18),
+    S(40, B0 - 430, 110, 18),
+    S(190, B0 - 600, 80, 18),
+    S(40, B0 - 770, 110, 18),
+  ],
+  nets: [{ side: 'left', y: B0 - 515, offset: 1.1 }],
+  platforms: [
+    { id: 'aquarium-float', kind: 'shuttle', from: { x: 340, y: B0 - 120 }, to: { x: 340, y: B0 - 700 }, w: 90, h: 16, travel: 3.5, dwell: 1.4 },
+  ],
+  shrimps: [
+    { x: 225, y: B0 - 180 },
+    { x: 120, y: B0 - 520 },
+    { x: 385, y: B0 - 410 }, // beside the float's lane: reached by riding it
+  ],
+};
+
+export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes];
