@@ -9,6 +9,27 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'studio-and-playground',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Nowy Playground, Studio oprawy i lista testów',
+    startSection: 0,
+    startLabel: 'Kwarantanna',
+    steps: [
+      'Ten test nie wymaga grania. Wróć strzałką do Playground (są tam trzy duże przyciski: Studio oprawy, Lista testów, Piaskownica fizyki, oraz Ustawienia).',
+      'Wejdź w Studio oprawy → Assety. Przełącz „Tło: białe / gra”, zmień sekcję, kliknij kilka elementów (powiększenie 1×/2×/4×, strzałki ◀ ▶) i przełącz „Kod / Rysowane”.',
+      'Wejdź w Animacje i odpal każdą scenę z naukowcami oraz każdą ruchomą przeszkodę. Spróbuj ¼× i pauzy oraz „Od nowa”.',
+      'Zajrzyj w Bohatera i Paletę, a potem na listę testów → Poziom 1 → przycisk „Poligon mechanik”.',
+    ],
+    check: [
+      'Na liście assetów są wszystkie elementy gry, pogrupowane. Na białym tle widać je wyraźnie, a z tłem gry tak jak w grze.',
+      'Tryb „Rysowane” pokazuje różowy przerywany zamiennik z napisem „brak rysunku” i licznik „rysowane: 0 / N”, bo rysunków jeszcze nie ma.',
+      'Każda animacja gra płynnie, bez migotania, a po przełączeniu na inną nic nie zostaje na ekranie.',
+      'Poligon mechanik działa jak dawny „Poligon Etapu 1”.',
+    ],
+    report: 'Czego brakuje w Studiu (jakiego elementu lub animacji nie widzisz)? Co jest niewygodne w obsłudze na telefonie?',
+  },
+  {
     id: 'adaptive-music',
     kind: 'feature',
     added: '2026-12-18',
@@ -49,6 +70,24 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   },
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
+  {
+    id: 'after-refactor-full-run',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Po refaktorze: cały Etap 1 od początku do końca',
+    startSection: 0,
+    startLabel: 'Prolog (zbiornik)',
+    steps: [
+      'Zagraj cały etap od prologu do podsumowania, w obu trybach grafiki (raz Basic, raz Docelowa). Możesz użyć punktów kontrolnych.',
+      'Pod koniec zobacz podsumowanie i sprawdź, czy „Dalej” oraz „Jeszcze raz” działają.',
+    ],
+    check: [
+      'Wszystko gra jak przed refaktorem: celowanie, strzał, przyssanie, przeszkody, sceny z naukowcami, blackout, pościg i finał.',
+      'Przycisk ↻ i wyjście strzałką ← działają na każdym ekranie (w tym w trakcie sceny z naukowcami).',
+      'Nic nie miga, nie znika i nie ma dziwnych artefaktów przy przełączaniu grafiki klawiszem V.',
+    ],
+    report: 'Gdzie coś działa inaczej niż wcześniej (sekcja, co się stało)? Czy gra gdzieś zwolniła?',
+  },
   {
     id: 'start-screen',
     kind: 'stage',

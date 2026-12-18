@@ -71,7 +71,7 @@ export class ToastStack extends Container {
 
   public show(icon: ToastIcon, text: string, reduced: boolean, duration = 1.8): void {
     const item = new Container();
-    const color = icon === 'checkpoint' ? P.success : 0x93c5fd;
+    const color = icon === 'checkpoint' ? P.success : P.info;
     const label = new Text({ text, style: { fontFamily: FONT, fontSize: 12, fontWeight: '800', fill: color, letterSpacing: 1 } });
     label.anchor.set(0, 0.5);
     const iconG = drawIcon(new Graphics(), icon, color);

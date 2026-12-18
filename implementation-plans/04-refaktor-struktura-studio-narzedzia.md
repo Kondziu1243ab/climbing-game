@@ -367,4 +367,40 @@ Dwa nowe wpisy `feature` dla poziomu 1, prostym językiem:
 - [x] C — Playground i lista testów per poziom
 - [x] D — Studio oprawy
 - [x] E — Narzędzia testowe i deweloperskie
-- [ ] F — Przegląd grafiki, `CLAUDE.md`, raport
+- [x] F — Przegląd grafiki, `CLAUDE.md`, raport
+
+## Ocena struktury i rekomendacje na dalej
+
+### Co wydzielono do wspólnych modułów
+- **Kontrakt `LevelModule` + `levels/registry.ts`** zamiast `LevelManager` i trzech skopiowanych klas poziomów. Playground, lista testów i Studio czytają rejestr: nowy poziom = nowy moduł + wpis w rejestrze (przepis w `CLAUDE.md`).
+- **`game/`** (czysta logika) oddzielone od **`render/`** (wspólne widoki) i **`scenes/`**. `GameplayScene` oddała kamerę, interfejs, widoki oprawy, efekty skryptu i celowanie pięciu pomocnikom.
+- **`render/contracts/`** (`HazardArt`, `SurfacesArt`, `ChaseArt`): wspólny kod nie zna widoków laboratorium, a poziom je podpina.
+- **`createLabHazardArt`**: jedna lista widoków przeszkód dla poziomu, poligonu i Studia (wcześniej zbudowana dwa razy).
+- **`art/`** zawiera tylko wspólną grafikę; generatory tekstur laboratorium i `labPalette` przeszły do modułu poziomu.
+- **Studio** (`devtools/studio/`) zastąpiło galerię: lista assetów czytana z `TextureFactory.entries()` (bez ręcznej listy), animacje na prawdziwej logice i widokach.
+
+### Co celowo zostało w Poziomie 1
+Grafika laboratorium (`levels/level1-laboratorium/art`, `view`), mapa, skrypt, tło, paralaksa, poligon mechanik, `LabWindowsView` i choreografie naukowców. Poziom 2 ma własną paletę i własne widoki; wspólne są kontrakty i mechaniki z `game/hazards`.
+
+### Odchylenia od planu
+- `render/contracts/` to trzy pliki (`hazardArt.ts`, `surfacesArt.ts`, `chaseArt.ts`), a nie jeden `contracts.ts`.
+- `GameplayScene` ma około 900 linii (cel był ~400): zostały w niej obsługa wejścia, pętla i hooki podklas.
+- `OctopusPreview` zachowało nazwę (w `render/hero/`).
+- Kolory w widokach greybox/debug i skórki bohatera zostały poza regułą palety (opisane w `CLAUDE.md`). Do `UI_PALETTE` przeniesiono kolory przycisków, dymka i komunikatów. Zostały jeszcze: `StationState` (8 kolorów paneli) i `LabBackdropView` (greybox tła, 38 kolorów).
+- Zakładka „Drzwi i maszyny” w Studiu (śluza, gródź szybu, zawór finału) nie weszła do przeglądarki animacji: te widoki są sprzężone ze stanem skryptu. Do dodania razem z kolejnym poziomem.
+- Pościg grodzi i chmura atramentu nie mają osobnej karty animacji (chmura jest efektem czujnika grupowego).
+
+### Ryzyka i kandydaci do podziału
+- `GameplayRuntime` (≈590 linii) łączy fizykę, zagrożenia, skrypt i pościg.
+- `LabWindowsView` (≈480 linii) łączy pokoje, kable i reakcje naukowców.
+- `GameplayScene` (≈900 linii) dalej największy plik.
+- Główny chunk (≈865 kB, 280 kB gzip) przekracza 500 kB: narzędzia już ładują się na żądanie, kolejny krok to osobny chunk dla `audio/musicSynth` i widoków laboratorium (po dodaniu poziomu 2 wystarczy podział według poziomu).
+- Boty przejezdności rosną liniowo z liczbą poziomów (≈42 s dla Poziomu 1): każdy poziom trzyma je w swoim `*.slow.test.ts`.
+
+### Czasy testów
+| | Przed | Po |
+| :-- | --: | --: |
+| `npm test` | ≈43 s (319 testów) | ≈5 s (317 testów) |
+| `npm run test:slow` | — | ≈42 s (9 testów, boty) |
+| razem | 319 | 326 (+ testy Studia i `anchorFor`) |
+| `npm run smoke` | jeden skrypt, zrzuty zawsze | poziom + narzędzia (≈50 s), zrzuty tylko z `--shots` |

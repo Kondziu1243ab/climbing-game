@@ -1,3 +1,4 @@
+import { UI_PALETTE } from '../art/palette';
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import { UI_FONT } from '../app/fonts';
@@ -32,7 +33,7 @@ export class PillButton extends Container {
         fontFamily: FONT_FAMILY,
         fontSize: options.fontSize ?? 13,
         fontWeight: '700',
-        fill: 0xe2e8f0,
+        fill: UI_PALETTE.textSoft,
         letterSpacing: 0.8,
       },
     });
@@ -81,15 +82,15 @@ export class PillButton extends Container {
       .clear()
       .roundRect(0, 0, this.boxWidth, this.boxHeight, this.boxHeight / 2)
       .fill({
-        color: this.active ? 0x0ea5e9 : 0x0d263b,
+        color: this.active ? UI_PALETTE.buttonActive : UI_PALETTE.button,
         alpha: this.active ? 0.95 : 0.85,
       })
       .stroke({
         width: this.active ? 2 : 1.2,
-        color: this.active ? 0x67f3ff : 0x3a5f78,
+        color: this.active ? UI_PALETTE.buttonStrokeActive : UI_PALETTE.buttonStroke,
       });
 
     this.labelText.position.set(this.boxWidth / 2, this.boxHeight / 2);
-    this.labelText.style.fill = this.active ? 0x030a14 : 0xe2e8f0;
+    this.labelText.style.fill = this.active ? UI_PALETTE.buttonTextOnActive : UI_PALETTE.textSoft;
   }
 }

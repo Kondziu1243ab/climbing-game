@@ -135,6 +135,17 @@ export const UI_PALETTE = {
   /** The depth pill. */
   pill: 0x020617,
   pillStroke: 0x67e8f9,
+  /** Buttons (`PillButton`): rest and active fill, outline, label on the active fill. */
+  button: 0x0d263b,
+  buttonActive: 0x0ea5e9,
+  buttonStroke: 0x3a5f78,
+  buttonStrokeActive: 0x67f3ff,
+  buttonTextOnActive: 0x030a14,
+  /** Light label text (buttons, messages) and the tip bubble. */
+  textSoft: 0xe2e8f0,
+  textBright: 0xf1f5f9,
+  bubble: 0x0b1d33,
+  info: 0x93c5fd,
 } as const;
 
 /** Start menu over the prologue (plan 03, O8): buttons, pills and the "escape" call to action. */

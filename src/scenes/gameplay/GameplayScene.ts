@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
-import { SURFACE_PALETTE } from '../../art/palette';
+import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from '../../render/world/HitFlash';
 import { vibrate } from '../../engine/haptics';
 import type { TipIllustration } from '../../ui/TipBubble';
@@ -311,7 +311,7 @@ export abstract class GameplayScene extends Scene {
   }
 
   protected onFail(reason: FailReason): void {
-    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), 0xfca5a5, FAIL_MESSAGE_S, true);
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), UI_PALETTE.danger, FAIL_MESSAGE_S, true);
   }
 
   /** Text of the section card shown on first reaching section `index` (O3); null = no card. */
@@ -824,7 +824,7 @@ export abstract class GameplayScene extends Scene {
         this.engine.input.toggleAimMode();
         break;
       case 'v':
-        this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), 0xe2e8f0, 0.8);
+        this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), UI_PALETTE.textSoft, 0.8);
         break;
       case 'escape':
         if (this.chrome.pausePanel.isOpen) this.closePause();

@@ -47,11 +47,11 @@ export class GameplayChrome {
   public readonly pausePanel: PausePanel;
   public readonly hintText = new Text({
     text: '',
-    style: { fontFamily: UI_FONT, fontSize: 12, fontWeight: '600', fill: 0x94a3b8, align: 'center', wordWrap: true, wordWrapWidth: 340 },
+    style: { fontFamily: UI_FONT, fontSize: 12, fontWeight: '600', fill: UI_PALETTE.textMuted, align: 'center', wordWrap: true, wordWrapWidth: 340 },
   });
   public readonly messageText = new Text({
     text: '',
-    style: { fontFamily: UI_FONT, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
+    style: { fontFamily: UI_FONT, fontSize: 20, fontWeight: '800', fill: UI_PALETTE.text, align: 'center', stroke: { color: UI_PALETTE.panel, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
   });
 
   private tipTarget: Vec2 | null = null;

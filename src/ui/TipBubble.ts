@@ -8,7 +8,7 @@ import { UI_FONT } from '../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 const ACCENT = UI_PALETTE.accent;
-const FILL = 0x0b1d33;
+const FILL = UI_PALETTE.bubble;
 /** Mini illustration of the rule (O4), above the text. */
 const ILLU_H = 64;
 
@@ -29,7 +29,7 @@ export class TipBubble extends Container {
   private readonly bubble = new Graphics();
   private readonly body = new Text({
     text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 15, fontWeight: '600', fill: 0xf1f5f9, wordWrap: true, wordWrapWidth: 260, lineHeight: 21 },
+    style: { fontFamily: FONT_FAMILY, fontSize: 15, fontWeight: '600', fill: UI_PALETTE.textBright, wordWrap: true, wordWrapWidth: 260, lineHeight: 21 },
   });
   private readonly cont = new Text({
     text: '',
@@ -127,7 +127,7 @@ export class TipBubble extends Container {
   private redraw(): void {
     const w = this.viewW;
     const h = this.viewH;
-    this.shade.clear().rect(0, 0, w, h).fill({ color: 0x020617, alpha: 0.55 });
+    this.shade.clear().rect(0, 0, w, h).fill({ color: UI_PALETTE.panel, alpha: 0.55 });
 
     const tx = Math.min(Math.max(this.target.x, 20), w - 20);
     const ty = this.target.y;

@@ -1,43 +1,53 @@
 # CLAUDE.md
 
-Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite).
+Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite). Szczegółowe plany: `implementation-plans/` (ostatni: `04-refaktor-struktura-studio-narzedzia.md`).
 
 ## Stos technologiczny i skille
 
 - **Gra i rendering:** PixiJS v8 (`pixi.js`) — przed pisaniem lub zmianą kodu PixiJS zapoznaj się ze skillem [pixijs](.claude/skills/pixijs/SKILL.md).
-- **Animacje:** GSAP (`gsap`) — do animacji używamy GSAP; przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (oraz w razie potrzeby z pozostałymi skillami `gsap-*` w `.claude/skills/`). Animacje **świata** idą na `GameplayScene.worldClock` (`AnimClock` — staje przy pauzie, podpowiedzi i debug), animacje **UI** na globalnej osi GSAP. Pluginy GSAP rejestruje tylko `anim/gsapSetup.ts`.
-- **Grafika:** proceduralny wektor rysowany kodem i wypiekany do tekstur przez `TextureFactory` (każdy element pod kluczem, żeby dało się go później podmienić). Rysowane assety odłożone do następnej dużej wersji (plan 03, Etap Q). Kolory tylko z `art/palette.ts`.
+- **Animacje:** GSAP (`gsap`) — przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (w razie potrzeby z pozostałymi `gsap-*`). Animacje **świata** idą na `GameplayScene.worldClock` (`AnimClock` — staje przy pauzie, podpowiedzi i debug), animacje **UI** na globalnej osi GSAP. Pluginy GSAP rejestruje tylko `anim/gsapSetup.ts`.
+- **Grafika:** proceduralny wektor rysowany kodem i wypiekany do tekstur przez `TextureFactory` (każdy element pod kluczem `grupa/element/...`, origin rysunku = kotwica, żeby dało się go później podmienić). Rysowane assety to następna duża wersja (plan 03, Etap Q): ich miejsce to `art/drawnAssets.ts` (manifest `klucz → plik`, na razie pusty), a Studio pokazuje je jako placeholder „brak rysunku”.
 - **Dwa tryby grafiki:** **Basic** (greybox do testów mechaniki) i **Docelowa** (oprawa) — ustawienie gracza (`engine/viewMode`, Playground → Ustawienia → Grafika), w scenie klawisz `V`. Każdy nowy widok świata rejestruje się w `ViewSlots` jako `greybox` albo `art`; greybox zawsze musi być grywalny.
+- **Kolory:** globalne tokeny w `art/palette.ts` (UI, bohater, generyczne powierzchnie i przeszkody), kolory poziomu w jego `art/*Palette.ts` (Poziom 1: `labPalette.ts`). Nie wpisuj kolorów „na sztywno” w widokach oprawy. Wyjątki: widoki greybox i debug (płaskie kolory testowe), kolory skórek bohatera (`game/entities/skins.ts`) oraz `StationState` (kolory paneli stacji).
 - **Urządzenie docelowe (minimum):** Samsung Galaxy S20 FE (412×915 CSS px, DPR 2,625 obcinane do 2, ekran 120 Hz).
 
-## Testy
+## Struktura folderów (`src/`)
 
-- **Testy jednostkowe:** Vitest (`npm test`) — testy leżą w katalogach `__tests__` obok testowanego kodu. Logika fizyki i encji (`physics/`, `entities/Player`) jest czystym TypeScriptem bez PixiJS, więc da się ją testować bez przeglądarki.
-- Przed zakończeniem pracy uruchom `npm run typecheck` oraz `npm test`.
-- **Testy ręczne z graczem:** nie zadajemy technicznych pytań w czacie — dopisujemy wpis do `ui/bugTests.ts` (Playground → TESTING → Lista testów). Dwie kategorie: `feature` (pojedyncze błędy i małe kawałki mechaniki, zawsze w grafice Basic) i `stage` (pełne wycinki etapu, oba tryby grafiki do wyboru przed startem).
-- **Smoke w przeglądarce:** `npm run smoke` (Playwright: przejście Etapu 1, zrzuty do `smoke-output/`).
+Zależności idą w dół: `game/`, `physics/`, `engine/` to czysta logika bez widoków; `render/` i `scenes/` rysują; `levels/` składa poziom z danych i widoków; `devtools/` czyta rejestr poziomów.
+
+- `engine/` — rdzeń (`Engine`, `Scene`, `Camera`, `InputManager`, `FrameGate`, `difficulty`, `viewMode`). `physics/` — fizyka i kolizje. `anim/` — `AnimClock`, `motion`, `gsapSetup`. `audio/`, `vfx/` (cząsteczki, `WorldVfx`), `save/` (postęp w localStorage), `i18n/`.
+- `game/` — logika rozgrywki **bez PixiJS**: `GameplayRuntime` (symulacja), `entities/` (Player, Shrimp, skórki), `hazards/` (dysze, siatki, kable, zaciski, czujnik grupowy, pościg grodzi, `CycleTimeline`), `enemies/`, `level/` (`LevelDef`, walidacja, checkpointy, mapowanie głębokości), `bots/` (`reachability`, `routeReplay` — boty przejezdności), `script/` (`LevelScript`, `StationState`).
+- `render/` — wspólne widoki świata: `hero/` (`PlayerView`, `HeroFx`, podgląd ośmiornicy), `world/` (greybox świata i przeszkód, drzwi, pościg, blackout), `looks/` (czyste mapowania z testami, `ViewSlots`, `worldBand`), `contracts/` (`HazardArt`, `SurfacesArt`, `ChaseArt` — interfejsy widoków oprawy, które implementuje poziom).
+- `scenes/gameplay/` — `GameplayScene` (baza scen poziomów i piaskownic) i jej pomocnicy: `GameplayCamera`, `GameplayChrome` (HUD, pauza, podpowiedzi), `ArtHost` (widoki oprawy), `ScriptEffects`, `AimView`. Hooki dla podklas: `onScriptAction`, `onFail`, `sectionName` itd.
+- `ui/` — UI gry: `Hud`, `PillButton`, `PausePanel`, `FailOverlay`, `LevelCompleteOverlay`, `StartMenuOverlay`, `TipBubble`, `Toasts`.
+- `art/` — tylko wspólna grafika: `palette`, `TextureFactory` (bake/atlas, `entries()` dla Studia), `quality`, `heroTextures`, `lightTextures`, `uiTextures`, `drawnAssets`.
+- `app/` — start aplikacji (`startScreen`, `Preloader`, fonty). `main.ts` tylko składa i routuje hash.
+- `levels/` — `types.ts` (**kontrakt `LevelModule`**), `registry.ts` (`LEVELS`, `getLevel`, `createLevel`), `PlaceholderLevel` (poziomy 2–4 „wkrótce”), `sandbox/` (mapa piaskownicy fizyki), `level1-laboratorium/` (moduł Poziomu 1: `index.ts`, `Level1Laboratorium`, `data/` — mapa, skrypt, tło, paralaksa; `art/` — generatory tekstur i `labPalette`; `view/` — widoki oprawy; `polygon/` — poligon mechanik; `playtests.ts`; `studio.ts`; `preload.ts`).
+- `devtools/` — narzędzia (ładowane na żądanie przez `devtools/open.ts`): `PlaygroundScene`, `PlaytestScene` + `playtests.ts` (lista testów), `studio/` (Studio oprawy), `SandboxScene` (piaskownica fizyki), `DebugOverlay`, `PerfMonitor`, `flags`.
+- Poza `src/`: `assets/`, `scripts/` (`smoke/`, `perf-level1.mjs`), `designs/`, `implementation-plans/`.
+
+## Jak dodać nowy poziom
+
+1. Utwórz `src/levels/levelN-nazwa/` z danymi (`data/` — `LevelDef` + skrypt), sceną (podklasa `GameplayScene`) i ewentualnie `art/` (z własną paletą) oraz `view/` (widoki implementujące kontrakty z `render/contracts/`).
+2. Wyeksportuj `LevelModule` w `index.ts` (`metadata`, `available: true`, `sectionCount`, `create`, opcjonalnie `preload`, `polygon`, `playtests`, `studio`) i zamień zaślepkę tego poziomu w `levels/registry.ts`.
+3. Dopisz `playtests.ts` (testy ręczne poziomu) i `studio.ts` (`LevelStudio`: `bakeAssets`, `sections`, `backdrop`, `animations`, `palette`). Playground, lista testów i Studio czytają rejestr, więc niczego tam nie zmieniasz.
+4. Dla poziomu z przeszkodami dopisz testy przejezdności (`*.slow.test.ts`, boty z `game/bots`) i test mapy (`validateLevel`).
+
+## Testy i narzędzia
+
+- **Testy jednostkowe:** Vitest, w katalogach `__tests__` obok kodu. `npm test` (≈5 s) pomija testy wolne (`*.slow.test.ts`); `npm run test:slow` (≈45 s, boty przejezdności Poziomu 1) uruchamiaj **tylko** po zmianach w danych poziomu, fizyce, `game/hazards` lub `game/bots`. `npm run check` = `typecheck` + `test` z krótkim raportem.
+- Przed zakończeniem pracy uruchom `npm run typecheck` i `npm test` (a przy zmianach wymienionych wyżej także `npm run test:slow`).
+- **Smoke w przeglądarce** (Playwright): `npm run smoke` = `smoke:level` (przejście Etapu 1) + `smoke:devtools` (Playground, lista testów, Studio: każdy asset i animacja). Wynik to lista ✓/✗; zrzuty ekranu tylko z `--shots` (np. `npm run smoke:devtools -- --shots`, trafiają do `smoke-output/`) — nie oglądaj ich bez potrzeby.
+- **Testy ręczne z graczem:** nie zadajemy technicznych pytań w czacie — dopisujemy wpis na górze `levels/<poziom>/playtests.ts` (Playground → Lista testów → wybór poziomu). Dwie kategorie: `feature` (pojedyncze błędy i małe kawałki mechaniki, zawsze w grafice Basic) i `stage` (pełne wycinki etapu, oba tryby grafiki do wyboru przed startem). Opisy prostym językiem polskim: co zrobić, na co patrzeć, co zgłosić.
+- **Studio oprawy** (Playground → Studio oprawy, hash `#studio-assets|animations|hero|palette`): lista wszystkich tekstur z `TextureFactory` na białym tle lub na tle gry (wybrana sekcja), przełącznik Kod / Rysowane, przeglądarka animacji (sceny z naukowcami, ruchome przeszkody, efekty, easingi) na prawdziwej logice i widokach.
 - **Wydajność:** `npm run perf` (build w trybie `perf` + Playwright z emulacją S20 FE i CPU ×4; raport w `perf-output/`). W buildach dev i `perf`: `F` — overlay wydajności (na telefonie parametr `?perf`), `Q` — preset jakości, `V` — greybox/oprawa.
 
-## Struktura folderów
+## Grafika: zasady, żeby nie psuć
 
-- `src/` — kod źródłowy gry:
-  - `anim/` — warstwa animacji GSAP (`AnimClock` — zegar animacji świata, `motion` — reduced-motion przez `gsap.matchMedia`, `gsapSetup` — rejestracja pluginów i easingi projektu)
-  - `art/` — oprawa graficzna bez widoków (`palette` — tokeny kolorów sekcji/stanów/zagrożeń/UI, `TextureFactory` — wypiekanie `Graphics` do tekstur i atlasów z kluczami i własnością tekstur, `atlasPacking`, `quality` — presety jakości high/low/auto; generatory tekstur pod kluczami: `heroTextures`, `surfaceTextures`, `backdropTextures`, `lightTextures`, `hazardTextures`, `tankTextures`, `scientistTextures`, `windowTextures`, `uiTextures`)
-  - `debug/` — narzędzia debug (`PerfMonitor` — overlay i pomiar klatek, `frameStats`, `flags` — `DEBUG_TOOLS`)
-  - `engine/` — rdzeń silnika (`Engine`, `Scene`, `Camera`, `InputManager`, `FrameGate` — limit 60 fps, `difficulty` — presety trudności z tempem pościgu, `viewMode` — tryb grafiki Basic/Docelowa)
-  - `physics/` — fizyka, stałe i kolizje (`PhysicsWorld`, `collision`, `slingshot`)
-  - `game/` — czysta logika rozgrywki bez PixiJS (`GameplayRuntime`, `LevelDef` — poziom jako dane, `checkpoints`, `depthMapping`, `levelValidation`, `knockback`, `reachability` — bot sprawdzający przejezdność trasy, `routeReplay` — odtworzenie trasy w runtime z zagrożeniami, `hazardSounds` — hooki dźwięków faz zagrożeń; `script/` — skrypt poziomu: `LevelScript` (triggery, sygnały runtime `finish` i `sensor:<grupa>`, przerywniki, odtwarzanie stanu przy restarcie) i `StationState` (nastrój stacji))
-  - `entities/` — obiekty gry (`Player`, `PlayerView`, `HeroFx` — efekty bohatera, `Shrimp`, `enemies/`, `hazards/` — zagrożenia laboratorium: dysze, siatki, kable, zaciski, pościg grodzi, `GroupSensor` — czujnik grupowy wyłączający atramentem całą grupę ramion i prądów, `CycleTimeline`, `labConstants`)
-  - `levels/` — zarządzanie poziomami (`LevelManager`) oraz poszczególne poziomy (`level1-laboratorium/` — mapa `level1Map`, skrypt `level1Script` (eksportuje `LEVEL1` = mapa + skrypt), tło `level1Backdrop`, paralaksa `level1Parallax` i widoki oprawy w `view/`: `LabSurfacesView`, `LabParallaxView`, `LabLighting`, `LabAmbientFx`, `TankView` (prolog), `hazards/` (`JetView`, `NetArmView`, `InkCloudView`), `scientists/` (`ScientistRig`, `scientistScenes` — choreografie reakcji z pozą końcową, `LabWindowsView` — okna z filtrem szyby i kablami do siatek); `level2-row-oceaniczny/`, `level3-rafa/`, `level4-statki/`) oraz mapy testowe (`sandbox/`: `sandboxMap` — piaskownica fizyki, `labMechanicsMap` — poligon mechanik Etapu 1, ze stanowiskiem hali maszyn i czujnika grupowego); Etap 1 ma 6 sekcji, w tym rozszerzenie `machine-hall` (śluza + Hala Maszyn)
-  - `audio/` — warstwa dźwięku (`AudioManager`, `WebAudioBackend`, `sfxSynth` — syntezowane placeholdery SFX, `musicSynth` — generowana muzyka w tle, `soundMix` — lista sporadycznych efektów brzmiących w rozgrywce (reszta hooków milczy; galeria słyszy wszystko przez `previewSfx`), `VoiceLimiter`, `audioSettings`)
-  - `vfx/` — cząsteczki (`ParticleSim`, `ParticlePool`, `vfxAtlas`, `emitters`, `WorldVfx` — wspólna pula efektów świata z budżetem jakości)
-  - `save/` — zapis postępu w localStorage (`progress`: ukończone etapy, odblokowania, rekordy czasu)
-  - `ui/` — interfejs i sceny UI (m.in. `PhysicsSandboxScene` — piaskownica fizyki pod `#sandbox` i poligon Etapu 1 pod `#lab-sandbox`, oba dostępne z Playground; `ArtGalleryScene` — galeria oprawy pod `#art-gallery` (paleta, tekstury, ruch, przeszkody, naukowcy, VFX, audio, bohater); `LevelCompleteOverlay` — podsumowanie ukończonego etapu; `Hud` — HUD z pigułką głębokości, HP i paskiem atramentu, `hudLooks`; `BugTestScene` + `bugTests` — lista testów dla testera pod `#tests` (z Playground): każda potrzeba ręcznego sprawdzenia to nowy wpis na górze `BUG_TESTS` z miejscem startu i instrukcją prostym językiem); `ui/gameplay/` — wspólna prezentacja rozgrywki (`GameplayScene` — bazowa scena poziomów i piaskownic, `GreyboxWorldView`, `LabHazardsView`, `BlackoutOverlay`, `ChaseView`, `DoorsView` — drzwi sterowane skryptem (z `DoorArt` dla pojedynczych drzwi w oprawie), `hazardVisuals`, `hazardArt`, `surfacesArt`, `screenFront` w scenie, `ViewSlots` — przełącznik greybox/oprawa per warstwa, `worldBand` — culling pasmowy według zakresu Y kamery, `TipBubble` — podpowiedź w zatrzymanym kadrze z dymkiem wskazującym obiekt, `DebugOverlay`)
-- `assets/` — zasoby gry
-- `scripts/` — skrypty Playwright (`smoke-level1.mjs`, `perf-level1.mjs`)
-- `designs/` — projekty i założenia
-- `implementation-plans/` — plany implementacji
+- Każda tekstura wypiekana przez `TextureFactory` pod kluczem `grupa/...`; widoki pokazują ją spritami (bez rysowania `Graphics` co klatkę poza greyboxem). Nowa grupa dostaje nazwę w `devtools/studio/studioKit.ts` (`GROUP_LABELS`).
+- Tekstury należą do fabryki: **nigdy `destroy(true)`** na spritach pokazujących teksturę ze wspólnego atlasu; widoki niszcz przez `destroy({ children: true })`, a tekstury zwalniaj `release` / `releaseAll(prefiks)`.
+- Origin rysunku = kotwica tekstury (`anchorFor`), więc podmiana na rysunek nie przesuwa elementu.
 
 ## Aktualizacja tego pliku
 
-W przypadku zmian architektonicznych (np. dodania nowych modułów, zmiany struktury folderów lub głównych bibliotek) agent może wprowadzać poprawki do `CLAUDE.md`, **po uprzednim zapytaniu użytkownika o zgodę**.
+W przypadku zmian architektonicznych (nowe moduły, zmiana struktury folderów lub głównych bibliotek) agent może poprawiać `CLAUDE.md`, **po uprzednim zapytaniu użytkownika o zgodę**. Plik trzymaj krótki: opisuj foldery i zasady, nie wylicz każdego pliku.
