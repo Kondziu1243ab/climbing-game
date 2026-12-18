@@ -584,6 +584,7 @@ _Zamknięty decyzją użytkownika (2026-12-18): płynność na telefonie jest ba
 - [x] **P7** Końcowa regresja: `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`, `npm run perf`.
 
 ### Etap Q — Rysowane assety (podmiana grafiki proceduralnej)
+**Odłożony do następnej dużej wersji gry (decyzja użytkownika, 2026-12-18).** W tej wersji cała oprawa jest proceduralna (kod → `TextureFactory`). Każdy element ma jednak klucz tekstury i rig części, żeby w kolejnej wersji dało się go podmienić bez zmian w logice; dlatego Q1–Q6 zostają tu jako szkic na przyszłość, nie jako zadania tego planu.
 Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje fallbackiem. Etap rusza po zatwierdzeniu stylu na pionowym wycinku i może iść kawałkami (najpierw bohater i naukowcy, potem otoczenie), równolegle z P.
 - [ ] **Q1** Specyfikacja dla grafika generowana z kodu (`npm run art:spec`): lista kluczy tekstur z `TextureFactory` (wymiary w px logicznych i @2x, kotwica, slot, paleta sekcji), do tego wypieczone PNG obecnej grafiki jako szablony do obrysowania. Dokument `designs/level1-laboratorium/specyfikacja-assetow.md`. `[L]`
 - [ ] **Q2** Manifest assetów i ładowanie per poziom (`Assets` bundle). `TextureFactory` najpierw szuka pliku pod kluczem, a gdy go nie ma, wypieka wersję proceduralną. Brak pliku nigdy nie psuje gry. Test: klucz z plikiem, bez pliku, zły rozmiar (ostrzeżenie w dev). `[L][S]`
@@ -598,16 +599,16 @@ Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (p
 - [x] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
 - [ ] **R2** _(w toku: dwie rundy 2026-12-18, §9)_ Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
 - [x] **R3** _(zamknięte: gracz ocenił płynność na telefonie jako bardzo dobrą; pomiar `?perf` w Z1)_ Wstępny test wycinka na prawdziwym S20 FE (procedura P6, `?perf`): kontener nie ma GPU, więc tylko telefon pokaże prawdziwy czas klatki. Wynik w §9; przy przekroczeniu budżetu optymalizacje z P2 przed dalszą oprawą. `[P]`
-- [ ] **R4** Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
+- [x] **R4** _(rozstrzygnięte 2026-12-18: wszystko dopracowujemy w kodzie, rysowane assety w następnej dużej wersji; §7)_ Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
 
 **Kolejność** (zmieniona po przeglądzie, §7):
 1. **H** (fundament i pomiar bazowy). Zrobione.
 2. **I** (bohater). Zaraz po nim dwa tanie kroki: limit 60 fps z P3 i syntezowane placeholdery dźwięku **N1–N3** (gra jest dziś cicha, a dźwięk dużo daje w odczuciu gry).
 3. **Pionowy wycinek:** Prolog + Sekcje 1–2 w pełnej oprawie, czyli J1–J2 (S1–S2), J4, K1–K3, L2–L3, L7, M1–M3, O1.
 4. **R** (przegląd po wycinku): czas przejścia, playtest S3–S5 i hali, test na S20 FE, specyfikacja i manifest assetów (Q1–Q2) oraz pilotaż stylu (Q6).
-5. Dalej J/K/L dla S3, śluzy, hali, S4 i S5. Wygląd zależny od assetów (tekstury powierzchni, tła, wygląd postaci) tylko do poziomu „ładnego greyboxu”, dopóki R4 nie zdecyduje o stylu; animacje, VFX, światło, dźwięk i UI w pełni (§1 pkt 4).
+5. Dalej J/K/L dla S3, śluzy, hali, S4 i S5 — w pełnej oprawie proceduralnej (R4: rysowane assety dopiero w następnej dużej wersji).
 6. Równolegle reszta N (N4–N8) i O.
-7. Q3–Q5 (podmiana na rysowane assety) kawałkami.
+7. (Q — następna duża wersja.)
 8. Na samym końcu **Z1**: test wydajności po ukończeniu pełnej grafiki (P i R3 zamknięte decyzją użytkownika, Q7 wchodzi w Z1).
 
 ### Etap Z — Na sam koniec
@@ -679,6 +680,7 @@ Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (p
 - Docelowa Lightmapa Etapu 2 (tylko zapowiedź w finale).
 - Zmiany rozgrywki: strojenie mechanik zostaje w planie 02 (C7/F3/G6).
 - Głosy postaci i dialogi (zasada „zero tekstu blokującego”).
+- **Rysowane assety (Etap Q)** — następna duża wersja. Do tego czasu zasada: nic nie blokuje podmiany (klucze tekstur, rigi części, kotwice z punktu rysowania).
 
 ## 9. Uwagi z implementacji
 
@@ -1078,3 +1080,12 @@ Uwagi gracza po zagraniu PR #8 i co z nimi zrobiono:
   - **Testy funkcji** (`kind: 'feature'`): pojedyncze błędy i małe kawałki mechaniki, zawsze w grafice Basic.
   - **Pełne testy etapów** (`kind: 'stage'`): prawdziwe wycinki Etapu 1 (cały poziom, prolog, akwaria z oceną animacji, filtracja, hala, blokada, szyb z finałem). Grafikę Basic albo Docelową wybiera się przed startem, obok trudności.
 - **Wydajność:** etap P i R3 zamknięte decyzją użytkownika. Q7 przeniesione do jednego punktu **Z1** na końcu planu.
+
+### R4 — decyzja o stylu (2026-12-18)
+
+Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wchodzą w **następnej dużej wersji**. Konsekwencje:
+
+- Etap Q wypada z tego planu. Q1–Q6 zostają jako szkic na przyszłość, a Q7 przeszło wcześniej do Z1.
+- Reszta oprawy (S3–S5, przeszkody, sceny, UI) powstaje w pełnej jakości kodem, nie jako „ładny greybox”.
+- Przy każdym nowym elemencie pilnujemy, żeby dało się go później podmienić: klucz tekstury w `TextureFactory`, części rigu zamiast jednego obrazka, kotwica w punkcie rysowania.
+- Dalsza praca idzie bez udziału użytkownika. Testy ręczne zbieramy na Liście testów, a użytkownik zrobi je na końcu.
