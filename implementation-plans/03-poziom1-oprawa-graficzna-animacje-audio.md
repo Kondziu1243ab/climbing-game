@@ -404,7 +404,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 | **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek całej trasy 3000 → 0 m** z powiększonym odcinkiem bieżącego etapu (znaczniki checkpointów i miejsca porażki), „Spróbuj ponownie” w strefie kciuka, „Menu główne” jako przycisk drugorzędny |
 | **Ekran ukończenia** | Panel niezasłaniający sceny finału, statystyki (czas, skoki, krewetki, trafienia, rekord), animacja liczników |
 | **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu. Bez opcji odwrócenia celowania (decyzja z przeglądu, §7) |
-| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Dziś `StartScreenScene` rysuje własny zbiornik i własnego Oktusia, osobno od prologu. Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
+| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Zrobione w O8: `StartMenuOverlay` nad `Level1Laboratorium` (dawny `StartScreenScene` usunięty). Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
 | **Ładowanie** | Preloader z postępem (tekstury i audio), własne fonty serwowane z projektu |
 
 ### 3.10. Wydajność — budżety i pomiar
@@ -570,7 +570,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
 - [x] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
 - [x] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
-- [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
+- [x] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
 - [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
 ### Etap P — Testy wydajności i optymalizacja
@@ -1257,4 +1257,13 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   Bez odwrócenia celowania.
 - **N8:** wibracje (`engine/haptics`) przy trafieniu, porażce i starcie pościgu. Przełącznik zapisywany, ukryty na urządzeniach bez wibracji.
 - **Z1:** pominięte na prośbę użytkownika, który sprawdził wydajność ręcznie na telefonie (OK).
+
+### O8 — ekran startowy nad prologiem (2026-12-18)
+
+- Gra startuje od `Level1Laboratorium` z nakładką `StartMenuOverlay` (`ui/startScreen.ts` → `openStartScreen`). Osobna scena `StartScreenScene` z własnym zbiornikiem i Oktusiem została usunięta.
+- Prolog czeka pod menu: `LevelScript.introHeld` wstrzymuje wyzwalacz startu, a `GameplayRuntime.holdIntro` blokuje sterowanie. Czas przejścia nie biegnie.
+- Kamera pod menu: zbliżenie ×1,5 na zbiornik, podłoga na 74 % wysokości ekranu (`menuCam` w `GameplayScene`). HUD i przyciski są schowane, dotyk i klawisze nie trafiają do gry (wyjątek: `V`).
+- Menu: tytuł, język, wyciszenie, TESTING (Playground), strzałki skórki przy prawdziwym bohaterze (zmiana od razu na `PlayerView`), tabliczka z nazwą skórki, trudność, START.
+- START: menu zjeżdża, kamera płynnie odjeżdża do widoku gry (1,1 s, z ograniczonym ruchem 0,55 s), HUD wraca, po 0,45 s rusza prolog (mrugnięcie, pokrywa). Bez czarnego ekranu.
+- „Menu główne” (pauza, porażka, podsumowanie) i powrót z Playground otwierają ten ekran ponownie. Smoke sprawdza menu i START.
 

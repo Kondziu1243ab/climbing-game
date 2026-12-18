@@ -119,6 +119,8 @@ export class LevelScript {
   private pending: PendingStep[] = [];
   private order = 0;
   private introAllowed = false;
+  /** While set, the start trigger waits (the start menu lies over the prologue, plan 03 O8). */
+  public introHeld = false;
 
   constructor(
     public readonly triggers: readonly ScriptTrigger[],
@@ -154,6 +156,7 @@ export class LevelScript {
     this.signals.clear();
     this.pending = [];
     this.introAllowed = intro;
+    this.introHeld = false;
     for (const trigger of this.triggers) {
       if (!this.passedBefore(trigger.when, spawnY, intro)) continue;
       this.fired.set(trigger.id, 0);
@@ -197,7 +200,7 @@ export class LevelScript {
   private conditionMet(when: ScriptCondition, p: Vec2): boolean {
     switch (when.kind) {
       case 'start':
-        return this.introAllowed;
+        return this.introAllowed && !this.introHeld;
       case 'above':
         return p.y <= when.y;
       case 'enter': {

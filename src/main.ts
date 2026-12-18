@@ -8,7 +8,7 @@ import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './ui/ArtGalleryS
 import { BugTestScene } from './ui/BugTestScene';
 import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
 import { PlaygroundScene } from './ui/PlaygroundScene';
-import { StartScreenScene } from './ui/StartScreenScene';
+import { openStartScreen } from './ui/startScreen';
 
 (async () => {
   const mount = document.getElementById('app');
@@ -33,7 +33,7 @@ import { StartScreenScene } from './ui/StartScreenScene';
     });
   }
 
-  const toMenu = () => engine.setScene(new StartScreenScene(engine));
+  const toMenu = () => openStartScreen(engine);
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
   // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
@@ -64,5 +64,5 @@ import { StartScreenScene } from './ui/StartScreenScene';
     return;
   }
 
-  engine.setScene(new StartScreenScene(engine));
+  openStartScreen(engine);
 })();

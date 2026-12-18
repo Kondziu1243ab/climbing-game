@@ -41,6 +41,19 @@ import type { ViewMode } from '../../engine/viewMode';
 import { SensorView } from './view/hazards/SensorView';
 import { WireView } from './view/hazards/WireView';
 import { ClampView } from './view/hazards/ClampView';
+import { StartMenuOverlay } from '../../ui/StartMenuOverlay';
+import { getSelectedOctopusSkin } from '../../entities/skins';
+
+/** Level 1 opened as the game's start screen: the menu lies over the prologue (plan 03, O8). */
+export interface StartMenuOptions {
+  /** Where the menu's Playground button leads. */
+  playground: () => void;
+}
+
+/** The camera glide from the menu close-up into the level (s). */
+const MENU_GLIDE_S = 1.1;
+/** The prologue starts this long after "Escape" (the menu is mostly gone by then). */
+const MENU_INTRO_DELAY_S = 0.45;
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
@@ -93,6 +106,7 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly failOverlay: FailOverlay;
   private readonly failBlur = new BlurFilter({ strength: 6, quality: 2 });
   private failCall: gsap.core.Tween | null = null;
+  private readonly startMenu: StartMenuOverlay | null = null;
   private elapsed = 0;
 
   /**
@@ -105,6 +119,7 @@ export class Level1Laboratorium extends GameplayScene {
     private readonly startSection = 0,
     onNext?: () => void,
     viewMode?: ViewMode,
+    startMenu?: StartMenuOptions,
   ) {
     super(engine, {
       viewMode,
@@ -114,6 +129,14 @@ export class Level1Laboratorium extends GameplayScene {
       background: [0x061a2e, 0x020a14],
       holdOnFail: true,
     });
+    if (startMenu) {
+      this.startMenu = new StartMenuOverlay(engine, {
+        start: () => this.leaveStartMenu(),
+        playground: startMenu.playground,
+        skinChanged: () => this.playerView.setSkin(getSelectedOctopusSkin()),
+        languageChanged: () => this.refreshTexts(),
+      });
+    }
     this.failOverlay = new FailOverlay(
       () => this.retry(),
       () => this.handleBack(),
@@ -186,6 +209,33 @@ export class Level1Laboratorium extends GameplayScene {
     this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
+    if (this.startMenu) {
+      // The prologue waits under the menu, the camera frames the tank close up.
+      this.runtime.holdIntro(true);
+      this.menuCam.on = 1;
+      this.setChromeAlpha(0);
+      this.ui.addChild(this.startMenu);
+      this.startMenu.layout(ctx.width, ctx.height);
+      this.startMenu.playIntro();
+    }
+  }
+
+  /** Whether the start menu is still up (a test hook, too). */
+  public get startMenuOpen(): boolean {
+    return !!this.startMenu && !this.startMenu.isLeaving;
+  }
+
+  /** "Escape" in the start menu: the camera glides into the level and the prologue begins. */
+  private leaveStartMenu(): void {
+    const glide = prefersReducedMotion() ? MENU_GLIDE_S * 0.5 : MENU_GLIDE_S;
+    this.worldClock.to(this.menuCam, { on: 0, duration: glide, ease: 'power2.inOut' });
+    const chrome = { alpha: 0 };
+    gsap.to(chrome, { alpha: 1, duration: 0.5, delay: glide * 0.6, onUpdate: () => this.setChromeAlpha(chrome.alpha) });
+    this.worldClock.add(gsap.delayedCall(MENU_INTRO_DELAY_S, () => this.runtime.holdIntro(false)));
+  }
+
+  protected override inputEnabled(): boolean {
+    return !this.startMenuOpen;
   }
 
   public override destroy(): void {
@@ -200,6 +250,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.lighting.destroy();
     this.ambient.destroy();
     this.overlay.destroy();
+    this.startMenu?.destroy();
     super.destroy();
   }
 
@@ -367,6 +418,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.lighting.layout(width, height);
     this.finale.layout(width, height);
     this.overlay.layout(width, height);
+    this.startMenu?.layout(width, height);
   }
 
   protected override updateExtra(dt: number): void {
@@ -378,6 +430,10 @@ export class Level1Laboratorium extends GameplayScene {
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     this.finale.update(dt);
+    if (this.startMenu?.visible) {
+      const p = this.world.toGlobal(this.runtime.player.body.position);
+      this.startMenu.setHeroPosition(p.x, p.y);
+    }
     if (this.shotHintView.visible) {
       const p = this.world.toGlobal(this.runtime.player.body.position);
       this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);

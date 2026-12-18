@@ -57,6 +57,9 @@ const CHASE_CAMERA_MARGIN = 80;
 const CHASE_PLAYER_SCREEN_Y = 0.48;
 /** How fast the framing moves to / from the chase layout (1/s). */
 const CHASE_FRAME_RATE = 1.6;
+/** Start menu close-up (O8): extra zoom and where the floor sits on screen (fraction of height). */
+const MENU_ZOOM = 1.5;
+const MENU_FLOOR_Y = 0.74;
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
@@ -115,6 +118,11 @@ export abstract class GameplayScene extends Scene {
   private readonly zoomState = { zoom: 1 };
   /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
   private readonly beatCam = { x: 0, y: 0, zoom: 1 };
+  /**
+   * Start-menu framing (plan 03, O8): at 1 the camera frames the level floor close up under the
+   * start menu; tweening it to 0 glides into the normal gameplay camera.
+   */
+  protected readonly menuCam = { on: 0 };
   private readonly hudBg = new Graphics();
   /**
    * World-space container (scrolls with the camera). A render group: moving or zooming it is one
@@ -521,10 +529,28 @@ export abstract class GameplayScene extends Scene {
     this.doorArtLayer.addChild(art.view);
   }
 
-  /** How far the station lights are dipped by a script flicker now (0–1). */
+  /** World scale on screen now: fit, script zoom, beat zoom and the start-menu close-up. */
+  private viewScale(): number {
+    return this.worldScale * this.zoomState.zoom * this.beatCam.zoom * (1 + (MENU_ZOOM - 1) * this.menuCam.on);
+  }
+
+  /** Whether the player's taps and keys reach the game (false under the start menu, O8). */
+  protected inputEnabled(): boolean {
+    return true;
+  }
+
+  /** Shows or hides the HUD and the top buttons (faded under the start menu, O8). */
+  protected setChromeAlpha(alpha: number): void {
+    for (const item of [this.hudBg, this.hud, this.backButton, this.restartButton]) {
+      item.alpha = alpha;
+      item.visible = alpha > 0.01;
+    }
+    this.hintText.visible = alpha > 0.5;
+  }
+
   /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
   protected get sideMarginWorld(): number {
-    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    const scale = this.viewScale();
     // A beat's lean shifts the channel sideways: the wider side decides.
     return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
   }
@@ -706,7 +732,7 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
-    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    const scale = this.viewScale();
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
     const chaseOn = !!chase && chase.state === 'running';
@@ -721,7 +747,13 @@ export abstract class GameplayScene extends Scene {
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
     // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
-    const viewY = camera.y + this.beatCam.y;
+    let viewY = camera.y + this.beatCam.y;
+    const menu = this.menuCam.on;
+    if (menu > 0) {
+      // Under the start menu the floor sits at MENU_FLOOR_Y of the screen (below it: the menu buttons).
+      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * this.viewHeight) / scale;
+      viewY += (menuY - viewY) * menu;
+    }
     this.world.position.set(
       (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
       this.viewHeight * anchorY - viewY * scale + shake.offsetY,
@@ -949,7 +981,7 @@ export abstract class GameplayScene extends Scene {
 
   private handlePointerDown(e: FederatedPointerEvent): void {
     // Buttons bubble their presses up to the scene container: ignore those.
-    if (e.target !== this.container) return;
+    if (e.target !== this.container || !this.inputEnabled()) return;
     this.onScreenPointerDown();
     this.engine.input.beginDrag(e.global.x, e.global.y, e.pointerId);
     this.engine.audio.playSfx('slingshot_pull');
@@ -977,6 +1009,7 @@ export abstract class GameplayScene extends Scene {
       return;
     }
     const key = e.key.toLowerCase();
+    if (!this.inputEnabled() && key !== 'v') return;
     const runtime = this.runtime;
     const player = runtime.player;
     if (key.length === 1 && key >= '0' && key <= '9') {

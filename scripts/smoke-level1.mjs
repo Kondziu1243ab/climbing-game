@@ -81,6 +81,24 @@ const minYDuring = async (ms) => {
 };
 
 try {
+  // Start screen (O8): the menu lies over the held prologue; "Start" glides into the level.
+  await page.goto('about:blank');
+  await page.goto(url);
+  await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
+  await page.waitForTimeout(800);
+  let m = await state();
+  const menuOpen = await page.evaluate('window.__engine.currentScene.startMenuOpen');
+  check(menuOpen && m.locked && !m.lidOpen, 'start screen: menu over the prologue, the tank stays closed');
+  await page.screenshot({ path: `${OUT}/00-start-menu.png` });
+  const cta = await page.evaluate(`(() => {
+    const p = window.__engine.currentScene.startMenu.getChildByLabel('start-cta', true).getGlobalPosition();
+    return [p.x, p.y];
+  })()`);
+  await page.mouse.click(cta[0], cta[1]);
+  await page.waitForTimeout(2200);
+  m = await state();
+  check(!m.locked && m.lidOpen, 'start screen: "Start" plays the prologue and hands over control');
+
   await page.goto('about:blank');
   await page.goto(`${url}#level1`);
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
@@ -89,7 +107,7 @@ try {
   await page.waitForTimeout(300);
   let s = await state();
   check(s.locked && !s.lidOpen, 'prologue: controls locked, tank lid closed');
-  await page.screenshot({ path: `${OUT}/00-prologue.png` });
+  await page.screenshot({ path: `${OUT}/00b-prologue.png` });
   await page.waitForTimeout(1300);
   s = await state();
   check(!s.locked && s.lidOpen, 'prologue: lid open, control handed over');

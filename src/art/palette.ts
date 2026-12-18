@@ -359,3 +359,29 @@ export const UI_PALETTE = {
   pill: 0x020617,
   pillStroke: 0x67e8f9,
 } as const;
+
+/** Start menu over the prologue (plan 03, O8): buttons, pills and the "escape" call to action. */
+export const START_MENU_PALETTE = {
+  shade: 0x020a14,
+  button: 0x0d263b,
+  buttonStroke: 0x3a5f78,
+  arrowStroke: 0x3ae8ff,
+  chevron: 0x7dd3fc,
+  chevronLight: 0xddf7ff,
+  badge: 0x0b2236,
+  badgeText: 0x7dd3fc,
+  titleGlow: 0x0ea5e9,
+  pillOn: 0x0ea5e9,
+  pillOnStroke: 0x67f3ff,
+  pillOff: 0x0d263b,
+  pillOffStroke: 0x334155,
+  pillTextOn: 0x030a14,
+  pillTextOff: 0xcbd5e1,
+  cta: 0xff7a66,
+  ctaStroke: 0xffcdb8,
+  ctaGlow: 0xff8a75,
+  ctaText: 0x071320,
+  hint: 0x64748b,
+  muteOff: 0x64748b,
+  muteCross: 0xff5c6c,
+} as const;

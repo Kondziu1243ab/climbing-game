@@ -79,6 +79,28 @@ export const BUG_TESTS: readonly BugTest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'start-screen',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Ekran startowy nad prologiem i wejście do gry',
+    startSection: 0,
+    startLabel: 'Start etapu (prolog)',
+    steps: [
+      'Otwórz grę od zera (odśwież stronę albo uruchom ją ponownie na telefonie).',
+      'Na ekranie startowym strzałkami obok Oktusia zmień skórkę, wybierz poziom trudności, zmień język tam i z powrotem i wycisz dźwięk przyciskiem głośnika.',
+      'Naciśnij START.',
+      'W grze otwórz pauzę i wybierz „Menu główne”. Wejdź też z ekranu startowego w TESTING i wróć.',
+    ],
+    check: [
+      'Za menu widać prawdziwy zbiornik z Oktusiem w laboratorium (nie osobny rysunek), przybliżony.',
+      'Zmienioną skórkę od razu widać na Oktusiu w zbiorniku i zostaje po starcie.',
+      'Po START menu zjeżdża, kamera płynnie odjeżdża do zwykłego widoku, mruga światło i otwiera się pokrywa. Nigdzie nie ma czarnego ekranu.',
+      'Dotknięcie ekranu, gdy menu jest widoczne, nie wystrzeliwuje Oktusia.',
+      '„Menu główne” i powrót z TESTING wracają na ten sam ekran startowy.',
+    ],
+    report: 'Czy przejście z menu do gry było płynne? Czy coś w menu zasłaniało zbiornik albo było nieczytelne?',
+  },
+  {
     id: 'effects-look',
     kind: 'stage',
     added: '2026-12-18',
