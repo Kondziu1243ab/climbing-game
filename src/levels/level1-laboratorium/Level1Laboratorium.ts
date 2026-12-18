@@ -28,6 +28,7 @@ import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { ViewMode } from '../../engine/viewMode';
+import { SensorView } from './view/hazards/SensorView';
 import { WireView } from './view/hazards/WireView';
 import { ClampView } from './view/hazards/ClampView';
 
@@ -106,6 +107,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
     this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
     this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
+    this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {

@@ -524,7 +524,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
 - [x] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
 - [x] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
-- [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
+- [x] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [x] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [x] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
 - [ ] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
@@ -1121,3 +1121,14 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - części świecące są w `lit`, więc widać je w blackoucie;
   - wszystko jest odczytem `LiveWire` i `wireLook`;
   - culling pasmowy obejmuje cały zasięg wahadła.
+
+### K4 — czujnik grupowy (2026-12-18)
+
+- **Atlas `sensor`** (`art/sensorTextures.ts`): płyta z pasem BHP, soczewka, oko, plama atramentu, stożek wiązki, odcinek przewodu, obejma i świetlny „pakiet”.
+- **`SensorView`** (`HazardArt` dla `sensors`):
+  - wiązka (kolor addytywny) omiata szyb od strony dalszej od ściany; przy reduced-motion wychył jest mniejszy;
+  - przewody biegną wiązką wzdłuż ściany czujnika, a potem poziomo do obudowy ramienia (za samym ramieniem). Odcinki w poprzek szybu są przygaszone, żeby nie udawały półek;
+  - kiedy czujnik pilnuje, po przewodach płynie czerwone światło;
+  - po zwarciu plama atramentu zalewa soczewkę, oko gaśnie, przewody szarzeją, a niebieska iskra biegnie do ramienia `i` i dociera w `shutdownDelay(i)`, czyli dokładnie wtedy, gdy `NetArmView` je opuszcza (łańcuch wyłączenia);
+  - po restarcie ze stanem „już zwarty” widok pokazuje stan końcowy bez powtórki iskier.
+- Gaśnięcie prądu zasysającego hali (chevrony, wentylatory) to K8.
