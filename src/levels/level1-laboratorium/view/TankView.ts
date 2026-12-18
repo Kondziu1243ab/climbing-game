@@ -3,7 +3,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { hazardTextures } from '../art/hazardTextures';
 import { lightTextures } from '../../../art/lightTextures';
-import { TANK_PALETTE } from '../../../art/palette';
+import { TANK_PALETTE } from '../art/labPalette';
 import { TANK_SHEEN_H, tankTextures, type TankTextures } from '../art/tankTextures';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { DoorArt } from '../../../render/world/DoorsView';

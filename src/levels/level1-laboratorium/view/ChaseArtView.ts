@@ -1,12 +1,13 @@
+import type { ChaseArt } from '../../../render/contracts/chaseArt';
 import { Container, NineSliceSprite, Sprite } from 'pixi.js';
-import { HAZARD_PALETTE, SHAFT_PALETTE } from '../../art/palette';
-import { GLOW_BAND_H, shaftTextures, WING_H, WING_SLICE, type ShaftTextures } from '../../levels/level1-laboratorium/art/shaftTextures';
-import type { TextureFactory } from '../../art/TextureFactory';
-import type { BulkheadChase } from '../../game/hazards/BulkheadChase';
-import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import type { WorldVfx } from '../../vfx/WorldVfx';
-import { bulkheadDoors } from '../looks/chaseLook';
-import type { WorldBand } from '../looks/worldBand';
+import { HAZARD_PALETTE, SHAFT_PALETTE } from '../../../art/palette';
+import { GLOW_BAND_H, shaftTextures, WING_H, WING_SLICE, type ShaftTextures } from '../art/shaftTextures';
+import type { TextureFactory } from '../../../art/TextureFactory';
+import type { BulkheadChase } from '../../../game/hazards/BulkheadChase';
+import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
+import type { WorldVfx } from '../../../vfx/WorldVfx';
+import { bulkheadDoors } from '../../../render/looks/chaseLook';
+import type { WorldBand } from '../../../render/looks/worldBand';
 
 /** Height of the crimson glow above the cut-off line. */
 const GLOW_H = 320;
@@ -32,7 +33,7 @@ interface DoorParts {
  * camera). The doors are a reading of `lineY` (`chaseLook`), not separate tweens, so the look can
  * never run ahead of the logic. The screen proximity indicator stays in `ChaseView`.
  */
-export class ChaseArtView {
+export class ChaseArtView implements ChaseArt {
   public readonly world = new Container({ label: 'chase-art' });
   /** Everything drawn (the slot owns `world.visible`). */
   private readonly content = new Container();

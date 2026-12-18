@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STATION_LOOKS } from '../../game/script/StationState';
-import {
-  lerpColor,
-  SECTION_BLEND_PX,
-  SECTION_PALETTES,
-  sectionPaletteAt,
-  shade,
-  STATION_LIGHT,
-  SURFACE_PALETTE,
-  toHex,
-} from '../palette';
+import { STATION_LOOKS } from '../../../../game/script/StationState';
+import { lerpColor, shade, SURFACE_PALETTE, toHex } from '../../../../art/palette';
+import { SECTION_BLEND_PX, SECTION_PALETTES, sectionPaletteAt, STATION_LIGHT } from '../labPalette';
 
 const SECTIONS = [
   { id: 'quarantine', bottom: 0, top: -1800 },

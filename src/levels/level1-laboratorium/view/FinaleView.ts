@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
-import { FINALE_PALETTE as P } from '../../../art/palette';
+import { FINALE_PALETTE as P } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import { DOME_H, finaleTextures, type FinaleTextures } from '../art/finaleTextures';
 

@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { backdropTextures } from '../art/backdropTextures';
 import { CONE_HALF, CONE_LENGTH, lightTextures, type LightTextures } from '../../../art/lightTextures';
-import { LIGHT_PALETTE } from '../../../art/palette';
+import { LIGHT_PALETTE } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { StationStateId } from '../../../game/script/StationState';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';

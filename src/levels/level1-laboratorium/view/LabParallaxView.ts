@@ -11,7 +11,7 @@ import {
   signTexture,
   type BackdropTextures,
 } from '../art/backdropTextures';
-import { sectionPaletteAt } from '../../../art/palette';
+import { sectionPaletteAt } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/level/LevelDef';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';

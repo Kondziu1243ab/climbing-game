@@ -41,7 +41,7 @@ import type { SurfacesArt } from '../../render/contracts/surfacesArt';
 import { ViewSlots } from '../../render/looks/viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from '../../render/looks/worldBand';
 import type { ViewMode } from '../../engine/viewMode';
-import { ChaseArtView } from '../../render/world/ChaseArtView';
+import type { ChaseArt } from '../../render/contracts/chaseArt';
 import { UI_FONT } from '../../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
@@ -160,7 +160,7 @@ export abstract class GameplayScene extends Scene {
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
-  private readonly chaseArt: ChaseArtView | null;
+  private chaseArt: ChaseArt | null = null;
   private readonly trajectory = new TrajectoryDots();
   private readonly trajectoryArt: TrajectoryArt;
   protected readonly playerView: PlayerView;
@@ -300,11 +300,6 @@ export abstract class GameplayScene extends Scene {
     this.doorsView = new DoorsView(config.level.doors ?? [], this.worldClock);
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
-    this.chaseArt = this.runtime.chase
-      ? new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
-          if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
-        })
-      : null;
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
     this.trajectoryArt = new TrajectoryArt(engine.textures, C.TRAJECTORY_DOTS);
     this.backButton = new PillButton(this.backLabel(), () => this.openPause(), { width: 84, height: 30, fontSize: 11 });
@@ -525,6 +520,11 @@ export abstract class GameplayScene extends Scene {
   }
 
   /** Gives one door its art look (plan 03, L7); the other doors keep the greybox. */
+  /** Art look of the bulkhead chase (the greybox `ChaseView` stays as the `V` debug look). */
+  protected useChaseArt(view: ChaseArt): void {
+    this.chaseArt = view;
+  }
+
   protected useDoorArt(art: DoorArt): void {
     this.doorArts.push(art);
     this.doorArtLayer.addChild(art.view);

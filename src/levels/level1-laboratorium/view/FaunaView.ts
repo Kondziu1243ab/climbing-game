@@ -1,6 +1,6 @@
 import { Container, Sprite, TilingSprite } from 'pixi.js';
 import { faunaTextures, type FaunaTextures } from '../art/faunaTextures';
-import { CURRENT_PALETTE, SHRIMP_PALETTE } from '../../../art/palette';
+import { CURRENT_PALETTE, SHRIMP_PALETTE } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { Shrimp } from '../../../game/entities/Shrimp';
 import type { RectShape, Vec2 } from '../../../physics/types';

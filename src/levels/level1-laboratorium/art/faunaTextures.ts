@@ -1,5 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
-import { HAZARD_PALETTE, HERO_FX, SHAFT_PALETTE, SHRIMP_PALETTE } from '../../../art/palette';
+import { HAZARD_PALETTE, HERO_FX, SHAFT_PALETTE } from '../../../art/palette';
+import { SHRIMP_PALETTE } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**

@@ -1,7 +1,8 @@
 import { Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
 import { AnimClock } from '../anim/AnimClock';
 import { EASES } from '../anim/gsapSetup';
-import { HAZARD_PALETTE, SECTION_PALETTES, STATION_LIGHT, SURFACE_PALETTE, UI_PALETTE, type SectionPalette } from '../art/palette';
+import { HAZARD_PALETTE, SURFACE_PALETTE, UI_PALETTE } from '../art/palette';
+import { SECTION_PALETTES, STATION_LIGHT, type SectionPalette } from '../levels/level1-laboratorium/art/labPalette';
 import type { AtlasEntry } from '../art/TextureFactory';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';

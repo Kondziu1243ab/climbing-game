@@ -28,6 +28,7 @@ import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
 import { FaunaView } from './view/FaunaView';
+import { ChaseArtView } from './view/ChaseArtView';
 import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
@@ -155,6 +156,11 @@ export class Level1Laboratorium extends GameplayScene {
     if (airlockLow && airlockHigh) airlockLow.onClosed = () => airlockHigh.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
     this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+    if (this.runtime.chase) {
+      this.useChaseArt(new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
+        if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
+      }));
+    }
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
     this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));

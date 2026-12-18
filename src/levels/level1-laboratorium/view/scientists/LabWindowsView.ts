@@ -3,7 +3,7 @@ import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../../anim/AnimClock';
 import { hazardTextures } from '../../art/hazardTextures';
 import { lightTextures } from '../../../../art/lightTextures';
-import { WINDOW_PALETTE as P } from '../../../../art/palette';
+import { WINDOW_PALETTE as P } from '../../art/labPalette';
 import { scientistTextures, type ScientistTextures } from '../../art/scientistTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
 import { WINDOW_FRAME_SLICE, windowTextures, type WindowTextures } from '../../art/windowTextures';

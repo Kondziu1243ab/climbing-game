@@ -1,4 +1,5 @@
-import { LIGHT_PALETTE, lerpColor, STATION_LIGHT } from '../../../art/palette';
+import { lerpColor } from '../../../art/palette';
+import { LIGHT_PALETTE, STATION_LIGHT } from '../art/labPalette';
 import type { StationStateId } from '../../../game/script/StationState';
 
 /**

@@ -1,6 +1,6 @@
 import { Container, Sprite } from 'pixi.js';
 import { backdropTextures } from '../art/backdropTextures';
-import { AMBIENT_FX_PALETTE, sectionPaletteAt } from '../../../art/palette';
+import { AMBIENT_FX_PALETTE, sectionPaletteAt } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/level/LevelDef';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';

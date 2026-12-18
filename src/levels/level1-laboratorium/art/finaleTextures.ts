@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Text, type Texture } from 'pixi.js';
-import { FINALE_PALETTE as P } from '../../../art/palette';
+import { FINALE_PALETTE as P } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import { UI_FONT } from '../../../app/fonts';
 

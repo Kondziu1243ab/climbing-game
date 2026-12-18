@@ -1,4 +1,4 @@
-import { TANK_PALETTE } from '../../../art/palette';
+import { TANK_PALETTE } from '../art/labPalette';
 
 /** The tank diode before (`contained`) and after (`breached`) the lid pops. */
 export type TankDiodeState = 'contained' | 'breached';

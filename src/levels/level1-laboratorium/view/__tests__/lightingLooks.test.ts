@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHT_PALETTE, STATION_LIGHT } from '../../../../art/palette';
+import { LIGHT_PALETTE, STATION_LIGHT } from '../../art/labPalette';
 import { alarmPulse, beaconLook, lampLook, stepNoise, vignetteStrength, washColor } from '../lightingLooks';
 
 describe('lighting looks', () => {

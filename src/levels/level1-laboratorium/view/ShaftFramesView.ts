@@ -1,6 +1,6 @@
 import { Container, TilingSprite } from 'pixi.js';
 import { FRAME_PANEL, FRAME_PIPE, frameTextures } from '../art/frameTextures';
-import { sectionPaletteAt } from '../../../art/palette';
+import { sectionPaletteAt } from '../art/labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/level/LevelDef';
 import type { WorldBand } from '../../../render/looks/worldBand';

@@ -1,6 +1,5 @@
-import { Container, Sprite } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import type { AnimClock } from '../../anim/AnimClock';
-import { backdropTextures } from '../../levels/level1-laboratorium/art/backdropTextures';
 import { HAZARD_PALETTE } from '../../art/palette';
 import type { TextureFactory } from '../../art/TextureFactory';
 
@@ -25,7 +24,12 @@ export class HitFlash {
     textures: TextureFactory,
     private readonly clock: AnimClock,
   ) {
-    const gradient = backdropTextures(textures).gradient;
+    // Alpha 1 at the top to 0 at the bottom (a soft edge band, turned for each screen side).
+    const gradient = textures.bake('fx/edge-gradient', () => {
+      const g = new Graphics();
+      for (let i = 0; i < 32; i++) g.rect(0, i * 4, 8, 4).fill({ color: 0xffffff, alpha: 1 - i / 31 });
+      return g;
+    }, new Rectangle(0, 0, 8, 128));
     this.bands = [0, 1, 2, 3].map(() => new Sprite({ texture: gradient }));
     this.container.addChild(...this.bands);
     this.container.alpha = 0;

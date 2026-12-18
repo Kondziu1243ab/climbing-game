@@ -1,5 +1,5 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
-import { SCIENTIST_PALETTE as S, WINDOW_PALETTE as P } from '../../../art/palette';
+import { SCIENTIST_PALETTE as S, WINDOW_PALETTE as P } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**

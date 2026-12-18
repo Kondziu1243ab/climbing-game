@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TANK_PALETTE } from '../../../../art/palette';
+import { TANK_PALETTE } from '../../art/labPalette';
 import { TANK_BLINK_HZ, tankDiodeLook } from '../tankLook';
 
 describe('tankDiodeLook', () => {

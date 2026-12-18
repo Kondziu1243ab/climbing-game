@@ -1,5 +1,5 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
-import { TANK_PALETTE as P } from '../../../art/palette';
+import { TANK_PALETTE as P } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**
