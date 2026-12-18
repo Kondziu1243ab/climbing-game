@@ -101,6 +101,8 @@ export abstract class GameplayScene extends Scene {
   private readonly fadeState = { flicker: 0, fade: 0 };
   /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
   private readonly zoomState = { zoom: 1 };
+  /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
+  private readonly beatCam = { x: 0, y: 0, zoom: 1 };
   private readonly hudBg = new Graphics();
   /**
    * World-space container (scrolls with the camera). A render group: moving or zooming it is one
@@ -378,6 +380,30 @@ export abstract class GameplayScene extends Scene {
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
 
   /** Bullet-time sound: a whoosh in, music muffled, a whoosh out when time speeds up again. */
+  /**
+   * L9 (§7, question 3, mixed form): every beat leans the frame a little toward the scene's window;
+   * the big ones (`push`: blackout, lockdown) also push the camera in. Nothing with reduced motion.
+   */
+  private leanBeat(duration: number, target: Vec2 | null, push: boolean): void {
+    gsap.killTweensOf(this.beatCam);
+    if (prefersReducedMotion() || (!target && !push)) return;
+    const player = this.runtime.player.body.position;
+    const lean = push ? 0.4 : 0.25;
+    const max = push ? 70 : 40;
+    const clamp = (v: number) => Math.max(-max, Math.min(max, v));
+    const to = {
+      x: target ? clamp((target.x - player.x) * lean) : 0,
+      y: target ? clamp((target.y - player.y) * lean) : 0,
+      zoom: push ? 1.14 : 1,
+    };
+    const tl = this.worldClock.sequence();
+    tl.to(this.beatCam, { ...to, duration: Math.min(0.45, duration * 0.4), ease: 'power2.out' }).to(
+      this.beatCam,
+      { x: 0, y: 0, zoom: 1, duration: 0.6, ease: 'sine.inOut' },
+      Math.max(duration, 0.5),
+    );
+  }
+
   private playBulletTime(duration: number): void {
     const audio = this.engine.audio;
     audio.playSfx('bullet_in');
@@ -416,8 +442,9 @@ export abstract class GameplayScene extends Scene {
   /** How far the station lights are dipped by a script flicker now (0–1). */
   /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
   protected get sideMarginWorld(): number {
-    const scale = this.worldScale * this.zoomState.zoom;
-    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2);
+    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    // A beat's lean shifts the channel sideways: the wider side decides.
+    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
   }
 
   protected get lightDip(): number {
@@ -584,7 +611,7 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
-    const scale = this.worldScale * this.zoomState.zoom;
+    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
     const chaseOn = !!chase && chase.state === 'running';
@@ -598,11 +625,13 @@ export abstract class GameplayScene extends Scene {
     }
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
+    // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
+    const viewY = camera.y + this.beatCam.y;
     this.world.position.set(
-      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
-      this.viewHeight * anchorY - camera.y * scale + shake.offsetY,
+      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
+      this.viewHeight * anchorY - viewY * scale + shake.offsetY,
     );
-    this.band = visibleBand(camera.y, this.viewHeight, scale, anchorY);
+    this.band = visibleBand(viewY, this.viewHeight, scale, anchorY);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
@@ -722,8 +751,10 @@ export abstract class GameplayScene extends Scene {
         // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
         // glances toward the scientists' window (design §3.4).
         if (!instant) {
-          this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+          const target = this.beatLookTarget();
+          this.playerView.playBeat(action.duration, target, this.runtime.player.body.position);
           this.playBulletTime(action.duration);
+          this.leanBeat(action.duration, target, action.push ?? false);
         }
         break;
       case 'launchPlayer':
@@ -767,7 +798,8 @@ export abstract class GameplayScene extends Scene {
       this.runtime.paused = false;
     }
     this.setBlackout(false, true);
-    gsap.killTweensOf([this.fadeState, this.zoomState]);
+    gsap.killTweensOf([this.fadeState, this.zoomState, this.beatCam]);
+    Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
     this.fadeState.flicker = 0;
     this.fadeState.fade = 0;
     this.zoomState.zoom = 1;

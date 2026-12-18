@@ -150,9 +150,9 @@ export const LEVEL1_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'centrifuge', x: 330, y: -11000 },
   { layer: 'near', piece: 'rail', x: 48, y: -11300, h: 2200 },
   { layer: 'near', piece: 'rail', x: 402, y: -11300, h: 2200 },
-  { layer: 'near', piece: 'sign', x: 130, y: -12300, text: '2180 m · LOCKDOWN NODE' },
+  { layer: 'near', piece: 'sign', x: 130, y: -11800, text: '2180 m · LOCKDOWN NODE' },
   { layer: 'near', piece: 'placard', x: 330, y: -10640, icon: 'bolt' },
-  { layer: 'near', piece: 'placard', x: 260, y: -12300, icon: 'lock' },
+  { layer: 'near', piece: 'placard', x: 255, y: -11800, icon: 'lock' },
 
   // --- S5 Shaft: near-black, ribbed walls, rails, portholes, the ocean's cold glow on top ---------
   { layer: 'far', piece: 'caustic', x: 225, y: -15600 },

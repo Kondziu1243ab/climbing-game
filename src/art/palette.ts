@@ -205,6 +205,14 @@ export const WINDOW_PALETTE = {
   frameDark: 0x334155,
   /** The glass filter: everything behind the pane is dimmed and cooled (§3.5). */
   filter: 0x9cc3d6,
+  /** The same filter under the red emergency light (alarm, lockdown, chase): red on the faces. */
+  filterAlarm: 0xd98a8a,
+  /** The room with its power cut (blackout): only the screens' faint glow remains. */
+  filterDark: 0x1c2533,
+  /** Steam from the technician's valves. */
+  steam: 0xdbe7f0,
+  /** Sparks of the operator's switchboard. */
+  spark: 0xfde68a,
   glass: 0x67e8f9,
   monitor: 0x22d3ee,
   curve: 0x5eead4,

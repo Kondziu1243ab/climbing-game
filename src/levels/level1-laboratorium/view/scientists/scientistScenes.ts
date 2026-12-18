@@ -22,6 +22,8 @@ export interface SceneHooks {
   press?: () => void;
   /** The machinery flashes (console screen). */
   flash?: () => void;
+  /** A valve gives way under a tug (the technician's levers puff steam). */
+  steam?: () => void;
 }
 
 /** Steps while walking: the figure dips `count` times over `duration`. */
@@ -108,6 +110,8 @@ export function buildReaction(tl: gsap.core.Timeline, reaction: ScientistReactio
         .addLabel('pull', 1.6)
         .to(pose, { lean: 0, armL: 0.12, foreL: 0.1, armR: 2.6, foreR: 0.2, duration: 0.2, ease: 'power2.out' }, 'pull')
         .to(pose, { armR: 1.4, duration: 0.15, yoyo: true, repeat: 3, ease: 'power2.in' }, 'pull+=0.2')
+        .call(() => hooks.steam?.(), undefined, 'pull+=0.35')
+        .call(() => hooks.steam?.(), undefined, 'pull+=0.95')
         .to(pose, { armR: 1.6, foreR: 0.3, duration: 0.15 }, '>');
       steps(tl, pose, 'run', 1.6, 8, 3);
       break;

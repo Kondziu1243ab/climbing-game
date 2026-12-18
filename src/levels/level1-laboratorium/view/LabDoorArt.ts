@@ -42,6 +42,10 @@ export class LabDoorArt implements DoorArt {
   private readonly wings: boolean;
   private isOpen: boolean;
   private seq: gsap.core.Timeline | null = null;
+  /** Airlock cycle (lamp blinking amber, pumps breathing bubbles), until this door opens. */
+  private cycleTl: gsap.core.Timeline | null = null;
+  /** Called when this door closes with its animation (the lower airlock door starts the cycle). */
+  public onClosed: (() => void) | null = null;
 
   constructor(
     private readonly def: DoorDef,
@@ -86,6 +90,7 @@ export class LabDoorArt implements DoorArt {
     this.isOpen = open;
     this.kill();
     this.setLamp(open);
+    if (!open && !instant) this.onClosed?.();
     if (instant) {
       for (const leaf of this.leaves) {
         leaf.root.x = open ? leaf.openX : leaf.closedX;
@@ -127,9 +132,40 @@ export class LabDoorArt implements DoorArt {
     this.view.destroy({ children: true });
   }
 
+  /**
+   * Airlock cycle (L8, §3.6): the lamp over this (closed) door blinks amber and the pump grates in
+   * the chamber's walls breathe bubbles; it ends when the door opens (the lamp turns green).
+   * @param walls x of the chamber's two walls; `top`/`bottom` its height.
+   */
+  public cycle(walls: readonly [number, number], top: number, bottom: number): void {
+    if (this.isOpen) return;
+    this.cycleTl?.kill();
+    const tl = this.clock.sequence({ repeat: -1 });
+    this.cycleTl = tl;
+    if (this.lamp && this.lampGlow) {
+      const lamp = this.lamp;
+      const glow = this.lampGlow;
+      tl.call(() => {
+        lamp.tint = HAZARD_PALETTE.ledWarn;
+        glow.tint = HAZARD_PALETTE.ledWarn;
+        glow.alpha = 0.9;
+      }, undefined, 0)
+        .call(() => void (glow.alpha = 0.15), undefined, 0.25)
+        .call(() => {
+          const y = top + (bottom - top) * (0.35 + Math.random() * 0.45);
+          this.vfx.bubbles(walls[0] + 6, y, 3, 0.9, 40, -20, 6);
+          this.vfx.bubbles(walls[1] - 6, y + 20, 3, 0.9, -40, -20, 6);
+        }, undefined, 0.3)
+        .to({}, { duration: 0.5 });
+    }
+  }
+
   private kill(): void {
     this.seq?.kill();
     this.seq = null;
+    this.cycleTl?.kill();
+    this.cycleTl = null;
+    if (this.lampGlow) this.lampGlow.alpha = 0.7;
     const tl = this.clock.timeline;
     tl.killTweensOf(this.roots());
     tl.killTweensOf(this.allTeeth());

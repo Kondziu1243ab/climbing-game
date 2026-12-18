@@ -100,14 +100,27 @@ export class Level1Laboratorium extends GameplayScene {
     });
     this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
-    this.windows = new LabWindowsView(LEVEL1_BACKDROP.windows, engine.textures, this.worldClock, C.WORLD_WIDTH, () =>
-      engine.audio.playSfx('glass_tap'),
+    this.windows = new LabWindowsView(
+      LEVEL1_BACKDROP.windows,
+      engine.textures,
+      this.worldClock,
+      C.WORLD_WIDTH,
+      () => engine.audio.playSfx('glass_tap'),
+      this.vfx,
     );
     this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
     this.useDoorArt(this.tank);
+    const doorArts = new Map<string, LabDoorArt>();
     for (const door of LEVEL1.doors ?? []) {
-      if (door.id !== this.tank.doorId) this.useDoorArt(new LabDoorArt(door, engine.textures, this.worldClock, this.vfx));
+      if (door.id === this.tank.doorId) continue;
+      const art = new LabDoorArt(door, engine.textures, this.worldClock, this.vfx);
+      doorArts.set(door.id, art);
+      this.useDoorArt(art);
     }
+    // The lower airlock door slamming starts the cycle on the upper one (amber lamp, pumps).
+    const airlockLow = doorArts.get('airlock-low');
+    const airlockHigh = doorArts.get('airlock-high');
+    if (airlockLow && airlockHigh) airlockLow.onClosed = () => airlockHigh.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
     this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
@@ -304,6 +317,7 @@ export class Level1Laboratorium extends GameplayScene {
     const station = this.runtime.station;
     const look = station.look;
     this.backdrop.setStation(look, station.panel);
+    this.windows.setStation(station.state, instant);
     this.tint.tint = look.color;
     gsap.killTweensOf(this.tintState);
     if (instant) this.tintState.alpha = look.tint;

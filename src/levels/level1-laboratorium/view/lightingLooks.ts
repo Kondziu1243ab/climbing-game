@@ -80,7 +80,9 @@ export interface BeaconLook {
 export function beaconLook(state: StationStateId, time: number, seed: number, reduced: boolean): BeaconLook {
   if (!STATION_LIGHT[state].alarm) return { on: false, rotation: seed, glow: 0, color: LIGHT_PALETTE.beaconOff };
   const spin = reduced ? BEACON_SPIN_REDUCED : BEACON_SPIN;
-  const rotation = seed + time * spin;
+  // Lockdown and the chase: every beacon of the station sweeps in unison (the chief's button, L6).
+  const unison = state === 'LOCKDOWN' || state === 'CHASE';
+  const rotation = (unison ? 0 : seed) + time * spin;
   // The halo flares each time a beam sweeps towards the viewer (twice per turn, two beams).
   const glow = reduced ? 0.6 : 0.45 + 0.55 * Math.abs(Math.cos(rotation));
   return { on: true, rotation, glow, color: LIGHT_PALETTE.alarm };
