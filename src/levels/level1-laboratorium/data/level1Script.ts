@@ -1,6 +1,6 @@
 import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { LevelDef } from '../../../game/level/LevelDef';
-import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, HALL_GROUP, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK } from './level1Map';
+import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, HALL_GROUP, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK, Y } from './level1Map';
 
 /**
  * Level 1 script: route milestones → station mood, scientists' reactions and cutscenes
@@ -9,7 +9,7 @@ import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, HALL_GROUP, LAB_SENS
  */
 
 /** Y of the entry into the safe pocket at the end of section 4. */
-const POCKET_ENTRY_Y = -12040;
+const POCKET_ENTRY_Y = Y(-12040);
 /** How long the lockdown keeps the shaft closed (the tension beat). */
 const LOCKDOWN_OPEN_DELAY_S = 1.8;
 const VALVE_X = LEVEL1_MAP.finish!.x + LEVEL1_MAP.finish!.w / 2;
@@ -39,14 +39,14 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // Section 1: the night watch notices the specimen; the station switches to ANOMALY.
-  { id: 's1-notice', when: { kind: 'above', y: -260 }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
-  { id: 's1-anomaly', when: { kind: 'above', y: -900 }, steps: [{ type: 'station', state: 'ANOMALY' }] },
+  { id: 's1-notice', when: { kind: 'above', y: Y(-260) }, steps: [{ type: 'scientist', id: 'night-watch', reaction: 'notice' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
+  { id: 's1-anomaly', when: { kind: 'above', y: Y(-900) }, steps: [{ type: 'station', state: 'ANOMALY' }] },
 
   // Section 2: breach warning; the gallery wakes the nets, the young researcher backs away.
-  { id: 's2-breach', when: { kind: 'above', y: -1800 }, steps: [{ type: 'station', state: 'WARNING' }] },
+  { id: 's2-breach', when: { kind: 'above', y: Y(-1800) }, steps: [{ type: 'station', state: 'WARNING' }] },
   {
     id: 's2-gallery',
-    when: { kind: 'above', y: -2640 },
+    when: { kind: 'above', y: Y(-2640) },
     steps: [
       { type: 'beat', scale: 0.3, duration: 1.1, push: true },
       { type: 'scientist', id: 'gallery-tapper', reaction: 'tapGlass' },
@@ -57,12 +57,12 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 
   // First net sensor (section 2 C): a one-off tip on how to switch the net off with ink.
   // First group sensor (section 2 B): the game freezes and a bubble points at it, once.
-  { id: 's2-sensor-tip', when: { kind: 'above', y: -3080 }, steps: [{ type: 'tip', id: 'sensor', target: LAB_SENSOR }] },
+  { id: 's2-sensor-tip', when: { kind: 'above', y: Y(-3080) }, steps: [{ type: 'tip', id: 'sensor', target: LAB_SENSOR }] },
 
   // Section 3: the filtration tower fails; a technician runs along the catwalk to the levers.
-  { id: 's3-surge', when: { kind: 'above', y: -4800 }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
-  { id: 's3-technician', when: { kind: 'above', y: -5500 }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
-  { id: 's3-voltage', when: { kind: 'above', y: -6000 }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
+  { id: 's3-surge', when: { kind: 'above', y: Y(-4800) }, steps: [{ type: 'station', state: 'WARNING', panel: 'PRESSURE SURGE' }] },
+  { id: 's3-technician', when: { kind: 'above', y: Y(-5500) }, steps: [{ type: 'scientist', id: 'technician', reaction: 'runLevers' }, { type: 'beat', scale: 0.3, duration: 1.1, push: true }] },
+  { id: 's3-voltage', when: { kind: 'above', y: Y(-6000) }, steps: [{ type: 'station', state: 'WARNING', panel: 'HIGH VOLTAGE' }] },
 
   // Section 3b: the airlock cycles behind the player and opens into the machine hall; the camera
   // pulls far back for the hall and returns to normal at its top.
@@ -102,7 +102,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
   },
 
   // Section 4: red alarm, then the scientists cut the power (the blackout stretch).
-  { id: 's4-alarm', when: { kind: 'above', y: -10200 }, steps: [{ type: 'station', state: 'ALARM' }] },
+  { id: 's4-alarm', when: { kind: 'above', y: Y(-10200) }, steps: [{ type: 'station', state: 'ALARM' }] },
   {
     id: 'blackout-on',
     when: { kind: 'above', y: LEVEL1_BLACKOUT_ZONE.bottom },

@@ -23,16 +23,20 @@ Głębokości sekcji (3000 → 2000 m) się nie zmieniają; zmienia się tylko l
 
 ---
 
-## 1. Etap R — Refaktor mapy na współrzędne względne (bez zmiany rozgrywki)
+## 1. Etap R — Szczeliny zamiast ręcznego przeliczania mapy (zrobione)
 
-Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920`, `SHAFT_DOOR_Y = -12600`, triggery `-10200`). Każde wydłużenie wymagałoby ręcznego przeliczania setek liczb.
+Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920`, `SHAFT_DOOR_Y = -12600`, triggery `-10200`). Przepisanie wszystkiego na współrzędne względne zmieniłoby setki liczb i groziło błędami, więc zrobiliśmy to prościej: **szczeliny** (`data/levelShift.ts`).
 
-- [ ] **R1** Każda sekcja dostaje własny układ: helper `at(section, dy)` (dy liczone od dołu sekcji w górę). Bryły, przeszkody, krewetki, drzwi, strefy i checkpointy sekcji opisane względem jej dołu.
-- [ ] **R2** Stałe eksportowane (`SHAFT_DOOR_Y`, `CHASE_TRIGGER_Y`, `LEVEL1_BLACKOUT_ZONE`, `AIRLOCK*`, `HALL*`, `LAB_SENSOR`) i triggery skryptu liczone z sekcji, nie wpisane na sztywno.
-- [ ] **R3** Wydłużanie sekcji przez wstawki: `SectionSpec` dostaje listę odcinków (`segments`), więc dopisanie odcinka przesuwa wszystko nad nim automatycznie.
-- [ ] **R4** Test „nic się nie zmieniło”: zrzut `LEVEL1_MAP` i skryptu przed refaktorem porównany z wynikiem po refaktorze (identyczne liczby). Dopiero potem zaczynamy zmieniać długości.
+- Mapa zostaje zapisana w pierwotnych („surowych”) współrzędnych. `LEVEL1_GAPS` to lista wstawek `{ at, add }`: „w surowym Y = `at` wstaw `add` px wysokości”.
+- `shiftLevel` przesuwa w górę wszystko nad szczeliną (bryły, krewetki, dysze, kable, siatki, zaciski, czujniki, drzwi, checkpointy, sekcje, głębokości, pościg), a ściany i strefy sił, które ją obejmują, **rozciąga**. Długości dysz i kabli się nie zmieniają. Meta zostaje tym samym obiektem co drzwi zaworu.
+- Eksportowane stałe (`TANK`, `AIRLOCK`, `HALL`, `SHAFT_DOOR_Y`, `CHASE_TRIGGER_Y`, `LEVEL1_BLACKOUT_ZONE`, czujniki) są już przeliczone. Literały w skrypcie owijamy w `Y(...)`.
+- Nową zawartość wstawionego odcinka dopisujemy w końcowych współrzędnych (przez `Y`).
+- Zasada przy wybieraniu miejsca szczeliny: nie w środku półki ani przeszkody (rozciągnęłaby ją); najlepiej w pustej przestrzeni między dwiema półkami.
 
-Weryfikacja: `npm run typecheck`, `npm test`, `npm run test:slow`, `npm run smoke:level`.
+- [x] **R1–R3** Szczeliny, przeliczone stałe, skrypt przez `Y`.
+- [x] **R4** Test „nic się nie zmieniło”: bez szczelin mapa jest taka sama jak przed refaktorem (327 testów, 9 wolnych testów przejezdności); testy `levelShift` pilnują przesuwania, rozciągania ścian i tożsamości mety.
+
+**Uwaga do etapu W:** tła i paralaksa (`level1Backdrop`, `level1Parallax`) oraz widoki z wpisanymi na sztywno położeniami nie przesuną się same; to zadanie W8.
 
 ---
 

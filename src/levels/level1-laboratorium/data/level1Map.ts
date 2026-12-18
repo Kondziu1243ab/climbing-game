@@ -2,6 +2,7 @@ import { LAB_CONSTANTS as L } from '../../../game/hazards/labConstants';
 import type { CheckpointDef, DepthStop, DoorDef, LevelDef, SectionDef, SolidDef } from '../../../game/level/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { RectShape, Vec2 } from '../../../physics/types';
+import { makeShift, shiftLevel, type Gap } from './levelShift';
 
 /**
  * Level 1 — Underwater Laboratory (3000 m → 2000 m), greybox data.
@@ -40,7 +41,7 @@ const NET_CYCLE = L.NET_TIMING.rest + L.NET_TIMING.telegraph + L.NET_TIMING.acti
 
 /** Section 2 group sensor: on the left shelf under the alternating pair (`opis-przeciwnikow.md` §2). */
 export const LAB_GROUP = 'aquarium-lab';
-export const LAB_SENSOR = { x: 48, y: -3282 };
+const RAW_LAB_SENSOR = { x: 48, y: -3282 };
 
 /** Section 3b (machine hall) length: an airlock at the bottom, then the hall itself. */
 const HALL_HEIGHT = 2400;
@@ -130,19 +131,19 @@ const FINISH = rect(SHAFT_LEFT + 45, TOP_Y + 150, SHAFT_RIGHT - SHAFT_LEFT - 90,
 const HATCH = rect(SHAFT_LEFT + 30, TOP_Y - 40, SHAFT_RIGHT - SHAFT_LEFT - 60, 40);
 
 /** Prologue tank (between its two walls) and the lid the intro cutscene opens. */
-export const TANK = { left: 150, right: 300, top: -130 };
+const RAW_TANK = { left: 150, right: 300, top: -130 };
 
 /** Bulkhead above the safe pocket: closed until the lockdown opens the shaft. */
-export const SHAFT_DOOR_Y = -12600;
+const RAW_SHAFT_DOOR_Y = -12600;
 
 /**
  * Event 2b: the half-dark stretch in the middle of section 4 (used by the level script in
  * stage D). It contains only hazard types the player has already met.
  */
-export const LEVEL1_BLACKOUT_ZONE = { top: -11960, bottom: -10840 };
+const RAW_LEVEL1_BLACKOUT_ZONE = { top: -11960, bottom: -10840 };
 
 /** Where the bulkhead chase starts (once the lockdown armed it) and where it stops (the valve). */
-export const CHASE_TRIGGER_Y = -12660;
+const RAW_CHASE_TRIGGER_Y = -12660;
 const CHASE_STOP_Y = TOP_Y + 260;
 
 // --- Section 1: Quarantine (0 → -1800) ----------------------------------------------
@@ -157,8 +158,8 @@ const section1: SolidDef[] = [
   leftWall(-1800, 0, S1_EDGE_L),
   rightWall(-1800, 0, S1_EDGE_R),
   // Prologue tank (the lid is a door)
-  S(TANK.left, TANK.top, 12, -TANK.top),
-  S(TANK.right - 12, TANK.top, 12, -TANK.top),
+  S(RAW_TANK.left, RAW_TANK.top, 12, -RAW_TANK.top),
+  S(RAW_TANK.right - 12, RAW_TANK.top, 12, -RAW_TANK.top),
   // Alternating ledges
   S(S1_EDGE_L, -330, 120, 18),
   S(290, -520, 120, 18),
@@ -250,29 +251,29 @@ const section3: SolidDef[] = [
 // A group sensor at 2/3 of the height shuts every arm and the current down when hit with ink.
 
 /** Airlock chamber: walls, the lower door (open, closes behind the player) and the upper door. */
-export const AIRLOCK = { left: 90, right: 360, bottom: -7800, top: -8180 };
+const RAW_AIRLOCK = { left: 90, right: 360, bottom: -7800, top: -8180 };
 /**
  * The airlock cycle starts once the player is inside, clear of the lower door (its spawn on the
  * landing is past it: a restart at the airlock checkpoint finds the airlock already cycled).
  */
-export const AIRLOCK_TRIGGER_Y = -7830;
+const RAW_AIRLOCK_TRIGGER_Y = -7830;
 /** Hall interior (above the airlock). */
-export const HALL = { top: -10200, bottom: AIRLOCK.top };
+const RAW_HALL = { top: -10200, bottom: RAW_AIRLOCK.top };
 /** Group of everything the hall sensor controls (nets and the suction current). */
 export const HALL_GROUP = 'hall';
 /** Hall sensor: on the left wall over a shelf, at about 2/3 of the hall's height. */
-export const HALL_SENSOR = { x: 38, y: -9585 };
+const RAW_HALL_SENSOR = { x: 38, y: -9585 };
 /** Downward suction in the hall while the machines run (gravity in water is 420). */
 const HALL_SUCTION = 260;
 
 const sectionMachineHall: SolidDef[] = [
   landing(sectionById('machine-hall')),
   // Airlock walls (sticky); the doors are in `doors`
-  leftWall(AIRLOCK.top, AIRLOCK.bottom, AIRLOCK.left),
-  rightWall(AIRLOCK.top, AIRLOCK.bottom, AIRLOCK.right),
+  leftWall(RAW_AIRLOCK.top, RAW_AIRLOCK.bottom, RAW_AIRLOCK.left),
+  rightWall(RAW_AIRLOCK.top, RAW_AIRLOCK.bottom, RAW_AIRLOCK.right),
   // Hall walls
-  leftWall(HALL.top, HALL.bottom),
-  rightWall(HALL.top, HALL.bottom),
+  leftWall(RAW_HALL.top, RAW_HALL.bottom),
+  rightWall(RAW_HALL.top, RAW_HALL.bottom),
   // Ledges: centre islands and wall shelves, alternating
   S(180, -8380, 90, 18),
   S(0, -8600, 80, 18),
@@ -350,19 +351,19 @@ const section5: SolidDef[] = [
 ];
 
 const doors: DoorDef[] = [
-  { id: 'tank-lid', shape: rect(TANK.left + 12, TANK.top, TANK.right - TANK.left - 24, 12), surface: 'NON_STICKY', style: 'lid' },
-  { id: 'shaft-door', shape: rect(SHAFT_LEFT, SHAFT_DOOR_Y, SHAFT_RIGHT - SHAFT_LEFT, 20), surface: 'NON_STICKY', style: 'slide' },
+  { id: 'tank-lid', shape: rect(RAW_TANK.left + 12, RAW_TANK.top, RAW_TANK.right - RAW_TANK.left - 24, 12), surface: 'NON_STICKY', style: 'lid' },
+  { id: 'shaft-door', shape: rect(SHAFT_LEFT, RAW_SHAFT_DOOR_Y, SHAFT_RIGHT - SHAFT_LEFT, 20), surface: 'NON_STICKY', style: 'slide' },
   { id: 'valve', shape: FINISH, surface: 'SAFE_STICKY', style: 'wings' },
   { id: 'valve-hatch', shape: HATCH, surface: 'SAFE_STICKY', style: 'wings' },
   // Airlock: the lower door starts open and closes behind the player, the upper one opens after.
   {
     id: 'airlock-low',
-    shape: rect(AIRLOCK.left, AIRLOCK.bottom, AIRLOCK.right - AIRLOCK.left, 14),
+    shape: rect(RAW_AIRLOCK.left, RAW_AIRLOCK.bottom, RAW_AIRLOCK.right - RAW_AIRLOCK.left, 14),
     surface: 'NON_STICKY',
     style: 'slide',
     open: true,
   },
-  { id: 'airlock-high', shape: rect(AIRLOCK.left, AIRLOCK.top, AIRLOCK.right - AIRLOCK.left, 16), surface: 'NON_STICKY', style: 'slide' },
+  { id: 'airlock-high', shape: rect(RAW_AIRLOCK.left, RAW_AIRLOCK.top, RAW_AIRLOCK.right - RAW_AIRLOCK.left, 16), surface: 'NON_STICKY', style: 'slide' },
 ];
 
 const solids: SolidDef[] = [...section1, ...section2, ...section3, ...sectionMachineHall, ...section4, ...section5];
@@ -387,7 +388,7 @@ const checkpoints: CheckpointDef[] = [
   { id: 'cp2-safe-pocket', spawn: shaft.spawn, spawnNormal: UP, activateY: shaft.bottom },
 ];
 
-export const LEVEL1_MAP: LevelDef = {
+const RAW_MAP: LevelDef = {
   floorY: 60,
   topY: TOP_Y,
   finish: FINISH,
@@ -399,11 +400,11 @@ export const LEVEL1_MAP: LevelDef = {
   doors,
   zones: [
     // Machine hall suction (machine-driven: the hall sensor switches it off)
-    { kind: 'directional', rect: rect(0, HALL.top + 50, W, HALL.bottom - HALL.top - 60), force: { x: 0, y: HALL_SUCTION }, group: HALL_GROUP },
+    { kind: 'directional', rect: rect(0, RAW_HALL.top + 50, W, RAW_HALL.bottom - RAW_HALL.top - 60), force: { x: 0, y: HALL_SUCTION }, group: HALL_GROUP },
   ],
   sensors: [
-    { id: 'lab-sensor', pos: LAB_SENSOR, group: LAB_GROUP },
-    { id: 'hall-sensor', pos: HALL_SENSOR, group: HALL_GROUP },
+    { id: 'lab-sensor', pos: RAW_LAB_SENSOR, group: LAB_GROUP },
+    { id: 'hall-sensor', pos: RAW_HALL_SENSOR, group: HALL_GROUP },
   ],
   enemies: [],
   pulsing: [],
@@ -521,6 +522,32 @@ export const LEVEL1_MAP: LevelDef = {
     { y: -13860 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 2.0 },
   ],
 
-  chase: { triggerY: CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
+  chase: { triggerY: RAW_CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
   noDownwardKnockback: [{ top: TOP_Y, bottom: -12400 }],
 };
+
+// --- Gaps and final coordinates ------------------------------------------------------
+// Everything above is authored in raw (original) coordinates. A gap inserts extra height at a raw
+// Y (`levelShift.ts`): the content above moves up, walls and zones that span it stretch, and the
+// new stretch is then filled with ledges and hazards authored in final coordinates (`Y`).
+// With no gaps the level is exactly the original one (a test pins that down).
+
+/** Insertions that lengthen the level, in raw Y (see plan 05, stage W). */
+export const LEVEL1_GAPS: readonly Gap[] = [];
+
+/** Raw Y → final Y. Use it for every position written as a literal outside this file (the script). */
+export const Y = makeShift(LEVEL1_GAPS);
+
+const yTop = (r: { top: number }): number => Y(r.top);
+
+export const TANK = { left: RAW_TANK.left, right: RAW_TANK.right, top: yTop(RAW_TANK) };
+export const LAB_SENSOR = { x: RAW_LAB_SENSOR.x, y: Y(RAW_LAB_SENSOR.y) };
+export const HALL_SENSOR = { x: RAW_HALL_SENSOR.x, y: Y(RAW_HALL_SENSOR.y) };
+export const AIRLOCK = { left: RAW_AIRLOCK.left, right: RAW_AIRLOCK.right, bottom: Y(RAW_AIRLOCK.bottom), top: Y(RAW_AIRLOCK.top) };
+export const AIRLOCK_TRIGGER_Y = Y(RAW_AIRLOCK_TRIGGER_Y);
+export const HALL = { top: Y(RAW_HALL.top), bottom: Y(RAW_HALL.bottom) };
+export const SHAFT_DOOR_Y = Y(RAW_SHAFT_DOOR_Y);
+export const LEVEL1_BLACKOUT_ZONE = { top: Y(RAW_LEVEL1_BLACKOUT_ZONE.top), bottom: Y(RAW_LEVEL1_BLACKOUT_ZONE.bottom) };
+export const CHASE_TRIGGER_Y = Y(RAW_CHASE_TRIGGER_Y);
+
+export const LEVEL1_MAP: LevelDef = shiftLevel(RAW_MAP, Y);
