@@ -38,6 +38,27 @@ export const BUG_TEST_KINDS: readonly { kind: BugTestKind; title: string; note: 
 export const BUG_TESTS: readonly BugTest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'adaptive-music',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Muzyka zmienia się z alarmem stacji',
+    startSection: 0,
+    startLabel: 'Kwarantanna',
+    steps: [
+      'Włącz dźwięk i przejdź cały etap od początku (możesz z punktami kontrolnymi).',
+      'Słuchaj muzyki w tle przy przejściu do kolejnych sekcji, w hali maszyn, w blackoucie, przy blokadzie i w pościgu.',
+      'W pewnym momencie daj się trafić i zwróć uwagę na muzykę w tej chwili.',
+    ],
+    check: [
+      'Na początku cicho „pinguje” sonar. Dalej dochodzą arpeggio i bas, w hali miękki rytm maszyn (milknie po wyłączeniu hali), a przy alarmie dwudźwiękowe wołanie.',
+      'W blackoucie prawie cisza, tylko bicie serca i pojedyncze nuty. W pościgu szybki puls.',
+      'Zmiany są płynne i przychodzą na początku taktu, bez urwanych dźwięków.',
+      'Przy trafieniu muzyka na chwilę przycicha. W zwolnionym czasie jest przytłumiona i ma echo.',
+      'Muzyka wciąż jest w tle i nie męczy.',
+    ],
+    report: 'Czy muzyka gdzieś była za głośna, męcząca albo za bardzo „zajęta”? Czy zmiany było w ogóle słychać?',
+  },
+  {
     id: 'chase-difficulty',
     kind: 'feature',
     added: '2026-12-18',

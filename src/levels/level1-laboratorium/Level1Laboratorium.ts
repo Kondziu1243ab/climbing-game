@@ -8,6 +8,7 @@ import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
+import { musicLayers } from '../../audio/MusicDirector';
 import { FAIL_MESSAGE_S, GameplayScene } from '../../ui/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
@@ -310,6 +311,11 @@ export class Level1Laboratorium extends GameplayScene {
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     this.finale.update(dt);
+    // Adaptive music (N5): layers by station state, section and the hall's power.
+    const r = this.runtime;
+    this.engine.audio.setMusicLayers(
+      musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
+    );
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.frames.update(this.band, this.sideMarginWorld);

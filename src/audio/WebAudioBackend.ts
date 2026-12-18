@@ -1,7 +1,15 @@
+import { BASE_LAYERS, sameGains, type LayerGains } from './MusicDirector';
 import { MUSIC_TRACKS, MusicPlayer } from './musicSynth';
 import { makeNoiseBuffer, playRecipe, recipeDuration, SFX_RECIPES, startLoop, type RunningLoop } from './sfxSynth';
 import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
 import { VoiceLimiter } from './VoiceLimiter';
+
+/** Music level under a ducking sound. */
+const DUCK_DEPTH = 0.35;
+const ECHO_DELAY_S = 0.32;
+const ECHO_FEEDBACK = 0.4;
+/** Echo level at full muffle (bullet-time). */
+const ECHO_WET = 0.45;
 
 /**
  * Web Audio engine under `AudioManager` (plan 03, N1). Pixi `Assets` does not load audio, so sound
@@ -21,6 +29,10 @@ export class WebAudioBackend {
   private ambient: GainNode | null = null;
   private sfx: GainNode | null = null;
   private lowpass: BiquadFilterNode | null = null;
+  /** Ducking of music and ambience under important sounds (N6). */
+  private duckGain: GainNode | null = null;
+  /** Bullet-time echo on music and ambience: a feedback delay, open only while muffled (N6). */
+  private echoWet: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private readonly voices = new VoiceLimiter();
   private readonly loops = new Map<LoopId, RunningLoop>();
@@ -31,6 +43,7 @@ export class WebAudioBackend {
   private settings: AudioSettings;
   private musicPlayer: MusicPlayer | null = null;
   private wantedTrack: MusicTrackId | null = null;
+  private layers: LayerGains = BASE_LAYERS;
 
   constructor(settings: AudioSettings) {
     this.settings = { ...settings };
@@ -56,12 +69,14 @@ export class WebAudioBackend {
 
   public unlock(): void {
     if (!this.ctx) this.create();
-    if (this.ctx && this.ctx.state !== 'running') {
-      void this.ctx.resume().then(() => {
-        this.restartWantedLoops();
-        this.startWantedMusic();
-      });
-    }
+    if (!this.ctx) return;
+    const start = () => {
+      this.restartWantedLoops();
+      this.startWantedMusic();
+    };
+    // Created inside a gesture, the context may already run (Chrome): start at once.
+    if (this.ctx.state === 'running') start();
+    else void this.ctx.resume().then(start);
   }
 
   public applySettings(settings: AudioSettings): void {
@@ -89,6 +104,13 @@ export class WebAudioBackend {
     this.musicPlayer?.stop();
     this.musicPlayer = null;
     this.startWantedMusic();
+  }
+
+  /** Adaptive layer gains of the current track (`MusicDirector`); kept for the next track too. */
+  public setMusicLayers(gains: LayerGains): void {
+    if (sameGains(gains, this.layers)) return;
+    this.layers = gains;
+    this.musicPlayer?.setLayers(gains);
   }
 
   public startLoop(id: LoopId): void {
@@ -138,6 +160,23 @@ export class WebAudioBackend {
     if (!this.ctx || !this.lowpass) return;
     const cutoff = 400 + (20000 - 400) * Math.max(0, Math.min(1, amount));
     this.lowpass.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.08);
+    this.echoWet?.gain.setTargetAtTime(ECHO_WET * (1 - Math.max(0, Math.min(1, amount))), this.ctx.currentTime, 0.1);
+  }
+
+  /**
+   * Ducks music and ambience under a sound that must be heard (damage, failure, story beats):
+   * down to `depth` at once, back over `releaseS` after `holdS`.
+   */
+  public duck(depth = DUCK_DEPTH, holdS = 0.25, releaseS = 0.9): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.duckGain) return;
+    const t = ctx.currentTime;
+    const g = this.duckGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(Math.min(g.value, 1), t);
+    g.linearRampToValueAtTime(depth, t + 0.04);
+    g.setValueAtTime(depth, t + 0.04 + holdS);
+    g.linearRampToValueAtTime(1, t + 0.04 + holdS + releaseS);
   }
 
   private create(): void {
@@ -152,10 +191,22 @@ export class WebAudioBackend {
     this.lowpass.type = 'lowpass';
     this.lowpass.frequency.value = 20000;
     this.lowpass.connect(this.master);
+    // Echo: lowpass → delay ⟲ feedback → wet → master.
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = ECHO_DELAY_S;
+    const feedback = ctx.createGain();
+    feedback.gain.value = ECHO_FEEDBACK;
+    this.echoWet = ctx.createGain();
+    this.echoWet.gain.value = 0;
+    this.lowpass.connect(delay);
+    delay.connect(feedback).connect(delay);
+    delay.connect(this.echoWet).connect(this.master);
+    this.duckGain = ctx.createGain();
+    this.duckGain.connect(this.lowpass);
     this.music = ctx.createGain();
-    this.music.connect(this.lowpass);
+    this.music.connect(this.duckGain);
     this.ambient = ctx.createGain();
-    this.ambient.connect(this.lowpass);
+    this.ambient.connect(this.duckGain);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
     this.noise = makeNoiseBuffer(ctx);
@@ -166,7 +217,7 @@ export class WebAudioBackend {
     const ctx = this.ctx;
     if (!ctx || !this.music || ctx.state !== 'running' || this.musicPlayer || !this.wantedTrack) return;
     const track = MUSIC_TRACKS[this.wantedTrack] ?? MUSIC_TRACKS.level1_lab;
-    if (track) this.musicPlayer = new MusicPlayer(ctx, this.music, track);
+    if (track) this.musicPlayer = new MusicPlayer(ctx, this.music, track, 3, this.layers);
   }
 
   private restartWantedLoops(): void {

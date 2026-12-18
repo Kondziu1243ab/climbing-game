@@ -556,9 +556,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
 - [x] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
 - [x] **N3** Podpięcie nowych hooków (_ton celowania usunięty w R2_; celowanie, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
-- [ ] **N4** Ambient per sekcja z crossfade’em przy przejściach. `[A]`
-- [ ] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
-- [ ] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
+- [x] **N4** Ambient per sekcja z crossfade’em przy przejściach. `[A]`
+- [x] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
+- [x] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
 - [ ] **N7** Docelowe pliki: manifest, ładowanie per poziom, preloader. Zależy od decyzji o źródle. `[A]`
 - [ ] **N8** _(opcjonalnie)_ Wibracje. `[A]`
 
@@ -1216,4 +1216,21 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
     - koguty i okna kopuły w finale świecą równo.
   - Wcześniejsze widoki (łuki, czujnik, okna, blackout, koguty stacji) już miały warianty.
 - Test „Efekty: kurz w świetle, iskry, para, błysk trafienia” na Liście testów.
+
+### N4–N6 — muzyka adaptacyjna i miks (2026-12-18)
+
+- **N5 `audio/MusicDirector`** (czysta logika z testami) wybiera wzmocnienia warstw według stanu stacji, sekcji i zasilania hali:
+  - warstwy: pad, bas, plinki, sonar, arpeggio, maszyny, motyw alarmu, puls (bicie serca) i pościg;
+  - przebieg zgodny z tabelą z §3.8;
+  - `MusicPlayer` ma własny gain dla każdej warstwy i przenika zmiany od najbliższej granicy taktu (1,6 s);
+  - warstwa, która wraca, dopisuje się do już zaplanowanych taktów;
+  - Etap 1 ustawia warstwy co klatkę (`setMusicLayers`, bez zmian nic się nie dzieje);
+  - menu gra samą bazę.
+- **N4 — decyzja:** ambient sekcji to ciche, tonalne warstwy muzyki (sonar kwarantanny, rytm maszyn w hali), a nie pętle szumu. Powód: w playteście 2026-12 pętla hali brzmiała jak hałas, a gra ma mieć „ścieżkę w tle”.
+- **N6:**
+  - **Ducking:** przy trafieniu, porażce i najgłośniejszych zdarzeniach skryptu (`DUCKING_SFX`) muzyka spada do 35 % i wraca w 0,9 s.
+  - **Echo w bullet-time:** obok istniejącego LPF jest echo, czyli opóźnienie ze sprzężeniem. Otwiera się razem z przytłumieniem.
+  - **Telegraphy:** nie duckują, bo w miksie gry milczą (playtest).
+- **Poprawka błędu:** kontekst audio utworzony w geście bywa od razu uruchomiony (Chrome). Wtedy muzyka i pętle nie startowały aż do następnej zmiany utworu.
+- Test „Muzyka zmienia się z alarmem stacji” na Liście testów.
 

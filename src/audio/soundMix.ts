@@ -35,6 +35,9 @@ export const GAMEPLAY_SFX: Readonly<Partial<Record<SoundId, number>>> = {
   ui_back: 1,
 };
 
+/** Sounds that duck the music for a moment (N6): damage, failure and the loudest story beats. */
+export const DUCKING_SFX: ReadonlySet<SoundId> = new Set<SoundId>(['hurt', 'fail_sting', 'power_down', 'siren', 'bulkhead_slam', 'valve_slam', 'hall_down', 'lid_pop']);
+
 /** Looping ambience allowed during play: none (the machine-hall drone read as noise). */
 export const GAMEPLAY_LOOPS: ReadonlySet<LoopId> = new Set<LoopId>();
 
