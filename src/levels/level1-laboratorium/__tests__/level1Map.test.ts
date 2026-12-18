@@ -96,6 +96,17 @@ describe('level 1 map: design rules', () => {
     expect(run.minChaseGap).toBeGreaterThan(100);
   }, 60_000);
 
+  // R1: after the shaft grew to 4000 px the bulkheads caught a player who aims for 0.4 s per shot;
+  // the tuned pace presses them hard (the proximity warning shows) but lets them through.
+  it('the chase presses a careful climber (0.4 s of aiming per shot) without catching them', () => {
+    const shaft = MAP.sections.length - 1;
+    const route = checkSectionRoute(MAP, shaft);
+    const run = replayRoute(MAP, shaft, route.path, { aimDelayS: 0.4 });
+    expect(run.blockedAt, run.reason).toBeNull();
+    expect(run.minChaseGap).toBeLessThan(L.CHASE_NEAR_GAP);
+    expect(run.minChaseGap).toBeGreaterThan(50);
+  }, 60_000);
+
   it('no hazard ever reaches a section spawn or a checkpoint', () => {
     const runtime = new GameplayRuntime(MAP, {
       time: new TimeController(),

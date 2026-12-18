@@ -93,7 +93,7 @@ export class StartScreenScene extends Scene {
   private readonly tankLid = new Container();
   private readonly statusLed = new Graphics();
   private readonly tankLabel!: Text;
-  private readonly octopus = new OctopusPreview();
+  private readonly octopus: OctopusPreview;
 
   // UI elements
   private readonly skinSelector = new Container();
@@ -134,6 +134,7 @@ export class StartScreenScene extends Scene {
   constructor(engine: Engine) {
     super();
     this.engine = engine;
+    this.octopus = new OctopusPreview(engine.textures);
 
     this.tankLabel = new Text({
       text: 'ABYSS // 08',

@@ -96,6 +96,7 @@ Współrzędne w px świata (y rośnie w dół; start na 0, meta na −16 400).
    - Ruchome części to `Sprite`, `NineSliceSprite` i `TilingSprite`, przesuwane i obracane, a nie rysowane od nowa co klatkę.
    - Kod jest gotowy na podmianę tekstur na rysowane assety bez zmiany logiki widoków.
    - **Grafika docelowo może być rysowana** (decyzja H5, §7 pkt 1). Proceduralny wektor to szybki start i stały fallback. Każdy element ma klucz tekstury, który rysowany plik (od grafika albo z narzędzi) może podmienić, bez zmian w rozgrywce. Kolejne etapy nie mogą tego blokować: żadnych wyglądów „tylko z kodu” bez klucza, a proporcje i kotwice zapisujemy tak, żeby dało się je przekazać grafikowi (Etap Q).
+   - **Co przeżyje podmianę grafiki, a co nie** (przegląd planu, §7). Animacje, VFX, światło, dźwięk, logika UI i mapowania „stan → wygląd” zostają niezależnie od źródła grafiki, więc robimy je w pełni. Wygląd zależny od assetów (tekstury powierzchni, tła, wygląd postaci) poza pionowym wycinkiem trzymamy na poziomie „ładnego greyboxu”, dopóki pilotaż stylu (R4) nie zdecyduje, co zostaje w kodzie.
 5. **Paleta jako tokeny.** Kolory per sekcja i per stan stacji w jednym module (`art/palette.ts`), zgodnie z tabelą z designu grafiki. Żadnych kolorów „na sztywno” w widokach.
 6. **GSAP tylko do warstwy wizualnej**, według zasad z §2.2:
    - animacje świata chodzą na wspólnym zegarze, który staje przy pauzie i podpowiedzi;
@@ -278,7 +279,8 @@ Bazą jest istniejący `OctopusPreview` i `PlayerView`. Dokładamy warstwy z des
 | **Atrament na ciele** | Plamki bioluminescencji: pełny blask (70–100%), słabnące pulsowanie (1–35%), zgaszone i bledszy korpus przy 0%. Rezerwa po utknięciu: krótki „zryw” blasku |
 | **Przyssany** | Spłaszczenie do ściany, macki rozłożone, oddech |
 | **Celowanie** | Ściśnięcie przeciwnie do wektora strzału, proporcjonalne do siły. Macki napięte jak cięciwa, oczy zmrużone i skierowane w cel |
-| **Strzał i lot** | Stretch wzdłuż ruchu (jest), stożek atramentu + 3–6 bąbelków, macki falują za głową |
+| **Strzał i lot** | Stretch wzdłuż ruchu (jest), stożek atramentu + 3–6 bąbelków, macki falują za głową. Macki jako `MeshRope`: naprawdę się wyginają (dziś to sztywne kształty, które się tylko obracają), nie są przerysowywane co klatkę, a rysowaną mackę z Etapu Q podajemy jako teksturę-pasek |
+| **Opadanie** | Przy szybkim opadaniu lekkie zaniepokojenie: szersze oczy, macki unoszą się nad głowę (design bohatera, stan `SWIMMING`) |
 | **Dysza** | Wibracja ciała, szybsze macki, wirujące bąbelki wokół płaszcza |
 | **Szkło** | Squash przy uderzeniu, zaskoczone oczy, ślad przyssawek na tafli |
 | **Membrana** | Mocniejszy squash, błysk odnowienia atramentu |
@@ -399,10 +401,10 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 | **Karta sekcji** | Przy wejściu w sekcję: krótki pasek z nazwą i głębokością (np. „2600 m — WIEŻA FILTRACJI”), znika sam |
 | **Toasty** | Checkpoint (ikona + akord), „czujnik oślepiony — maszyny wyłączone” (zamiast samego tekstu) |
 | **TipBubble** | Dymek w stylu UI, animacja wejścia i wyjścia, mini-ilustracja zasady |
-| **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek trasy 3000 → 2000 m** ze znacznikiem, „Spróbuj ponownie” w strefie kciuka |
+| **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek całej trasy 3000 → 0 m** z powiększonym odcinkiem bieżącego etapu (znaczniki checkpointów i miejsca porażki), „Spróbuj ponownie” w strefie kciuka, „Menu główne” jako przycisk drugorzędny |
 | **Ekran ukończenia** | Panel niezasłaniający sceny finału, statystyki (czas, skoki, krewetki, trafienia, rekord), animacja liczników |
-| **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu |
-| **Ekran startowy → gra** | Płynne przejście wg designu: UI znika, czerwone światło w laboratorium, pokrywa się uchyla, kamera przejmuje kontrolę, bez czarnego ekranu |
+| **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu. Bez opcji odwrócenia celowania (decyzja z przeglądu, §7) |
+| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Dziś `StartScreenScene` rysuje własny zbiornik i własnego Oktusia, osobno od prologu. Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
 | **Ładowanie** | Preloader z postępem (tekstury i audio), własne fonty serwowane z projektu |
 
 ### 3.10. Wydajność — budżety i pomiar
@@ -410,7 +412,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 **Urządzenie docelowe (decyzja H5): Samsung Galaxy S20 FE** jako minimum.
 - Ekran 412×915 CSS px, DPR 2,625; gra obcina rozdzielczość do 2 (preset `high`), więc bufor ma ok. 824×1830 px.
 - Snapdragon 865 / Exynos 990 (Adreno 650 / Mali-G77): GPU z zapasem, ograniczeniem jest raczej CPU (JS) i fill-rate pełnoekranowych filtrów przy DPR 2.
-- **Ekran 120 Hz:** `requestAnimationFrame` może tykać 120 razy na sekundę, a wtedy budżet to 8,3 ms i bateria szybciej się kończy. Fizyka i tak ma stały krok, więc ograniczamy render do 60 fps (`ticker.maxFPS = 60`, zadanie P3) i budżet liczymy dla 60 fps.
+- **Ekran 120 Hz:** `requestAnimationFrame` może tykać 120 razy na sekundę, a wtedy budżet to 8,3 ms i bateria szybciej się kończy. Fizyka i tak ma stały krok, więc ograniczamy render do 60 fps (`ticker.maxFPS = 60`, część zadania P3, robiona od razu po etapie I) i budżet liczymy dla 60 fps.
 - `npm run perf` emuluje ten telefon: 412×915, DPR 2,625, CPU ×4 (od H5; pomiar H1 był na 390×844).
 
 **Budżety (do potwierdzenia na prawdziwym S20 FE, P6):**
@@ -503,23 +505,23 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
   Test: po pauzie podpowiedzi animacje świata stoją, a po restarcie nie zostają aktywne tweeny. `[L][V]`
 
 ### Etap I — Bohater
-- [ ] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
-- [ ] **I2** Celowanie: squash przeciwnie do strzału, napięte macki, zmrużone oczy w cel. `[V][G]`
-- [ ] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. `[V]`
-- [ ] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
-- [ ] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
+- [x] **I1** Blask zależny od atramentu (plamki, korpus, rezerwa), czysta funkcja `ink → glow` z testem. `[L][V]`
+- [x] **I2** Celowanie: squash przeciwnie do strzału, napięte macki, zmrużone oczy w cel. `[V][G]`
+- [x] **I3** Strzał i lot: stożek atramentu, bąbelki, falowanie macek za głową. Macki jako `MeshRope` (stała liczba punktów, tekstura-pasek z `TextureFactory`, grubość z `texture.height`), żeby się wyginały i dały podmienić na rysowane (Q4). Zaniepokojenie przy szybkim opadaniu. `[V][G]`
+- [x] **I4** Kontakt: pierścień przyssania, szkło (squash, ślad), membrana (squash, błysk atramentu). `[V]`
+- [x] **I5** Stany specjalne: dysza, porażenie, trafienie, porażka, beat (zerkanie w okno), idle w zbiorniku i wyjście, finał. `[V][G]`
 
 ### Etap J — Środowisko i tła
-- [ ] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
-- [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
+- [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
+- [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]` _Pionowy wycinek: system warstw i S1–S2 zrobione; S3 → S5 po przeglądzie R._
 - [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
-- [ ] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
+- [x] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
 
 ### Etap K — Przeszkody
-- [ ] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
-- [ ] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
-- [ ] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
+- [x] **K1** `hazardVisuals.ts`: mapowania faza → wygląd dla wszystkich typów + testy. `[L]`
+- [x] **K2** Dysze (ciągła, pulsacyjna) ze strumieniem cząsteczek. `[V][G]`
+- [x] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [ ] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
@@ -527,13 +529,13 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
 
 ### Etap L — Scenki z naukowcami i eventy
-- [ ] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
-- [ ] **L2** Nocna warta (S1). `[V][G]`
-- [ ] **L3** Galeria (S2): stukanie, panel zsynchronizowany z siatkami (światło w kablu), młody badacz. `[V][G]`
+- [x] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
+- [x] **L2** Nocna warta (S1). `[V][G]`
+- [x] **L3** Galeria (S2): stukanie, panel zsynchronizowany z siatkami (światło w kablu), młody badacz. `[V][G]`
 - [ ] **L4** Technik na kładce (S3). `[V][G]`
 - [ ] **L5** Operator i blackout (S4). `[V][G]`
 - [ ] **L6** Szef + młody, lockdown, koguty naraz (kieszeń). `[V][G][S]`
-- [ ] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
+- [x] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
 - [ ] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
 - [ ] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
 - [ ] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
@@ -541,17 +543,17 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
-- [ ] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
-- [ ] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
-- [ ] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
+- [x] **M1** `ParticlePool` (`ParticleContainer` v8, `boundsArea`, `dynamicProperties`, recykling) + emitery + limity z presetu jakości (test puli: brak alokacji po rozgrzaniu). `[L][V]`
+- [x] **M2** Bąbelki otoczenia i rekwizytów (kratki, rury, tuby `FEED`). `[V]`
+- [x] **M3** Atrament: chmura dyfuzyjna zamiast kółek, rozbryzg na soczewce. `[V][G]`
 - [ ] **M4** Elektryczność, iskry mechaniczne, para, kurz w smugach światła. `[V][G]`
 - [ ] **M5** Efekty ekranowe: błysk trafienia, winieta alarmu i pościgu, piana i fala finału. `[V]`
 - [ ] **M6** Warianty reduced-motion dla wszystkich efektów migających i wstrząsów. `[V]`
 
 ### Etap N — Muzyka i dźwięk
-- [ ] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
-- [ ] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
-- [ ] **N3** Podpięcie nowych hooków (celowanie z tonem, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
+- [x] **N1** `WebAudioBackend`: odblokowanie, szyny, głośności w `localStorage`, limit głosów. Fasada `AudioManager` bez zmian dla reszty kodu. `[A][L]`
+- [x] **N2** Placeholdery SFX syntezowane dla wszystkich `SoundId` + nowe `SoundId` z §3.8. Konsola dźwięków w galerii. `[A][G]`
+- [x] **N3** Podpięcie nowych hooków (celowanie z tonem, bullet-time, szkło, membrana, stuknięcie w szybę, śluza, hala, UI). `[A]`
 - [ ] **N4** Ambient per sekcja z crossfade’em przy przejściach. `[A]`
 - [ ] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
 - [ ] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
@@ -559,23 +561,23 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **N8** _(opcjonalnie)_ Wibracje. `[A]`
 
 ### Etap O — UI
-- [ ] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
+- [x] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
 - [ ] **O2** Trajektoria i wskaźnik siły, wskaźnik pościgu z ikoną grodzi. `[V]`
 - [ ] **O3** Karta sekcji, toasty (checkpoint, czujnik). `[V]`
 - [ ] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
-- [ ] **O5** Ekran porażki z paskiem trasy i nagłówkiem zależnym od przyczyny. `[V][S]`
+- [ ] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
 - [ ] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
-- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu). `[V]`
-- [ ] **O8** Płynne przejście ekran startowy → prolog bez czarnego ekranu. `[V][S]`
+- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
+- [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
 - [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
 ### Etap P — Testy wydajności i optymalizacja
 - [ ] **P1** Pomiar po oprawie vs bazowy (H1): tabela per sekcja i ciężki moment w §9. `[P]`
 - [ ] **P2** Optymalizacje z §3.11 według zysków z pomiaru (najpierw culling i chunki, potem batching, `prepare`, filtry). Przegląd kodu oprawy z listą „Pitfalls” skilla `pixijs`. `[P]`
-- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). `[L][P]`
+- [ ] **P3** Preset jakości `auto` (obniżanie rozdzielczości i cząsteczek przy przekroczeniu budżetu) + limit 60 fps na ekranach 120 Hz (`ticker.maxFPS`). Limit 60 fps robimy wcześniej, zaraz po etapie I, osobnym commitem (zob. kolejność): zrobiony (`FrameGate`, §9). `[L][P]`
 - [ ] **P4** Test wycieków: 20 restartów, stałe liczby obiektów, tekstur, tweenów i pamięci. `[P]`
 - [ ] **P5** Budżety rozmiaru: bundle JS, tekstury, audio. Raport w §9. `[P]`
-- [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. `[P]`
+- [ ] **P6** Test na prawdziwym telefonie, minimum Samsung S20 FE (ręcznie, z `PerfMonitor`: klawisz `F` nie działa na telefonie, więc overlay włącza parametr `?perf` w adresie, w buildzie dev i `perf`): wynik w §9. To test końcowy; wstępny tą samą procedurą robimy już po wycinku (R3). `[P]`
 - [ ] **P7** Końcowa regresja: `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`, `npm run perf`.
 
 ### Etap Q — Rysowane assety (podmiana grafiki proceduralnej)
@@ -588,13 +590,22 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 - [ ] **Q6** Źródło każdego assetu w manifeście (autor, narzędzie, licencja). Pilotaż narzędzi (Figma MCP: ilustracje wektorowe i obrazy; ewentualnie Blender MCP do renderów postaci z wielu klatek; generatory obrazów do tła i konceptów) na jednym elemencie, z kryteriami: spójność z paletą, czytelność na telefonie, licencja. `[G]`
 - [ ] **Q7** Budżet tekstur na S20 FE (pamięć GPU, rozmiar pobrania, kompresja WebP) i ponowny pomiar P1/P5 po podmianie. `[P]`
 
-**Kolejność:**
-1. **H** (fundament i pomiar bazowy).
-2. **Pionowy wycinek:** Prolog + Sekcje 1–2 w pełnej oprawie, czyli I1–I4, J1–J2 (S1–S2), J4, K1–K3, L2–L3, L7, M1–M3, N1–N2, O1. Na tym zatwierdzamy styl, zanim oprawimy resztę.
-3. Dalej J/K/L dla S3, śluzy, hali, S4 i S5.
-4. Równolegle N (audio może iść od razu po H) i O.
-5. Na koniec P (pomiar w trakcie jest od H1, więc regresje wydajności widać od razu).
-6. Q (rysowane assety) po zatwierdzeniu stylu na wycinku, kawałkami i równolegle z P. Końcowa regresja P7 obejmuje już podmienione assety.
+### Etap R — Przegląd po pionowym wycinku
+Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (przegląd planu, §7). Sprawdzamy rozgrywkę, wydajność na telefonie i styl, zanim włożymy pracę w Sekcje 3–5.
+- [x] **R1** Pomiar czasu przejścia botem po dodaniu hali (+2400 px) i wydłużeniu szybu (+1600 px). Dane z planu 02 (≈ 80 s, z celowaniem ok. 2 min) są sprzed tych zmian, a poziom ma dziś 16 400 px przy celu ok. 15 000 px i 1,5–2 min. Czasy sekcji z celowaniem i bez (jak F3 w planie 02), wynik i decyzja o ewentualnym skróceniu w §9. `[L]`
+- [ ] **R2** Playtest Sekcji 3–5 i Hali Maszyn na telefonie, zanim dostaną oprawę (ręcznie, z użytkownikiem; razem z C7/F3/G6 z planu 02). Szczególnie: ile czasu kosztuje upadek na dno hali przy prądzie zasysającym i czy potrzebne są półki „łapiące” po drodze. `[P]`
+- [ ] **R3** Wstępny test wycinka na prawdziwym S20 FE (procedura P6, `?perf`): kontener nie ma GPU, więc tylko telefon pokaże prawdziwy czas klatki. Wynik w §9; przy przekroczeniu budżetu optymalizacje z P2 przed dalszą oprawą. `[P]`
+- [ ] **R4** Decyzja o stylu: Q1–Q2 (specyfikacja dla grafika, manifest z zapasowym wyglądem z kodu) i pilotaż Q6 na elementach wycinka. Wynik w §7: które elementy dopracowujemy w kodzie, a które czekają na rysowane assety. `[G]`
+
+**Kolejność** (zmieniona po przeglądzie, §7):
+1. **H** (fundament i pomiar bazowy). Zrobione.
+2. **I** (bohater). Zaraz po nim dwa tanie kroki: limit 60 fps z P3 i syntezowane placeholdery dźwięku **N1–N3** (gra jest dziś cicha, a dźwięk dużo daje w odczuciu gry).
+3. **Pionowy wycinek:** Prolog + Sekcje 1–2 w pełnej oprawie, czyli J1–J2 (S1–S2), J4, K1–K3, L2–L3, L7, M1–M3, O1.
+4. **R** (przegląd po wycinku): czas przejścia, playtest S3–S5 i hali, test na S20 FE, specyfikacja i manifest assetów (Q1–Q2) oraz pilotaż stylu (Q6).
+5. Dalej J/K/L dla S3, śluzy, hali, S4 i S5. Wygląd zależny od assetów (tekstury powierzchni, tła, wygląd postaci) tylko do poziomu „ładnego greyboxu”, dopóki R4 nie zdecyduje o stylu; animacje, VFX, światło, dźwięk i UI w pełni (§1 pkt 4).
+6. Równolegle reszta N (N4–N8) i O.
+7. Na koniec P (pomiar w trakcie jest od H1, więc regresje wydajności widać od razu).
+8. Q3–Q5 i Q7 (podmiana na rysowane assety) kawałkami, równolegle z P. Końcowa regresja P7 obejmuje już podmienione assety.
 
 ---
 
@@ -611,6 +622,8 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 - **Źródła i licencje assetów** (muzyka, ewentualne grafiki): tylko własne, zamówione albo z jasną licencją (np. CC0), z zapisem źródła w manifeście.
 - **Spójność grafiki z różnych źródeł** (kod, grafik, narzędzia AI): wspólna paleta z `palette.ts`, specyfikacja z Q1 i przegląd w galerii obok siebie. Jeden element w nowym stylu sprawdzamy w grze, zanim zamówimy resztę.
 - **Rozrost zakresu.** Najpierw pionowy wycinek (S1–S2), potem reszta poziomu. Pomysły spoza designu (np. operator hali) tylko po akceptacji.
+- **Podwójna praca przy podmianie grafiki.** Dopracowana grafika z kodu, którą potem zastąpi rysowana, to stracony czas. Dlatego specyfikacja i manifest assetów (Q1–Q2) oraz pilotaż stylu idą zaraz po wycinku (Etap R), a poza wycinkiem wygląd zależny od assetów czeka na decyzję o stylu.
+- **Długość poziomu.** Po hali i wydłużeniu szybu poziom ma 16 400 px (cel ok. 15 000 px, 1,5–2 min). Pomiar R1 i playtest R2 robimy, zanim oprawimy Sekcje 3–5, żeby nie oprawiać odcinków, które może trzeba będzie skrócić.
 
 ---
 
@@ -635,6 +648,20 @@ Cel: gra może wyglądać „jak od grafika”, a grafika proceduralna zostaje f
 5. **Greybox `V`:** zostaje w buildzie dev (i `perf`).
 6. **Kopuła „ABYSS”** w finale: tak (L10).
 7. **Operator hali:** tak. Dopisany do designu (`opis-fabuly-poziomu.md`, `opis-eventow-mechanik.md`), logika i greybox zrobione w H5, oprawa w L11.
+
+**Decyzje po przeglądzie planu i designów (2026-12-17, w trakcie etapu I)**; użytkownik przyjął propozycje poza jedną:
+1. **Kolejność** (§5): po etapie I limit 60 fps i placeholdery dźwięku (N1–N3); po pionowym wycinku nowy **Etap R** (czas przejścia, playtest S3–S5 i hali, wstępny test na S20 FE, specyfikacja assetów i pilotaż stylu). Poza wycinkiem wygląd zależny od assetów czeka na decyzję o stylu (§1 pkt 4).
+2. **Macki jako `MeshRope`** (I3), żeby się wyginały i dały podmienić na rysowane. Do I3 doszło zaniepokojenie przy opadaniu (design bohatera).
+3. **Ekran startowy jako nakładka na prologu poziomu** (O8): jeden zbiornik i jeden Oktuś.
+4. **Ekran porażki zgodnie z designem** (O5): pasek całej trasy 3000 → 0 m z powiększonym odcinkiem etapu i przycisk „Menu główne”.
+5. **Bez opcji odwrócenia celowania** (decyzja użytkownika: niepotrzebna). Usunięta też z designów.
+6. **Designy zsynchronizowane z grą:**
+   - membrany odnawiają atrament (zmiana po playteście);
+   - rezerwa atramentu po utknięciu i przycisk ↻ w HUD;
+   - Sekcja 3b na wykresie pacingu i w beatach fabuły;
+   - wyzwalacz przejścia 1 → 2 to zawór, nie stała wysokość;
+   - prezentacja scenek z naukowcami (decyzja 3 powyżej);
+   - ograniczenie błysków przez systemowe `prefers-reduced-motion` zamiast opcji (decyzja z planu 02, E4).
 
 ---
 
@@ -809,3 +836,178 @@ Start poziomu: ~0,7–1,2 s.
 | finał | 7,3 | 23,0 |
 
   Wyniki są w tym samym rzędzie co po H3 na 390×844. Większy ekran nie zmienia kosztu CPU (culling pasmowy liczy tylko wysokość kadru). Przelot i finał mają wyższe p95 (skoki pojedynczych klatek); przyczynę sprawdzimy w P2.
+
+### I — bohater (2026-12-17)
+
+- **Blask (I1):** `heroLook.inkGlow` (czysta funkcja z testami) steruje plamkami, poświatą i bladością korpusu; rezerwa po utknięciu, krewetka i membrana dają krótki „zryw” (`playInkFlash`).
+- **Celowanie (I2):** squash wzdłuż dowolnej osi (`aimAxis` obrócony do osi strzału, `aimInner` odkręca obrót), napięte macki, zmrużenie `0,15 + 0,2·p` (mocniejsze wyglądało sennie).
+- **Strzał i lot (I3):**
+  - macki to `MeshRope` (12 punktów, `textureScale: 0`), paski `hero/tentacle/<skórka>/<a|b>` wypiekane przez `TextureFactory`, grubość = `texture.height`;
+  - kąt w punkcie = nasada (wachlarz + kołysanie) + fala biegnąca od nasady do końca (w locie silniejsza) + podwinięcie przy opadaniu;
+  - **`Mesh.destroy` nie niszczy geometrii**, więc `OctopusPreview` zwalnia geometrię lin sam (przebudowa skórki i `destroy`);
+  - `OctopusPreview` wymaga teraz `TextureFactory` (ekran startowy, Playground, galeria i gra podają `engine.textures`).
+- **`HeroFx`:** pula sprite'ów pod bohaterem (`hero/fx/ink`, `bubble`, `ring`, `suction-marks`, `spark`), ruch liczony ręcznie czasem świata, bez tweenów per cząsteczka; iskry w osobnej warstwie `add`. Gdy pula jest pełna, bierze cząsteczkę najbliższą końca. Docelowo może ją przejąć `ParticlePool` (M1).
+- **Opadanie:** `fallWorry(vx, vy)` (z testem): szybkie, głównie pionowe opadanie → szersze oczy, macki nad głową, głowa w pionie. Zwykłe opadanie pod grawitacją też zostaje w pionie; głową w dół Oktuś leci tylko przez 0,45 s po strzale w dół.
+- **Kontakt (I4):** pierścień na powierzchni w kolorze kontaktu, szkło (squash, zaskoczone oczy, ślad przyssawek ~1,5 s; próg 160 px/s i cooldown 0,3 s, bo ślizg po szkle wysyła kontakt co krok), membrana (mocny squash, rozbłysk odnowienia).
+- **Stany specjalne (I5):** dysza (drżenie, szybsze macki, wirujące bąbelki), porażenie (iskry, szerokie oczy), trafienie (skurcz, czerwony błysk), porażka (opadanie i blaknięcie przez 1 s, bąbelki), beat (macki zwalniają, zerknięcie w najbliższe okno: `LabBackdropView.windowNear`), pokrywa zbiornika (zdziwienie, drżenie), finał (`launchPlayer`: mocny stretch, rozejrzenie się, mocniejszy blask). W spoczynku oczy śledzą ostatni dotyk przez 1,6 s.
+- **Galeria:** zakładka Oktuś ma wiersze blasku, celowania, strzału i lotu, kontaktu oraz stanów specjalnych w pętlach.
+- Smoke przechodzi w całości; typecheck i 216 testów zielone.
+
+### Limit 60 fps (część P3, 2026-12-17)
+
+- **Pixi `ticker.maxFPS` się nie nadaje:** obcina czas między klatkami do pełnych milisekund, więc na ekranie 120 Hz dwa odświeżenia (16,66 ms) liczy jako 16 ms < 16,67 ms i przepuszcza co trzecie odświeżenie (~40 fps).
+- **`engine/FrameGate`** (czysta logika z testem): sumuje prawdziwy czas z tolerancją 3 ms i przenosi resztę. 60 Hz → każda klatka, 120 Hz → co druga (równo), 90/144 Hz → średnio ok. 60, długa przerwa → jedna klatka, nie seria.
+- `Engine` zatrzymuje wbudowaną pętlę tickera i wywołuje `app.ticker.update(now)` z własnego `requestAnimationFrame` tylko w przepuszczonych klatkach. Render, fizyka i `PerfMonitor` widzą więc tylko prawdziwe klatki gry. Smoke przechodzi.
+
+### N1–N3 — syntezowany dźwięk (2026-12-17)
+
+- **`WebAudioBackend`** pod fasadą `AudioManager` (API bez zmian, doszły `startLoop`/`stopLoop`, `setAimTone`, `setMuffle`, `stopAll`):
+  - `AudioContext` powstaje i wznawia się przy pierwszym `pointerdown`/`keydown`; wcześniej każde wywołanie jest cichym no-opem, a bez Web Audio (testy) nic nie rzuca;
+  - szyny `music` i `ambient` przez wspólny LPF (na razie otwarty; bullet-time go przymyka), `sfx` czysty;
+  - `VoiceLimiter`: max 12 głosów i ten sam dźwięk nie częściej niż co 40 ms;
+  - ustawienia (wyciszenie, głośność muzyki i efektów) w `localStorage` (`audioSettings`, test z podstawionym magazynem).
+- **`sfxSynth`:** receptury jako dane (warstwy oscylatora i filtrowanego szumu, obwiednia, glissando, powtórzenia) dla wszystkich 36 `SoundId`; test kompletności i zakresów. Sprawdzone renderem offline w Chromium (szczyt 0,08–0,47, nic nie przesterowuje). Telegraphy (dysza, siatka, zacisk, syrena) podgłośnione, żeby były wyraźne.
+- **Pętla `hall_machines`** (buczenie silnika z pulsem LFO i dudnieniem) gra, gdy Oktuś jest w hali lub do 500 px od niej i hala pracuje; cichnie po zwarciu czujnika.
+- **Nowe hooki (N3):** ton celowania rosnący z siłą naciągu, bullet-time (`bullet_in`, przymknięcie LPF, `bullet_out` po beacie na zegarze świata), szkło i membrana (głośność od prędkości uderzenia), stuknięcie w szybę i klik panelu (reakcje naukowców), drzwi i pompy śluzy, wyłączenie hali, sting porażki i nowej sekcji, `ui_back`.
+- **Galeria → Audio:** konsola ze wszystkimi `SoundId`, przełącznik pętli hali i przemiatanie tonu celowania.
+- Muzyka nadal cicha: warstwy `MusicDirector` to N5 (po przeglądzie R, zgodnie z kolejnością).
+
+### M1 — pula cząsteczek świata (2026-12-17)
+
+- **`vfx/ParticleSim`:** stan cząsteczek w tablicach typowanych (pozycja, prędkość, opór wody, wyporność, kołysanie, życie, krzywe skali i alfy, obrót, klatka atlasu, tint). Po konstrukcji nic nie alokuje (test). Gdy budżet jest pełny, zastępuje cząsteczkę najbliższą końca.
+- **`vfx/ParticlePool`:** `ParticleContainer` v8 z `addParticle` raz na starcie (recykling, bez add/remove), `dynamicProperties` dla pozycji, obrotu, skali, klatki i koloru, `boundsArea` ustawione. Martwe cząsteczki mają alfę 0.
+- **`vfx/vfxAtlas`:** atlas `vfx` (`vfx/bubble`, `soft`, `spark`, `mote`, `puff`) — jedno źródło, więc pula to jedno wywołanie rysowania; klucze do podmiany w Etapie Q.
+- **`vfx/emitters`:** `bubbles`, `cloud` (dyfuzja: stożek, mocny opór, rośnięcie), `sparks`, `RateEmitter` (emisja ciągła bez dryfu, bez zaległości po wyłączeniu, limit po zacięciu klatki). Jeden obiekt specyfikacji na wszystkie wywołania.
+- **`vfx/WorldVfx`:** dwie pule (70% `normal`, 30% `add`) w `GameplayScene` pod bohaterem. Budżet z presetu jakości (400 / 200 / 120), czyszczona przy respawnie, liczona czasem świata.
+- `HeroFx` (I) zostaje osobną małą pulą sprite'ów: ma własne tekstury bohatera i działa również w galerii. Przeniesienie go do `WorldVfx` niczego by nie dało przy ~80 cząsteczkach.
+
+### J1 — powierzchnie (2026-12-17)
+
+- **`LabSurfacesView`** (slot `surfaces`, poziom 1 i poligon Etapu 1). Każda bryła to `NineSliceSprite` z atlasu `surfaces` (`surface/<typ>`, ramki 12 px), rozmiar przez `width`/`height`. Środek tekstury jest gładki, więc rozciąganie nie rozmazuje wzoru. Detale to sprite'y z tego samego atlasu: nity w dwóch rzędach (jeden na cienkich półkach), prążkowane nakładki na grubej stali, ukośne połyski i krople na szkle, strzałka kierunku na membranie.
+- **Bez `cacheAsTexture`:** cała warstwa to jedno źródło tekstury, więc i tak batchuje się w 1–2 wywołania rysowania. Cache 16 000 px poziomu przy DPR 2 kosztowałby dziesiątki MB pamięci GPU. Zamiast tego culling pasmowy: bryły po swoim zakresie Y, detale w pasach po 512 px.
+- **Membrany** oddychają w spoczynku (grubość ±1,2 px) i przy odbiciu uginają się w poprzek z elastycznym powrotem (zegar świata, `overwrite`). Rozmiar liczy czysta funkcja `padSize`.
+- **Paski BHP** (`surface/hazard-stripes`) to osobna tekstura, nie w atlasie: `TilingSprite` przełącza swoje źródło na próbkowanie `repeat`. Poziom 1 nie ma brył `HAZARD`.
+- **Greybox:** `GreyboxWorldView.surfaces` (bryły, membrany, etykiety sekcji) jest greyboxem slotu `surfaces`. Strefy, krewetki i wrogowie animują się w obu trybach (sztukę dostaną w K8). Woda kanału przeszła do slotu `backdrop` (J2).
+- Układ detali (`surfaceLayout`) to czyste funkcje z testami: wszystko leży w obrysie bryły, a strzałka wskazuje kierunek wybicia.
+
+### J2 (S1–S2) — paralaksa (2026-12-17)
+
+- **`LabParallaxView`** to sztuka slotu `backdrop`: zastępuje greyboxową wodę kanału.
+  - Woda jest gradientem palety sekcji (`bgTop` → `bgBottom`) na paśmie widocznym na ekranie, mieszanym na granicach sekcji (`sectionPaletteAt`).
+  - Trzy warstwy: `far` 0,18, `mid` 0,5 i `near` 1. Każda jest podbarwiona swoim tokenem palety (`far`, `mid`, `structure`), więc białe kawałki atlasu `backdrop` przyjmują kolor sekcji.
+  - Warstwy mają alfę 0,4 / 0,55 / 0,8. Pierwsza wersja z pełną alfą zagłuszała trasę (zasada trzech planów).
+- **Dane** (`level1Parallax.ts`): element podaje świat Y, na którym zrównuje się z kamerą. Warstwa przesuwa się o `kamera · (1 − f)`, a element leży w niej na `y · f`. Testy sprawdzają wyrównanie, wolniejszy dryf i to, że wszystko leży w kanale i w S1–S2.
+- **S1:** ogromne okno na ocean z ramą (9-slice) i szprosami, dwie kratownice wieży, kładki, wirówka, rury zasilające z kołnierzami, tablica `3000 m · QUARANTINE`. **S2:** dryfujące refleksy światła, wysokie akwaria w chromowanych ramach (cień ryby, wodorosty), wirówka, kładka, kratownica, tablica `2850 m · AQUARIUM COLUMN`.
+- Preset `low` (2 warstwy paralaksy) pomija warstwę środkową. Tablice to osobne tekstury (`backdrop/sign/<tekst>`), niepodbarwiane.
+- Istniejące okna z naukowcami, zbiorniki i panele zostają w świecie (współczynnik 1): skrypt i spojrzenie bohatera opierają się na ich pozycjach. Lepszą oprawę dostaną w J5 i L.
+
+### J4 — światło stanu stacji (2026-12-17)
+
+- **`LabLighting`** to sztuka slotu `lighting`. W greyboxie zostaje płaski wash za światem i proste koguty z `LabBackdropView`.
+  - **Świat** (pod blackoutem): lampy sufitowe ze stożkami `add`, koguty z dwiema obracającymi się smugami `add` i poświatą. Wszystkie sprite'y `add` leżą razem, więc `normal` i `add` się nie przeplatają (jeden przełącznik blend mode).
+  - **Ekran** (nowa warstwa `GameplayScene.screenFront`, nad światem i pod HUD): wash stanu jako `multiply`, który barwi bez rozjaśniania i pulsuje w stanach alarmowych, oraz winieta z jednego gradientu. Winieta jest mocna u góry i u dołu, a słaba po bokach (35%), bo tam leżą krawędzie ścian.
+- **Wygląd jako czyste funkcje** (`lightingLooks`, testy):
+  - `NOMINAL`/`ANOMALY`/`PURGE`: lampy świecą równo na biało;
+  - `WARNING`: ciepłe, słabsze, z krótkimi zanikami z deterministycznego szumu;
+  - alarmy: przygaszona czerwień;
+  - `BLACKOUT`: zgaszone.
+
+  Koguty kręcą się tylko w alarmie. Przy reduced-motion nie ma migotania, koguty obracają się wolno, a puls jest płytki.
+- Rozmieszczenie lamp to `LEVEL1_BACKDROP.lamps` (cały poziom). Koguty biorą istniejące pozycje `beacons`.
+- Tekstury: atlas `light` (`light/cone`, `lamp`, `halo`, `beam`, `beacon`), wypieczone miękkie kształty zamiast filtrów blur. Pasy winiety biorą `backdrop/gradient`. Kolory z nowego `LIGHT_PALETTE`.
+
+### K2 — dysze (2026-12-17)
+
+- **Sztuka przeszkód po typach:** `HazardArt` (`ui/gameplay/hazardArt.ts`) przejmuje wybrane typy (`jets`, `nets`, …). `LabHazardsView` dostał `skip` i dalej rysuje typy bez sztuki, także swoje statyczne części per typ. W trybie greybox (`V`) wszystko wraca do starego widoku. Dzięki temu sztuka może dochodzić typ po typie, bez dziur w poziomie.
+- **`JetView`:** stalowy kielich z kratką (`hazard/jet/nozzle`, `grille`) obrócony na oś strumienia, podświetlone wnętrze (`add`, nad blackoutem) i dioda na dyszach pulsacyjnych. Wszystko z `jetLook`, `diodeLook` i `housingShake` (K1).
+  - **Strumień:** bąbelki w dwóch rozmiarach z puli `WorldVfx` (wspólny budżet jakości), `RateEmitter` proporcjonalny do długości i siły strumienia. Bąbelki przyspieszają w strefie i rozpraszają się na końcu (kołysanie, wzrost).
+  - **Telegraph:** kilka dużych, wolnych bąbelków i drżąca kratka. Po wygaśnięciu zostaje resztka bąbelków (`recover`).
+  - Dysze poza pasmem kamery nie emitują i nie zbierają zaległości.
+
+### K3 — siatki i ramiona hali (2026-12-17)
+
+- **`NetArmView`** (`nets`):
+  - **Obudowa** z opaską BHP na czole. W hali to śliska, lakierowana obudowa z panelami i połyskiem. Drży w telegraphie (`housingShake`).
+  - **Teleskop i głowica:** trzy segmenty dzielą długość trzonu, a obręcz z napiętą siatką (w hali pomarańczowy chwytak) stoi dokładnie tam, gdzie hitbox głowicy. Overshoot pochodzi z logiki (`extension`), więc wygląd nigdy nie odjeżdża od kolizji. Obręcz jest czerwona, gdy razi.
+  - **Telegraph:** przerywany obrys zasięgu rośnie od bursztynu do czerwieni (`netLook`). Ramiona hali dodają snop światła z czujnika (`add`).
+  - **Dioda i soczewka:** czerwone oko pulsuje, a oślepione zakrywa plama tuszu.
+  - **Wyłączenie przez czujnik grupowy:** dioda gaśnie, z obudowy lecą iskry (`WorldVfx`), a głowica opada bezwładnie (`EASES.limpDrop` na zegarze świata). Ramiona grupy gasną kolejno (`shutdownDelay`). Po restarcie z wyłączoną grupą poza końcowa ustawia się bez animacji.
+- Poza zakresem K3: „łapanie” siatki przy porażce. Czujnik grupowy i jego kable to K4 (nadal greybox).
+- Poligon Etapu 1 dostał tę samą oprawę dysz i siatek (stanowisko maszyn w wyglądzie hali).
+
+### M2 — bąbelki otoczenia (2026-12-17)
+
+- **`LabAmbientFx`** (część sztuki slotu `backdrop`):
+  - kratki w ścianach (`backdrop/grate`, podbarwione paletą sekcji) z cienką kolumną bąbelków;
+  - drobne bąbelki w tubach `FEED`;
+  - nieszczelne kołnierze rur, które co 2,5–6 s puszczają serię bąbelków;
+  - pojedyncze bąbelki dryfujące w całym kanale (~1,4/s).
+- Wszystko idzie do puli `WorldVfx` (wspólny budżet jakości). Źródła emitują tylko w paśmie kamery i nie zbierają zaległości. Pozycje kratek i nieszczelności są w `LEVEL1_BACKDROP` (S1–S2 w pionowym wycinku). Kołnierze pokrywają się z rurami warstwy bliskiej paralaksy.
+
+### M3 — atrament (2026-12-17)
+
+- **`InkCloudView`** (`ink`): chmura ze strzału to 6 miękkich kłębów (`hazard/ink-cloud`, ciemny rdzeń, słaby cyjanowy brzeg). Kłęby rozjeżdżają się na zewnątrz i rosną, a chmura blednie z `strength`, więc tusz się rozpływa zamiast znikać kółkiem. Zasięg wizualny trzyma się promienia, który oślepia czujniki. Kształt jest losowany per chmura, sprite'y pochodzą ze stałej puli (6 chmur).
+- **Rozbryzg na soczewce:** zdarzenia `netBlinded` i `sensorTripped` wołają `WorldVfx.inkSplash`: ciemne kłęby we wszystkie strony i cyjanowe błyski mokrego tuszu (`add`). Przy czujniku grupowym rozbryzg jest większy. Plama na soczewce została z K3.
+- Pierwsza wersja kłębów miała mocny cyjanowy brzeg i wyglądała jak bańki. Brzeg osłabiony do 5%.
+
+### L7 — prolog w pełnej oprawie (2026-12-17)
+
+- **`TankView`** to wygląd drzwi `tank-lid` w trybie oprawy. Nowy mechanizm `GameplayScene.useDoorArt` (`DoorArt` w `DoorsView`) pozwala jednym drzwiom zastąpić greybox, a pozostałe drzwi zostają szare do L8/L10.
+  - **Zbiornik:** szkło lekko podbarwione wodą, odblaski na tylnej i przedniej szybie (przednie nad bohaterem, bardzo słabe), napowietrzacz na dnie z leniwym strumieniem bąbelków (pod zamkniętą pokrywą pękają tuż pod nią).
+  - **Zamek i pokrywa:** zatrzask odskakuje z obłokiem pary (`WorldVfx.puff`), a pokrywa po 0,06 s odskakuje na zawiasie (`back.out` na zegarze świata). Tekstury w atlasie `tank` (`tank/lid`, `latch`, `aerator`, `sheen`, `diode-housing`), kolory w `TANK_PALETTE`.
+  - **Dioda:** stałe cyjanowe światło, a po otwarciu twarde pomarańczowe miganie 2,5 Hz (`tankDiodeLook`, testy). Przy reduced motion jest to wolny puls, który nie gaśnie.
+- **Kolumna bąbelków** przy pokrywie idzie teraz przez `WorldVfx` (szybki rdzeń i szerszy, wolniejszy rozprysk; przy reduced motion połowa) zamiast greyboxowych kółek. Dotyczy obu wyglądów.
+- **Lampy przygasają:** `LabLighting.update` dostaje `dip` z migotania skryptu (`GameplayScene.lightDip`), więc stożki lamp gasną razem z ekranem.
+- **Dźwięk:** nowy `lock_hiss` (klik i syk, syntezowany) w kroku skryptu na 0,8 s, tuż przed `lid_pop`.
+
+### L1–L3 — naukowcy za szybą, nocna warta i galeria (2026-12-17)
+
+- **`ScientistRig`** (`view/scientists/`) to postać z części: nogi, tułów, głowa z oczami (okulary u młodego), dwie ręce (ramię i przedramię) oraz rzecz w prawej dłoni (kubek, notatki). Warianty: naukowiec, młody, szef, technik (kask, kombinezon z odblaskiem). Części siedzą w atlasie `scientist` (`scientist/<wariant>/<część>`); każda jest rysowana od swojego stawu, więc rysowany plik podmienia ją bez zmian w rigu (`RIG` opisuje stawy).
+- **Poza jako dane:** `RigPose` (x, głębokość względem szyby, krok, pochylenie, spojrzenie, skinienie, ręce, łokcie, szeroko otwarte oczy, trzymanie, mgiełka oddechu). GSAP animuje tylko ten obiekt, a rig co klatkę przepisuje go na części. Pętle idle (pochylenie nad notatkami z pisaniem, oddech, szarpanie dźwigni po `runLevers`) liczą się z czasu, tylko gdy okno jest w kadrze. Przy reduced motion są wyłączone.
+- **Choreografie** (`scientistScenes.buildReaction`) to osie czasu z etykietami i parametrem pozycji dla wszystkich 10 reakcji skryptu. `endReaction` to `progress(1, true)` tej samej osi: restart dostaje tę samą pozę końcową bez efektów ubocznych. Test sprawdza, że skok na koniec daje to samo co odegranie, dla każdej reakcji.
+  - **Nocna warta:** głowa gwałtownie do szyby, kubek na biurko, 3 kroki do szyby, dłoń na szkle, mgiełka oddechu.
+  - **Galeria:** stukający podchodzi i stuka 3 razy (kręgi na szybie, każde stuknięcie to osobny `glass_tap` z hooka, więc dźwięk zgadza się ze zwolnionym beatem). Klikający odwraca się do panelu i klika: lampki panelu zmieniają kolor na czerwony, a **światło biegnie kablami** (`cableRoute`, testy) wzdłuż ścian szybu do obudów 4 siatek S2 i rozbłyska przy każdej. Kable zostają przygaszone na czerwono. Młody upuszcza notatki, cofa się w głąb pokoju z rękami przy piersi i szeroko otwartymi oczami.
+- **`LabWindowsView`:** pokój (ściana, podłoga, szafka), maszyneria (`window/console` z monitorami i krzywą bioluminescencji, `panel` z lampkami, `levers`, `lever`, `button` z odchylaną osłoną). Wszystko za szybą idzie przez **filtr szyby**: przygaszenie i chłodny tint dziedziczony z kontenera, bez filtrów. Na wierzchu szyba, ukośne refleksy, mgiełka i rama NineSlice (`window/frame`). Maska stencil przycina pokój do okna. Okna i kable poza pasmem kamery są ukryte. Szare okna (`LabBackdropView.windows`) zostają jako greybox slotu `backdrop`.
+- Pozostałe okna (technik, operatorzy, szef z młodym) już używają rigu i prostych wersji swoich choreografii. Pełna oprawa tych scen (schody i para u technika, osłona i koguty u szefa, sterownia hali) zostaje w L4–L6 i L11.
+- **Galeria oprawy:** zakładka „Naukowcy” pokazuje każde okno poziomu z przyciskami reakcji z jego skryptu, z przełącznikiem „Natychmiast” (restart) i „Od nowa”.
+
+### O1 — HUD według designu (2026-12-18)
+
+- **`Hud`** składa się z kawałków atlasu `ui` (`ui/pill`, `octopus`, `glow`, `bar-track`, `bar-fill`, `drop`):
+  - **Pigułka głębokości:** ciemna, półprzezroczysta, z cyjanowym brzegiem (NineSlice) na środku u góry. Liczba to `BitmapText` z fontu `HudDigits` (`BitmapFont.install` raz, rozdzielczość 2, tylko cyfry, spacja i „m”). Zmiana wartości przesuwa tylko glify, bez rysowania canvasu. Pod pigułką sekcja (`Text`, zmienia się tylko z sekcją).
+  - **HP:** małe koralowe ośmiorniczki z poświatą (`add`) po prawej. Utracona ośmiorniczka gaśnie do grafitu i podskakuje (`back.out`).
+  - **Pasek atramentu** pod nimi, z ikoną kropli: jasny turkus, bursztyn poniżej jednego minimalnego strzału. Podczas celowania koszt strzału odcina się jako pulsujący jasny odcinek, więc widać, ile zostanie (`inkBarLook`, testy). Pusty zbiornik przy próbie strzału miga na czerwono.
+- Pełny ciemny pas pod HUD zastąpiony gradientem, który zanika w dół, więc świat jest widoczny do samej góry ekranu.
+- HUD dalej bez render group (kilkanaście obiektów). Animacje UI są na globalnej osi GSAP.
+
+### R1 — czas przejścia botem (2026-12-18)
+
+Metoda F3 z planu 02: `checkSectionRoute` znajduje trasę bez krewetek, a `replayRoute` gra ją w prawdziwym runtime ze wszystkimi zagrożeniami i pościgiem. `aimDelayS` to czas celowania przed każdym strzałem, jak u człowieka. Czasy w sekundach, bez przerywników (prolog, beaty, śluza, finał) i bez porażek. „!” oznacza, że bot utknął.
+
+| Sekcja | Wysokość (px) | Strzały | 0 s celowania | 0,6 s | 1,0 s |
+| :-- | --: | --: | --: | --: | --: |
+| 1 Kwarantanna | 1800 | 6 | 10,3 | 13,4 | 15,7 |
+| 2 Akwaria | 3000 | 14 | 24,9 | 33,5 | 38,1 |
+| 3 Filtracja | 3000 | 13 | 23,5 | 32,0 | 36,7 |
+| 3b Hala Maszyn | 2400 | 10 | 15,6 | 20,9 | 23,3 |
+| 4 Blokada | 2200 | 10 | 17,4 | 19,3 ! | 28,8 |
+| 5 Szyb | 4000 | 10 | 15,2 | ! | ! |
+| **Razem** | 16 400 | 63 | **107** | ok. 128 | ok. 148 |
+
+- **Wynik:** bot bez celowania potrzebuje 1:47 (plan 02: ok. 80 s przed halą i wydłużeniem szybu). Z ludzkim celowaniem (0,6–1 s na strzał) to ok. 2:10–2:30 bez przerywników i porażek, czyli 10–25% ponad cel 1,5–2 min.
+- **Decyzja o skróceniu:** na razie bez cięć. Długość oceni playtest R2 na telefonie (bot nie gra jak człowiek, a hala i szyb dają przerwy w tempie). Jeśli R2 potwierdzi, że poziom jest za długi, pierwszym kandydatem jest **Sekcja 3 (Filtracja, 3000 px, 32 s z celowaniem)**. Ma rytm podobny do S2 i nie ma jeszcze oprawy, więc cięcie nic nie kosztuje. Trzeba to rozstrzygnąć przed oprawą S3.
+- **Pościg po wydłużeniu szybu:** przy `CHASE_BASE_SPEED` 200 (strojone w F3 dla szybu 2400 px) bot celujący 0,4 s na strzał był łapany. F3 zakładało, że ostrożny gracz ma ok. 150 px zapasu. Przegląd tempa (minimalny zapas w px; X = złapany albo utknął):
+
+  | Tempo (px/s) | ×1, 0 s | ×1, 0,4 s | ×1,25, 0 s |
+  | --: | --: | --: | --: |
+  | 160 | 400 | 321 | 379 |
+  | 170 | 400 | 248 | 351 |
+  | **180** | **379** | **131** | **304** |
+  | 200 | 319 | X | 169 |
+
+  Zmienione na **180**: płynny gracz czuje grodzie (zapas spada poniżej startowych 400 px), a celujący 0,4 s widzi wskaźnik bliskości, ale przechodzi. Nowy test `the chase presses a careful climber (0.4 s of aiming per shot) without catching them` pilnuje tej granicy.
+- **Do R2 (playtest):**
+  - Przy celowaniu ≥ 0,6 s bot utyka na dwóch miejscach, niezależnie od pościgu:
+    - w Blokadzie wahadło `wire-6` (y ≈ −11 856) trafia gracza, który celuje na ścianie;
+    - w Szybie ostatnia półka przed zaworem (344, −15 430) leży w zasięgu zacisku `clamp-3-right`.
+  - Bot planuje tylko czekanie przed strzałem, a nie bezpieczne miejsce na celowanie. Człowiek może tam po prostu szybciej strzelić. Do sprawdzenia ręcznie, czy te miejsca nie są pułapką.

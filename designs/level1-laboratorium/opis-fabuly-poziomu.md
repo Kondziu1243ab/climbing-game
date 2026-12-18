@@ -38,7 +38,7 @@ Naukowcy nie są przeciwnikami, z którymi gracz walczy bezpośrednio — znajdu
 | **`2850 m – 2600 m`** | **Galeria Obserwacyjna (2 naukowców)** | Jedna osoba stuka palcem w szkło, druga gwałtownie klika w panel ścienny — w tym momencie uruchamiają się wysięgniki z siatkami przechwytującymi. Widać wyraźnie, że to ludzie sterują pułapkami. |
 | **`2600 m – 2350 m`** | **Kładka Techniczna (Technik przy zaworach)** | W tle za bulajami widać postać biegnącą po schodach równolegle do szybu i szarpiącą dźwignie ciśnieniowe — to próba odcięcia dysz i zablokowania filtrów. |
 | **`2350 m – 2270 m`** | **Sterownia Hali Maszyn (Operator hali)** | Za szybą sterowni, na wysokości czujnika grupowego, operator pilnuje ramion z siatkami. Gdy Oktuś oślepi czujnik atramentem i maszyny gasną, operator dwa razy uderza pięścią w konsolę (ekran zapala się na czerwono), cofa się i bezradnie rozkłada ręce. Scenka jest nagrodą dla gracza, który zrobił zwiad: widać, że to on przechytrzył ludzi. |
-| **`2350 m – 2180 m`** | **Centrum Kontroli Blokady (Główny Badacz)** | Gdy Oktuś omija strefę wysokiego napięcia, sylwetka w centrum dowodzenia zamyka dłoń na czerwonym przycisku awaryjnym. Na ekranach pojawia się napis `LOCKDOWN` — uruchamia się finałowa sekwencja grodzi. |
+| **`2270 m – 2180 m`** | **Centrum Kontroli Blokady (Główny Badacz)** | Gdy Oktuś omija strefę wysokiego napięcia, sylwetka w centrum dowodzenia zamyka dłoń na czerwonym przycisku awaryjnym. Na ekranach pojawia się napis `LOCKDOWN` — uruchamia się finałowa sekwencja grodzi. |
 
 ---
 
@@ -67,7 +67,11 @@ W Sekcji 4 naukowcy odcinają zasilanie, by spowolnić ucieczkę. Przez chwilę 
 * **Wydarzenia:** Aby ominąć zamknięte główne windy transportowe, Oktuś wbija się w pionowy pion rur filtracyjnych i pomp głębinowych.
 * **Detale fabularne:** Wstrząsy sejsmiczne z prologu lub przeciążenie sieci stacji dają o sobie znać — pęknięte osłony odsłaniają przewody pod napięciem, a rozszczelnione dysze wyrzucają potężne słupy bąbelków. Krewetki zasysane przez system filtracji stają się naturalnym paliwem dla dalszego lotu ośmiornicy.
 
-### Beat 4 — Węzeł Blokady: Wyścig z Decyzją Człowieka (`2350 m – 2180 m`)
+### Beat 3b — Hala Maszyn: Przechytrzyć Ludzi (`2350 m – 2270 m`)
+* **Wydarzenia:** Za śluzą otwiera się ogromna hala produkcyjna pełna robotycznych ramion z siatkami. Maszyny zasysają wodę w dół, a operator w sterowni pilnuje ich pracy.
+* **Detale fabularne:** Pierwsze miejsce, w którym Oktuś nie tylko ucieka, ale przechytrza ludzi: atrament na czujniku gasi całą halę, a operator bezradnie uderza w konsolę (zob. tabela w §3).
+
+### Beat 4 — Węzeł Blokady: Wyścig z Decyzją Człowieka (`2270 m – 2180 m`)
 * **Wydarzenia:** Oktuś dociera na górne piętra wieży, gdzie oświetlenie jest już zdominowane przez pulsujący alarmowy szkarłat.
 * **Detale fabularne:** Za ostatnim oknem obserwacyjnym naukowcy rezygnują z próby złapania okazu żywcem w sieć i decydują się na **protokół odcięcia sekcji** — wolą zablokować cały szyb wentylacyjny, byle obiekt nie wydostał się poza obręb stacji. Na chwilę przed wejściem do głównego szybu zapada krótka cisza: ostrzegawcze żółte światła zmieniają się w ciągłą syrenę.
 

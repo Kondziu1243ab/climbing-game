@@ -1,0 +1,436 @@
+import gsap from 'gsap';
+import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
+import type { AnimClock } from '../../../../anim/AnimClock';
+import { hazardTextures } from '../../../../art/hazardTextures';
+import { lightTextures } from '../../../../art/lightTextures';
+import { WINDOW_PALETTE as P } from '../../../../art/palette';
+import { scientistTextures, type ScientistTextures } from '../../../../art/scientistTextures';
+import type { TextureFactory } from '../../../../art/TextureFactory';
+import { WINDOW_FRAME_SLICE, windowTextures, type WindowTextures } from '../../../../art/windowTextures';
+import type { ScientistReaction } from '../../../../game/script/LevelScript';
+import { inBand, type WorldBand } from '../../../../ui/gameplay/worldBand';
+import type { ObservationWindow } from '../../level1Backdrop';
+import { cableRoute, pointAlong, routeLength, type RoutePoint } from './cableRoute';
+import { copyPose, restPose, type RigPose } from './rigPose';
+import { buildReaction, endReaction, type SceneSpots } from './scientistScenes';
+import { ScientistRig, type IdleLoop } from './ScientistRig';
+
+/** Reactions after which the machinery of the room stays switched on (red). */
+const PRESSES: ReadonlySet<ScientistReaction> = new Set(['pressPanel', 'cutPower', 'pressButton', 'slamConsole']);
+const FRAME_PAD = 5;
+const BAND_PAD = 20;
+/** Cables hug the shaft walls just inside the world edge. */
+const CABLE_WALL_INSET = 6;
+const CABLE_LIGHT_SPEED = 650;
+const CABLE_GAP = 0.12;
+
+interface Person {
+  id: string;
+  rig: ScientistRig;
+  rest: RigPose;
+  idle: IdleLoop;
+  fog: Sprite;
+  /** The item once put down (mug on the desk, notes on the floor). */
+  putDown: Sprite | null;
+  room: Room;
+}
+
+interface Cable {
+  route: RoutePoint[];
+  pieces: Sprite[];
+  spark: Sprite;
+  flash: Sprite;
+  top: number;
+  bottom: number;
+  state: { t: number; flash: number; lit: number };
+}
+
+interface Room {
+  def: ObservationWindow;
+  root: Container;
+  interior: Container;
+  glass: Container;
+  people: Person[];
+  /** Screens, panel lamps: flicker and switch to red when the machinery is pressed. */
+  lights: { sprite: Sprite; idle: number }[];
+  /** Tap ripples still spreading on the glass. */
+  rings: Sprite[];
+  cover: Sprite | null;
+  cables: Cable[];
+  on: boolean;
+  flash: { a: number };
+}
+
+/**
+ * Observation windows in their art look (plan 03, L1–L3, §3.5): a room behind armoured glass
+ * with its machinery and the scientists as `ScientistRig`s. Everything behind the pane goes
+ * through the glass filter (dimmed, cooled by the container tint) under a chrome frame, diagonal
+ * reflections and the breath mist; a stencil mask keeps the people inside the window.
+ *
+ * Reactions are GSAP timelines on the world clock (`scientistScenes`); `instant` jumps them to
+ * their end pose. The gallery panel sends light along its cables to the net housings.
+ * Rooms off screen are hidden and do not run their idle loops.
+ */
+export class LabWindowsView {
+  public readonly container = new Container({ label: 'lab-windows' });
+  private readonly cablesLayer = new Container({ label: 'window-cables' });
+  private readonly rooms: Room[] = [];
+  private readonly people = new Map<string, Person>();
+  private readonly tex: WindowTextures;
+  private readonly sci: ScientistTextures;
+  private readonly cableTexture: Texture;
+  private readonly halo: Texture;
+  private readonly point = { x: 0, y: 0 };
+  private time = 0;
+
+  constructor(
+    windows: readonly ObservationWindow[],
+    textures: TextureFactory,
+    private readonly clock: AnimClock,
+    private readonly worldWidth: number,
+    /** A finger hits the glass (the scene plays the knock). */
+    private readonly onTap: () => void = () => {},
+  ) {
+    this.tex = windowTextures(textures);
+    this.sci = scientistTextures(textures);
+    this.cableTexture = hazardTextures(textures).cable;
+    this.halo = lightTextures(textures).halo;
+    this.container.addChild(this.cablesLayer);
+    for (const def of windows) this.rooms.push(this.buildRoom(def));
+  }
+
+  /** Plays a scientist's reaction; `instant` jumps to its end pose (restarts). */
+  public react(id: string, reaction: ScientistReaction, instant: boolean): void {
+    const person = this.people.get(id);
+    if (!person) return;
+    const room = person.room;
+    const pose = person.rig.pose;
+    gsap.killTweensOf(pose);
+    const spots = this.spots(person);
+    person.rig.idle = reaction === 'idle' ? person.idle : reaction === 'runLevers' ? 'tug' : 'breathe';
+    if (instant) {
+      endReaction(reaction, pose, spots);
+      if (PRESSES.has(reaction)) this.switchOn(room, true);
+      return;
+    }
+    const tl = this.clock.sequence();
+    buildReaction(tl, reaction, pose, spots, {
+      tap: () => {
+        this.tapRing(person);
+        this.onTap();
+      },
+      press: () => {
+        this.switchOn(room, false);
+        if (reaction === 'pressPanel') this.runCables(room);
+      },
+      flash: () => this.flashLights(room),
+    });
+  }
+
+  /** Back to the start of the level (before a restart replays the script). */
+  public reset(): void {
+    for (const room of this.rooms) {
+      gsap.killTweensOf(room.flash);
+      room.flash.a = 0;
+      room.on = false;
+      for (const ring of room.rings) {
+        gsap.killTweensOf([ring, ring.scale]);
+        ring.destroy();
+      }
+      room.rings.length = 0;
+      if (room.cover) {
+        gsap.killTweensOf(room.cover);
+        room.cover.rotation = 0;
+      }
+      for (const cable of room.cables) {
+        gsap.killTweensOf(cable.state);
+        cable.state.t = 0;
+        cable.state.flash = 0;
+        cable.state.lit = 0;
+      }
+      for (const person of room.people) {
+        gsap.killTweensOf(person.rig.pose);
+        copyPose(person.rig.pose, person.rest);
+        person.rig.idle = person.idle;
+      }
+    }
+  }
+
+  public update(dt: number, band: WorldBand, reduced: boolean): void {
+    this.time += dt;
+    const flicker = reduced ? 0.9 : 0.85 + Math.sin(this.time * 9) * 0.08;
+    for (const room of this.rooms) {
+      const { def } = room;
+      const shown = inBand(band, def.y - BAND_PAD, def.y + def.h + BAND_PAD);
+      room.root.visible = shown;
+      for (const cable of room.cables) this.updateCable(cable, band);
+      if (!shown) continue;
+      const blink = room.flash.a > 0 ? 1 - room.flash.a * 0.6 : 1;
+      for (const light of room.lights) {
+        light.sprite.tint = room.on ? P.panelOn : light.idle;
+        light.sprite.alpha = flicker * blink;
+      }
+      for (const person of room.people) {
+        const rig = person.rig;
+        rig.apply(dt, !reduced);
+        const fog = rig.pose.fog;
+        person.fog.visible = fog > 0.01;
+        if (person.fog.visible) {
+          rig.face(this.point);
+          person.fog.position.set(this.point.x, this.point.y + 4);
+          person.fog.alpha = fog * (reduced ? 1 : 0.8 + 0.2 * Math.sin(this.time * 1.9));
+        }
+        if (person.putDown) {
+          const down = !rig.holding;
+          if (down && !person.putDown.visible && def.prop !== 'console') person.putDown.x = rig.pose.x + 7;
+          person.putDown.visible = down;
+        }
+      }
+    }
+  }
+
+  public destroy(): void {
+    this.reset();
+    this.container.destroy({ children: true });
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private spots(person: Person): SceneSpots {
+    const def = person.room.def;
+    const chief = person.room.people.find((p) => p !== person && p.rig.pose.x > person.rig.pose.x);
+    return {
+      rest: person.rest,
+      propX: def.x + (def.propX ?? def.w - 20),
+      glassX: def.x + def.w * 0.45,
+      partnerX: chief?.rig.pose.x,
+    };
+  }
+
+  private buildRoom(def: ObservationWindow): Room {
+    const root = new Container({ label: 'window' });
+    const interior = new Container();
+    const glass = new Container();
+    const floorY = def.y + def.h - 4;
+    // The glass filter: everything in the room is dimmed and cooled by the inherited tint.
+    interior.tint = P.filter;
+    interior.alpha = 0.92;
+
+    const wall = new Sprite({ texture: Texture.WHITE, tint: P.wall });
+    wall.position.set(def.x, def.y);
+    wall.setSize(def.w, def.h);
+    const floor = new Sprite({ texture: Texture.WHITE, tint: P.floor });
+    floor.position.set(def.x, floorY - 2);
+    floor.setSize(def.w, def.h - (floorY - 2 - def.y));
+    interior.addChild(wall, floor);
+    const cabinet = new Sprite(this.tex.cabinet);
+    cabinet.position.set(def.x + 8, def.y + 10);
+    interior.addChild(cabinet);
+
+    const room: Room = { def, root, interior, glass, people: [], lights: [], rings: [], cover: null, cables: [], on: false, flash: { a: 0 } };
+    const propX = def.x + (def.propX ?? def.w - 20);
+    let deskTop = floorY;
+    if (def.prop) deskTop = this.buildProp(room, def.prop, propX, floorY);
+
+    for (const placement of def.scientists) {
+      const rest = restPose(def.x + placement.x, {
+        look: placement.look ?? 0,
+        depth: placement.depth ?? 0,
+        hold: placement.item ? 1 : 0,
+        nod: placement.idle === 'desk' ? 0.22 : 0,
+      });
+      const idle: IdleLoop = placement.idle ?? 'breathe';
+      const variant = placement.kind;
+      const rig = new ScientistRig(this.sci, variant, floorY, rest, idle, placement.item ?? null);
+      let putDown: Sprite | null = null;
+      if (placement.item) {
+        putDown = new Sprite(placement.item === 'mug' ? this.sci.mug : this.sci.notes);
+        if (placement.item === 'mug') putDown.position.set(propX - 16, deskTop);
+        else {
+          putDown.position.set(rest.x + 7, floorY);
+          putDown.rotation = 1.35;
+        }
+        putDown.visible = false;
+        interior.addChild(putDown);
+      }
+      interior.addChild(rig.view);
+      const fog = new Sprite({ texture: this.tex.breath, tint: P.breath, visible: false });
+      fog.anchor.set(0.5);
+      glass.addChild(fog);
+      const person: Person = { id: placement.id, rig, rest, idle, fog, putDown, room };
+      room.people.push(person);
+      this.people.set(placement.id, person);
+    }
+
+    // The pane: a faint tint and diagonal reflections over the room.
+    const pane = new Sprite({ texture: Texture.WHITE, tint: P.glass, alpha: 0.07 });
+    pane.position.set(def.x, def.y);
+    pane.setSize(def.w, def.h);
+    glass.addChildAt(pane, 0);
+    for (let x = def.x + 14, i = 0; x < def.x + def.w - 20; x += 46, i++) {
+      const streak = new Sprite({ texture: this.tex.reflection, tint: P.breath, alpha: i % 2 ? 0.07 : 0.12 });
+      streak.position.set(x, def.y);
+      streak.height = def.h;
+      glass.addChildAt(streak, 1);
+    }
+
+    const mask = new Graphics().rect(def.x, def.y, def.w, def.h).fill({ color: 0xffffff });
+    const frame = new NineSliceSprite({
+      texture: this.tex.frame,
+      leftWidth: WINDOW_FRAME_SLICE,
+      rightWidth: WINDOW_FRAME_SLICE,
+      topHeight: WINDOW_FRAME_SLICE,
+      bottomHeight: WINDOW_FRAME_SLICE,
+    });
+    frame.position.set(def.x - FRAME_PAD, def.y - FRAME_PAD);
+    frame.setSize(def.w + FRAME_PAD * 2, def.h + FRAME_PAD * 2);
+
+    // The mask clips the room and the glass, not the frame.
+    const clipped = new Container();
+    clipped.addChild(interior, glass, mask);
+    clipped.mask = mask;
+    root.addChild(clipped, frame);
+    this.container.addChild(root);
+
+    for (const target of def.cables ?? []) room.cables.push(this.buildCable(def, target));
+    return room;
+  }
+
+  /** Room machinery; returns the y of the desk top (where a mug stands). */
+  private buildProp(room: Room, prop: NonNullable<ObservationWindow['prop']>, x: number, floorY: number): number {
+    const add = (texture: Texture, px: number, py: number): Sprite => {
+      const s = new Sprite(texture);
+      s.position.set(px, py);
+      room.interior.addChild(s);
+      return s;
+    };
+    switch (prop) {
+      case 'console': {
+        add(this.tex.console, x, floorY);
+        for (const [dx, dy] of [[-9, -36], [11, -33]] as const) {
+          add(this.tex.monitor, x + dx, floorY + dy);
+          room.lights.push({ sprite: add(this.tex.screen, x + dx, floorY + dy), idle: P.monitor });
+        }
+        return floorY - 20;
+      }
+      case 'panel': {
+        add(this.tex.panel, x, floorY);
+        room.lights.push({ sprite: add(this.tex.panelLights, x, floorY), idle: P.panelIdle });
+        return floorY;
+      }
+      case 'levers':
+        add(this.tex.levers, x, floorY);
+        return floorY;
+      case 'lever':
+        add(this.tex.lever, x, floorY);
+        return floorY;
+      case 'button':
+        add(this.tex.button, x, floorY);
+        room.cover = add(this.tex.buttonCover, x - 8, floorY - 31);
+        return floorY;
+    }
+  }
+
+  private buildCable(def: ObservationWindow, target: RoutePoint): Cable {
+    const wallX = target.x < this.worldWidth / 2 ? CABLE_WALL_INSET : this.worldWidth - CABLE_WALL_INSET;
+    const route = cableRoute(def, def.y + def.h * 0.3, target, wallX);
+    const pieces: Sprite[] = [];
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1];
+      const b = route[i];
+      const piece = new Sprite({ texture: this.cableTexture, tint: P.cable });
+      piece.anchor.set(0, 0.5);
+      piece.position.set(a.x, a.y);
+      piece.rotation = Math.atan2(b.y - a.y, b.x - a.x);
+      piece.width = Math.hypot(b.x - a.x, b.y - a.y);
+      pieces.push(piece);
+      this.cablesLayer.addChild(piece);
+    }
+    const spark = new Sprite({ texture: this.halo, tint: P.cableLight, blendMode: 'add', visible: false });
+    spark.anchor.set(0.5);
+    spark.scale.set(0.35);
+    const flash = new Sprite({ texture: this.halo, tint: P.cableLight, blendMode: 'add', visible: false });
+    flash.anchor.set(0.5);
+    flash.position.set(target.x, target.y);
+    this.cablesLayer.addChild(spark, flash);
+    const ys = route.map((p) => p.y);
+    return { route, pieces, spark, flash, top: Math.min(...ys), bottom: Math.max(...ys), state: { t: 0, flash: 0, lit: 0 } };
+  }
+
+  private updateCable(cable: Cable, band: WorldBand): void {
+    const shown = inBand(band, cable.top - BAND_PAD, cable.bottom + BAND_PAD);
+    const { t, flash, lit } = cable.state;
+    for (const piece of cable.pieces) {
+      piece.visible = shown;
+      piece.tint = lit > 0.5 ? P.cableLight : P.cable;
+      piece.alpha = lit > 0.5 ? 0.3 : 0.9;
+    }
+    cable.spark.visible = shown && t > 0 && t < 1;
+    if (cable.spark.visible) {
+      pointAlong(cable.route, t, this.point);
+      cable.spark.position.set(this.point.x, this.point.y);
+    }
+    cable.flash.visible = shown && flash > 0.01;
+    cable.flash.alpha = flash;
+    cable.flash.scale.set(0.5 + flash * 0.4);
+  }
+
+  /** Light runs from the panel along every cable of the room; the housings flash when it arrives. */
+  private runCables(room: Room): void {
+    room.cables.forEach((cable, i) => {
+      const s = cable.state;
+      gsap.killTweensOf(s);
+      s.t = 0;
+      const tl = this.clock.sequence({ delay: i * CABLE_GAP });
+      tl.to(s, { t: 1, duration: routeLength(cable.route) / CABLE_LIGHT_SPEED, ease: 'none' })
+        .set(s, { lit: 1, flash: 1 })
+        .to(s, { flash: 0, duration: 0.5, ease: 'power2.out' });
+    });
+  }
+
+  /** The room's machinery switches to red; `instant` also lights its cables at once. */
+  private switchOn(room: Room, instant: boolean): void {
+    room.on = true;
+    if (room.cover) {
+      gsap.killTweensOf(room.cover);
+      if (instant) room.cover.rotation = -1.6;
+      else this.clock.to(room.cover, { rotation: -1.6, duration: 0.2, ease: 'back.out(2)' });
+    }
+    if (instant) {
+      for (const cable of room.cables) {
+        gsap.killTweensOf(cable.state);
+        cable.state.t = 1;
+        cable.state.lit = 1;
+        cable.state.flash = 0;
+      }
+    }
+  }
+
+  private flashLights(room: Room): void {
+    gsap.killTweensOf(room.flash);
+    this.clock.fromTo(room.flash, { a: 1 }, { a: 0, duration: 0.6, ease: 'steps(6)' });
+  }
+
+  /** A ripple ring on the glass where the finger hits it. */
+  private tapRing(person: Person): void {
+    person.rig.handR(this.point);
+    const ring = new Sprite({ texture: this.tex.ring, tint: P.breath, alpha: 0.7 });
+    ring.anchor.set(0.5);
+    ring.position.set(this.point.x, this.point.y);
+    ring.scale.set(0.2);
+    const rings = person.room.rings;
+    person.room.glass.addChild(ring);
+    rings.push(ring);
+    this.clock.to(ring, { alpha: 0, duration: 0.5, ease: 'power1.out' });
+    this.clock.to(ring.scale, {
+      x: 1.1,
+      y: 1.1,
+      duration: 0.5,
+      ease: 'power2.out',
+      onComplete: () => {
+        rings.splice(rings.indexOf(ring), 1);
+        ring.destroy();
+      },
+    });
+  }
+}

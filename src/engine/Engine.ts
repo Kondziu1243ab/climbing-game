@@ -1,6 +1,7 @@
 import { Application } from 'pixi.js';
 import { AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
 import { TextureFactory } from '../art/TextureFactory';
+import { FrameGate } from './FrameGate';
 import { AudioManager } from '../audio/AudioManager';
 import { PerfMonitor } from '../debug/PerfMonitor';
 import { LevelManager } from '../levels/LevelManager';
@@ -43,6 +44,8 @@ export class Engine {
   private difficulty: DifficultyId = loadSavedDifficulty();
   private currentScene: Scene | null = null;
   private accumulator = 0;
+  /** 60 fps cap on high-refresh screens (the ticker runs only on accepted refreshes). */
+  private readonly frameGate = new FrameGate();
 
   public getDifficulty(): DifficultyId {
     return this.difficulty;
@@ -91,6 +94,15 @@ export class Engine {
     });
 
     mountElement.appendChild(this.app.canvas);
+    this.audio.installUnlock();
+    // Our own rAF loop drives the ticker through the frame gate (60 fps on 120 Hz screens).
+    // Pixi's `maxFPS` would give ~40 fps there (it truncates the elapsed time to whole ms).
+    this.app.ticker.stop();
+    const loop = (now: number) => {
+      requestAnimationFrame(loop);
+      if (this.frameGate.accept(now)) this.app.ticker.update(now);
+    };
+    requestAnimationFrame(loop);
     this.perf = new PerfMonitor(this.app);
     this.perf.info = () => `quality ${this.quality}${this.quality === 'auto' ? ` #${this.autoQuality.level}` : ''}`;
     this.textures = new TextureFactory(this.app.renderer);
@@ -124,6 +136,7 @@ export class Engine {
 
   public setScene(scene: Scene): void {
     if (this.currentScene) {
+      this.audio.stopAll();
       this.currentScene.onExit();
       this.app.stage.removeChild(this.currentScene.container);
       this.currentScene.destroy();

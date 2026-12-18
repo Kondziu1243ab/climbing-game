@@ -1,10 +1,14 @@
 import gsap from 'gsap';
-import { Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
+import { Color, Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
+import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
+import { jetForce } from '../../physics/PhysicsWorld';
+import { WorldVfx } from '../../vfx/WorldVfx';
+import { HeroFx } from '../../entities/HeroFx';
 import { PlayerView } from '../../entities/PlayerView';
 import type { RespawnPoint } from '../../game/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
@@ -22,9 +26,11 @@ import { BlackoutOverlay } from './BlackoutOverlay';
 import { TipBubble } from './TipBubble';
 import { ChaseView } from './ChaseView';
 import { DebugOverlay } from './DebugOverlay';
-import { DoorsView } from './DoorsView';
+import { DoorsView, type DoorArt } from './DoorsView';
 import { GreyboxWorldView } from './GreyboxWorldView';
 import { LabHazardsView } from './LabHazardsView';
+import type { HazardArt, HazardKind } from './hazardArt';
+import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 
@@ -35,6 +41,13 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
+/** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
+const GLASS_REACT_SPEED = 160;
+/** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
+const FAIL_ANIM_S = 1;
+/** The eyes follow the last touch / pointer this long after it moved (idle, not aiming). */
+const POINTER_LOOK_S = 1.6;
+const NO_HAZARD_KINDS: ReadonlySet<HazardKind> = new Set();
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -68,6 +81,8 @@ export abstract class GameplayScene extends Scene {
   private readonly bg = new Graphics();
   /** Screen-space layer between the background and the world (station tint, alarm light). */
   protected readonly screenBack = new Container();
+  /** Screen-space layer over the world, under the HUD (station light wash, vignette, screen effects). */
+  protected readonly screenFront = new Container();
   /** Full-screen black used by the lights flicker and the finale fade. */
   private readonly fade = new Graphics();
   private readonly fadeState = { flicker: 0, fade: 0 };
@@ -88,6 +103,17 @@ export abstract class GameplayScene extends Scene {
   /** World-space layer drawn above the player (VFX, overlays). */
   protected readonly worldFront = new Container();
   protected readonly worldView: GreyboxWorldView;
+  /** Art views of hazard kinds (`useHazardArt`); the greybox keeps drawing the other kinds. */
+  private readonly hazardArts: HazardArt[] = [];
+  private hazardArtKinds: ReadonlySet<HazardKind> = new Set();
+  private readonly hazardArtUnlit = new Container({ label: 'hazards-art' });
+  private readonly hazardArtLit = new Container({ label: 'hazards-art-lit' });
+  /** Art looks of single doors (`useDoorArt`), drawn above the greybox doors. */
+  private readonly doorArts: DoorArt[] = [];
+  private readonly doorArtLayer = new Container({ label: 'doors-art' });
+  /** Art look of the solids and membranes, if the level has one (`useSurfacesArt`). */
+  private surfacesArt: SurfacesArt | null = null;
+  private readonly surfacesLayer = new Container({ label: 'surfaces-art' });
   protected readonly labHazards: LabHazardsView;
   /** World-space decorations drawn above the level geometry but under the blackout (lamps on walls). */
   protected readonly worldDecor = new Container();
@@ -99,7 +125,11 @@ export abstract class GameplayScene extends Scene {
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
   private readonly trajectory = new TrajectoryDots();
-  protected readonly playerView = new PlayerView();
+  protected readonly playerView: PlayerView;
+  /** Hero effects in the world (ink cone, bubbles), under the hero. */
+  protected readonly heroFx: HeroFx;
+  /** World particles (bubbles, ink clouds, steam, sparks): pooled, budget from the quality preset. */
+  protected readonly vfx: WorldVfx;
   private readonly pullIndicator = new Graphics();
   protected readonly hud: Hud;
   protected readonly debug = new DebugOverlay();
@@ -120,6 +150,13 @@ export abstract class GameplayScene extends Scene {
   private readonly restartButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
   private hintVisible = true;
+  /** Time until glass may trigger the bump reaction again (s, world time). */
+  private glassCooldown = 0;
+  /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
+  private readonly pointerLook = { x: 0, y: 0 };
+  private pointerLookAge = Infinity;
+  /** Furthest section reached this run (section sting). */
+  private furthestSection = -1;
 
   // Layout
   protected viewWidth = 1;
@@ -131,6 +168,9 @@ export abstract class GameplayScene extends Scene {
     this.engine = engine;
     this.config = config;
     this.level = config.level;
+    this.playerView = new PlayerView(this.worldClock, engine.textures);
+    this.heroFx = new HeroFx(engine.textures);
+    this.vfx = new WorldVfx(engine.textures);
 
     const difficulty = engine.getDifficultyConfig();
     this.runtime = new GameplayRuntime(config.level, {
@@ -146,15 +186,42 @@ export abstract class GameplayScene extends Scene {
         contact: (contact) => this.handleContact(contact),
         attached: (contact) => this.handleAttached(contact),
         hit: (collider) => this.handleHit(collider),
-        netBlinded: () => this.engine.audio.playSfx('sensor_blind'),
-        sensorTripped: () => this.handleSensorTripped(),
+        netBlinded: (net) => {
+          this.engine.audio.playSfx('sensor_blind');
+          // Ink splashes over the lens (M3).
+          if (net.sensorPosition) this.vfx.inkSplash(net.sensorPosition.x, net.sensorPosition.y);
+        },
+        sensorTripped: (sensor) => {
+          this.vfx.inkSplash(sensor.pos.x, sensor.pos.y, 1.6);
+          this.handleSensorTripped();
+        },
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
-        shrimp: () => this.engine.audio.playSfx('shrimp_pickup'),
-        fail: (reason) => this.onFail(reason),
-        respawn: (point) => this.onRespawn(point),
+        shrimp: () => {
+          this.engine.audio.playSfx('shrimp_pickup');
+          this.playerView.playInkFlash(0.8);
+        },
+        fail: (reason) => {
+          this.playerView.playFail(FAIL_ANIM_S);
+          this.engine.audio.playSfx('fail_sting');
+          this.onFail(reason);
+        },
+        respawn: (point) => {
+          this.engine.audio.setMuffle(1);
+          this.playerView.reset();
+          this.heroFx.clear();
+          this.vfx.clear();
+          this.surfacesArt?.reset();
+          for (const art of this.hazardArts) art.reset();
+          this.onRespawn(point);
+        },
         checkpoint: (index) => this.onCheckpoint(index),
         section: (index) => {
+          // A short sting the first time a section is reached (not on restarts or teleports back).
+          if (index > this.furthestSection) {
+            if (this.furthestSection >= 0) this.engine.audio.playSfx('section_sting');
+            this.furthestSection = index;
+          }
           this.hud.setSection(this.hudSectionLabel(index));
           this.onSection(index);
         },
@@ -165,7 +232,7 @@ export abstract class GameplayScene extends Scene {
       },
     });
 
-    this.hud = new Hud(this.runtime.player.maxHp);
+    this.hud = new Hud(this.runtime.player.maxHp, engine.textures);
     this.worldView = new GreyboxWorldView(
       config.level,
       this.runtime.padColliders,
@@ -283,6 +350,52 @@ export abstract class GameplayScene extends Scene {
   /** Lay out subclass UI; `hudBottom` is the screen Y below the HUD bar. */
   protected layoutExtra(_width: number, _height: number, _hudBottom: number): void {}
 
+  /** Bullet-time sound: a whoosh in, music muffled, a whoosh out when time speeds up again. */
+  private playBulletTime(duration: number): void {
+    const audio = this.engine.audio;
+    audio.playSfx('bullet_in');
+    audio.setMuffle(0.08);
+    this.worldClock.sequence().call(
+      () => {
+        audio.playSfx('bullet_out');
+        audio.setMuffle(1);
+      },
+      [],
+      duration,
+    );
+  }
+
+  /** Gives the level its art look of solids and membranes (the `surfaces` slot; greybox under `V`). */
+  protected useSurfacesArt(view: SurfacesArt): void {
+    this.surfacesArt = view;
+    this.surfacesLayer.addChild(view.container);
+    this.views.register('surfaces', 'art', this.surfacesLayer);
+  }
+
+  /** Gives some hazard kinds their art look (plan 03, K); `V` switches back to the greybox. */
+  protected useHazardArt(view: HazardArt): void {
+    this.hazardArts.push(view);
+    this.hazardArtKinds = new Set(this.hazardArts.flatMap((a) => a.kinds));
+    this.hazardArtUnlit.addChild(view.unlit);
+    this.hazardArtLit.addChild(view.lit);
+  }
+
+  /** Gives one door its art look (plan 03, L7); the other doors keep the greybox. */
+  protected useDoorArt(art: DoorArt): void {
+    this.doorArts.push(art);
+    this.doorArtLayer.addChild(art.view);
+  }
+
+  /** How far the station lights are dipped by a script flicker now (0–1). */
+  protected get lightDip(): number {
+    return this.fadeState.flicker;
+  }
+
+  /** World point the hero glances at during a beat (a scientists' window), or null. */
+  protected beatLookTarget(): Vec2 | null {
+    return null;
+  }
+
   /** Per-frame subclass update (after the camera moved); `dt` is world time (0 while frozen). */
   protected updateExtra(_dt: number): void {}
 
@@ -299,14 +412,20 @@ export abstract class GameplayScene extends Scene {
       this.worldView.channel,
       this.worldBack,
       this.worldView,
+      this.surfacesLayer,
       this.doorsView,
+      this.doorArtLayer,
       this.worldDecor,
       this.labHazards.unlit,
+      this.hazardArtUnlit,
       this.blackout,
       this.worldView.lit,
       this.labHazards.lit,
+      this.hazardArtLit,
       ...(this.chaseView ? [this.chaseView.world] : []),
       this.trajectory,
+      this.vfx.container,
+      this.heroFx,
       this.playerView,
       this.worldFront,
       this.debug.world,
@@ -319,6 +438,7 @@ export abstract class GameplayScene extends Scene {
       this.bg,
       this.screenBack,
       this.world,
+      this.screenFront,
       ...(this.chaseView ? [this.chaseView.screen] : []),
       this.pullIndicator,
       this.hudBg,
@@ -334,7 +454,9 @@ export abstract class GameplayScene extends Scene {
     );
 
     // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
-    this.views.register('surfaces', 'greybox', this.worldView.channel, this.worldView, this.worldView.lit);
+    // The channel water is backdrop: it stays until a level's art backdrop replaces it (J2).
+    this.views.register('backdrop', 'greybox', this.worldView.channel);
+    this.views.register('surfaces', 'greybox', this.worldView.surfaces);
     this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
     this.views.register('doors', 'greybox', this.doorsView);
 
@@ -372,6 +494,11 @@ export abstract class GameplayScene extends Scene {
 
   public override destroy(): void {
     this.playerView.destroy();
+    this.heroFx.destroy();
+    this.vfx.destroy();
+    this.surfacesArt?.destroy();
+    for (const art of this.hazardArts) art.destroy();
+    for (const art of this.doorArts) art.destroy();
     this.worldView.destroy();
     this.labHazards.destroy();
     this.doorsView.destroy();
@@ -444,21 +571,44 @@ export abstract class GameplayScene extends Scene {
     if (player.reserveGranted) {
       player.reserveGranted = false;
       this.hud.flashInk();
+      this.playerView.playInkFlash(1);
       this.engine.audio.playSfx('checkpoint');
     }
 
     // Views
-    if (this.views.shown('surfaces') === 'greybox') this.worldView.update(worldDt);
+    // Zones, shrimps and enemies live in the greybox view in both looks (K8 gives them art).
+    this.worldView.update(worldDt);
+    if (this.surfacesArt && this.views.shown('surfaces') === 'art') this.surfacesArt.update(worldDt, this.band);
+    // Kinds with an art view are drawn by it in the art look; the greybox draws the rest.
+    const hazardArt = this.views.mode === 'art' && this.hazardArts.length > 0;
+    this.labHazards.skip = hazardArt ? this.hazardArtKinds : NO_HAZARD_KINDS;
+    this.hazardArtUnlit.visible = hazardArt;
+    this.hazardArtLit.visible = hazardArt;
+    if (hazardArt) for (const art of this.hazardArts) art.update(worldDt, this.band, prefersReducedMotion());
+    const doorArt = this.views.mode === 'art';
+    this.doorArtLayer.visible = doorArt;
+    for (const art of this.doorArts) this.doorsView.setHidden(art.doorId, doorArt);
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
+    const pos = player.body.position;
+    // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
+    this.pointerLookAge += dt;
     const lookTarget = launch
-      ? this.world.toGlobal({
-          x: player.body.position.x + launch.direction.x * 120,
-          y: player.body.position.y + launch.direction.y * 120,
-        })
-      : null;
-    this.playerView.sync(player, worldDt, lookTarget);
+      ? this.world.toGlobal({ x: pos.x + launch.direction.x * 120, y: pos.y + launch.direction.y * 120 })
+      : this.pointerLookAge < POINTER_LOOK_S
+        ? this.pointerLook
+        : null;
+    const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
+    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
+    if (inJet) this.heroFx.jetSwirl(pos, worldDt);
+    // Aiming tone rising with the pull (§3.8); silent while frozen.
+    this.engine.audio.setAimTone(launch && !frozen ? launch.power : null);
+    if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
+    this.heroFx.update(worldDt);
+    this.vfx.setBudget(this.engine.getQualitySettings().particles);
+    this.vfx.update(worldDt);
+    this.glassCooldown = Math.max(0, this.glassCooldown - worldDt);
 
     this.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
@@ -471,6 +621,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleLaunch(outcome: LaunchOutcome): void {
     this.playerView.playLaunch();
+    this.heroFx.shot(this.runtime.player.body.position, outcome.direction, outcome.power);
     this.hideHint();
     this.engine.audio.playSfx('slingshot_release');
     this.onLaunch(outcome);
@@ -491,14 +642,28 @@ export abstract class GameplayScene extends Scene {
   }
 
   private handleContact(contact: ContactEvent): void {
-    if (contact.collider.surface === 'BOUNCE_PAD') {
+    const surface = contact.collider.surface;
+    if (surface === 'BOUNCE_PAD') {
       this.worldView.pulsePad(contact.collider);
+      this.surfacesArt?.pulsePad(contact.collider);
       this.engine.camera.addShake(2);
+      this.playerView.playMembrane(contact.impactSpeed);
+      this.engine.audio.playSfx('membrane_boing', 0.6 + 0.6 * Math.min(1, contact.impactSpeed / 900));
+      this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE.BOUNCE_PAD.contact, 1.4);
+      for (let i = 0; i < 3; i++) this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 60, contact.normal.y * 60);
+    } else if (surface === 'NON_STICKY' && contact.impactSpeed > GLASS_REACT_SPEED && this.glassCooldown <= 0) {
+      // Sliding along glass sends a contact every step: react to real bumps only, once in a while.
+      this.glassCooldown = 0.3;
+      this.playerView.playGlass(contact.impactSpeed);
+      this.engine.audio.playSfx('glass_bump', 0.5 + 0.7 * Math.min(1, contact.impactSpeed / 900));
+      this.heroFx.suctionMarks(contact.point, contact.normal, SURFACE_PALETTE.NON_STICKY.contact);
     }
   }
 
   private handleAttached(contact: ContactEvent): void {
     this.playerView.playAttach(contact.impactSpeed);
+    this.heroFx.ring(contact.point, contact.normal, SURFACE_PALETTE[contact.collider.surface].contact, Math.min(1, contact.impactSpeed / 700));
+    this.heroFx.bubble(contact.point.x, contact.point.y, contact.normal.x * 40, contact.normal.y * 40, 0.5);
     this.engine.audio.playSfx('attach_suction');
   }
 
@@ -507,13 +672,21 @@ export abstract class GameplayScene extends Scene {
     switch (action.type) {
       case 'door':
         this.doorsView.setOpen(action.id, action.open, instant);
+        for (const art of this.doorArts) if (art.doorId === action.id) art.setOpen(action.open, instant);
         break;
       case 'blackout':
         this.setBlackout(action.on, instant);
         break;
       case 'beat':
-        // TODO(animacje): subtelna animacja Oktusia na czas beatu — zwalnia ruch macek, zerka
-        // w stronę sceny z naukowcem (czas świata jest już spowolniony przez TimeController.beat).
+        // Time is already slowed by `TimeController.beat`; the hero calms its tentacles and
+        // glances toward the scientists' window (design §3.4).
+        if (!instant) {
+          this.playerView.playBeat(action.duration, this.beatLookTarget(), this.runtime.player.body.position);
+          this.playBulletTime(action.duration);
+        }
+        break;
+      case 'launchPlayer':
+        if (!instant) this.playerView.playFinale();
         break;
       case 'shake':
         this.engine.camera.addShake(prefersReducedMotion() ? action.amount * 0.4 : action.amount);
@@ -546,6 +719,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleScriptReset(): void {
     this.doorsView.reset();
+    for (const art of this.doorArts) art.reset();
     if (this.tip.isOpen) {
       this.tip.dismiss(true);
       this.tipTarget = null;
@@ -574,27 +748,17 @@ export abstract class GameplayScene extends Scene {
       .to(this.fadeState, { flicker: 0, duration: 0.3 });
   }
 
-  /** A short column of rising bubbles (greybox circles). */
+  /** A column of rising bubbles (the tank lid pops, plan 03, L7): a fast core and a wider, slower spray. */
   private burstBubbles(x: number, y: number): void {
-    for (let i = 0; i < 14; i++) {
-      const b = new Graphics().circle(0, 0, 3 + Math.random() * 6).stroke({ width: 1.5, color: 0xbae6fd, alpha: 0.8 });
-      b.position.set(x + (Math.random() - 0.5) * 60, y + Math.random() * 20);
-      this.worldFront.addChild(b);
-      this.worldClock.to(b, {
-        y: b.y - 120 - Math.random() * 140,
-        x: b.x + (Math.random() - 0.5) * 50,
-        alpha: 0,
-        duration: 0.9 + Math.random() * 0.8,
-        delay: Math.random() * 0.25,
-        ease: 'power1.out',
-        onComplete: () => b.destroy(),
-      });
-    }
+    const scale = prefersReducedMotion() ? 0.5 : 1;
+    this.vfx.bubbles(x, y + 6, Math.round(18 * scale), 1.25, 0, -140, 22);
+    this.vfx.bubbles(x, y + 10, Math.round(14 * scale), 0.8, 0, -70, 55);
   }
 
   private handleHit(collider: Collider): void {
     this.engine.camera.addShake(collider.tag === 'electric' ? 12 : 9);
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
+    if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
     this.engine.audio.playSfx('hurt');
   }
 
@@ -612,6 +776,9 @@ export abstract class GameplayScene extends Scene {
 
   private handlePointerMove(e: FederatedPointerEvent): void {
     this.engine.input.updateDrag(e.global.x, e.global.y, e.pointerId);
+    this.pointerLook.x = e.global.x;
+    this.pointerLook.y = e.global.y;
+    this.pointerLookAge = 0;
   }
 
   private handlePointerUp(e: FederatedPointerEvent): void {
@@ -789,9 +956,20 @@ export abstract class GameplayScene extends Scene {
     this.bg.clear().rect(0, 0, width, height).fill(gradient);
 
     const top = Math.max(10, height * 0.015);
-    const hudBottom = top + 96;
-    this.hudBg.clear().rect(0, 0, width, hudBottom).fill({ color: 0x020617, alpha: 0.6 });
-    this.hud.layout(width, top + 36);
+    const hudBottom = top + 74;
+    // A soft shade fading out under the HUD row instead of a solid band: the world stays visible.
+    const shade = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+      colorStops: [
+        { offset: 0, color: new Color(UI_PALETTE.pill).setAlpha(0.6) },
+        { offset: 0.7, color: new Color(UI_PALETTE.pill).setAlpha(0.3) },
+        { offset: 1, color: new Color(UI_PALETTE.pill).setAlpha(0) },
+      ],
+    });
+    this.hudBg.clear().rect(0, 0, width, hudBottom + 26).fill(shade);
+    this.hud.layout(width, top);
     this.backButton.position.set(52, top + 16);
     this.tip.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);

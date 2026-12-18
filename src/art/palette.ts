@@ -140,6 +140,86 @@ export const STATION_LIGHT: Record<StationStateId, StationLight> = {
   PURGE: { color: STATION_LOOKS.PURGE.color, wash: STATION_LOOKS.PURGE.tint, vignette: 0.2, alarm: false },
 };
 
+/** Lamps and screen light (plan 03, J4). */
+export const LIGHT_PALETTE = {
+  /** Clinical cool white of the lab lamps. */
+  lamp: 0xe0f2fe,
+  /** Weak, warm light of a failing lamp (WARNING). */
+  lampWarm: 0xfde68a,
+  /** Alarm red of lamps and beacons. */
+  alarm: 0xef4444,
+  /** Beacon housing when off. */
+  beaconOff: 0x334155,
+  /** Darkness of the vignette. */
+  vignette: 0x000000,
+} as const;
+
+/** The prologue tank ABYSS-08 (plan 03, L7). */
+export const TANK_PALETTE = {
+  /** Water and glass of the tank, a shade lighter than the lab water. */
+  glass: 0x67e8f9,
+  /** Steel of the lid, latch and aerator. */
+  steel: 0x334155,
+  steelLight: 0x64748b,
+  steelDark: 0x0f172a,
+  /** Status diode: steady cyan while the specimen is contained … */
+  diodeIdle: 0x22d3ee,
+  /** … blinking orange once the lid has popped. */
+  diodeAlert: 0xf97316,
+  /** Hiss of the released lock. */
+  steam: 0xe2e8f0,
+} as const;
+
+/** Scientists behind the glass (plan 03, L1–L3): skin, hair, clothes of the four variants. */
+export const SCIENTIST_PALETTE = {
+  skin: 0xe8c4a8,
+  skinShade: 0xc99a7c,
+  hairGrey: 0x9ca3af,
+  hairDark: 0x3f2d22,
+  coat: 0xf1f5f9,
+  coatShade: 0xb6c2d0,
+  /** Lab coat of the young researcher (a bluish trainee coat). */
+  coatYoung: 0xcfeef5,
+  tie: 0x991b1b,
+  coverall: 0xf59e0b,
+  coverallShade: 0xb45309,
+  stripe: 0xe2e8f0,
+  helmet: 0xfacc15,
+  trousers: 0x334155,
+  shoes: 0x0f172a,
+  eye: 0xf8fafc,
+  pupil: 0x0f172a,
+  glasses: 0x94a3b8,
+  mug: 0xe2e8f0,
+  notes: 0xfef3c7,
+} as const;
+
+/** Observation windows: rooms behind armoured glass, their props and the glass itself. */
+export const WINDOW_PALETTE = {
+  wall: 0x0d1b2a,
+  wallDetail: 0x1b2d42,
+  floor: 0x0a1320,
+  desk: 0x1e293b,
+  deskTop: 0x334155,
+  frame: 0x94a3b8,
+  frameDark: 0x334155,
+  /** The glass filter: everything behind the pane is dimmed and cooled (§3.5). */
+  filter: 0x9cc3d6,
+  glass: 0x67e8f9,
+  monitor: 0x22d3ee,
+  curve: 0x5eead4,
+  panelIdle: 0xf59e0b,
+  panelOn: 0xef4444,
+  lever: 0x94a3b8,
+  leverKnob: 0xef4444,
+  leverYellow: 0xfacc15,
+  button: 0xdc2626,
+  cable: 0x1f2937,
+  /** Light running along the cable from the gallery panel to the net housings. */
+  cableLight: 0xef4444,
+  breath: 0xe0f2fe,
+} as const;
+
 // ---------------------------------------------------------------------------
 // Surfaces, hazards, hero, UI
 // ---------------------------------------------------------------------------
@@ -180,6 +260,8 @@ export const HAZARD_PALETTE = {
   bubble: 0xbae6fd,
   /** Nets and arms. */
   net: 0xcbd5e1,
+  /** Industrial robot arms of the machine hall. */
+  armIndustrial: 0xf59e0b,
   housing: 0x475569,
   /** Switched off by the group sensor. */
   offline: 0x334155,
@@ -196,6 +278,10 @@ export const HERO_FX = {
   inkGlow: 0x22d3ee,
   hit: 0xf87171,
   shock: 0xbfdbfe,
+  /** Bubbles around the hero (shot, suction, jets). */
+  bubble: 0xbae6fd,
+  /** Specular glints (bubbles, wet highlights). */
+  glint: 0xffffff,
 } as const;
 
 export const UI_PALETTE = {
@@ -209,4 +295,11 @@ export const UI_PALETTE = {
   danger: 0xf87171,
   success: 0x99f6e4,
   gold: 0xfde68a,
+  /** HUD (plan 03, O1): HP octopuses, their glow and a lost one. */
+  hp: 0xfb7185,
+  hpGlow: 0xf472b6,
+  hpLost: 0x334155,
+  /** The depth pill. */
+  pill: 0x020617,
+  pillStroke: 0x67e8f9,
 } as const;

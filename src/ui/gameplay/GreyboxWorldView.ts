@@ -49,6 +49,11 @@ export class GreyboxWorldView extends Container {
    * background scenery layer.
    */
   public readonly channel = new Graphics();
+  /**
+   * Solids, membranes and section labels: the part an art surfaces view replaces (`surfaces` slot).
+   * Zones, shrimps and enemies stay in this view and keep animating in both looks.
+   */
+  public readonly surfaces = new Container();
   private readonly zonesLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
@@ -147,7 +152,8 @@ export class GreyboxWorldView extends Container {
       this.enemiesLayer.addChild(view);
     }
 
-    this.addChild(this.zonesLayer, this.solidsLayer, this.padsLayer, this.labelsLayer);
+    this.surfaces.addChild(this.solidsLayer, this.padsLayer, this.labelsLayer);
+    this.addChild(this.zonesLayer, this.surfaces);
     this.lit.addChild(this.pulsingLayer, this.shrimpsLayer, this.enemiesLayer);
   }
 

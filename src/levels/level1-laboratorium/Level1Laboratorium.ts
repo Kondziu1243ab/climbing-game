@@ -4,6 +4,7 @@ import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
 import type { ScriptAction } from '../../game/script/LevelScript';
+import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -12,8 +13,23 @@ import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
+import { HALL, HALL_GROUP, TANK } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
+import { LabSurfacesView } from './view/LabSurfacesView';
+import { JetView } from './view/hazards/JetView';
+import { NetArmView } from './view/hazards/NetArmView';
+import { InkCloudView } from './view/hazards/InkCloudView';
+import { LabParallaxView } from './view/LabParallaxView';
+import { LabLighting } from './view/LabLighting';
+import { LabAmbientFx } from './view/LabAmbientFx';
+import { TankView } from './view/TankView';
+import { LabWindowsView } from './view/scientists/LabWindowsView';
+import { LEVEL1_PARALLAX } from './level1Parallax';
+import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
+
+/** The hall hum starts this far (world px) before the hero enters the hall. */
+const HALL_HUM_MARGIN = 500;
 
 /** The "drag and release" hint is shown once per session (the first prologue). */
 let firstShotHintShown = false;
@@ -38,6 +54,16 @@ export class Level1Laboratorium extends GameplayScene {
   };
 
   private readonly backdrop = new LabBackdropView(LEVEL1_BACKDROP, this.worldClock);
+  /** Ambient bubbles: grates, FEED tubes, leaky joints, stray bubbles (M2). */
+  private readonly ambient: LabAmbientFx;
+  /** Lamps, beacons, colour wash and vignette (art look of the `lighting` slot). */
+  private readonly lighting: LabLighting;
+  /** Observation windows with the scientists as rigs (art look, L1–L3). */
+  private readonly windows: LabWindowsView;
+  /** The prologue tank: glass, aerator, latch, lid and status diode (L7). */
+  private readonly tank: TankView;
+  /** Water and the three parallax layers (art look of the `backdrop` slot). */
+  private readonly parallax: LabParallaxView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
   private readonly tint = new Graphics();
   private readonly tintState = { alpha: 0 };
@@ -61,6 +87,18 @@ export class Level1Laboratorium extends GameplayScene {
       onBack,
       background: [0x061a2e, 0x020a14],
     });
+    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures);
+    this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
+    this.windows = new LabWindowsView(LEVEL1_BACKDROP.windows, engine.textures, this.worldClock, C.WORLD_WIDTH, () =>
+      engine.audio.playSfx('glass_tap'),
+    );
+    this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
+    this.useDoorArt(this.tank);
+    this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+    this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
+    this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
+    this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));
+    this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {
@@ -77,8 +115,15 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.backdrop.back);
-    this.worldDecor.addChild(this.backdrop.decor);
+    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
+    this.worldFront.addChild(this.tank.front);
+    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'greybox', this.backdrop.windows);
+    this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
+    this.screenFront.addChild(this.lighting.screen);
+    // Greybox light: the flat wash behind the world and the simple beacons.
+    this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
+    this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
     this.ui.addChild(this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
@@ -86,6 +131,10 @@ export class Level1Laboratorium extends GameplayScene {
 
   public override destroy(): void {
     this.backdrop.destroy();
+    this.parallax.destroy();
+    this.windows.destroy();
+    this.lighting.destroy();
+    this.ambient.destroy();
     this.overlay.destroy();
     super.destroy();
   }
@@ -133,6 +182,12 @@ export class Level1Laboratorium extends GameplayScene {
         break;
       case 'scientist':
         this.backdrop.react(action.id, action.reaction, instant);
+        this.windows.react(action.id, action.reaction, instant);
+        if (!instant && (action.reaction === 'pressPanel' || action.reaction === 'pressButton')) this.engine.audio.playSfx('panel_click');
+        break;
+      case 'door':
+        // The tank lid pops open: Oktuś is startled (prologue, design §3.4).
+        if (action.id === 'tank-lid' && action.open && !instant) this.playerView.playStartle();
         break;
       case 'hint':
         if (!firstShotHintShown) {
@@ -152,8 +207,13 @@ export class Level1Laboratorium extends GameplayScene {
     }
   }
 
+  protected override beatLookTarget(): Vec2 | null {
+    return this.backdrop.windowNear(this.runtime.player.body.position.y);
+  }
+
   protected override onScriptReset(): void {
     this.backdrop.reset();
+    this.windows.reset();
     this.applyStation(true);
   }
 
@@ -185,12 +245,27 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override layoutExtra(width: number, height: number): void {
     this.tint.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
+    this.lighting.layout(width, height);
     this.overlay.layout(width, height);
   }
 
   protected override updateExtra(dt: number): void {
     this.elapsed += dt;
+    // Machine hall hum while the hero is in or near the running hall (§3.8).
+    const y = this.runtime.player.body.position.y;
+    const nearHall = y < HALL.bottom + HALL_HUM_MARGIN && y > HALL.top - HALL_HUM_MARGIN;
+    if (nearHall && !this.runtime.isGroupOffline(HALL_GROUP)) this.engine.audio.startLoop('hall_machines');
+    else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
+    if (this.views.shown('backdrop') === 'art') {
+      this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+      this.ambient.update(dt, this.band);
+      this.tank.update(dt, this.band, prefersReducedMotion());
+      this.windows.update(dt, this.band, prefersReducedMotion());
+    }
+    if (this.views.shown('lighting') === 'art') {
+      this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion(), this.lightDip);
+    }
     const look = this.runtime.station.look;
     // Alarm states pulse the red wash (gently when reduced motion is preferred).
     const depth = prefersReducedMotion() ? 0.08 : 0.3;

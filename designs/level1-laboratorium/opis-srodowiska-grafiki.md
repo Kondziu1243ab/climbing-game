@@ -74,9 +74,9 @@ Gracz musi **w ułamku sekundy** rozpoznać, co się stanie po dotknięciu powie
 ## 7. HUD w Etapie 1
 
 Interfejs ma być lekki i czytelny na tle jasnych neonów i czerwonych alarmów:
-* **Górny pasek:** licznik głębokości na ciemnej, półprzezroczystej pigułce, ikony zdrowia (małe świecące ośmiorniczki) i pasek atramentu w jasnym turkusie.
+* **Górny pasek:** licznik głębokości na ciemnej, półprzezroczystej pigułce, ikony zdrowia (małe świecące ośmiorniczki) i pasek atramentu w jasnym turkusie. Gdy gracz utknie bez atramentu, pasek pulsuje (rezerwa na jeden strzał). Obok przycisk ↻: restart od punktu kontrolnego (telefon nie ma klawisza `R`).
 * **Podgląd trajektorii:** kropki z jasnym rdzeniem i ciemną obwódką, widoczne na ciemnej stali, szkle i czerwonym alarmie.
 * **Wskaźnik pościgu:** dyskretny czerwony trójkącik z ikoną grodzi przy dolnej krawędzi, gdy grodzie się zbliżają.
 * **Blackout (Sekcja 4):** Tło mocno przyciemnione, ale krawędzie ścian i zagrożenia zachowują czytelność własnym światłem; bohater jest wyraźnie najjaśniejszym elementem kadru.
 * **Czujnik siatki:** Okrągła soczewka z czerwonym „okiem”, wyraźnie odróżniająca się od obudowy — gracz ma ją zauważyć jako cel. Po oślepieniu soczewka jest ciemna i zalana atramentem.
-* **Tryb ograniczonych błysków:** wygasza pulsujące winiety, błyski łuków i ostre migotanie lamp.
+* **Ograniczenie błysków:** przy systemowym ograniczeniu ruchu (`prefers-reduced-motion`) gra wygasza pulsujące winiety, błyski łuków i ostre migotanie lamp (bez osobnej opcji w ustawieniach).

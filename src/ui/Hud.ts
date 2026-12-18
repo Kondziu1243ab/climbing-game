@@ -1,63 +1,119 @@
 import gsap from 'gsap';
-import { Container, Graphics, Text } from 'pixi.js';
+import { BitmapFont, BitmapText, Container, NineSliceSprite, Sprite, Text } from 'pixi.js';
+import { UI_PALETTE as P } from '../art/palette';
+import type { TextureFactory } from '../art/TextureFactory';
+import { UI_BAR_SLICE, UI_PILL_SLICE, uiTextures, type UiTextures } from '../art/uiTextures';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
+import { inkBarLook } from './hudLooks';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
-const INK_BAR_W = 150;
+/** Bitmap font of the HUD numbers (a text change only moves glyph quads, §3.9). */
+const DIGITS_FONT = 'HudDigits';
+const PILL_W = 124;
+const PILL_H = 50;
+const HP_STEP = 24;
+const INK_BAR_W = 96;
 const INK_BAR_H = 10;
+const EDGE = 14;
+
+let digitsInstalled = false;
+
+function installDigits(): void {
+  if (digitsInstalled) return;
+  digitsInstalled = true;
+  BitmapFont.install({
+    name: DIGITS_FONT,
+    chars: '0123456789 m-',
+    resolution: 2,
+    padding: 4,
+    style: { fontFamily: FONT_FAMILY, fontSize: 26, fontWeight: '800', fill: 0xffffff },
+  });
+}
+
+/** A bar piece from the nine-sliced rounded texture. */
+function bar(texture: UiTextures['barFill']): NineSliceSprite {
+  return new NineSliceSprite({ texture, leftWidth: UI_BAR_SLICE, rightWidth: UI_BAR_SLICE, topHeight: 4, bottomHeight: 4 });
+}
+
+interface HpIcon {
+  icon: Sprite;
+  glow: Sprite;
+}
 
 /**
- * In-game HUD: hearts (HP), ink tank and the depth counter.
- * Built once; per-frame updates only move/scale existing objects or change text when values change.
+ * In-game HUD (plan 03, O1, design §3.9): a dark translucent pill with the depth counter and the
+ * section under it, HP as small glowing octopuses and the ink bar in bright cyan with a preview of
+ * the aimed shot's cost. The depth is a `BitmapText`; everything else changes only when the value
+ * does. Pieces come from the `ui` atlas. UI animations run on GSAP's global timeline (real time).
  */
 export class Hud extends Container {
-  private readonly hearts: Graphics[] = [];
-  private readonly inkBack = new Graphics();
-  private readonly inkFill = new Graphics();
-  private readonly inkCostPreview = new Graphics();
+  private readonly tex: UiTextures;
+  private readonly hp: HpIcon[] = [];
+  private readonly pill: NineSliceSprite;
   private readonly inkGroup = new Container();
+  private readonly inkTrack: NineSliceSprite;
+  private readonly inkKeep: NineSliceSprite;
+  private readonly inkSpend: NineSliceSprite;
+  private readonly inkDrop: Sprite;
   private readonly depthLabel = new Text({
     text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: 0x7dd3fc, letterSpacing: 2 },
+    style: { fontFamily: FONT_FAMILY, fontSize: 9, fontWeight: '700', fill: P.accent, letterSpacing: 2 },
   });
-  private readonly depthText = new Text({
-    text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: '800', fill: 0xf0f9ff },
-  });
+  private readonly depthText: BitmapText;
   private readonly sectionText = new Text({
     text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '600', fill: 0x94a3b8 },
+    style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textMuted, letterSpacing: 1 },
   });
 
   private lastDepth = Number.NaN;
   private lastHp = -1;
 
-  constructor(maxHp: number) {
+  constructor(maxHp: number, textures: TextureFactory) {
     super();
+    installDigits();
+    this.tex = uiTextures(textures);
+    this.pill = new NineSliceSprite({ texture: this.tex.pill, leftWidth: UI_PILL_SLICE, rightWidth: UI_PILL_SLICE, topHeight: UI_PILL_SLICE, bottomHeight: UI_PILL_SLICE });
+    this.pill.setSize(PILL_W, PILL_H);
+    this.depthText = new BitmapText({ text: '', style: { fontFamily: DIGITS_FONT, fontSize: 22, fill: P.text } });
+
     for (let i = 0; i < maxHp; i++) {
-      const heart = new Graphics();
-      this.drawHeart(heart);
-      this.hearts.push(heart);
-      this.addChild(heart);
+      const glow = new Sprite({ texture: this.tex.glow, tint: P.hpGlow, alpha: 0.55, blendMode: 'add' });
+      glow.anchor.set(0.5);
+      const icon = new Sprite({ texture: this.tex.octopus, tint: P.hp });
+      this.hp.push({ icon, glow });
+      this.addChild(glow, icon);
     }
 
-    this.inkBack.roundRect(0, 0, INK_BAR_W, INK_BAR_H, 5).fill({ color: 0x0b2236 }).stroke({ width: 1, color: 0x3a5f78 });
-    this.inkFill.roundRect(0, 0, INK_BAR_W, INK_BAR_H, 5).fill({ color: 0xffffff });
-    this.inkCostPreview.rect(0, 0, 1, INK_BAR_H).fill({ color: 0xffffff, alpha: 0.45 });
-    this.inkGroup.addChild(this.inkBack, this.inkFill, this.inkCostPreview);
+    this.inkTrack = bar(this.tex.barTrack);
+    this.inkTrack.setSize(INK_BAR_W, INK_BAR_H);
+    this.inkKeep = bar(this.tex.barFill);
+    this.inkKeep.height = INK_BAR_H;
+    this.inkSpend = bar(this.tex.barFill);
+    this.inkSpend.height = INK_BAR_H;
+    this.inkDrop = new Sprite({ texture: this.tex.drop, tint: P.ink });
+    this.inkDrop.position.set(-10, INK_BAR_H / 2);
+    this.inkGroup.addChild(this.inkTrack, this.inkKeep, this.inkSpend, this.inkDrop);
 
     this.depthLabel.anchor.set(0.5, 0);
     this.depthText.anchor.set(0.5, 0);
     this.sectionText.anchor.set(0.5, 0);
-    this.addChild(this.inkGroup, this.depthLabel, this.depthText, this.sectionText);
+    this.addChild(this.pill, this.depthLabel, this.depthText, this.sectionText, this.inkGroup);
   }
 
+  /** @param top the top edge of the HUD row (the back and restart buttons sit on its left). */
   public layout(width: number, top: number): void {
-    this.hearts.forEach((heart, i) => heart.position.set(22 + i * 26, top + 14));
-    this.inkGroup.position.set(14, top + 34);
-    this.depthLabel.position.set(width / 2, top + 2);
-    this.depthText.position.set(width / 2, top + 14);
-    this.sectionText.position.set(width / 2, top + 42);
+    const cx = width / 2;
+    this.pill.position.set(cx - PILL_W / 2, top);
+    this.depthLabel.position.set(cx, top + 7);
+    this.depthText.position.set(cx, top + 19);
+    this.sectionText.position.set(cx, top + PILL_H + 4);
+    const right = width - EDGE;
+    this.hp.forEach(({ icon, glow }, i) => {
+      const x = right - 9 - (this.hp.length - 1 - i) * HP_STEP;
+      icon.position.set(x, top + 12);
+      glow.position.set(x, top + 12);
+    });
+    this.inkGroup.position.set(right - INK_BAR_W, top + 30);
   }
 
   public setDepthLabel(label: string): void {
@@ -70,27 +126,30 @@ export class Hud extends Container {
 
   public update(hp: number, ink: number, depthMeters: number, previewCost: number | null, infiniteInk: boolean): void {
     if (hp !== this.lastHp) {
-      if (hp < this.lastHp) {
-        const lost = this.hearts[hp];
-        if (lost) gsap.fromTo(lost.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(3)' });
+      if (this.lastHp >= 0 && hp < this.lastHp) {
+        for (let i = hp; i < this.lastHp; i++) {
+          const lost = this.hp[i];
+          if (lost) gsap.fromTo(lost.icon.scale, { x: 1.7, y: 1.7 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+        }
       }
-      this.hearts.forEach((heart, i) => {
-        heart.alpha = i < hp ? 1 : 0.18;
+      this.hp.forEach(({ icon, glow }, i) => {
+        const alive = i < hp;
+        icon.tint = alive ? P.hp : P.hpLost;
+        icon.alpha = alive ? 1 : 0.7;
+        glow.visible = alive;
       });
       this.lastHp = hp;
     }
 
-    const fraction = infiniteInk ? 1 : Math.max(0, Math.min(1, ink / C.INK_MAX));
-    this.inkFill.scale.x = Math.max(0.0001, fraction);
-    this.inkFill.tint = infiniteInk ? 0xa78bfa : fraction < C.INK_COST_MIN / C.INK_MAX ? 0xf87171 : 0x22d3ee;
-
-    if (previewCost !== null && !infiniteInk) {
-      const costFraction = Math.min(previewCost, ink) / C.INK_MAX;
-      this.inkCostPreview.visible = true;
-      this.inkCostPreview.position.x = (fraction - costFraction) * INK_BAR_W;
-      this.inkCostPreview.scale.x = Math.max(1, costFraction * INK_BAR_W);
-    } else {
-      this.inkCostPreview.visible = false;
+    const look = inkBarLook(ink, C.INK_MAX, previewCost, C.INK_COST_MIN, infiniteInk);
+    this.sizeBar(this.inkKeep, 0, look.keep);
+    this.inkKeep.tint = look.color;
+    this.inkDrop.tint = look.color;
+    this.inkSpend.visible = look.spend > 0;
+    if (this.inkSpend.visible) {
+      this.sizeBar(this.inkSpend, look.keep, look.spend);
+      this.inkSpend.tint = P.text;
+      this.inkSpend.alpha = 0.45 + 0.25 * Math.sin(performance.now() / 120);
     }
 
     const depth = Math.round(depthMeters);
@@ -102,27 +161,29 @@ export class Hud extends Container {
 
   /** Red pulse on the ink bar when a shot is blocked by an empty tank. */
   public flashNoInk(): void {
-    gsap.fromTo(this.inkGroup, { alpha: 0.2 }, { alpha: 1, duration: 0.12, repeat: 3, yoyo: true });
+    gsap.killTweensOf(this.inkGroup);
+    this.inkTrack.tint = P.danger;
+    gsap.fromTo(this.inkGroup, { alpha: 0.2 }, { alpha: 1, duration: 0.12, repeat: 3, yoyo: true, onComplete: () => void (this.inkTrack.tint = 0xffffff) });
   }
 
   /** Soft pulse when a stranded reserve of ink appears. */
   public flashInk(): void {
+    gsap.killTweensOf(this.inkGroup);
     gsap.fromTo(this.inkGroup, { alpha: 0.4 }, { alpha: 1, duration: 0.2, repeat: 3, yoyo: true });
   }
 
-  private drawHeart(g: Graphics): void {
-    g.moveTo(0, 4)
-      .bezierCurveTo(0, -2, -10, -4, -10, 2)
-      .bezierCurveTo(-10, 8, -2, 11, 0, 14)
-      .bezierCurveTo(2, 11, 10, 8, 10, 2)
-      .bezierCurveTo(10, -4, 0, -2, 0, 4)
-      .fill({ color: 0xf43f5e })
-      .stroke({ width: 1.2, color: 0xfecdd3 });
-    g.pivot.set(0, 5);
+  public override destroy(): void {
+    gsap.killTweensOf([this.inkGroup, ...this.hp.map((h) => h.icon.scale)]);
+    super.destroy({ children: true });
   }
 
-  public override destroy(): void {
-    gsap.killTweensOf([this.inkGroup, ...this.hearts.map((h) => h.scale)]);
-    super.destroy({ children: true });
+  /** A bar segment from `from` to `from + size` (fractions of the bar); hidden when too short to draw. */
+  private sizeBar(piece: NineSliceSprite, from: number, size: number): void {
+    const w = size * INK_BAR_W;
+    piece.visible = w >= 1;
+    if (!piece.visible) return;
+    // A nine-slice narrower than its two caps would fold; very low ink keeps the caps' width.
+    piece.width = Math.max(UI_BAR_SLICE * 2, w);
+    piece.x = Math.min(from * INK_BAR_W, INK_BAR_W - piece.width);
   }
 }

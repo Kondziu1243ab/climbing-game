@@ -42,7 +42,7 @@
 
 ### Sekcja 3: Strefa Filtracji i Wieża Ciśnień
 * **Lekcja:** *Łączenie pędu dysz i membran z szybką korektą w locie.*
-* **Membrany:** Para ukośnych odbijaczy działających jak „flipery” — zygzakiem przerzucają gracza nad poziomymi kablami, oszczędzając atrament i budując poczucie prędkości.
+* **Membrany:** Para ukośnych odbijaczy działających jak „flipery” — zygzakiem przerzucają gracza nad poziomymi kablami, odnawiając atrament i budując poczucie prędkości.
 * **Dysze + przewody:** Strumienie z okresowo iskrzącym przewodem nad jednym z nich — wymaga strzału w bok w bullet-time.
 * **Komora wyrównawcza:** Naprzemienne dysze pulsacyjne i siatki, dużo przestrzeni manewrowej.
 
@@ -77,15 +77,16 @@
 ```
 Napięcie
   ▲
-5 │                                                      ╭─── Sekcja 5 (Pościg)
-4 │                                     ╭──╮  Sekcja 4   │
-3 │                    ╭───╮  Sekcja 3  │  ╰──╮(Oddech)──╯
-2 │        ╭───╮ Sek.2 │   ╰────────────╯
-1 │  ╭─────╯   ╰───────╯
-0 └──┴─────────────────────────────────────────────────────────► Postęp
-     Sek.1      Sek.2          Sek.3        Sek.4 Sek.5
+5 │                                                                               ╭──────────────
+4 │                                    ╭──────────╮            ╭────────╮         │
+3 │                  ╭────────╮        │          │            │        │         │
+2 │         ╭────────╯        │        │          ╰────────────╯        ╰─────────╯
+1 │╭────────╯                 ╰────────╯
+0 └┴───────────────────────────────────────────────────────────────────────────────────────────────► Postęp
+    Sek.1    Sek.2    Sek.3    Śluza    Hala 3b    po czujniku  Sek.4    Kieszeń   Sek.5 pościg
 ```
 
+* Śluza przed Halą Maszyn i bezpieczna kieszeń przed pościgiem to dwa zaplanowane oddechy; hala po oślepieniu czujnika też staje się spokojna.
 * Po każdej intensywniejszej sekwencji następuje odcinek o niższym zagęszczeniu przeszkód: czas na odnowienie atramentu i ocenę trasy.
 * **Zasada „nie ma ślepych zaułków”:** W każdym miejscu gracz ma co najmniej dwie drogi ominięcia zagrożenia lub bezpieczną ścianę w zasięgu jednego pełnego skoku.
 

@@ -3,8 +3,13 @@ import { Container, Graphics } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import { t, type TranslationKey } from '../i18n';
 import type { LevelDef } from '../game/LevelDef';
-import { LAB_BLACKOUT_SECTION, LAB_MECHANICS_MAP } from '../levels/sandbox/labMechanicsMap';
+import { LAB_BLACKOUT_SECTION, LAB_MACHINES_GROUP, LAB_MECHANICS_MAP } from '../levels/sandbox/labMechanicsMap';
 import { SANDBOX_MAP } from '../levels/sandbox/sandboxMap';
+import { LabSurfacesView } from '../levels/level1-laboratorium/view/LabSurfacesView';
+import { JetView } from '../levels/level1-laboratorium/view/hazards/JetView';
+import { NetArmView } from '../levels/level1-laboratorium/view/hazards/NetArmView';
+import { InkCloudView } from '../levels/level1-laboratorium/view/hazards/InkCloudView';
+import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
 
@@ -44,6 +49,13 @@ export class PhysicsSandboxScene extends GameplayScene {
   constructor(engine: Engine, onBack: () => void, variant: SandboxVariant = 'physics') {
     const config = VARIANTS[variant];
     super(engine, { level: config.level, musicTrack: 'level1_lab', onBack });
+    // The lab polygon shows the Level 1 surfaces (the physics sandbox stays greybox).
+    if (variant === 'lab') {
+      this.useSurfacesArt(new LabSurfacesView(config.level, engine.textures, this.worldClock, C.WORLD_WIDTH));
+      this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
+      this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, LAB_MACHINES_GROUP));
+      this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
+    }
 
     const runtime = this.runtime;
     const player = runtime.player;

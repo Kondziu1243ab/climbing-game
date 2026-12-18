@@ -4,6 +4,7 @@
 > **Poprzedni plan:** [`01-rdzen-fizyki-i-piaskownica.md`](01-rdzen-fizyki-i-piaskownica.md). Rdzeń fizyki, proca, stany gracza, kolizje (prostokąt i okrąg), pola sił, krewetki, HUD i piaskownica już działają.
 > **Cel:** Grywalny od początku do końca Etap 1. Pięć sekcji, wszystkie mechaniki i przeszkody z designu, eventy skryptowane (prolog, reakcje stacji, blackout, blokada, pościg grodzi, wyrzut przez zawór), punkty kontrolne, porażka, restart i zapis ukończenia.
 > **Priorytet:** **rozgrywka i przebieg akcji.** Grafika to greybox: proste kształty `Graphics` z kodowaniem typu powierzchni oraz placeholdery naukowców i paneli. Animacje są tylko tak rozbudowane, jak wymaga tego czytelność (telegraphing). Docelowa oprawa wizualna i dźwiękowa to osobny plan: [`03-poziom1-oprawa-graficzna-animacje-audio.md`](03-poziom1-oprawa-graficzna-animacje-audio.md).
+> **Stan aktualny (po etapie G i playteście):** poziom ma 6 sekcji (z Halą Maszyn), 16 400 px, start i 4 checkpointy, a membrany odnawiają atrament. Tabela w §0 i specyfikacja w §3 to pierwotny plan; zmiany opisuje §9, a aktualny przebieg poziomu — plan 03 §0.2.
 
 ---
 
@@ -112,7 +113,7 @@ src/
 ### 3.2. Membrana (`BOUNCE_PAD`)
 - Opcjonalny `bounceDirection` (wektor jednostkowy). Domyślnie normalna. Pozwala zrobić skośne „flipery” przy kolizjach osiowych (AABB).
 - `bounceCooldown` per kolider (ok. 0,1 s), żeby nie było podwójnego odbicia.
-- W Etapie 1 **nie odnawia atramentu** (tak jest już w rdzeniu, potwierdzamy testem).
+- W Etapie 1 **nie odnawia atramentu** (tak jest już w rdzeniu, potwierdzamy testem). _Zmienione po pierwszym playteście: każde odbicie odnawia atrament w pełni (§9)._
 
 ### 3.3. Cykl zagrożeń (`CycleTimeline`)
 - Fazy: `rest → telegraph → active → recover`, każda z czasem, `offset` i `phaseProgress` (0..1).
