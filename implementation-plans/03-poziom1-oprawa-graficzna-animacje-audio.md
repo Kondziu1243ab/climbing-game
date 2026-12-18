@@ -571,7 +571,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
 - [x] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
 - [x] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
-- [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
+- [x] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
 ### Etap P — Testy wydajności i optymalizacja
 _Zamknięty decyzją użytkownika (2026-12-18): płynność na telefonie jest bardzo dobra, a pomiar w trakcie robią `PerfMonitor`, `npm run perf` i limit 60 fps. Jedyny pozostały pomiar to **Z1** na samym końcu planu, po pełnej grafice._
@@ -1266,4 +1266,17 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - Menu: tytuł, język, wyciszenie, TESTING (Playground), strzałki skórki przy prawdziwym bohaterze (zmiana od razu na `PlayerView`), tabliczka z nazwą skórki, trudność, START.
 - START: menu zjeżdża, kamera płynnie odjeżdża do widoku gry (1,1 s, z ograniczonym ruchem 0,55 s), HUD wraca, po 0,45 s rusza prolog (mrugnięcie, pokrywa). Bez czarnego ekranu.
 - „Menu główne” (pauza, porażka, podsumowanie) i powrót z Playground otwierają ten ekran ponownie. Smoke sprawdza menu i START.
+
+### O9 — preloader, fonty, i18n (2026-12-18)
+
+- `ui/Preloader`: ekran wczytywania w DOM, widoczny od razu (jeszcze przed startem Pixi), z paskiem i nazwą kroku. Kroki z wagami:
+  - czcionki;
+  - grafika laboratorium: każdy atlas Etapu 1 wypiekany w osobnej klatce (`level1Preload`), więc pasek naprawdę idzie, a widoki poziomu dostają potem gotowe tekstury z pamięci `TextureFactory`;
+  - przygotowanie etapu (budowa sceny).
+
+  Na koniec płynne wygaszenie nad gotowym ekranem startowym. Skróty `#…` też przechodzą przez preloader (same czcionki).
+- Dźwięk nie ma kroku: wszystkie efekty i muzyka są syntezowane na żywo w Web Audio, więc nie ma plików do wczytania.
+- Czcionka: Exo 2 (licencja OFL, `assets/fonts`, podzbiory latin i latin-ext z polskimi literami), ładowana przez Pixi `Assets`. Wspólny stos `UI_FONT` (`ui/fonts`) we wszystkich tekstach i wypiekanych napisach, z systemowym zapasem.
+- Nowe klucze i18n PL/EN: `start_badge`, `loading_title`, `loading_fonts`, `loading_textures`, `loading_level`. Test kompletności kluczy obejmuje je automatycznie.
+- Smoke sprawdza, że preloader znika i czcionka z polskimi literami jest wczytana.
 

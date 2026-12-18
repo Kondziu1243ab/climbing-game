@@ -85,6 +85,9 @@ try {
   await page.goto('about:blank');
   await page.goto(url);
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
+  await page.waitForFunction("!document.getElementById('preloader')", null, { timeout: 15000 });
+  const fontReady = await page.evaluate(`document.fonts.check("700 16px 'Exo 2'", 'ŁÓDŹ')`);
+  check(fontReady, 'preloader: finished and gone, the game font (with Polish letters) is loaded');
   await page.waitForTimeout(800);
   let m = await state();
   const menuOpen = await page.evaluate('window.__engine.currentScene.startMenuOpen');
@@ -103,10 +106,10 @@ try {
   await page.goto(`${url}#level1`);
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.runtime');
 
-  // Prologue
-  await page.waitForTimeout(300);
+  // Prologue (the lid pops 0.85 s into the script: checked right after the scene starts)
   let s = await state();
-  check(s.locked && !s.lidOpen, 'prologue: controls locked, tank lid closed');
+  const scriptTime = await page.evaluate(`${RT}.script.time`);
+  check(s.locked && !s.lidOpen, `prologue: controls locked, tank lid closed (script at ${scriptTime.toFixed(2)} s)`);
   await page.screenshot({ path: `${OUT}/00b-prologue.png` });
   await page.waitForTimeout(1300);
   s = await state();

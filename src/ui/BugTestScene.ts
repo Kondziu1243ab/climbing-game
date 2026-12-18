@@ -9,8 +9,9 @@ import { Level1Laboratorium } from '../levels/level1-laboratorium/Level1Laborato
 import type { ViewMode } from '../engine/viewMode';
 import { BUG_TEST_KINDS, BUG_TESTS, loadDoneTests, saveDoneTests, type BugTest } from './bugTests';
 import { PillButton } from './PillButton';
+import { UI_FONT } from './fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 const MARGIN = 16;
 const MAX_CONTENT_WIDTH = 440;
 const HEADER_H = 64;

@@ -63,6 +63,7 @@ export class StartMenuOverlay extends Container {
   private readonly langLabel: Text;
   private readonly playgroundButton: PillButton;
   private readonly titleText: Text;
+  private readonly badgeText: Text;
   private readonly subtitleText: Text;
   private readonly skinName: Text;
   private readonly difficultyHeading: Text;
@@ -87,10 +88,10 @@ export class StartMenuOverlay extends Container {
 
     // Header: depth badge, title, subtitle
     const badge = new Container();
-    const badgeText = new Text({
-      text: 'PROJEKT ABYSS • 3000 m',
+    const badgeText = (this.badgeText = new Text({
+      text: t('start_badge'),
       style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: P.badgeText, letterSpacing: 1.8 },
-    });
+    }));
     badgeText.anchor.set(0.5);
     badgeText.position.set(0, 13);
     badge.addChild(
@@ -343,6 +344,7 @@ export class StartMenuOverlay extends Container {
     this.engine.audio.playSfx('ui_click');
     this.langLabel.text = languageLabel(toggleLanguage());
     this.titleText.text = t('gameTitle');
+    this.badgeText.text = t('start_badge');
     this.subtitleText.text = t('gameSubtitle');
     this.difficultyHeading.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');

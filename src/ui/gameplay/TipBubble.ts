@@ -4,8 +4,9 @@ import { prefersReducedMotion } from '../../anim/motion';
 import { HAZARD_PALETTE, UI_PALETTE } from '../../art/palette';
 import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
+import { UI_FONT } from '../fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 const ACCENT = UI_PALETTE.accent;
 const FILL = 0x0b1d33;
 /** Mini illustration of the rule (O4), above the text. */

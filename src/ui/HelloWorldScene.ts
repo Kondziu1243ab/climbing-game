@@ -1,5 +1,6 @@
 import { Graphics, Text } from 'pixi.js';
 import { Scene, type SceneContext } from '../engine/Scene';
+import { UI_FONT } from './fonts';
 
 /**
  * Initial Hello World screen verifying PixiJS v8 rendering, resize layout,
@@ -41,7 +42,7 @@ export class HelloWorldScene extends Scene {
     this.depthText = new Text({
       text: '3000 m',
       style: {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: UI_FONT,
         fontSize: 18,
         fontWeight: '600',
         fill: 0x7dd3fc,
@@ -53,7 +54,7 @@ export class HelloWorldScene extends Scene {
     this.titleText = new Text({
       text: 'Hello World!',
       style: {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: UI_FONT,
         fontSize: 36,
         fontWeight: '700',
         fill: 0xf0f9ff,
@@ -64,7 +65,7 @@ export class HelloWorldScene extends Scene {
     this.subtitleText = new Text({
       text: 'Ucieczka z Głębin • PixiJS v8 + TypeScript',
       style: {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: UI_FONT,
         fontSize: 15,
         fill: 0x94a3b8,
       },

@@ -10,8 +10,9 @@ import { BugTestScene } from './BugTestScene';
 import { BUG_TESTS, loadDoneTests } from './bugTests';
 import { PhysicsSandboxScene, type SandboxVariant } from './PhysicsSandboxScene';
 import { PillButton } from './PillButton';
+import { UI_FONT } from './fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 const MARGIN = 16;
 const MAX_CONTENT_WIDTH = 420;
 const LEVEL_GAP = 8;

@@ -42,8 +42,9 @@ import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 import type { ViewMode } from '../../engine/viewMode';
 import { ChaseArtView } from './ChaseArtView';
+import { UI_FONT } from '../fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 /** Extra world pixels shown on each side so the side walls are visible. */
 const SIDE_MARGIN = 16;
 /** World height that always fits on screen (smaller screens zoom out). */

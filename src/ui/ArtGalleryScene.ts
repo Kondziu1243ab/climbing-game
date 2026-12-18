@@ -18,8 +18,9 @@ import type { ScientistReaction } from '../game/script/LevelScript';
 import { LEVEL1_BACKDROP } from '../levels/level1-laboratorium/level1Backdrop';
 import { LEVEL1_SCRIPT } from '../levels/level1-laboratorium/level1Script';
 import { LabWindowsView } from '../levels/level1-laboratorium/view/scientists/LabWindowsView';
+import { UI_FONT } from './fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
 const MARGIN = 14;
 const MAX_WIDTH = 460;

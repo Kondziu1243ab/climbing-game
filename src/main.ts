@@ -8,7 +8,10 @@ import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './ui/ArtGalleryS
 import { BugTestScene } from './ui/BugTestScene';
 import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
 import { PlaygroundScene } from './ui/PlaygroundScene';
-import { openStartScreen } from './ui/startScreen';
+import type { Scene } from './engine/Scene';
+import { loadUiFonts } from './ui/fontLoader';
+import { Preloader, nextFrame, type PreloadStep } from './ui/Preloader';
+import { createStartScene, level1TexturesStep, openStartScreen } from './ui/startScreen';
 
 (async () => {
   const mount = document.getElementById('app');
@@ -16,12 +19,14 @@ import { openStartScreen } from './ui/startScreen';
     throw new Error('Missing #app mount element');
   }
 
+  // The loading screen shows at once (plan 03, O9); fonts come first, so every text uses them.
+  const preloader = new Preloader();
   const engine = new Engine();
   await engine.init(mount);
   // Debug builds (dev and `perf`) expose the engine and the performance monitor for the browser
   // smoke and perf scripts and for console debugging; `F` toggles the performance overlay.
   if (DEBUG_TOOLS) {
-    Object.assign(window, { __engine: engine, __perf: engine.perf });
+    Object.assign(window, { __engine: engine, __perf: engine.perf, __preloader: preloader });
     // Phones have no keyboard: `?perf` in the address shows the overlay from the start.
     if (new URLSearchParams(window.location.search).has('perf')) engine.perf.setVisible(true);
     window.addEventListener('keydown', (e) => {
@@ -37,32 +42,29 @@ import { openStartScreen } from './ui/startScreen';
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
   // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
-  // `#art-gallery` the art gallery, `#tests` the playtest checklist.
+  // `#art-gallery` the art gallery, `#tests` the playtest checklist. Without one: the start screen.
   const hash = window.location.hash;
-  if (hash === '#sandbox') {
-    engine.setScene(new PhysicsSandboxScene(engine, toPlayground));
-    return;
-  }
-  if (hash === '#tests') {
-    engine.setScene(new BugTestScene(engine, toPlayground));
-    return;
-  }
-  if (hash === '#lab-sandbox') {
-    engine.setScene(new PhysicsSandboxScene(engine, toPlayground, 'lab'));
-    return;
-  }
-  // `#art-gallery` opens the art gallery, `#art-gallery-<tab>` one of its tabs.
   const gallery = /^#art-gallery(?:-([a-z]+))?$/.exec(hash);
-  if (gallery) {
-    const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
-    engine.setScene(new ArtGalleryScene(engine, toPlayground, tab));
-    return;
-  }
   const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
-  if (level1) {
-    engine.setScene(new Level1Laboratorium(engine, toPlayground, level1[1] ? Number(level1[1]) - 1 : 0));
-    return;
-  }
+  const isLevel = !gallery && !['#sandbox', '#tests', '#lab-sandbox'].includes(hash);
+  const makeScene = (): Scene => {
+    if (hash === '#sandbox') return new PhysicsSandboxScene(engine, toPlayground);
+    if (hash === '#tests') return new BugTestScene(engine, toPlayground);
+    if (hash === '#lab-sandbox') return new PhysicsSandboxScene(engine, toPlayground, 'lab');
+    if (gallery) {
+      const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
+      return new ArtGalleryScene(engine, toPlayground, tab);
+    }
+    if (level1) return new Level1Laboratorium(engine, toPlayground, level1[1] ? Number(level1[1]) - 1 : 0);
+    return createStartScene(engine);
+  };
 
-  openStartScreen(engine);
+  let scene: Scene | null = null;
+  const steps: PreloadStep[] = [{ label: 'loading_fonts', weight: 1, run: async (progress) => void (await loadUiFonts(progress)) }];
+  if (isLevel) steps.push(level1TexturesStep(engine));
+  steps.push({ label: 'loading_level', weight: 1, run: () => void (scene = makeScene()) });
+  await preloader.run(steps);
+  engine.setScene(scene!);
+  await nextFrame();
+  await preloader.hide();
 })();
