@@ -515,7 +515,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 
 ### Etap J — Środowisko i tła
 - [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
-- [ ] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]` _Pionowy wycinek: system warstw i S1–S2 zrobione; S3 → S5 po przeglądzie R._
+- [x] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
 - [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
 - [x] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
@@ -1157,3 +1157,15 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - po zwarciu czujnika prąd wygasa w ok. 1,8 s: przepływ zwalnia z kwadratem mocy, smugi bledną, a wentylatory dobiegają do zatrzymania. To zamyka `TODO(animacje)` z greyboxu;
   - restart z wyłączoną grupą pokazuje od razu stan końcowy.
 - `GreyboxWorldView.setCovered` chowa prądy kierunkowe i krewetki greyboxu, gdy w trybie Docelowa rysuje je oprawa. Wiry (radialne) zostają w greyboxie, bo Etap 1 ich nie używa.
+
+### J2 — tła S3–S5 (2026-12-18)
+
+- **Nowe elementy atlasu `backdrop`** (białe z cieniowaniem w alfie, barwione paletą sekcji): bulaj z czarnym szkłem (czerń zostaje czarna pod każdym tintem), zbiornik z manometrem i osobną wskazówką, kłąb pary, suwnica z hakiem, taśmociąg (9-slice), sylwetka ramienia robota, żebro szybu (9-slice), szyna grodzi (9-slice).
+- **Dane** (`level1Parallax.ts`):
+  - S3 Filtracja: para (daleko i środek), zbiorniki z drżącymi manometrami, kładka, skośne rury (przygaszone, bo przecinają linie trasy), bulaje, tablica `2350 m · FILTRATION`;
+  - śluza: tablica `AIRLOCK`;
+  - Hala: suwnice z kołyszącymi się hakami, taśmociągi, cztery pracujące ramiona w tle;
+  - S4: żebra, szyny grodzi, wirówka;
+  - S5: żebra co 700 px, szyny i bulaje w wąskim szybie, chłodna poświata oceanu na górze, tablica `PURGE // EXT`.
+- Pole `angle` dla skośnych rur; ruch własny `swing` (hak, ramię, wskazówka manometru z drżeniem).
+- Test: każda sekcja ma co najmniej 6 elementów tła.

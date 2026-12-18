@@ -1,5 +1,15 @@
 import { Container, NineSliceSprite, Sprite, Texture } from 'pixi.js';
-import { backdropTextures, BIG_WINDOW_SLICE, CATWALK_SLICE, PIPE_SLICE, signTexture, type BackdropTextures } from '../../../art/backdropTextures';
+import {
+  backdropTextures,
+  BIG_WINDOW_SLICE,
+  CATWALK_SLICE,
+  CONVEYOR_SLICE,
+  PIPE_SLICE,
+  RAIL_SLICE,
+  RIB_SLICE,
+  signTexture,
+  type BackdropTextures,
+} from '../../../art/backdropTextures';
 import { sectionPaletteAt } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/LevelDef';
@@ -14,8 +24,10 @@ interface ItemView {
   view: Container;
   /** Half of the item's height (world px), for the band test. */
   half: number;
-  /** Drifting light (caustics): rest X and phase. */
+  /** Drifting light (caustics, steam): rest X and phase. */
   drift?: { x: number; phase: number };
+  /** Part swinging around its own pivot (hook, arm, gauge needle): rest angle, amplitude, speed. */
+  swing?: { part: Container; rest: number; amp: number; speed: number; phase: number; jitter?: boolean };
 }
 
 /**
@@ -89,6 +101,12 @@ export class LabParallaxView {
         v.view.x = v.drift.x + Math.sin(this.time * 0.25 + v.drift.phase) * 26;
         v.view.alpha = 0.55 + 0.45 * Math.sin(this.time * 0.6 + v.drift.phase * 1.7);
       }
+      if (on && v.swing) {
+        const w = v.swing;
+        // A gauge needle trembles (fast, irregular); hooks and arms swing slowly.
+        const wobble = w.jitter ? Math.sin(this.time * 23 + w.phase) * 0.06 + Math.sin(this.time * 7.3) * 0.12 : 0;
+        w.part.rotation = w.rest + Math.sin(this.time * w.speed + w.phase) * w.amp + wobble;
+      }
     }
   }
 
@@ -104,6 +122,9 @@ export class LabParallaxView {
     let view: Container;
     let half: number;
     let drift: ItemView['drift'];
+    let swing: ItemView['swing'];
+    const slice = (texture: Texture, l: number, t: number, w: number, h: number) =>
+      new NineSliceSprite({ texture, leftWidth: l, rightWidth: l, topHeight: t, bottomHeight: t, width: w, height: h, anchor: 0.5, x, y });
     switch (item.piece) {
       case 'truss':
       case 'aquarium':
@@ -184,9 +205,66 @@ export class LabParallaxView {
         for (let fy = -h / 2 + FLANGE_SPACING / 2; fy < h / 2 - 20; fy += FLANGE_SPACING) {
           group.addChild(new Sprite({ texture: this.tex.flange, anchor: 0.5, y: fy }));
         }
-        group.alpha = 0.8;
+        // Slanted pipes cut across the route's lines: keep them quieter.
+        group.alpha = item.angle ? 0.55 : 0.8;
+        if (item.angle) group.rotation = item.angle;
         view = group;
-        half = h / 2;
+        half = item.angle ? (h / 2) * Math.abs(Math.cos(item.angle)) + 12 : h / 2;
+        break;
+      }
+      case 'porthole': {
+        view = new Sprite({ texture: this.tex.porthole, anchor: 0.5, x, y });
+        half = 32;
+        break;
+      }
+      case 'gaugeTank': {
+        const group = new Container({ x, y });
+        const needle = new Sprite({ texture: this.tex.needle, anchor: { x: 0.5, y: 0.9 }, y: -78 });
+        group.addChild(new Sprite({ texture: this.tex.gaugeTank, anchor: 0.5 }), needle);
+        if (item.flip) group.scale.x = -1;
+        view = group;
+        half = 95;
+        swing = { part: needle, rest: 0.6, amp: 0.25, speed: 0.9, phase: item.y * 0.01, jitter: true };
+        break;
+      }
+      case 'steam': {
+        const sprite = new Sprite({ texture: this.tex.steam, anchor: 0.5, x, y });
+        sprite.scale.set(1.6);
+        view = sprite;
+        half = 60;
+        drift = { x, phase: item.y * 0.017 };
+        break;
+      }
+      case 'crane': {
+        const group = new Container({ x, y });
+        const hook = new Sprite({ texture: this.tex.hook, anchor: { x: 0.5, y: 0 }, x: 30, y: 24 });
+        group.addChild(new Sprite({ texture: this.tex.crane, anchor: { x: 0.5, y: 0.3 } }), hook);
+        view = group;
+        half = 200;
+        swing = { part: hook, rest: 0, amp: 0.07, speed: 0.7, phase: item.y * 0.01 };
+        break;
+      }
+      case 'conveyor': {
+        view = slice(this.tex.conveyor, CONVEYOR_SLICE, 0, item.w ?? 450, this.tex.conveyor.height);
+        half = 20;
+        break;
+      }
+      case 'arm': {
+        const sprite = new Sprite({ texture: this.tex.arm, x, y });
+        if (item.flip) sprite.scale.x = -1;
+        view = sprite;
+        half = 170;
+        swing = { part: sprite, rest: 0, amp: 0.18, speed: 0.8, phase: item.y * 0.013 };
+        break;
+      }
+      case 'rib': {
+        view = slice(this.tex.rib, RIB_SLICE, 0, item.w ?? 450, this.tex.rib.height);
+        half = 18;
+        break;
+      }
+      case 'rail': {
+        view = slice(this.tex.rail, 0, RAIL_SLICE, this.tex.rail.width, item.h ?? 1000);
+        half = (item.h ?? 1000) / 2;
         break;
       }
       case 'sign': {
@@ -196,6 +274,6 @@ export class LabParallaxView {
       }
     }
     this.layers[item.layer].addChild(view);
-    return { item, view, half, drift };
+    return { item, view, half, drift, swing };
   }
 }

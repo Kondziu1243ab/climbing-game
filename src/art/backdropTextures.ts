@@ -25,7 +25,29 @@ export interface BackdropTextures {
   flange: Texture;
   /** Wall grate (vent slots), 28×12. */
   grate: Texture;
+  /** Porthole onto the black ocean: a riveted ring, black glass (stays black under any tint). */
+  porthole: Texture;
+  /** Pressure tank with a trembling gauge: the body, and the needle (origin at its pivot). */
+  gaugeTank: Texture;
+  needle: Texture;
+  /** Soft steam puff (drifting, flickering). */
+  steam: Texture;
+  /** Hall gantry crane: a girder with a trolley; the hook hangs on its own sprite. */
+  crane: Texture;
+  hook: Texture;
+  /** Conveyor belt with rollers (9-slice in width). */
+  conveyor: Texture;
+  /** Silhouette of a working robot arm (origin at its base pivot, pointing up). */
+  arm: Texture;
+  /** Massive riveted rib across the shaft (9-slice in width). */
+  rib: Texture;
+  /** Bulkhead guide rail (9-slice in length). */
+  rail: Texture;
 }
+
+export const CONVEYOR_SLICE = 12;
+export const RIB_SLICE = 14;
+export const RAIL_SLICE = 8;
 
 const W = 0xffffff;
 
@@ -117,6 +139,110 @@ function flange(): Graphics {
   return new Graphics().roundRect(-11, -4, 22, 8, 2).fill({ color: W }).circle(-7, 0, 1.3).circle(7, 0, 1.3).fill({ color: W, alpha: 0.2 });
 }
 
+function porthole(): Graphics {
+  const g = new Graphics()
+    .circle(0, 0, 30)
+    .fill({ color: W, alpha: 0.85 })
+    .circle(0, 0, 22)
+    .fill({ color: 0x000000 })
+    .circle(0, 0, 22)
+    .stroke({ width: 2, color: W, alpha: 0.4 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    g.circle(Math.cos(a) * 26, Math.sin(a) * 26, 1.6);
+  }
+  g.fill({ color: 0x000000, alpha: 0.5 });
+  // A faint glint on the glass: the only light out there.
+  return g.ellipse(-8, -9, 6, 2.5).fill({ color: W, alpha: 0.18 });
+}
+
+function gaugeTank(): Graphics {
+  return new Graphics()
+    .roundRect(-30, -60, 60, 120, 26)
+    .fill({ color: W, alpha: 0.55 })
+    .rect(-30, -10, 60, 6)
+    .rect(-30, 30, 60, 6)
+    .fill({ color: W, alpha: 0.8 })
+    .rect(-4, -78, 8, 20)
+    .fill({ color: W, alpha: 0.75 })
+    .circle(0, -78, 13)
+    .fill({ color: W, alpha: 0.95 })
+    .circle(0, -78, 10)
+    .fill({ color: 0x000000, alpha: 0.55 })
+    .arc(0, -78, 8, Math.PI * 0.75, Math.PI * 2.25)
+    .stroke({ width: 1.5, color: W, alpha: 0.7 });
+}
+
+function steam(): Graphics {
+  const g = new Graphics();
+  for (const [x, y, r] of [
+    [0, 0, 26],
+    [-18, 8, 18],
+    [20, 6, 20],
+    [4, -14, 16],
+  ] as const) {
+    for (let i = 0; i < 4; i++) g.circle(x, y, r - i * 5).fill({ color: W, alpha: 0.07 });
+  }
+  return g;
+}
+
+function crane(): Graphics {
+  const g = new Graphics().rect(-200, -10, 400, 20).fill({ color: W, alpha: 0.8 });
+  for (let x = -196; x < 196; x += 24) g.moveTo(x, -8).lineTo(x + 12, 8).lineTo(x + 24, -8);
+  g.stroke({ width: 2, color: 0x000000, alpha: 0.5 });
+  return g.roundRect(-26, 8, 52, 18, 3).fill({ color: W, alpha: 0.9 });
+}
+
+function hook(): Graphics {
+  return new Graphics()
+    .rect(-1.5, 0, 3, 150)
+    .fill({ color: W, alpha: 0.7 })
+    .roundRect(-10, 150, 20, 14, 3)
+    .fill({ color: W, alpha: 0.9 })
+    .moveTo(0, 164)
+    .lineTo(0, 176)
+    .arc(-8, 176, 8, 0, Math.PI)
+    .stroke({ width: 4, color: W, alpha: 0.9, cap: 'round' });
+}
+
+function conveyor(): Graphics {
+  const g = new Graphics().roundRect(0, 0, 48, 22, 10).fill({ color: W, alpha: 0.75 });
+  for (const x of [11, 24, 37]) g.circle(x, 11, 6);
+  g.fill({ color: 0x000000, alpha: 0.45 });
+  return g.rect(0, 22, 48, 16).fill({ color: W, alpha: 0.35 });
+}
+
+function arm(): Graphics {
+  // Base, upper arm, elbow, forearm and a gripper: a working industrial arm in silhouette.
+  return new Graphics()
+    .roundRect(-26, -10, 52, 20, 6)
+    .fill({ color: W, alpha: 0.9 })
+    .poly([-9, -4, 9, -4, 14, -96, -2, -100])
+    .fill({ color: W, alpha: 0.8 })
+    .circle(6, -100, 12)
+    .fill({ color: W, alpha: 0.95 })
+    .poly([4, -108, 12, -94, 76, -136, 70, -148])
+    .fill({ color: W, alpha: 0.8 })
+    .poly([70, -150, 92, -162, 96, -154, 82, -144, 96, -134, 90, -126, 70, -138])
+    .fill({ color: W, alpha: 0.9 });
+}
+
+function rib(): Graphics {
+  const g = new Graphics()
+    .rect(0, 0, 40, 34)
+    .fill({ color: W, alpha: 0.7 })
+    .rect(0, 0, 40, 5)
+    .rect(0, 29, 40, 5)
+    .fill({ color: W, alpha: 0.95 });
+  for (const x of [7, 20, 33]) g.circle(x, 2.5, 1.3).circle(x, 31.5, 1.3);
+  return g.fill({ color: 0x000000, alpha: 0.4 });
+}
+
+function rail(): Graphics {
+  const g = new Graphics().rect(0, 0, 14, 32).fill({ color: W, alpha: 0.7 }).rect(5, 0, 4, 32).fill({ color: 0x000000, alpha: 0.45 });
+  return g.rect(0, 0, 14, 4).rect(0, 28, 14, 4).fill({ color: W, alpha: 0.95 });
+}
+
 function gradient(): Graphics {
   const g = new Graphics();
   for (let i = 0; i < 32; i++) g.rect(0, i * 4, 8, 4).fill({ color: W, alpha: 1 - i / 31 });
@@ -143,6 +269,20 @@ export function backdropTextures(factory: TextureFactory): BackdropTextures {
       },
       frame: new Rectangle(-15, -7, 30, 14),
     },
+    { key: 'backdrop/porthole', build: porthole, frame: new Rectangle(-32, -32, 64, 64) },
+    { key: 'backdrop/gauge-tank', build: gaugeTank, frame: new Rectangle(-32, -93, 64, 155) },
+    {
+      key: 'backdrop/needle',
+      build: () => new Graphics().poly([-1.2, 0, 1.2, 0, 0, -8]).fill({ color: W }),
+      frame: new Rectangle(-2, -9, 4, 10),
+    },
+    { key: 'backdrop/steam', build: steam, frame: new Rectangle(-46, -40, 94, 76) },
+    { key: 'backdrop/crane', build: crane, frame: new Rectangle(-201, -11, 402, 38) },
+    { key: 'backdrop/hook', build: hook, frame: new Rectangle(-18, -1, 30, 182) },
+    { key: 'backdrop/conveyor', build: conveyor, frame: new Rectangle(0, 0, 48, 38) },
+    { key: 'backdrop/arm', build: arm, frame: new Rectangle(-27, -164, 125, 175) },
+    { key: 'backdrop/rib', build: rib, frame: new Rectangle(0, 0, 40, 34) },
+    { key: 'backdrop/rail', build: rail, frame: new Rectangle(0, 0, 14, 32) },
   ]);
   const get = (k: string) => t.get(k)!;
   return {
@@ -156,6 +296,16 @@ export function backdropTextures(factory: TextureFactory): BackdropTextures {
     pipe: get('backdrop/pipe'),
     flange: get('backdrop/flange'),
     grate: get('backdrop/grate'),
+    porthole: get('backdrop/porthole'),
+    gaugeTank: get('backdrop/gauge-tank'),
+    needle: get('backdrop/needle'),
+    steam: get('backdrop/steam'),
+    crane: get('backdrop/crane'),
+    hook: get('backdrop/hook'),
+    conveyor: get('backdrop/conveyor'),
+    arm: get('backdrop/arm'),
+    rib: get('backdrop/rib'),
+    rail: get('backdrop/rail'),
   };
 }
 
