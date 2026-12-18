@@ -23,6 +23,7 @@ import { InkCloudView } from './view/hazards/InkCloudView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
+import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
@@ -100,6 +101,9 @@ export class Level1Laboratorium extends GameplayScene {
     );
     this.tank = new TankView(TANK, engine.textures, this.worldClock, this.vfx);
     this.useDoorArt(this.tank);
+    for (const door of LEVEL1.doors ?? []) {
+      if (door.id !== this.tank.doorId) this.useDoorArt(new LabDoorArt(door, engine.textures, this.worldClock, this.vfx));
+    }
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));

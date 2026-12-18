@@ -527,7 +527,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [x] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [x] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
-- [ ] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
+- [x] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
 
 ### Etap L — Scenki z naukowcami i eventy
@@ -1132,3 +1132,16 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - po zwarciu plama atramentu zalewa soczewkę, oko gaśnie, przewody szarzeją, a niebieska iskra biegnie do ramienia `i` i dociera w `shutdownDelay(i)`, czyli dokładnie wtedy, gdy `NetArmView` je opuszcza (łańcuch wyłączenia);
   - po restarcie ze stanem „już zwarty” widok pokazuje stan końcowy bez powtórki iskier.
 - Gaśnięcie prądu zasysającego hali (chevrony, wentylatory) to K8.
+
+### K7 — drzwi (2026-12-18)
+
+- **Pokrywa** zbiornika była gotowa w L7 (`TankView`).
+- **Atlas `door`** (`art/doorTextures.ts`): płyta 9-slice z nitami, uszczelka lepkiej powierzchni, ząb zapadki, połówka piasty zaworu, lampka z poświatą. Paski BHP i rząd nitów to osobne wypieki pod `TilingSprite`.
+- **`LabDoorArt`** (`DoorArt`, po jednym na każde drzwi poziomu oprócz pokrywy):
+  - drzwi `slide` chowają się w lewą ścianę za maską otworu;
+  - śluza ×2 drga przed ruchem (`EASES.rattle`), przy otwarciu puszcza parę, przy zamknięciu trzaska iskrami i dodatkowo drga; lampka nad drzwiami świeci czerwono albo zielono;
+  - gródź szybu chowa się szybko i bez drgania;
+  - drzwi `wings` (zawór i właz) mają zazębione zapadki i dzieloną piastę z żółtym pierścieniem. Najpierw cofają się zapadki, potem skrzydła rozjeżdżają się w ściany. Zawór (lepki cel finału) ma turkusową uszczelkę. Właz otwiera się z pianą, zawór z chmurą bąbelków;
+  - całość działa na zegarze świata, a restart ustawia stan od razu;
+  - logika i kolider zostają w runtime.
+- Wyrzut z falą ciśnienia i kopułą to L10.
