@@ -52,7 +52,7 @@ function hash(n: number): number {
  * side clamps and ink clouds. Reads runtime state every frame; draws with simple Graphics.
  * The `lit` container holds everything that keeps its own light during a blackout.
  */
-export class LabHazardsView {
+export class HazardsGreyboxView {
   /** Drawn under the blackout overlay (housings, nozzles). */
   public readonly unlit = new Container();
   /** Drawn above the blackout overlay (diodes, arcs, nets, bubbles, ink). */

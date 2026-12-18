@@ -8,7 +8,7 @@ import type { WorldBand } from '../../render/looks/worldBand';
 import type { DoorArt } from '../../render/contracts/doorArt';
 import type { DoorsView } from '../../render/world/DoorsView';
 import type { GreyboxWorldView } from '../../render/world/GreyboxWorldView';
-import type { LabHazardsView } from '../../render/world/HazardsGreyboxView';
+import type { HazardsGreyboxView } from '../../render/world/HazardsGreyboxView';
 
 const NO_HAZARD_KINDS: ReadonlySet<HazardKind> = new Set();
 
@@ -91,14 +91,14 @@ export class ArtHost {
     worldDt: number,
     band: WorldBand,
     reduced: boolean,
-    greybox: { worldView: GreyboxWorldView; labHazards: LabHazardsView; doorsView: DoorsView },
+    greybox: { worldView: GreyboxWorldView; hazardsGreybox: HazardsGreyboxView; doorsView: DoorsView },
   ): void {
-    const { worldView, labHazards, doorsView } = greybox;
+    const { worldView, hazardsGreybox, doorsView } = greybox;
     if (this.surfaces && this.views.shown('surfaces') === 'art') this.surfaces.update(worldDt, band);
     // Kinds with an art view are drawn by it in the art look; the greybox draws the rest.
     const hazardArt = this.views.mode === 'art' && this.hazards.length > 0;
-    labHazards.skip = hazardArt ? this.hazardKinds : NO_HAZARD_KINDS;
-    worldView.setCovered(labHazards.skip);
+    hazardsGreybox.skip = hazardArt ? this.hazardKinds : NO_HAZARD_KINDS;
+    worldView.setCovered(hazardsGreybox.skip);
     this.hazardsUnlit.visible = hazardArt;
     this.hazardsLit.visible = hazardArt;
     if (hazardArt) for (const art of this.hazards) art.update(worldDt, band, reduced);

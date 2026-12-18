@@ -6,7 +6,7 @@ import type { TextureFactory } from '../../art/TextureFactory';
 import { AIM_REST, aimLook, approach, fallWorry, flightTrail, inkGlow } from '../../game/entities/heroLook';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Vec2 } from '../../physics/types';
-import { OctopusPreview } from './OctopusPreview';
+import { HeroRig } from './HeroRig';
 import { getSelectedOctopusSkin, type OctopusSkin } from '../../game/entities/skins';
 import type { Player } from '../../game/entities/Player';
 
@@ -38,7 +38,7 @@ export interface AimInput {
  * debug pause) and slows down with it. The ink level drives the bioluminescence (`inkGlow`).
  */
 export class PlayerView extends Container {
-  private readonly octopus: OctopusPreview;
+  private readonly octopus: HeroRig;
   /**
    * Squash along an arbitrary axis (aiming): `aimAxis` is turned to the shot axis and scaled,
    * `aimInner` turns back, so the octopus is pressed along that axis without rotating.
@@ -82,7 +82,7 @@ export class PlayerView extends Container {
     textures: TextureFactory,
   ) {
     super();
-    this.octopus = new OctopusPreview(textures);
+    this.octopus = new HeroRig(textures);
     this.octopus.setSkin(getSelectedOctopusSkin());
     const bounds = this.octopus.getLocalBounds();
     const size = Math.max(bounds.width, bounds.height) || 1;

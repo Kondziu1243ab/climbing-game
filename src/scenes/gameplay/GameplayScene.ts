@@ -1,4 +1,4 @@
-import { Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle } from 'pixi.js';
+import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -17,17 +17,12 @@ import { PlayerView } from '../../render/hero/PlayerView';
 import type { RespawnPoint } from '../../game/level/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/level/LevelDef';
-import { HazardSoundTracker } from '../../game/hazardSounds';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
-import { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
-import { ChaseView } from '../../render/world/ChaseView';
+import type { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
 import { DebugOverlay } from '../../devtools/DebugOverlay';
 import type { DoorArt } from '../../render/contracts/doorArt';
-import { DoorsView } from '../../render/world/DoorsView';
-import { GreyboxWorldView } from '../../render/world/GreyboxWorldView';
-import { LabHazardsView } from '../../render/world/HazardsGreyboxView';
 import type { HazardArt } from '../../render/contracts/hazardArt';
 import type { SurfacesArt } from '../../render/contracts/surfacesArt';
 import type { ChaseArt } from '../../render/contracts/chaseArt';
@@ -39,16 +34,14 @@ import { ArtHost } from './ArtHost';
 import { GameplayCamera } from './GameplayCamera';
 import { GameplayChrome } from './GameplayChrome';
 import { GameplayKeys } from './GameplayKeys';
+import { GameplayPointer } from './GameplayPointer';
+import { GreyboxWorld } from './GreyboxWorld';
 import { RuntimeFeedback } from './RuntimeFeedback';
 import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
 
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
-/** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
-const FAIL_ANIM_S = 1;
-/** The eyes follow the last touch / pointer this long after it moved (idle, not aiming). */
-const POINTER_LOOK_S = 1.6;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -105,17 +98,10 @@ export abstract class GameplayScene extends Scene {
   protected readonly worldBack = new Container();
   /** World-space layer drawn above the player (VFX, overlays). */
   protected readonly worldFront = new Container();
-  protected readonly worldView: GreyboxWorldView;
-  protected readonly labHazards: LabHazardsView;
+  /** Greybox world, doors, blackout, chase and hazard sounds. */
+  private readonly greybox: GreyboxWorld;
   /** World-space decorations drawn above the level geometry but under the blackout (lamps on walls). */
   protected readonly worldDecor = new Container();
-  /** Script-driven doors (tank lid, shaft bulkhead, valve). */
-  protected readonly doorsView: DoorsView;
-  /** Phase changes of nearby timed hazards → sound hooks. */
-  private readonly hazardSounds: HazardSoundTracker;
-  /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
-  protected readonly blackout = new BlackoutOverlay(this.worldClock);
-  protected readonly chaseView: ChaseView | null;
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
@@ -129,11 +115,7 @@ export abstract class GameplayScene extends Scene {
   private feedback!: RuntimeFeedback;
   private director!: ScriptDirector;
   private keys!: GameplayKeys;
-  /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
-  private readonly pointerLook = { x: 0, y: 0 };
-  private pointerLookAge = Infinity;
-  /** Furthest section reached this run (section sting). */
-  private furthestSection = -1;
+  private pointer!: GameplayPointer;
 
   constructor(engine: Engine, config: GameplaySceneConfig) {
     super();
@@ -161,50 +143,15 @@ export abstract class GameplayScene extends Scene {
         contact: (contact) => this.feedback.handleContact(contact),
         attached: (contact) => this.feedback.handleAttached(contact),
         hit: (collider) => this.feedback.handleHit(collider),
-        netBlinded: (net) => {
-          this.engine.audio.playSfx('sensor_blind');
-          // Ink splashes over the lens (M3).
-          if (net.sensorPosition) this.vfx.inkSplash(net.sensorPosition.x, net.sensorPosition.y);
-        },
-        sensorTripped: (sensor) => {
-          this.vfx.inkSplash(sensor.pos.x, sensor.pos.y, 1.6);
-          this.feedback.handleSensorTripped();
-        },
+        netBlinded: (net) => this.feedback.handleNetBlinded(net),
+        sensorTripped: (sensor) => this.feedback.handleSensorTripped(sensor),
+        shrimp: () => this.feedback.handleShrimp(),
+        fail: (reason) => this.feedback.handleFail(reason),
+        respawn: (point) => this.feedback.handleRespawn(point),
+        section: (index) => this.feedback.handleSection(index),
+        checkpoint: (index) => this.onCheckpoint(index),
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
-        shrimp: () => {
-          this.engine.audio.playSfx('shrimp_pickup');
-          this.playerView.playInkFlash(0.8);
-        },
-        fail: (reason) => {
-          this.playerView.playFail(FAIL_ANIM_S);
-          this.engine.audio.playSfx('fail_sting');
-          vibrate([60, 40, 90]);
-          this.onFail(reason);
-        },
-        respawn: (point) => {
-          if (this.chrome.pausePanel.isOpen) this.closePause();
-          this.engine.audio.setMuffle(1);
-          this.playerView.reset();
-          this.heroFx.clear();
-          this.vfx.clear();
-          this.art.reset();
-          this.onRespawn(point);
-        },
-        checkpoint: (index) => this.onCheckpoint(index),
-        section: (index) => {
-          // A short sting the first time a section is reached (not on restarts or teleports back).
-          if (index > this.furthestSection) {
-            if (this.furthestSection >= 0) {
-              this.engine.audio.playSfx('section_sting');
-              const card = this.sectionCardText(index);
-              if (card) this.chrome.sectionCard.show(card, prefersReducedMotion());
-            }
-            this.furthestSection = index;
-          }
-          this.chrome.hud.setSection(this.hudSectionLabel(index));
-          this.onSection(index);
-        },
         finish: () => this.onFinish(),
         scriptAction: (action, instant) => this.director.handleAction(action, instant),
         scriptReset: () => this.director.handleReset(),
@@ -224,25 +171,13 @@ export abstract class GameplayScene extends Scene {
     this.art = new ArtHost(this.views);
     this.aim = new AimView(engine.textures, this.runtime, engine.input);
     this.effects = new ScriptEffects(this.worldClock, engine.audio, this.vfx);
-    this.worldView = new GreyboxWorldView(
-      config.level,
-      this.runtime.padColliders,
-      this.runtime.pulsing,
-      this.runtime.shrimps,
-      this.runtime.enemies,
-      (_id, index) => `${(index + 1) % 10} · ${this.sectionName(index)}`,
-    );
-    this.worldView.groupOnline = (group) => !this.runtime.isGroupOffline(group);
-    this.labHazards = new LabHazardsView(this.runtime);
-    this.doorsView = new DoorsView(config.level.doors ?? [], this.worldClock);
-    this.hazardSounds = new HazardSoundTracker(this.runtime);
-    this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
+    this.greybox = new GreyboxWorld(config.level, this.runtime, this.worldClock, (index) => this.sectionName(index));
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
     this.director = new ScriptDirector({
       engine,
       runtime: this.runtime,
       playerView: this.playerView,
-      doorsView: this.doorsView,
+      doorsView: this.greybox.doors,
       art: this.art,
       chrome: this.chrome,
       camera: this.camera,
@@ -276,13 +211,26 @@ export abstract class GameplayScene extends Scene {
       playerView: this.playerView,
       heroFx: this.heroFx,
       hitFlash: this.hitFlash,
-      worldView: this.worldView,
+      worldView: this.greybox.worldView,
       art: this.art,
       chrome: this.chrome,
+      vfx: this.vfx,
       shake: (amount) => this.shake(amount),
       hideHint: () => this.hideHint(),
-      onLaunch: (outcome) => this.onLaunch(outcome),
       showToast: (icon, text, duration) => this.showToast(icon, text, duration),
+      closePause: () => this.closePause(),
+      sectionCardText: (index) => this.sectionCardText(index),
+      hudSectionLabel: (index) => this.hudSectionLabel(index),
+      onLaunch: (outcome) => this.onLaunch(outcome),
+      onFail: (reason) => this.onFail(reason),
+      onRespawn: (point) => this.onRespawn(point),
+      onSection: (index) => this.onSection(index),
+    });
+    this.pointer = new GameplayPointer({
+      engine,
+      runtime: this.runtime,
+      inputEnabled: () => this.inputEnabled(),
+      onScreenPointerDown: () => this.onScreenPointerDown(),
     });
   }
 
@@ -323,6 +271,11 @@ export abstract class GameplayScene extends Scene {
   /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
   protected get sideMarginWorld(): number {
     return this.camera.sideMarginWorld;
+  }
+
+  /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
+  protected get blackout(): BlackoutOverlay {
+    return this.greybox.blackout;
   }
 
   protected get lightDip(): number {
@@ -377,7 +330,7 @@ export abstract class GameplayScene extends Scene {
   protected onSection(_index: number): void {}
 
   protected onRespawn(_point: RespawnPoint): void {
-    this.hazardSounds.sync();
+    this.greybox.sounds.sync();
     this.engine.input.cancelDrag();
     this.engine.camera.snapTo(this.runtime.player.body.position.y);
     this.camera.syncChaseFrame();
@@ -447,7 +400,7 @@ export abstract class GameplayScene extends Scene {
     const chase = r.chase && r.chase.state !== 'idle'
       ? `\nchase     ${r.chase.state}  gap ${r.chase.gap(r.player.body.position.y).toFixed(0)}  v ${r.chase.speed.toFixed(0)}`
       : '';
-    const band = `\nband      ${this.band.top.toFixed(0)}..${this.band.bottom.toFixed(0)}  hazards ${this.labHazards.drawnCount}  view ${this.views.mode}`;
+    const band = `\nband      ${this.band.top.toFixed(0)}..${this.band.bottom.toFixed(0)}  hazards ${this.greybox.hazards.drawnCount}  view ${this.views.mode}`;
     return `section   ${r.sectionIndex + 1}  checkpoint ${r.checkpoints.index + 1}  run ${r.runTime.toFixed(1)} s${r.paused ? '  [PAUSED]' : ''}${chase}${band}`;
   }
 
@@ -502,23 +455,24 @@ export abstract class GameplayScene extends Scene {
     const art = this.art;
     const chrome = this.chrome;
     const chaseArtWorld = art.chaseWorld;
+    const { worldView, hazards, doors, chase } = this.greybox;
 
     // Static geometry and unlit hazard parts are covered by the blackout; lit parts sit above it.
     this.world.addChild(
-      this.worldView.channel,
+      worldView.channel,
       this.worldBack,
-      this.worldView,
+      worldView,
       art.surfacesLayer,
-      this.doorsView,
+      doors,
       art.doorLayer,
       this.worldDecor,
-      this.labHazards.unlit,
+      hazards.unlit,
       art.hazardsUnlit,
-      this.blackout,
-      this.worldView.lit,
-      this.labHazards.lit,
+      this.greybox.blackout,
+      worldView.lit,
+      hazards.lit,
       art.hazardsLit,
-      ...(this.chaseView ? [this.chaseView.world] : []),
+      ...(chase ? [chase.world] : []),
       ...(chaseArtWorld ? [chaseArtWorld] : []),
       this.aim.trajectory,
       this.aim.trajectoryArt,
@@ -534,7 +488,7 @@ export abstract class GameplayScene extends Scene {
       this.screenBack,
       this.world,
       this.screenFront,
-      ...(this.chaseView ? [this.chaseView.screen] : []),
+      ...(chase ? [chase.screen] : []),
       this.hitFlash.container,
       this.aim.pullIndicator,
       chrome.hudBg,
@@ -553,22 +507,13 @@ export abstract class GameplayScene extends Scene {
     );
 
     // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
-    // The channel water is backdrop: it stays until a level's art backdrop replaces it (J2).
-    this.views.register('backdrop', 'greybox', this.worldView.channel);
-    this.views.register('surfaces', 'greybox', this.worldView.surfaces);
-    this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
-    this.views.register('doors', 'greybox', this.doorsView);
-    if (this.chaseView) this.views.register('chase', 'greybox', this.chaseView.world);
+    this.greybox.register(this.views);
     art.registerChase();
     this.aim.register(this.views);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
-    this.container.on('pointerdown', this.handlePointerDown, this);
-    this.container.on('globalpointermove', this.handlePointerMove, this);
-    this.container.on('pointerup', this.handlePointerUp, this);
-    this.container.on('pointerupoutside', this.handlePointerUp, this);
-    this.container.on('pointercancel', this.handlePointerCancel, this);
+    this.pointer.attach(this.container);
     window.addEventListener('keydown', this.keys.handleKeyDown);
 
     chrome.hud.setDepthLabel(t('sandbox_height'));
@@ -582,11 +527,7 @@ export abstract class GameplayScene extends Scene {
 
   public onExit(): void {
     window.removeEventListener('keydown', this.keys.handleKeyDown);
-    this.container.off('pointerdown', this.handlePointerDown, this);
-    this.container.off('globalpointermove', this.handlePointerMove, this);
-    this.container.off('pointerup', this.handlePointerUp, this);
-    this.container.off('pointerupoutside', this.handlePointerUp, this);
-    this.container.off('pointercancel', this.handlePointerCancel, this);
+    this.pointer.detach();
     this.engine.input.cancelDrag();
     this.engine.time.reset();
     this.engine.time.debugScale = 1;
@@ -601,11 +542,7 @@ export abstract class GameplayScene extends Scene {
     this.heroFx.destroy();
     this.vfx.destroy();
     this.art.destroy();
-    this.worldView.destroy();
-    this.labHazards.destroy();
-    this.doorsView.destroy();
-    this.blackout.destroy();
-    this.chaseView?.destroy();
+    this.greybox.destroy();
     this.debug.destroy();
     this.worldClock.destroy();
     super.destroy();
@@ -630,8 +567,6 @@ export abstract class GameplayScene extends Scene {
     this.hitFlash.update();
     this.chrome.update();
 
-    for (const hazard of this.hazardSounds.update(player.body.position.y)) this.engine.audio.playSfx(hazard.sound);
-
     if (player.reserveGranted) {
       player.reserveGranted = false;
       this.chrome.hud.flashInk();
@@ -639,23 +574,13 @@ export abstract class GameplayScene extends Scene {
       this.engine.audio.playSfx('checkpoint');
     }
 
-    // Views
-    // Zones, shrimps and enemies animate in the greybox view in both looks; art views of currents
-    // and shrimps (K8) cover them in the art look.
-    this.worldView.update(worldDt);
-    this.art.update(worldDt, this.band, reduced, { worldView: this.worldView, labHazards: this.labHazards, doorsView: this.doorsView });
-    if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
-    this.blackout.sync(player.body.position.x, player.body.position.y);
-    this.chaseView?.update(worldDt, player.body.position.y);
-    this.art.updateChase(worldDt, this.band, reduced);
+    this.greybox.update(this.engine, this.views, this.art, worldDt, this.band, reduced, this.debug.visible);
     const pos = player.body.position;
     // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
-    this.pointerLookAge += dt;
+    const idleLook = this.pointer.lookTarget(dt);
     const lookTarget = launch
       ? this.world.toGlobal({ x: pos.x + launch.direction.x * 120, y: pos.y + launch.direction.y * 120 })
-      : this.pointerLookAge < POINTER_LOOK_S
-        ? this.pointerLook
-        : null;
+      : idleLook;
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
@@ -677,34 +602,6 @@ export abstract class GameplayScene extends Scene {
   /** Camera shake, at 40 % with reduced motion (plan 03, M6). */
   protected shake(amount: number): void {
     this.engine.camera.addShake(prefersReducedMotion() ? amount * 0.4 : amount);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Input
-  // ---------------------------------------------------------------------------
-
-  private handlePointerDown(e: FederatedPointerEvent): void {
-    // Buttons bubble their presses up to the scene container: ignore those.
-    if (e.target !== this.container || !this.inputEnabled()) return;
-    this.onScreenPointerDown();
-    this.engine.input.beginDrag(e.global.x, e.global.y, e.pointerId);
-    this.engine.audio.playSfx('slingshot_pull');
-  }
-
-  private handlePointerMove(e: FederatedPointerEvent): void {
-    this.engine.input.updateDrag(e.global.x, e.global.y, e.pointerId);
-    this.pointerLook.x = e.global.x;
-    this.pointerLook.y = e.global.y;
-    this.pointerLookAge = 0;
-  }
-
-  private handlePointerUp(e: FederatedPointerEvent): void {
-    const pull = this.engine.input.endDrag(e.pointerId);
-    if (pull) this.runtime.queueRelease(pull);
-  }
-
-  private handlePointerCancel(): void {
-    this.engine.input.cancelDrag();
   }
 
   // ---------------------------------------------------------------------------
@@ -771,7 +668,7 @@ export abstract class GameplayScene extends Scene {
     const hudBottom = this.chrome.layout(width, height);
     const top = GameplayChrome.topFor(height);
     this.debug.screen.position.set(8, top + 100);
-    this.chaseView?.layout(width, height);
+    this.greybox.layout(width, height);
     this.hitFlash.layout(width, height);
     this.layoutExtra(width, height, hudBottom);
     this.refreshTexts();

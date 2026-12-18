@@ -20,7 +20,7 @@ import {
  * replaceable by a drawn strip) bent along a fixed number of points every frame, so they really
  * curl and wave instead of turning as stiff shapes. The rope is as thick as `texture.height`.
  */
-export class OctopusPreview extends Container {
+export class HeroRig extends Container {
   private readonly bodyGroup = new Container();
 
   private skin: OctopusSkin = OCTOPUS_SKINS[DEFAULT_OCTOPUS_SKIN_INDEX];

@@ -2,7 +2,10 @@ import { prefersReducedMotion } from '../../anim/motion';
 import { SURFACE_PALETTE } from '../../art/palette';
 import type { Engine } from '../../engine/Engine';
 import { vibrate } from '../../engine/haptics';
-import type { GameplayRuntime, LaunchOutcome } from '../../game/GameplayRuntime';
+import type { FailReason, GameplayRuntime, LaunchOutcome } from '../../game/GameplayRuntime';
+import type { RespawnPoint } from '../../game/level/checkpoints';
+import type { NetArm } from '../../game/hazards/NetArm';
+import type { GroupSensor } from '../../game/hazards/GroupSensor';
 import { t } from '../../i18n';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Collider, ContactEvent } from '../../physics/types';
@@ -11,9 +14,12 @@ import type { PlayerView } from '../../render/hero/PlayerView';
 import type { GreyboxWorldView } from '../../render/world/GreyboxWorldView';
 import type { HitFlash } from '../../render/world/HitFlash';
 import type { ToastIcon } from '../../ui/Toasts';
+import type { WorldVfx } from '../../vfx/WorldVfx';
 import type { ArtHost } from './ArtHost';
 import type { GameplayChrome } from './GameplayChrome';
 
+/** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
+const FAIL_ANIM_S = 1;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
 const GLASS_REACT_SPEED = 160;
 
@@ -27,10 +33,18 @@ export interface FeedbackDeps {
   worldView: GreyboxWorldView;
   art: ArtHost;
   chrome: GameplayChrome;
+  vfx: WorldVfx;
   shake(amount: number): void;
   hideHint(): void;
-  onLaunch(outcome: LaunchOutcome): void;
   showToast(icon: ToastIcon, text: string, duration?: number): void;
+  closePause(): void;
+  sectionCardText(index: number): string | null;
+  hudSectionLabel(index: number): string;
+  // Subclass hooks, called after the shared feedback.
+  onLaunch(outcome: LaunchOutcome): void;
+  onFail(reason: FailReason): void;
+  onRespawn(point: RespawnPoint): void;
+  onSection(index: number): void;
 }
 
 /**
@@ -40,6 +54,8 @@ export interface FeedbackDeps {
 export class RuntimeFeedback {
   /** Time until glass may trigger the bump reaction again (s, world time). */
   private glassCooldown = 0;
+  /** Furthest section reached this run (section sting). */
+  private furthestSection = -1;
 
   constructor(private readonly d: FeedbackDeps) {}
 
@@ -55,12 +71,55 @@ export class RuntimeFeedback {
     this.d.onLaunch(outcome);
   }
 
+  /** Ink hit a net arm's sensor: it splashes over the lens (M3). */
+  public handleNetBlinded(net: NetArm): void {
+    this.d.engine.audio.playSfx('sensor_blind');
+    if (net.sensorPosition) this.d.vfx.inkSplash(net.sensorPosition.x, net.sensorPosition.y);
+  }
+
   /** A group sensor shorted out: its machines power down. */
-  public handleSensorTripped(): void {
+  public handleSensorTripped(sensor: GroupSensor): void {
+    this.d.vfx.inkSplash(sensor.pos.x, sensor.pos.y, 1.6);
     this.d.engine.audio.playSfx('sensor_blind');
     this.d.engine.audio.playSfx('power_down');
     if (!prefersReducedMotion()) this.d.engine.camera.addShake(3);
     this.d.showToast('sensor', t('sensor_tripped'), 2.2);
+  }
+
+  public handleShrimp(): void {
+    this.d.engine.audio.playSfx('shrimp_pickup');
+    this.d.playerView.playInkFlash(0.8);
+  }
+
+  public handleFail(reason: FailReason): void {
+    this.d.playerView.playFail(FAIL_ANIM_S);
+    this.d.engine.audio.playSfx('fail_sting');
+    vibrate([60, 40, 90]);
+    this.d.onFail(reason);
+  }
+
+  public handleRespawn(point: RespawnPoint): void {
+    if (this.d.chrome.pausePanel.isOpen) this.d.closePause();
+    this.d.engine.audio.setMuffle(1);
+    this.d.playerView.reset();
+    this.d.heroFx.clear();
+    this.d.vfx.clear();
+    this.d.art.reset();
+    this.d.onRespawn(point);
+  }
+
+  public handleSection(index: number): void {
+    // A short sting the first time a section is reached (not on restarts or teleports back).
+    if (index > this.furthestSection) {
+      if (this.furthestSection >= 0) {
+        this.d.engine.audio.playSfx('section_sting');
+        const card = this.d.sectionCardText(index);
+        if (card) this.d.chrome.sectionCard.show(card, prefersReducedMotion());
+      }
+      this.furthestSection = index;
+    }
+    this.d.chrome.hud.setSection(this.d.hudSectionLabel(index));
+    this.d.onSection(index);
   }
 
   public handleNoInk(): void {
