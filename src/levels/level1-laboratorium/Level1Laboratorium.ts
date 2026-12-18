@@ -24,6 +24,7 @@ import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
 import { FaunaView } from './view/FaunaView';
+import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
@@ -70,6 +71,8 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly tank: TankView;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
   private readonly parallax: LabParallaxView;
+  /** Riveted steel beside the channel on wide screens and in the hall's zoom-out (J3). */
+  private readonly frames: ShaftFramesView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
   private readonly tint = new Graphics();
   private readonly tintState = { alpha: 0 };
@@ -105,6 +108,7 @@ export class Level1Laboratorium extends GameplayScene {
     for (const door of LEVEL1.doors ?? []) {
       if (door.id !== this.tank.doorId) this.useDoorArt(new LabDoorArt(door, engine.textures, this.worldClock, this.vfx));
     }
+    this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
@@ -136,9 +140,9 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
+    this.worldBack.addChild(this.frames.container, this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
     this.worldFront.addChild(this.tank.front);
-    this.views.register('backdrop', 'art', this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'art', this.frames.container, this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
     this.views.register('backdrop', 'greybox', this.backdrop.windows);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
     this.screenFront.addChild(this.lighting.screen);
@@ -153,6 +157,7 @@ export class Level1Laboratorium extends GameplayScene {
   public override destroy(): void {
     this.backdrop.destroy();
     this.parallax.destroy();
+    this.frames.destroy();
     this.windows.destroy();
     this.lighting.destroy();
     this.ambient.destroy();
@@ -280,6 +285,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.backdrop.update(dt);
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+      this.frames.update(this.band, this.sideMarginWorld);
       this.ambient.update(dt, this.band);
       this.tank.update(dt, this.band, prefersReducedMotion());
       this.windows.update(dt, this.band, prefersReducedMotion());

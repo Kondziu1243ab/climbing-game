@@ -516,7 +516,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 ### Etap J — Środowisko i tła
 - [x] **J1** Powierzchnie (`LabSurfacesView`): stal, szkło, membrany, obudowy maszyn, opaski BHP. `NineSlice` / `Tiling`, chunki z cache. `[V][S]`
 - [x] **J2** Paralaksa w 3 warstwach i zawartość tła per sekcja wg §3.1 (S1 → S2 → S3 → śluza → hala → S4 → S5). `[V][S]`
-- [ ] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
+- [x] **J3** Ramy boczne szybu (szerokie ekrany i zoom-out hali). `[V][S]`
 - [x] **J4** Światło stanu stacji (`LabLighting`): tint, koguty ze smugami, stożki lamp, winieta. `[V][G]`
 - [ ] **J5** Narracja środowiskowa: zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED`, panele z ikonami (wykrzyknik, piorun, kłódka), bulaje z czernią oceanu, tablice głębokości i sektorów. `[V]`
 
@@ -1169,3 +1169,10 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - S5: żebra co 700 px, szyny i bulaje w wąskim szybie, chłodna poświata oceanu na górze, tablica `PURGE // EXT`.
 - Pole `angle` dla skośnych rur; ruch własny `swing` (hak, ramię, wskazówka manometru z drżeniem).
 - Test: każda sekcja ma co najmniej 6 elementów tła.
+
+### J3 — ramy boczne szybu (2026-12-18)
+
+- **`ShaftFramesView`** (slot `backdrop`, wersja `art`): po każdej stronie kanału nitowana stal i rura (`art/frameTextures.ts`, własne wypieki pod `TilingSprite`).
+- Rysuje się tylko widoczny margines. Szerokość daje `GameplayScene.sideMarginWorld` (ekran ÷ skala z zoomem − 450 px), a wysokość pasmo kamery. Kafle są przypięte do świata (przesunięcie kafla = −góra pasma), więc nie „pływają”.
+- Tint `structure` sekcji, przygaszone (alfa 0,7), żeby ściany kanału zostały krawędzią, którą czyta oko.
+- Rozwiązuje ciemne marginesy przy zoomie 0,62 w hali i na szerokich ekranach.

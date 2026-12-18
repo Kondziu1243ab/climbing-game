@@ -414,6 +414,12 @@ export abstract class GameplayScene extends Scene {
   }
 
   /** How far the station lights are dipped by a script flicker now (0–1). */
+  /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
+  protected get sideMarginWorld(): number {
+    const scale = this.worldScale * this.zoomState.zoom;
+    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2);
+  }
+
   protected get lightDip(): number {
     return this.fadeState.flicker;
   }
