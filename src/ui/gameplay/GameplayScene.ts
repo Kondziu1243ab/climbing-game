@@ -41,6 +41,13 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
+/**
+ * During the chase the player sits higher on screen (playtest: "I never saw the bulkheads"):
+ * more of the shaft below is shown, so the closing doors and their glow stay in view.
+ */
+const CHASE_PLAYER_SCREEN_Y = 0.48;
+/** How fast the framing moves to / from the chase layout (1/s). */
+const CHASE_FRAME_RATE = 1.6;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
 const GLASS_REACT_SPEED = 160;
 /** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
@@ -152,6 +159,8 @@ export abstract class GameplayScene extends Scene {
   private hintVisible = true;
   /** Time until glass may trigger the bump reaction again (s, world time). */
   private glassCooldown = 0;
+  /** 0 = normal framing, 1 = chase framing (player higher on screen). */
+  private chaseFrame = 0;
   /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
   private readonly pointerLook = { x: 0, y: 0 };
   private pointerLookAge = Infinity;
@@ -283,6 +292,7 @@ export abstract class GameplayScene extends Scene {
     this.hazardSounds.sync();
     this.engine.input.cancelDrag();
     this.engine.camera.snapTo(this.runtime.player.body.position.y);
+    this.chaseFrame = this.runtime.chase?.running ? 1 : 0;
   }
 
   protected onCheckpoint(_index: number): void {}
@@ -549,10 +559,13 @@ export abstract class GameplayScene extends Scene {
     }
     const scale = this.worldScale * this.zoomState.zoom;
     this.world.scale.set(scale);
-    const belowPlayer = ((1 - C.CAMERA_PLAYER_SCREEN_Y) * this.viewHeight) / this.worldScale;
-    camera.maxY = this.level.floorY - belowPlayer;
     const chase = this.runtime.chase;
-    if (chase && chase.state === 'running') {
+    const chaseOn = !!chase && chase.state === 'running';
+    this.chaseFrame += ((chaseOn ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (chaseOn ? 1 : 0.6));
+    const anchorY = C.CAMERA_PLAYER_SCREEN_Y + (CHASE_PLAYER_SCREEN_Y - C.CAMERA_PLAYER_SCREEN_Y) * this.chaseFrame;
+    const belowPlayer = ((1 - anchorY) * this.viewHeight) / this.worldScale;
+    camera.maxY = this.level.floorY - belowPlayer;
+    if (chase && chaseOn) {
       // The camera never shows the area below the cut-off line: the closing doors push it up.
       camera.maxY = Math.min(camera.maxY, chase.lineY + CHASE_CAMERA_MARGIN - belowPlayer);
     }
@@ -560,9 +573,9 @@ export abstract class GameplayScene extends Scene {
     const shake = camera.updateShake(dt);
     this.world.position.set(
       (this.viewWidth - C.WORLD_WIDTH * scale) / 2 + shake.offsetX,
-      this.viewHeight * C.CAMERA_PLAYER_SCREEN_Y - camera.y * scale + shake.offsetY,
+      this.viewHeight * anchorY - camera.y * scale + shake.offsetY,
     );
-    this.band = visibleBand(camera.y, this.viewHeight, scale, C.CAMERA_PLAYER_SCREEN_Y);
+    this.band = visibleBand(camera.y, this.viewHeight, scale, anchorY);
     this.fade.alpha = Math.max(this.fadeState.flicker, this.fadeState.fade);
     if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.world.toGlobal(this.tipTarget));
 
@@ -602,8 +615,6 @@ export abstract class GameplayScene extends Scene {
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
-    // Aiming tone rising with the pull (§3.8); silent while frozen.
-    this.engine.audio.setAimTone(launch && !frozen ? launch.power : null);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
     this.heroFx.update(worldDt);
     this.vfx.setBudget(this.engine.getQualitySettings().particles);

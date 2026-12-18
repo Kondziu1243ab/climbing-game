@@ -1,10 +1,16 @@
 import { Container, Graphics } from 'pixi.js';
 import type { BulkheadChase } from '../../entities/hazards/BulkheadChase';
+import { HAZARD_PALETTE } from '../../art/palette';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 
 /** Spacing of the closed bulkhead doors below the cut-off line. */
 const DOOR_SPACING = 220;
 const DEPTH_SHOWN = 1800;
+/** Height of the crimson glow above the cut-off line: visible on screen before the doors are. */
+const GLOW_H = 300;
+const GLOW_BANDS = 12;
+/** Gap (px) at which the screen-edge glow starts (wider than the gameplay "near" gap). */
+const EDGE_FAR_GAP = 900;
 
 /**
  * Greybox of the bulkhead chase (§3.8): a crimson glow at the cut-off line and closed steel
@@ -15,16 +21,21 @@ export class ChaseView {
   public readonly screen = new Container();
   private readonly g = new Graphics();
   private readonly indicator = new Graphics();
+  private readonly edge = new Graphics();
   private elapsed = 0;
+  private width = 0;
+  private height = 0;
 
   constructor(private readonly chase: BulkheadChase) {
     this.world.addChild(this.g);
-    this.screen.addChild(this.indicator);
+    this.screen.addChild(this.edge, this.indicator);
   }
 
   /** Lays out the screen indicator at the bottom centre. */
   public layout(width: number, height: number): void {
     this.indicator.position.set(width / 2, height - 46);
+    this.width = width;
+    this.height = height;
   }
 
   public update(dt: number, playerY: number): void {
@@ -36,10 +47,12 @@ export class ChaseView {
     if (visible) {
       const line = chase.lineY;
       const W = C.WORLD_WIDTH;
-      // Glow above the line (pulsing)
+      // Glow above the line (pulsing): tall and bright enough to read from far up the shaft.
       const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 6);
-      for (let i = 0; i < 6; i++) {
-        g.rect(-40, line - (i + 1) * 14, W + 80, 14).fill({ color: 0xdc2626, alpha: (0.08 + 0.05 * pulse) * (1 - i / 6) });
+      const bandH = GLOW_H / GLOW_BANDS;
+      for (let i = 0; i < GLOW_BANDS; i++) {
+        const k = 1 - i / GLOW_BANDS;
+        g.rect(-40, line - (i + 1) * bandH, W + 80, bandH).fill({ color: HAZARD_PALETTE.chase, alpha: (0.1 + 0.12 * pulse) * k * k });
       }
       // Closed zone
       g.rect(-40, line, W + 80, DEPTH_SHOWN).fill({ color: 0x1c0a0a });
@@ -55,17 +68,25 @@ export class ChaseView {
       }
     }
 
-    // Proximity indicator: triangle with a bulkhead icon, stronger when closer.
+    // Screen-edge glow and indicator: shown for the whole chase, stronger when closer.
     const proximity = chase.proximity(playerY);
     const ind = this.indicator.clear();
-    this.screen.visible = proximity > 0;
-    if (proximity > 0) {
+    const edge = this.edge.clear();
+    this.screen.visible = chase.running;
+    if (chase.running) {
+      const near = Math.max(0, Math.min(1, 1 - chase.gap(playerY) / EDGE_FAR_GAP));
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * (5 + near * 8));
+      const h = 50 + 110 * near;
+      for (let i = 0; i < 8; i++) {
+        const k = 1 - i / 8;
+        edge.rect(0, this.height - (i + 1) * (h / 8), this.width, h / 8).fill({ color: HAZARD_PALETTE.chase, alpha: (0.12 + 0.22 * near) * (0.7 + 0.3 * pulse) * k * k });
+      }
       const blink = 0.6 + 0.4 * Math.sin(this.elapsed * (6 + proximity * 14));
       const s = 1 + proximity * 0.35;
       ind.poly([0, -22 * s, 24 * s, 16 * s, -24 * s, 16 * s]).fill({ color: 0x7f1d1d, alpha: 0.85 }).stroke({ width: 2.5, color: 0xef4444, alpha: blink });
       ind.rect(-12 * s, 2 * s, 24 * s, 5 * s).fill({ color: 0xfecaca });
       ind.rect(-12 * s, 9 * s, 24 * s, 3 * s).fill({ color: 0xfecaca, alpha: 0.7 });
-      ind.alpha = 0.35 + 0.65 * proximity;
+      ind.alpha = 0.5 + 0.5 * Math.max(near, proximity);
     }
   }
 

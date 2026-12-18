@@ -81,7 +81,7 @@ export const SFX_RECIPES: Record<SoundId, SynthRecipe> = {
   lock_hiss: [osc('square', 1400, 1400, 0.02, 0.08), noise('highpass', 5000, 2600, 0.5, 0.2, { attack: 0.02, delay: 0.02 })],
   lid_pop: [noise('bandpass', 2500, 700, 0.32, 0.32, { q: 1.5 }), osc('sine', 300, 120, 0.12, 0.25)],
   power_down: [osc('sawtooth', 220, 40, 1.1, 0.12), osc('sine', 110, 30, 1.1, 0.18)],
-  siren: [osc('square', 500, 900, 0.5, 0.11), osc('square', 900, 500, 0.5, 0.11, { delay: 0.5 })],
+  siren: [osc('triangle', 440, 620, 0.55, 0.14, { attack: 0.12 }), osc('triangle', 620, 440, 0.55, 0.14, { delay: 0.55, attack: 0.05 })],
   bulkhead_slam: [noise('lowpass', 900, 80, 0.6, 0.5), osc('sine', 72, 35, 0.5, 0.38)],
   valve_open: [noise('bandpass', 600, 2500, 0.8, 0.28, { q: 1.2, attack: 0.1 }), osc('sine', 80, 140, 0.8, 0.16)],
   valve_slam: [noise('lowpass', 800, 60, 0.8, 0.55), osc('sine', 60, 30, 0.7, 0.42)],
