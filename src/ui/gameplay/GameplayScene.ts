@@ -33,6 +33,7 @@ import type { HazardArt, HazardKind } from './hazardArt';
 import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
+import type { ViewMode } from '../../engine/viewMode';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -64,6 +65,8 @@ export interface GameplaySceneConfig {
   onBack: () => void;
   /** Background gradient (top, bottom). */
   background?: [number, number];
+  /** Graphic mode to start in; default: the player's setting (`Engine.getViewMode`). */
+  viewMode?: ViewMode;
 }
 
 type AimPreview = ReturnType<GameplayRuntime['aimPreview']>;
@@ -181,6 +184,7 @@ export abstract class GameplayScene extends Scene {
     this.engine = engine;
     this.config = config;
     this.level = config.level;
+    this.views.setMode(config.viewMode ?? engine.getViewMode());
     this.playerView = new PlayerView(this.worldClock, engine.textures);
     this.heroFx = new HeroFx(engine.textures);
     this.vfx = new WorldVfx(engine.textures);

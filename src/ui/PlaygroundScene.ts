@@ -17,7 +17,7 @@ const MAX_CONTENT_WIDTH = 420;
 const LEVEL_GAP = 8;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
-const SETTING_ROWS = 4;
+const SETTING_ROWS = 5;
 
 /**
  * Test playground opened from the start screen.
@@ -223,6 +223,8 @@ export class PlaygroundScene extends Scene {
       this.engine.audio.setMuted(nextMuted);
     } else if (index === 2) {
       this.engine.input.toggleAimMode();
+    } else if (index === 4) {
+      this.engine.setViewMode(this.engine.getViewMode() === 'art' ? 'greybox' : 'art');
     } else {
       toggleLanguage();
     }
@@ -259,6 +261,9 @@ export class PlaygroundScene extends Scene {
     );
     this.settingRows[3].setLabel(
       `${t('settingLanguage')}: ${language === 'en' ? '🇬🇧 EN' : '🇵🇱 PL'}`,
+    );
+    this.settingRows[4].setLabel(
+      `${t('settingGraphics')}: ${t(this.engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
     );
 
     this.updateLevelUi();

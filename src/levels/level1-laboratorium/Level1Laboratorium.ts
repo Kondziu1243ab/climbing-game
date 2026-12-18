@@ -27,6 +27,7 @@ import { TankView } from './view/TankView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
+import type { ViewMode } from '../../engine/viewMode';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
@@ -80,8 +81,10 @@ export class Level1Laboratorium extends GameplayScene {
     private readonly onBack: () => void,
     private readonly startSection = 0,
     onNext?: () => void,
+    viewMode?: ViewMode,
   ) {
     super(engine, {
+      viewMode,
       level: LEVEL1,
       musicTrack: Level1Laboratorium.metadata.musicTrack,
       onBack,
@@ -107,7 +110,7 @@ export class Level1Laboratorium extends GameplayScene {
       },
       () => {
         engine.audio.playSfx('ui_click');
-        engine.setScene(new Level1Laboratorium(engine, this.onBack, 0, onNext));
+        engine.setScene(new Level1Laboratorium(engine, this.onBack, 0, onNext, this.views.mode));
       },
     );
   }

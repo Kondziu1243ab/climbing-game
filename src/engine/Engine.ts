@@ -18,6 +18,7 @@ import {
 import { InputManager } from './InputManager';
 import type { Scene } from './Scene';
 import { TimeController } from './TimeController';
+import { loadSavedViewMode, saveViewMode, type ViewMode } from './viewMode';
 
 /**
  * Core game engine wrapping PixiJS v8 Application, fixed-timestep loop,
@@ -42,6 +43,7 @@ export class Engine {
   private qualityTimer = 0;
 
   private difficulty: DifficultyId = loadSavedDifficulty();
+  private viewMode: ViewMode = loadSavedViewMode();
   private currentScene: Scene | null = null;
   private accumulator = 0;
   /** 60 fps cap on high-refresh screens (the ticker runs only on accepted refreshes). */
@@ -58,6 +60,16 @@ export class Engine {
   public setDifficulty(difficulty: DifficultyId): void {
     this.difficulty = difficulty;
     saveDifficulty(difficulty);
+  }
+
+  /** Graphic mode new gameplay scenes start in (Basic = greybox, Docelowa = art). */
+  public getViewMode(): ViewMode {
+    return this.viewMode;
+  }
+
+  public setViewMode(mode: ViewMode): void {
+    this.viewMode = mode;
+    saveViewMode(mode);
   }
 
   public getQuality(): QualityId {

@@ -6,7 +6,8 @@ import { Scene, type SceneContext } from '../engine/Scene';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import { getDifficultyLabel } from '../i18n';
 import { Level1Laboratorium } from '../levels/level1-laboratorium/Level1Laboratorium';
-import { BUG_TESTS, loadDoneTests, saveDoneTests, type BugTest } from './bugTests';
+import type { ViewMode } from '../engine/viewMode';
+import { BUG_TEST_KINDS, BUG_TESTS, loadDoneTests, saveDoneTests, type BugTest } from './bugTests';
 import { PillButton } from './PillButton';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
@@ -110,7 +111,16 @@ export class BugTestScene extends Scene {
     const engine = this.engine;
     const onBack = this.onBack;
     const back = () => engine.setScene(new BugTestScene(engine, onBack, test.id));
-    engine.setScene(new Level1Laboratorium(engine, back, test.startSection));
+    // Feature tests always run in the Basic graphics; stage tests in the mode picked on the card.
+    const mode: ViewMode = test.kind === 'feature' ? 'greybox' : engine.getViewMode();
+    engine.setScene(new Level1Laboratorium(engine, back, test.startSection, undefined, mode));
+  }
+
+  private pickViewMode(mode: ViewMode): void {
+    if (this.drag?.moved) return;
+    this.engine.audio.playSfx('ui_click');
+    this.engine.setViewMode(mode);
+    this.layout(this.width, this.height);
   }
 
   private pickDifficulty(id: DifficultyId): void {
@@ -171,7 +181,30 @@ export class BugTestScene extends Scene {
     this.scroll.addChild(intro);
     y += intro.height + 14;
 
-    for (const test of BUG_TESTS) {
+    for (const group of BUG_TEST_KINDS) {
+      const tests = BUG_TESTS.filter((test) => test.kind === group.kind);
+      const heading = text(group.title, 12, ACCENT, '800');
+      heading.position.set(left, y + 6);
+      this.scroll.addChild(heading);
+      y += heading.height + 10;
+      const note = text(group.note, 11.5, UI_PALETTE.textMuted, '500', w);
+      note.position.set(left, y);
+      this.scroll.addChild(note);
+      y += note.height + 10;
+      if (tests.length === 0) {
+        const empty = text('Na razie brak — dopiszę, kiedy będzie coś do sprawdzenia.', 12, UI_PALETTE.textMuted, '500', w);
+        empty.position.set(left, y);
+        this.scroll.addChild(empty);
+        y += empty.height + 10;
+      }
+      y = this.buildCards(tests, left, w, y) + 12;
+    }
+    return y + 20;
+  }
+
+  private buildCards(tests: readonly BugTest[], left: number, w: number, top: number): number {
+    let y = top;
+    for (const test of tests) {
       const done = this.done.has(test.id);
       const card = new Container();
       const name = text(test.title, 14.5, done ? UI_PALETTE.textMuted : UI_PALETTE.text, '700', w - 60);
@@ -195,7 +228,7 @@ export class BugTestScene extends Scene {
       this.scroll.addChild(card);
       y += h + CARD_GAP;
     }
-    return y + 20;
+    return y;
   }
 
   private buildDetail(test: BugTest, left: number, w: number): number {
@@ -217,6 +250,25 @@ export class BugTestScene extends Scene {
     section('NA CO PATRZEĆ', test.check, false);
     section('CO MI NAPISAĆ', [test.report], false);
 
+    // Graphic mode: stage tests offer both, feature tests always use Basic.
+    add(text('GRAFIKA', 11, ACCENT, '800'), 8);
+    if (test.kind === 'feature') {
+      add(text('Basic (test funkcji zawsze w prostej grafice)', 13, UI_PALETTE.textMuted, '500', w), 12);
+    } else {
+      const modes: readonly [ViewMode, string][] = [
+        ['greybox', 'BASIC'],
+        ['art', 'DOCELOWA'],
+      ];
+      const mw = (w - 8) / 2;
+      modes.forEach(([mode, name], i) => {
+        const button = new PillButton(name, () => this.pickViewMode(mode), { width: mw, height: 40, fontSize: 13 });
+        button.setActive(this.engine.getViewMode() === mode);
+        button.position.set(left + mw / 2 + i * (mw + 8), y + 20);
+        this.scroll.addChild(button);
+      });
+      y += 56;
+    }
+
     // Difficulty for this run (also the game's saved setting), picked before every start.
     add(text('POZIOM TRUDNOŚCI', 11, ACCENT, '800'), 8);
     const gap = 8;
@@ -229,7 +281,7 @@ export class BugTestScene extends Scene {
     });
     y += 56;
 
-    const startButton = new PillButton(`▶  START (${getDifficultyLabel(this.engine.getDifficulty())})`, () => this.start(test), { width: w, height: 48, fontSize: 15 });
+    const startButton = new PillButton(`▶  START (${getDifficultyLabel(this.engine.getDifficulty())} • ${test.kind === 'feature' || this.engine.getViewMode() === 'greybox' ? 'BASIC' : 'DOCELOWA'})`, () => this.start(test), { width: w, height: 48, fontSize: 15 });
     startButton.setActive(true);
     startButton.position.set(left + w / 2, y + 24);
     this.scroll.addChild(startButton);

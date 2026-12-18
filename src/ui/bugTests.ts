@@ -1,11 +1,20 @@
 /**
- * Playtest checklist ("Lista testów" in the Playground). Every time a slice of the game needs a
- * human check, a new entry goes here: where it starts, what to do, what to look at and what to
- * report, in plain words (no tuning jargon). Newest entries first. Written in Polish: the tester
- * plays in Polish.
+ * Playtest checklist ("Lista testów" in the Playground). Every time something needs a human
+ * check, a new entry goes here: where it starts, what to do, what to look at and what to report,
+ * in plain words (no tuning jargon). Newest entries first in each category. Written in Polish: the
+ * tester plays in Polish.
+ *
+ * Two categories:
+ * - `feature`: one bug or one small mechanic, played only in the Basic graphics (greybox), so the
+ *   check is about the mechanic and nothing else;
+ * - `stage`: a real slice of a stage as in the game, playable in both graphic modes (Basic and
+ *   Docelowa), picked before the start.
  */
+export type BugTestKind = 'feature' | 'stage';
+
 export interface BugTest {
   id: string;
+  kind: BugTestKind;
   /** When it was added (YYYY-MM-DD). */
   added: string;
   title: string;
@@ -21,26 +30,16 @@ export interface BugTest {
   report: string;
 }
 
+export const BUG_TEST_KINDS: readonly { kind: BugTestKind; title: string; note: string }[] = [
+  { kind: 'feature', title: 'TESTY FUNKCJI', note: 'Pojedyncze błędy i małe kawałki mechaniki. Zawsze w grafice Basic.' },
+  { kind: 'stage', title: 'PEŁNE TESTY ETAPÓW', note: 'Prawdziwe kawałki etapu jak w grze. Grafikę (Basic albo Docelowa) wybierasz przed startem.' },
+];
+
 export const BUG_TESTS: readonly BugTest[] = [
-  {
-    id: 'hero-animations',
-    added: '2026-12-18',
-    title: 'Ocena animacji Oktusia',
-    startSection: 1,
-    startLabel: 'Kolumna akwariów',
-    steps: [
-      'Zagraj spokojnie 2–3 minuty i obserwuj samą ośmiornicę, nie trasę.',
-      'Celuj powoli, strzelaj daleko i blisko, odbij się od szyby i od turkusowej, sprężystej membrany, daj się raz trafić.',
-    ],
-    check: [
-      'Naciąganie: czy Oktuś „ściska się” i mruży oczy w stronę celu?',
-      'Lot: czy macki falują za głową, a z tyłu zostaje chmurka atramentu?',
-      'Przyssanie, uderzenie w szybę, odbicie od membrany, trafienie: czy każda reakcja jest widoczna i ładna?',
-    ],
-    report: 'Które animacje są w porządku, które sztywne, brzydkie albo niewidoczne? Wystarczy krótko, np. „lot ok, szyba — nic nie widać”.',
-  },
+  // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
     id: 'chase-difficulty',
+    kind: 'feature',
     added: '2026-12-18',
     title: 'Pościg na łatwym i normalnym + napis porażki',
     startSection: 5,
@@ -56,46 +55,79 @@ export const BUG_TESTS: readonly BugTest[] = [
     ],
     report: 'Czy normalny i łatwy są teraz w sam raz, za łatwe czy za trudne? Czy napis porażki był czytelny?',
   },
+
+  // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
-    id: 'chase-visible',
+    id: 'stage1-full',
+    kind: 'stage',
     added: '2026-12-18',
-    title: 'Pościg grodzi w szybie',
-    startSection: 5,
-    startLabel: 'Szyb wentylacyjny',
+    title: 'Etap 1 — cały poziom',
+    startSection: 0,
+    startLabel: 'Początek poziomu (z prologiem)',
     steps: [
-      'Po starcie wspinaj się w górę szybu. Po kilku skokach za Tobą zaczną się zamykać stalowe grodzie.',
-      'Nie zatrzymuj się — uciekaj w górę aż do zaworu na samym szczycie (zawór sam wyrzuci Cię ze stacji).',
-      'Spróbuj raz celowo poczekać kilka sekund w jednym miejscu, żeby grodzie Cię dogoniły.',
+      'Przejdź cały poziom od prologu do zaworu na szczycie, tak jak w normalnej grze.',
+      'Nie musisz się spieszyć — graj tak, jak grałbyś dla przyjemności.',
     ],
     check: [
-      'Czy pod sobą widzisz czerwoną poświatę i zamykające się drzwi?',
-      'Czy na dole ekranu świeci czerwony pasek z trójkątem ostrzegawczym, mocniejszy gdy grodzie są blisko?',
-      'Ostatnia półka tuż pod zaworem: czy zaciskające się ramię ze ściany zdąży Cię złapać, kiedy na niej celujesz?',
-      'Czy ostatni skok do zaworu na górze jest jasny (wiesz, gdzie lecieć)?',
+      'Czy na którymś odcinku się nudziłeś albo byłeś sfrustrowany?',
+      'Czy po drodze coś wyglądało lub zachowywało się dziwnie?',
     ],
-    report: 'Czy w ogóle widziałeś grodzie? Czy czułeś presję? Ile razy Cię złapały i czy było za łatwo / za trudno?',
+    report: 'Ile mniej więcej trwało przejście (licznik na ekranie podsumowania)? Które miejsce było najlepsze, a które najsłabsze?',
   },
   {
-    id: 'audio-mix',
+    id: 'prologue-look',
+    kind: 'stage',
     added: '2026-12-18',
-    title: 'Dźwięk: muzyka w tle, rzadkie efekty',
+    title: 'Etap 1 — prolog i Kwarantanna',
     startSection: 0,
-    startLabel: 'Początek poziomu',
+    startLabel: 'Początek poziomu (z prologiem)',
     steps: [
-      'Upewnij się, że dźwięk jest włączony (Ustawienia → Dźwięk) i telefon nie jest wyciszony.',
-      'Graj normalnie przez około 2 minuty od początku poziomu.',
+      'Obejrzyj prolog: zbiornik, otwierana pokrywa, naukowcy za oknami.',
+      'Przejdź Kwarantannę do następnej sekcji.',
     ],
     check: [
-      'W tle gra spokojna, cicha muzyka.',
-      'Przy naciąganiu nie ma już wycia (żadnej „syreny”) i w tle nic nie trzaska.',
-      'Efekty słychać tylko w ważnych chwilach: otwarcie zbiornika, obrażenia, porażka, punkt kontrolny, przejście do nowej sekcji.',
+      'Czy naukowcy za szybą reagują na Ciebie (pukają, przyglądają się)?',
+      'Czy coś wygląda dziwnie: migające elementy, rzeczy w złym miejscu, ucięte obrazki?',
     ],
-    report: 'Czy muzyka pasuje (za głośno, za cicho, nudna, męcząca)? Czy któryś dźwięk dalej przeszkadza — napisz, kiedy go słychać.',
+    report: 'Co Ci się podoba, a co wygląda źle? Najlepiej ze zrzutem ekranu.',
+  },
+  {
+    id: 'hero-animations',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Etap 1 — Kolumna akwariów i animacje Oktusia',
+    startSection: 1,
+    startLabel: 'Kolumna akwariów',
+    steps: [
+      'Zagraj spokojnie 2–3 minuty (najlepiej w grafice Docelowej) i obserwuj samą ośmiornicę, nie trasę.',
+      'Celuj powoli, strzelaj daleko i blisko, odbij się od szyby i od turkusowej, sprężystej membrany, daj się raz trafić.',
+    ],
+    check: [
+      'Naciąganie: czy Oktuś „ściska się” i mruży oczy w stronę celu?',
+      'Lot: czy macki falują za głową, a z tyłu zostaje chmurka atramentu?',
+      'Przyssanie, uderzenie w szybę, odbicie od membrany, trafienie: czy każda reakcja jest widoczna i ładna?',
+    ],
+    report: 'Które animacje są w porządku, które sztywne, brzydkie albo niewidoczne? Wystarczy krótko, np. „lot ok, szyba — nic nie widać”.',
+  },
+  {
+    id: 'stage1-filtration',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Etap 1 — Wieża filtracji',
+    startSection: 2,
+    startLabel: 'Wieża filtracji',
+    steps: ['Przejdź Wieżę filtracji aż do śluzy hali maszyn.'],
+    check: [
+      'Czy wiesz, gdzie lecieć dalej, czy musiałeś szukać drogi?',
+      'W grafice Docelowej ta sekcja ma jeszcze uproszczone tło — zwróć uwagę, czy to bardzo przeszkadza.',
+    ],
+    report: 'Za łatwa / w sam raz / za trudna? Czy któreś miejsce było niejasne?',
   },
   {
     id: 'machine-hall',
+    kind: 'stage',
     added: '2026-12-18',
-    title: 'Hala maszyn i czujnik',
+    title: 'Etap 1 — Hala maszyn i czujnik',
     startSection: 3,
     startLabel: 'Śluza przed halą',
     steps: [
@@ -111,8 +143,9 @@ export const BUG_TESTS: readonly BugTest[] = [
   },
   {
     id: 'lockdown',
+    kind: 'stage',
     added: '2026-12-18',
-    title: 'Węzeł blokady: ciemność i alarm',
+    title: 'Etap 1 — Węzeł blokady: ciemność i alarm',
     startSection: 4,
     startLabel: 'Węzeł blokady',
     steps: [
@@ -123,25 +156,26 @@ export const BUG_TESTS: readonly BugTest[] = [
       'Czy w ciemności widać na tyle, żeby grać?',
       'W ciemności kołysze się kabel z iskrami: czy da się go ominąć, kiedy przyklejony do ściany spokojnie celujesz?',
       'Czy scena z naukowcami w kieszeni jest czytelna (widać, kto co robi)?',
-      'Czy któreś miejsce było wyjątkowo trudne?',
     ],
     report: 'Jeśli coś było za trudne, opisz, co było wtedy na ekranie (np. „ruchomy zacisk po lewej”) albo zrób zrzut ekranu.',
   },
   {
-    id: 'prologue-look',
+    id: 'chase-visible',
+    kind: 'stage',
     added: '2026-12-18',
-    title: 'Prolog i wygląd pierwszych sekcji',
-    startSection: 0,
-    startLabel: 'Początek poziomu',
+    title: 'Etap 1 — Szyb, pościg grodzi i finał',
+    startSection: 5,
+    startLabel: 'Szyb wentylacyjny',
     steps: [
-      'Obejrzyj prolog: zbiornik, otwierana pokrywa, naukowcy za oknami.',
-      'Przejdź pierwsze dwie sekcje (Kwarantanna i Kolumna akwariów).',
+      'Wspinaj się w górę szybu. Po kilku skokach za Tobą zaczną się zamykać stalowe grodzie.',
+      'Uciekaj aż do zaworu na samym szczycie — zawór sam wyrzuci Cię ze stacji.',
     ],
     check: [
-      'Czy naukowcy za szybą reagują na Ciebie (pukają, przyglądają się)?',
-      'Czy coś wygląda dziwnie: migające elementy, rzeczy w złym miejscu, ucięte obrazki?',
+      'Czy pod sobą widzisz czerwoną poświatę i zamykające się drzwi, a na dole ekranu czerwony pasek z trójkątem?',
+      'Ostatnia półka tuż pod zaworem: czy zaciskające się ramię ze ściany zdąży Cię złapać, kiedy na niej celujesz?',
+      'Czy ostatni skok do zaworu jest jasny (wiesz, gdzie lecieć)?',
     ],
-    report: 'Co Ci się podoba, a co wygląda źle? Najlepiej ze zrzutem ekranu.',
+    report: 'Czy czułeś presję? Ile razy Cię złapały? Jak wygląda finał z zaworem?',
   },
 ];
 
