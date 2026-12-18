@@ -1,11 +1,11 @@
 import gsap from 'gsap';
-import { Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
+import { Color, Container, FederatedPointerEvent, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
-import { SURFACE_PALETTE } from '../../art/palette';
+import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../entities/HeroFx';
@@ -232,7 +232,7 @@ export abstract class GameplayScene extends Scene {
       },
     });
 
-    this.hud = new Hud(this.runtime.player.maxHp);
+    this.hud = new Hud(this.runtime.player.maxHp, engine.textures);
     this.worldView = new GreyboxWorldView(
       config.level,
       this.runtime.padColliders,
@@ -956,9 +956,20 @@ export abstract class GameplayScene extends Scene {
     this.bg.clear().rect(0, 0, width, height).fill(gradient);
 
     const top = Math.max(10, height * 0.015);
-    const hudBottom = top + 96;
-    this.hudBg.clear().rect(0, 0, width, hudBottom).fill({ color: 0x020617, alpha: 0.6 });
-    this.hud.layout(width, top + 36);
+    const hudBottom = top + 74;
+    // A soft shade fading out under the HUD row instead of a solid band: the world stays visible.
+    const shade = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+      colorStops: [
+        { offset: 0, color: new Color(UI_PALETTE.pill).setAlpha(0.6) },
+        { offset: 0.7, color: new Color(UI_PALETTE.pill).setAlpha(0.3) },
+        { offset: 1, color: new Color(UI_PALETTE.pill).setAlpha(0) },
+      ],
+    });
+    this.hudBg.clear().rect(0, 0, width, hudBottom + 26).fill(shade);
+    this.hud.layout(width, top);
     this.backButton.position.set(52, top + 16);
     this.tip.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);

@@ -561,7 +561,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [ ] **N8** _(opcjonalnie)_ Wibracje. `[A]`
 
 ### Etap O — UI
-- [ ] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
+- [x] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
 - [ ] **O2** Trajektoria i wskaźnik siły, wskaźnik pościgu z ikoną grodzi. `[V]`
 - [ ] **O3** Karta sekcji, toasty (checkpoint, czujnik). `[V]`
 - [ ] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
@@ -970,3 +970,12 @@ Start poziomu: ~0,7–1,2 s.
 - **`LabWindowsView`:** pokój (ściana, podłoga, szafka), maszyneria (`window/console` z monitorami i krzywą bioluminescencji, `panel` z lampkami, `levers`, `lever`, `button` z odchylaną osłoną). Wszystko za szybą idzie przez **filtr szyby**: przygaszenie i chłodny tint dziedziczony z kontenera, bez filtrów. Na wierzchu szyba, ukośne refleksy, mgiełka i rama NineSlice (`window/frame`). Maska stencil przycina pokój do okna. Okna i kable poza pasmem kamery są ukryte. Szare okna (`LabBackdropView.windows`) zostają jako greybox slotu `backdrop`.
 - Pozostałe okna (technik, operatorzy, szef z młodym) już używają rigu i prostych wersji swoich choreografii. Pełna oprawa tych scen (schody i para u technika, osłona i koguty u szefa, sterownia hali) zostaje w L4–L6 i L11.
 - **Galeria oprawy:** zakładka „Naukowcy” pokazuje każde okno poziomu z przyciskami reakcji z jego skryptu, z przełącznikiem „Natychmiast” (restart) i „Od nowa”.
+
+### O1 — HUD według designu (2026-12-18)
+
+- **`Hud`** składa się z kawałków atlasu `ui` (`ui/pill`, `octopus`, `glow`, `bar-track`, `bar-fill`, `drop`):
+  - **Pigułka głębokości:** ciemna, półprzezroczysta, z cyjanowym brzegiem (NineSlice) na środku u góry. Liczba to `BitmapText` z fontu `HudDigits` (`BitmapFont.install` raz, rozdzielczość 2, tylko cyfry, spacja i „m”). Zmiana wartości przesuwa tylko glify, bez rysowania canvasu. Pod pigułką sekcja (`Text`, zmienia się tylko z sekcją).
+  - **HP:** małe koralowe ośmiorniczki z poświatą (`add`) po prawej. Utracona ośmiorniczka gaśnie do grafitu i podskakuje (`back.out`).
+  - **Pasek atramentu** pod nimi, z ikoną kropli: jasny turkus, bursztyn poniżej jednego minimalnego strzału. Podczas celowania koszt strzału odcina się jako pulsujący jasny odcinek, więc widać, ile zostanie (`inkBarLook`, testy). Pusty zbiornik przy próbie strzału miga na czerwono.
+- Pełny ciemny pas pod HUD zastąpiony gradientem, który zanika w dół, więc świat jest widoczny do samej góry ekranu.
+- HUD dalej bez render group (kilkanaście obiektów). Animacje UI są na globalnej osi GSAP.

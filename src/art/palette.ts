@@ -295,4 +295,11 @@ export const UI_PALETTE = {
   danger: 0xf87171,
   success: 0x99f6e4,
   gold: 0xfde68a,
+  /** HUD (plan 03, O1): HP octopuses, their glow and a lost one. */
+  hp: 0xfb7185,
+  hpGlow: 0xf472b6,
+  hpLost: 0x334155,
+  /** The depth pill. */
+  pill: 0x020617,
+  pillStroke: 0x67e8f9,
 } as const;
