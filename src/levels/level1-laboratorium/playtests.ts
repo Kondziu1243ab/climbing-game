@@ -9,25 +9,26 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
-    id: 'studio-and-playground',
+    id: 'studio-fullscreen',
     kind: 'feature',
     added: '2026-12-18',
-    title: 'Nowy Playground, Studio oprawy i lista testów',
+    title: 'Studio oprawy: katalog i podgląd na całym ekranie',
     startSection: 0,
     startLabel: 'Kwarantanna',
     steps: [
-      'Ten test nie wymaga grania. Wróć strzałką do Playground (są tam trzy duże przyciski: Studio oprawy, Lista testów, Piaskownica fizyki, oraz Ustawienia).',
-      'Wejdź w Studio oprawy → Assety. Przełącz „Tło: białe / gra”, zmień sekcję, kliknij kilka elementów (powiększenie 1×/2×/4×, strzałki ◀ ▶) i przełącz „Kod / Rysowane”.',
-      'Wejdź w Animacje i odpal każdą scenę z naukowcami oraz każdą ruchomą przeszkodę. Spróbuj ¼× i pauzy oraz „Od nowa”.',
-      'Zajrzyj w Bohatera i Paletę, a potem na listę testów → Poziom 1 → przycisk „Poligon mechanik”.',
+      'Ten test nie wymaga grania. Wróć strzałką do Playground i wejdź w Studio oprawy → Assety.',
+      'Rozwiń kilka grup (dotknij paska grupy), potem dotknij dowolnego elementu. Otworzy się na całym ekranie.',
+      'W podglądzie rozwiń po kolei przyborniki u góry: „Tło” (szachownica, białe, ciemne, tło gry każdej części poziomu), „Wersja” (kod / rysunek), „Skala” (dopasuj, 1×–8×, ramka i krzyżyk) i „Info”. Przesuń element palcem, użyj − / + i „Dopasuj”, przejdź strzałkami ◀ ▶ po grupie, wróć „← Katalog”.',
+      'Wejdź w Animacje, rozwiń grupy i otwórz każdą animację (strzałkami ◀ ▶ przejdziesz przez wszystkie). Spróbuj prędkości ½× i ¼×, pauzy, „Od nowa” oraz przyborników „Tło” i „Widok”.',
+      'Sprawdź też Poligon mechanik: lista testów → Poziom 1 → przycisk „Poligon mechanik”.',
     ],
     check: [
-      'Na liście assetów są wszystkie elementy gry, pogrupowane. Na białym tle widać je wyraźnie, a z tłem gry tak jak w grze.',
-      'Tryb „Rysowane” pokazuje różowy przerywany zamiennik z napisem „brak rysunku” i licznik „rysowane: 0 / N”, bo rysunków jeszcze nie ma.',
-      'Każda animacja gra płynnie, bez migotania, a po przełączeniu na inną nic nie zostaje na ekranie.',
-      'Poligon mechanik działa jak dawny „Poligon Etapu 1”.',
+      'W katalogu od razu wiadomo, co kliknąć: grupy mają nazwy, liczbę elementów i miniatury, a elementy są dobrze widoczne na szachownicy (także białe i ciemne).',
+      'Podgląd zajmuje cały ekran, a otwarta lista przybornika nie zasłania niczego na stałe (dotknięcie obok ją zamyka).',
+      'W każdej animacji cały ruch mieści się w kadrze. Pokrywa zbiornika otwiera się w całości na ekranie, a siatki i grodzie nie uciekają poza ramkę.',
+      'Tryb „Rysunek” pokazuje różowy zarys „brak rysunku”, bo rysunków jeszcze nie ma.',
     ],
-    report: 'Czego brakuje w Studiu (jakiego elementu lub animacji nie widzisz)? Co jest niewygodne w obsłudze na telefonie?',
+    report: 'Co jest nadal niejasne albo niewygodne na telefonie? Której animacji lub elementu nie widać dobrze (podaj nazwę z góry ekranu)?',
   },
   {
     id: 'adaptive-music',

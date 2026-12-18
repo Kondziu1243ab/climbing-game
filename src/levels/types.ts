@@ -97,14 +97,23 @@ export interface StudioBackdrop {
   destroy(): void;
 }
 
+/** A rectangle in an animation's own coordinates (world px). */
+export interface ViewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** Where an animation preview is mounted. */
 export interface AnimationMount {
   engine: Engine;
   clock: AnimClock;
-  /** Empty container clipped to the preview frame (local 0,0 = its top-left corner). */
+  /**
+   * Empty container in the animation's own coordinates (world px). The studio supplies the
+   * background, clips it and scales it so `AnimationRun.view` fills the screen; the run destroys it.
+   */
   container: Container;
-  width: number;
-  height: number;
 }
 
 /** A running animation preview. */
@@ -114,11 +123,18 @@ export interface AnimationRun {
   /** Starts it again from the beginning. */
   replay(): void;
   destroy(): void;
+  /**
+   * What must stay in the picture, in the container's coordinates, with room for the whole motion
+   * (a lid swinging open, a net shooting out). Read every frame, so it may follow a moving thing.
+   */
+  readonly view: ViewRect;
+  /** Section of the level whose game background suits it (default 0). */
+  readonly section?: number;
 }
 
 /** One animation of the studio's animation browser (a scientist scene, a moving hazard, ...). */
 export interface AnimationEntry {
-  /** Group chip, e.g. "Sceny z naukowcami". */
+  /** Group in the catalog, e.g. "Sceny z naukowcami". */
   group: string;
   label: string;
   /** What to look at, one line. */

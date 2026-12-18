@@ -1,10 +1,10 @@
 /**
  * Browser smoke test of the dev tools (plan 04): ``npm run smoke:devtools` (`--shots` keeps screenshots)`.
  *
- * Studio: every tab opens; the asset browser lists the game's real textures and works on white,
- * on the game background and in "Drawn" mode, with the detail view; every animation of the
- * animation browser mounts, runs a few frames and is destroyed; the studio's own textures are
- * released on exit. Also opens the test list (level picker → level page). Screenshots only with `--shots`.
+ * Studio: every tab opens; the asset catalog lists the game's real textures and every group opens in
+ * the full-screen viewer on every background, as code and as drawn; every animation opens in the
+ * full-screen player, runs a few frames framed on screen and is destroyed; the studio's own
+ * textures are released on exit. Also opens the test list (level picker → level page). Screenshots only with `--shots`.
  */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -42,27 +42,30 @@ try {
   await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.currentTab');
   await page.waitForTimeout(500);
 
-  // Assets
+  // Assets: catalog in groups → full-screen viewer with toolboxes
   const count = await scene('s.activeTab.assetCount');
   check(count > 100, `studio assets: the game's real textures are listed (${count})`);
-  await shot('studio-assets-white');
-  await scene('(s.activeTab.backgroundOn = true, s.activeTab.rebuild(), 1)');
-  await page.waitForTimeout(300);
-  await shot('studio-assets-background');
-  await scene('(s.activeTab.drawnMode = true, s.activeTab.rebuild(), 1)');
-  await page.waitForTimeout(200);
-  await shot('studio-assets-drawn');
-  await scene('(s.activeTab.detail = 3, s.activeTab.rebuild(), 1)');
-  await page.waitForTimeout(200);
-  await shot('studio-assets-detail');
   const groups = await scene('s.activeTab.groups()');
   check(groups.length >= 10, `studio assets: ${groups.length} groups (${groups.join(', ')})`);
+  await scene('(groups => { for (const g of groups) s.activeTab.open.add(g); s.activeTab.rebuild(); return 1; })(s.activeTab.groups())');
+  await page.waitForTimeout(300);
+  await shot('studio-assets-catalog');
+  const modes = [['checker', 0, false], ['white', 0, false], ['game', 3, false], ['dark', 0, true]];
   for (const group of groups) {
-    await scene(`(s.activeTab.group = '${group}', s.activeTab.detail = null, s.activeTab.rebuild(), 1)`);
+    await scene(`(s.activeTab.openAsset('${group}', 0), 1)`);
+    for (const [mode, section, drawn] of modes) {
+      await scene(`(Object.assign(s.activeTab.viewSettings, { background: '${mode}', section: ${section}, drawn: ${drawn} }), s.activeScreen.step(1), 1)`);
+      await page.waitForTimeout(30);
+    }
+    if (group === groups[0]) await shot('studio-asset-viewer');
+    await scene('(s.closeScreen(), 1)');
   }
-  check(errors.length === 0, 'studio assets: every group renders on the game background without errors');
+  const viewerGone = await scene('s.activeScreen === null && s.content.visible');
+  check(viewerGone, 'studio assets: the viewer closes back to the catalog');
+  check(errors.length === 0, 'studio assets: every group opens full screen on every background, as code and as drawn, without errors');
+  await scene('(Object.assign(s.activeTab.viewSettings, { background: "checker", drawn: false }), 1)');
 
-  // Animations
+  // Animations: catalog → full-screen player, every animation framed on screen
   await scene("(s.open('animations'), 1)");
   await page.waitForTimeout(200);
   const labels = await scene('s.activeTab.entryList.map((e) => `${e.group}|${e.label}`)');
@@ -71,21 +74,31 @@ try {
   check((byGroup['Sceny z naukowcami'] ?? 0) >= 6, `studio animations: scientist scenes (${byGroup['Sceny z naukowcami'] ?? 0})`);
   check((byGroup['Drzwi i maszyny'] ?? 0) >= 4, `studio animations: doors and machines (${byGroup['Drzwi i maszyny'] ?? 0})`);
   check((byGroup['Przeszkody'] ?? 0) >= 10, `studio animations: moving hazards (${byGroup['Przeszkody'] ?? 0})`);
-  let first = true;
-  for (const l of labels) {
-    const name = l.split('|')[1];
-    const ok = await scene(`s.activeTab.play(${JSON.stringify(name)})`);
-    await page.waitForTimeout(first ? 500 : 250);
-    first = false;
-    if (!ok || errors.length) {
+  await scene('(s.activeTab.playAt(0), 1)');
+  const badViews = [];
+  for (let i = 0; i < labels.length; i++) {
+    const name = labels[i].split('|')[1];
+    await scene(`(s.activeScreen.show(${i}), 1)`);
+    await page.waitForTimeout(i === 0 ? 500 : 250);
+    if (errors.length) {
       check(false, `studio animation "${name}" runs`);
       break;
     }
-    if (['Śluza (dolne i górne drzwi)', 'Pościg grodzi', 'Chmura atramentu', 'Zawór oczyszczania (finał)'].includes(name)) {
+    // The run's view must be a real rectangle, fitted inside the stage.
+    const fits = await scene(`(() => {
+      const p = s.activeScreen; const v = p.running.view; const f = p.frame; const st = f.stage;
+      if (![v.x, v.y, v.width, v.height].every(Number.isFinite) || v.width <= 0 || v.height <= 0) return false;
+      const a = f.toScreen(v.x, v.y); const b = f.toScreen(v.x + v.width, v.y + v.height);
+      return a.x >= st.x - 1 && a.y >= st.y - 1 && b.x <= st.x + st.width + 1 && b.y <= st.y + st.height + 1;
+    })()`);
+    if (!fits) badViews.push(name);
+    if (['Pokrywa zbiornika (prolog)', 'Śluza (dolne i górne drzwi)', 'Pościg grodzi'].includes(name)) {
       await page.waitForTimeout(2500);
       await shot(`studio-anim-${name}`);
     }
   }
+  check(badViews.length === 0, `studio animations: every animation's whole motion fits on screen${badViews.length ? ` (not: ${badViews.join(', ')})` : ''}`);
+  await scene('(s.closeScreen(), 1)');
   check(errors.length === 0, `studio animations: all ${labels.length} mount, run and unmount without errors${errors.length ? `: ${errors[0]}` : ''}`);
 
   // Hero and palette

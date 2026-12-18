@@ -10,10 +10,14 @@ import { AnimationsTab } from './tabs/AnimationsTab';
 import { AssetsTab } from './tabs/AssetsTab';
 import { HeroTab } from './tabs/HeroTab';
 import { PaletteTab } from './tabs/PaletteTab';
-import { label, STUDIO_TEX, type StudioTab, type TabHost } from './studioKit';
+import { label, STUDIO_TEX, type StudioScreen, type StudioTab, type TabHost } from './studioKit';
 
 const MARGIN = 14;
+/** Narrow column of the hero and palette tabs; the catalogs use the whole width. */
 const MAX_WIDTH = 460;
+const MAX_CATALOG_WIDTH = 1200;
+/** A finger that moved more than this is scrolling, not tapping. */
+const TAP_SLOP = 8;
 
 export type StudioTabId = 'assets' | 'animations' | 'hero' | 'palette';
 export const STUDIO_TABS: readonly { id: StudioTabId; label: string }[] = [
@@ -43,13 +47,15 @@ export class StudioScene extends Scene implements TabHost {
   public level: LevelModule;
   private tab: StudioTabId;
   private current: StudioTab | null = null;
-  private speed = 1;
+  private screen: StudioScreen | null = null;
+  private clockSpeed = 1;
   private width = 1;
   private height = 1;
   private contentTop = 0;
   private contentHeight = 0;
   private scroll = 0;
-  private drag: { y: number; scroll: number } | null = null;
+  private drag: { y: number; scroll: number; moved: boolean } | null = null;
+  private scrolled = false;
 
   constructor(
     public readonly engine: Engine,
@@ -84,8 +90,37 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   public setSpeed(speed: number): void {
-    this.speed = speed;
+    this.clockSpeed = speed;
     this.clock.setPaused(speed === 0);
+  }
+
+  public get speed(): number {
+    return this.clockSpeed;
+  }
+
+  public get scrolling(): boolean {
+    return this.scrolled;
+  }
+
+  public openScreen(screen: StudioScreen): void {
+    this.closeScreen();
+    this.screen = screen;
+    this.setSpeed(1);
+    this.header.visible = false;
+    this.content.visible = false;
+    this.container.addChild(screen.container);
+    screen.layout(this.width, this.height);
+  }
+
+  public closeScreen(): void {
+    if (!this.screen) return;
+    const screen = this.screen;
+    this.screen = null;
+    screen.destroy();
+    this.clock.clear();
+    this.setSpeed(1);
+    this.header.visible = true;
+    this.content.visible = true;
   }
 
   // ---- smoke hooks --------------------------------------------------------------------------
@@ -96,6 +131,11 @@ export class StudioScene extends Scene implements TabHost {
 
   public get activeTab(): StudioTab | null {
     return this.current;
+  }
+
+  /** The full-screen viewer, if one is open. */
+  public get activeScreen(): StudioScreen | null {
+    return this.screen;
   }
 
   public get levelModule(): LevelModule {
@@ -128,13 +168,15 @@ export class StudioScene extends Scene implements TabHost {
 
   public onResize(width: number, height: number): void {
     this.layout(width, height);
-    this.showTab(this.tab);
+    if (this.screen) this.screen.layout(width, height);
+    else this.showTab(this.tab);
   }
 
   public onUpdate(dt: number): void {
-    const worldDt = dt * this.speed;
+    const worldDt = dt * this.clockSpeed;
     this.clock.advance(worldDt);
-    this.current?.update(worldDt);
+    if (this.screen) this.screen.update(worldDt);
+    else this.current?.update(worldDt);
   }
 
   public onExit(): void {
@@ -143,6 +185,7 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   public override destroy(): void {
+    this.closeScreen();
     this.clearContent();
     this.clock.destroy();
     super.destroy();
@@ -162,13 +205,14 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   private showTab(tab: StudioTabId): void {
+    this.closeScreen();
     this.tab = tab;
     for (const [id, button] of this.tabButtons) button.setActive(id === tab);
     this.clearContent();
     this.scroll = 0;
-    this.speed = 1;
-    this.clock.setPaused(false);
-    const width = Math.min(this.width - MARGIN * 2, MAX_WIDTH);
+    this.setSpeed(1);
+    const width = this.columnWidth(tab);
+    this.content.x = (this.width - width) / 2;
     switch (tab) {
       case 'assets':
         this.current = new AssetsTab(this);
@@ -193,6 +237,11 @@ export class StudioScene extends Scene implements TabHost {
     for (const child of this.content.removeChildren()) child.destroy({ children: true });
   }
 
+  private columnWidth(tab: StudioTabId): number {
+    const max = tab === 'assets' || tab === 'animations' ? MAX_CATALOG_WIDTH : MAX_WIDTH;
+    return Math.min(this.width - MARGIN * 2, max);
+  }
+
   private layout(width: number, height: number): void {
     this.width = width;
     this.height = height;
@@ -213,7 +262,7 @@ export class StudioScene extends Scene implements TabHost {
     });
     this.levelButton.position.set(left + 75, top + 88);
     this.contentTop = top + 106;
-    this.content.x = left;
+    this.content.x = (width - this.columnWidth(this.tab)) / 2;
     this.contentMask.clear().rect(0, this.contentTop, width, height - this.contentTop).fill({ color: 0xffffff });
     this.applyScroll();
   }
@@ -226,21 +275,27 @@ export class StudioScene extends Scene implements TabHost {
   }
 
   private handleDown(e: FederatedPointerEvent): void {
-    if (e.global.y < this.contentTop) return;
-    this.drag = { y: e.global.y, scroll: this.scroll };
+    this.scrolled = false;
+    if (this.screen || e.global.y < this.contentTop) return;
+    this.drag = { y: e.global.y, scroll: this.scroll, moved: false };
   }
 
   private handleMove(e: FederatedPointerEvent): void {
     if (!this.drag) return;
-    this.scroll = this.drag.scroll + (e.global.y - this.drag.y);
+    const dy = e.global.y - this.drag.y;
+    if (Math.abs(dy) > TAP_SLOP) this.drag.moved = this.scrolled = true;
+    if (!this.drag.moved) return;
+    this.scroll = this.drag.scroll + dy;
     this.applyScroll();
   }
 
   private handleUp(): void {
     this.drag = null;
+    // `scrolled` stays set until the next press, so the tap that ends a scroll is ignored.
   }
 
   private handleWheel(e: { deltaY: number }): void {
+    if (this.screen) return;
     this.scroll -= e.deltaY;
     this.applyScroll();
   }

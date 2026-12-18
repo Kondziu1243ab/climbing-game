@@ -24,10 +24,10 @@ import type { Vec2 } from '../../physics/types';
 import { ALL_WORLD } from '../../render/looks/worldBand';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { vfxFrames } from '../../vfx/vfxAtlas';
-import type { ScriptStep } from '../../game/script/LevelScript';
+import type { ScientistReaction, ScriptStep } from '../../game/script/LevelScript';
 import type { StationStateId } from '../../game/script/StationState';
 import type { HazardArt } from '../../render/contracts/hazardArt';
-import type { AnimationEntry, AnimationMount, AnimationRun, LevelStudio, StudioPaletteGroup } from '../types';
+import type { AnimationEntry, AnimationMount, AnimationRun, LevelStudio, StudioPaletteGroup, ViewRect } from '../types';
 import { EASES } from '../../anim/gsapSetup';
 import { HAZARD_PALETTE, HERO_FX } from '../../art/palette';
 
@@ -43,7 +43,37 @@ const SECTION_NAMES: Record<SectionId, string> = {
 /** Friendly names of the script's scientist scenes (trigger id → label); others show their id. */
 const SCENE_NAMES: Record<string, string> = {
   's1-notice': 'Nocna warta zauważa ośmiornicę',
+  's2-gallery': 'Galeria: stukanie w szybę i panel',
   's3-technician': 'Technik biegnie do dźwigni',
+  'hall-operator': 'Operator hali uderza w konsolę',
+  'blackout-on': 'Operator wyłącza prąd (blackout)',
+  lockdown: 'Szef i młody badacz (blokada)',
+};
+
+/** Who is in the window, in plain words (scientist id → name); others show their id. */
+const SCIENTIST_NAMES: Record<string, string> = {
+  'night-watch': 'nocny strażnik',
+  'gallery-tapper': 'badacz przy szybie',
+  'gallery-clicker': 'badacz przy panelu',
+  'gallery-young': 'młody badacz',
+  technician: 'technik',
+  'hall-operator': 'operator hali',
+  operator: 'operator',
+  chief: 'szef',
+  'young-lockdown': 'młody badacz',
+};
+
+/** What they do, in plain words (reaction → description). */
+const REACTION_NAMES: Partial<Record<ScientistReaction, string>> = {
+  notice: 'zauważa ośmiornicę',
+  tapGlass: 'stuka w szybę',
+  pressPanel: 'klika w panel',
+  backAway: 'cofa się od szyby',
+  runLevers: 'biegnie do dźwigni',
+  slamConsole: 'uderza w konsolę',
+  cutPower: 'wyłącza prąd',
+  pressButton: 'wciska przycisk',
+  restrain: 'powstrzymuje kolegę',
 };
 
 const sectionIds = LEVEL1.sections.map((s) => s.id as SectionId);
@@ -90,21 +120,9 @@ function backdrop(engine: Parameters<LevelStudio['backdrop']>[0], sectionIndex: 
 // Animations
 // ---------------------------------------------------------------------------
 
-/** Frames the preview: a clipped, tinted box with the section's water colour. */
-function frame(mount: AnimationMount, sectionIndex: number): { world: Container; focus: (at: Vec2, scale: number) => void } {
-  const palette = SECTION_PALETTES[sectionIds[sectionIndex] ?? 'quarantine'];
-  const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: palette.bgBottom });
-  const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
-  const world = new Container();
-  mount.container.addChild(bg, world, clip);
-  mount.container.mask = clip;
-  return {
-    world,
-    focus(at, scale) {
-      world.scale.set(scale);
-      world.position.set(mount.width / 2 - at.x * scale, mount.height / 2 - at.y * scale);
-    },
-  };
+/** A `w` × `h` view centred on `at`. */
+function around(at: Vec2, w: number, h: number): ViewRect {
+  return { x: at.x - w / 2, y: at.y - h / 2, width: w, height: h };
 }
 
 function sectionAt(y: number): number {
@@ -119,15 +137,14 @@ interface Bench {
 }
 
 /** The real game logic and the real art views of the hazards, without the player's route. */
-function hazardBench(mount: AnimationMount, at: (runtime: GameplayRuntime) => Vec2, scale = 1.7): { run: AnimationRun; bench: Bench } {
+function hazardBench(mount: AnimationMount, at: (runtime: GameplayRuntime) => Vec2, size: { w: number; h: number } = { w: 300, h: 360 }): { run: AnimationRun; bench: Bench } {
   const runtime = new GameplayRuntime(
     { ...LEVEL1, script: undefined, chase: undefined },
     { time: new TimeController(), getPull: () => null, getMaxDrag: () => 100, maxHp: 99, inkRestoreMultiplier: 1, hazardSpeedMultiplier: 1 },
   );
   runtime.controlsLocked = true;
   const focusAt = at(runtime);
-  const { world, focus } = frame(mount, sectionAt(focusAt.y));
-  focus(focusAt, scale);
+  const world = mount.container;
   const vfx = new WorldVfx(mount.engine.textures);
   const fans: Vec2[] = [];
   const art = createLabHazardArt({ runtime, textures: mount.engine.textures, clock: mount.clock, vfx, machinesGroup: HALL_GROUP, zones: LEVEL1.zones, fans });
@@ -138,6 +155,8 @@ function hazardBench(mount: AnimationMount, at: (runtime: GameplayRuntime) => Ve
   const STEP = 1 / 60;
   const bench: Bench = { runtime, vfx, art };
   const run: AnimationRun = {
+    view: around(focusAt, size.w, size.h),
+    section: sectionAt(focusAt.y),
     update(dt) {
       acc += dt;
       // The studio clock is already slowed: feed the logic with the slowed time.
@@ -157,15 +176,14 @@ function hazardBench(mount: AnimationMount, at: (runtime: GameplayRuntime) => Ve
       mount.clock.clear();
       for (const view of art) view.destroy();
       vfx.destroy();
-      mount.container.mask = null;
       mount.container.destroy({ children: true });
     },
   };
   return { run, bench };
 }
 
-function hazardEntry(label: string, hint: string, at: (rt: GameplayRuntime) => Vec2, scale?: number): AnimationEntry {
-  return { group: 'Przeszkody', label, hint, mount: (mount) => hazardBench(mount, at, scale).run };
+function hazardEntry(label: string, hint: string, at: (rt: GameplayRuntime) => Vec2, size?: { w: number; h: number }): AnimationEntry {
+  return { group: 'Przeszkody', label, hint, mount: (mount) => hazardBench(mount, at, size).run };
 }
 
 /** The scientist scenes of the script: every trigger that has a `scientist` step, with its timing. */
@@ -176,11 +194,11 @@ function scientistEntries(): AnimationEntry[] {
     if (steps.length === 0) continue;
     const station = trigger.steps.find((s) => s.type === 'station');
     const stationState: StationStateId | null = station && station.type === 'station' ? station.state : null;
-    const names = steps.map((s) => `${s.id}: ${s.reaction}`).join(', ');
+    const names = steps.map((s) => `${SCIENTIST_NAMES[s.id] ?? s.id} ${REACTION_NAMES[s.reaction] ?? s.reaction}`).join(', ');
     entries.push({
       group: 'Sceny z naukowcami',
       label: SCENE_NAMES[trigger.id] ?? trigger.id,
-      hint: names,
+      hint: `${names.charAt(0).toUpperCase()}${names.slice(1)}.`,
       mount: (mount) => scientistScene(mount, steps, stationState),
     });
   }
@@ -199,17 +217,9 @@ function scientistScene(mount: AnimationMount, steps: Extract<ScriptStep, { type
     w.y = y;
     y += w.h + pad;
   }
-  const scale = Math.min((mount.width - 2 * pad) / widest, mount.height / y, 2);
   const view = new LabWindowsView(windows, mount.engine.textures, mount.clock, widest + 2 * pad, () => mount.engine.audio.playSfx('glass_tap'));
-  const root = new Container();
-  root.scale.set(scale);
-  root.position.set((mount.width - widest * scale) / 2 - pad * scale, 0);
-  root.addChild(view.container);
-  const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0x000000 });
-  mount.container.addChild(clip, root);
-  const mask = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
-  mount.container.addChild(mask);
-  mount.container.mask = mask;
+  mount.container.addChild(view.container);
+  const firstWindow = LEVEL1_BACKDROP.windows.find((w) => w.scientists.some((p) => ids.has(p.id)));
 
   let time = 0;
   let fired = 0;
@@ -223,6 +233,8 @@ function scientistScene(mount: AnimationMount, steps: Extract<ScriptStep, { type
   };
   start();
   return {
+    view: { x: 0, y: 0, width: widest + 2 * pad, height: y },
+    section: firstWindow ? sectionAt(firstWindow.y) : 0,
     update(dt) {
       time += dt;
       while (fired < ordered.length && time >= due[fired]) {
@@ -236,7 +248,6 @@ function scientistScene(mount: AnimationMount, steps: Extract<ScriptStep, { type
       // Tweens the preview queued on the shared studio clock must not outlive its views.
       mount.clock.clear();
       view.destroy();
-      mount.container.mask = null;
       mount.container.destroy({ children: true });
     },
   };
@@ -254,13 +265,20 @@ const DOOR_NAMES: Record<string, string> = {
 };
 
 /** A frame with its own effects pool; `tick` runs every studio frame. */
-function stage(mount: AnimationMount, sectionIndex: number, focusAt: Vec2, scale: number, tick: (dt: number) => void, build: (world: Container, vfx: WorldVfx) => { reset(): void; destroy(): void; update?: (dt: number) => void }): AnimationRun {
-  const { world, focus } = frame(mount, sectionIndex);
-  focus(focusAt, scale);
+function stage(mount: AnimationMount, view: ViewRect | (() => ViewRect), tick: (dt: number) => void, build: (world: Container, vfx: WorldVfx) => { reset(): void; destroy(): void; update?: (dt: number) => void }): AnimationRun {
+  const world = mount.container;
+  const viewOf = typeof view === 'function' ? view : () => view;
   const vfx = new WorldVfx(mount.engine.textures);
   const parts = build(world, vfx);
   world.addChild(vfx.container);
   return {
+    get view() {
+      return viewOf();
+    },
+    get section() {
+      const v = viewOf();
+      return sectionAt(v.y + v.height / 2);
+    },
     update(dt) {
       tick(dt);
       parts.update?.(dt);
@@ -274,7 +292,6 @@ function stage(mount: AnimationMount, sectionIndex: number, focusAt: Vec2, scale
       mount.clock.clear();
       parts.destroy();
       vfx.destroy();
-      mount.container.mask = null;
       mount.container.destroy({ children: true });
     },
   };
@@ -308,10 +325,12 @@ function doorEntry(def: DoorDef): AnimationEntry {
     hint: 'Otwiera się i zamyka na zegarze Studia (jak na rozkaz skryptu).',
     mount(mount) {
       const { x, y, w, h } = def.shape;
-      const scale = Math.min(2, (mount.width * 0.9) / w, (mount.height * 0.8) / Math.max(h, 40));
+      // Room around the door for its leaves, hatch and steam.
+      const mx = Math.max(60, w * 0.25);
+      const my = Math.max(120, h * 1.5);
       let art!: LabDoorArt;
       let loop!: ReturnType<typeof doorLoop>;
-      return stage(mount, sectionAt(y), { x: x + w / 2, y: y + h / 2 }, scale, (dt) => loop.tick(dt), (world, vfx) => {
+      return stage(mount, { x: x - mx, y: y - my, width: w + 2 * mx, height: h + 2 * my }, (dt) => loop.tick(dt), (world, vfx) => {
         art = new LabDoorArt(def, mount.engine.textures, mount.clock, vfx);
         loop = doorLoop(art);
         world.addChild(art.view);
@@ -332,7 +351,9 @@ function machineEntries(): AnimationEntry[] {
     mount: (mount) => {
       let tank!: TankView;
       let loop!: ReturnType<typeof doorLoop>;
-      return stage(mount, 0, { x: (TANK.left + TANK.right) / 2, y: TANK.top + 20 }, 1.5, (dt) => loop.tick(dt), (world, vfx) => {
+      // The lid swings up and over to the left on its hinge: keep the whole arc in the picture.
+      const view = { x: TANK.left - 80, y: TANK.top - 170, width: TANK.right - TANK.left + 130, height: 170 - TANK.top + 30 };
+      return stage(mount, view, (dt) => loop.tick(dt), (world, vfx) => {
         tank = new TankView(TANK, mount.engine.textures, mount.clock, vfx);
         loop = doorLoop(tank);
         world.addChild(tank.back, tank.view, tank.front);
@@ -349,8 +370,7 @@ function machineEntries(): AnimationEntry[] {
       label: 'Śluza (dolne i górne drzwi)',
       hint: 'Dolne drzwi zatrzaskują się, pompy pracują (lampka bursztynowa), potem otwierają się górne.',
       mount: (mount) => {
-        const centre = { x: (AIRLOCK.left + AIRLOCK.right) / 2, y: (AIRLOCK.top + AIRLOCK.bottom) / 2 };
-        const scale = Math.min(1.4, (mount.height * 0.9) / (AIRLOCK.bottom - AIRLOCK.top));
+        const view = { x: AIRLOCK.left - 60, y: AIRLOCK.top - 60, width: AIRLOCK.right - AIRLOCK.left + 120, height: AIRLOCK.bottom - AIRLOCK.top + 120 };
         let a!: LabDoorArt;
         let b!: LabDoorArt;
         let time = 0;
@@ -360,7 +380,7 @@ function machineEntries(): AnimationEntry[] {
           a.setOpen(true, true);
           b.setOpen(false, true);
         };
-        return stage(mount, sectionAt(centre.y), centre, scale, (dt) => {
+        return stage(mount, view, (dt) => {
           time += dt;
           // 0 s: low door closes (starts the cycle on the high one); 5 s: high opens; 8 s: restart.
           if (time >= 0.5 && time - dt < 0.5) a.setOpen(false, false);
@@ -392,20 +412,16 @@ function machineEntries(): AnimationEntry[] {
       };
       startChase();
       let view!: ChaseArtView;
-      let focus!: (at: Vec2, scale: number) => void;
-      const run = stage(mount, LEVEL1.sections.length - 1, { x: C.WORLD_WIDTH / 2, y: def.triggerY }, 1, (dt) => {
+      // The camera rides with the closing line, like in the game.
+      const frameView = () => ({ x: -20, y: chase.lineY - 620, width: C.WORLD_WIDTH + 40, height: 820 });
+      const run = stage(mount, frameView, (dt) => {
         // The imaginary climber stays 700 px ahead, so the line is never caught up nor stopped early.
         chase.update(dt, Math.max(chase.lineY - 700, def.stopY + 1));
         if (chase.state !== 'running' || chase.lineY < def.stopY + 900) startChase();
-        focus({ x: C.WORLD_WIDTH / 2, y: chase.lineY - 120 }, 0.9);
         view.update(dt, { top: chase.lineY - 600, bottom: chase.lineY + 300 }, false);
       }, (world, vfx) => {
         view = new ChaseArtView(chase, mount.engine.textures, vfx, () => {});
         world.addChild(view.world);
-        focus = (at, scale) => {
-          world.scale.set(scale);
-          world.position.set(mount.width / 2 - at.x * scale, mount.height / 2 - at.y * scale);
-        };
         return { reset: startChase, destroy: () => view.destroy() };
       });
       return run;
@@ -416,7 +432,7 @@ function machineEntries(): AnimationEntry[] {
     label: 'Chmura atramentu',
     hint: 'Ośmiornica puszcza atrament: chmura rośnie, zasłania wzrok siatkom i opada.',
     mount(mount) {
-      const { run, bench } = hazardBench(mount, (rt) => ({ x: C.WORLD_WIDTH / 2, y: rt.level.sections[1].spawn.y - 60 }), 1.5);
+      const { run, bench } = hazardBench(mount, (rt) => ({ x: C.WORLD_WIDTH / 2, y: rt.level.sections[1].spawn.y - 60 }), { w: 320, h: 420 });
       const at = { x: C.WORLD_WIDTH / 2, y: LEVEL1.sections[1].spawn.y - 60 };
       let t = 10;
       const base = run.update;
@@ -451,33 +467,33 @@ function animations(): AnimationEntry[] {
     hazardEntry('Siatka laboratorium', 'Ramię wystrzeliwuje siatkę z obudowy; czujnik widzi ośmiornicę.', (rt) => {
       const n = rt.nets[0];
       return { x: C.WORLD_WIDTH / 2, y: n.def.y };
-    }, 1.2),
+    }, { w: C.WORLD_WIDTH + 40, h: 380 }),
     hazardEntry('Ramię hali maszyn', 'Siatka z obudowy hali, wyłączana grupą czujnika.', (rt) => {
       const n = rt.nets.find((x) => x.def.group === HALL_GROUP) ?? rt.nets[0];
       return { x: C.WORLD_WIDTH / 2, y: n.def.y };
-    }, 1.2),
+    }, { w: C.WORLD_WIDTH + 40, h: 380 }),
     hazardEntry('Kabel zwisający', 'Pod prądem w rytmie cyklu.', (rt) => {
       const w = wire(rt, 'hanging');
-      return { x: w.a.x, y: w.a.y };
-    }, 2),
+      return { x: w.a.x, y: w.a.y + 60 };
+    }, { w: 260, h: 340 }),
     hazardEntry('Kabel — bramka', 'Poziomy kabel w poprzek toru.', (rt) => {
       const w = wire(rt, 'gate');
       return { x: (w.a.x + w.b.x) / 2, y: w.a.y };
-    }, 2),
+    }, { w: C.WORLD_WIDTH + 40, h: 300 }),
     hazardEntry('Kabel — wahadło', 'Kabel na zawiasie huśta się nad torem.', (rt) => {
       const w = wire(rt, 'pendulum');
-      return { x: w.a.x, y: w.a.y + 40 };
-    }, 1.6),
+      return { x: w.a.x, y: w.a.y + 80 };
+    }, { w: 340, h: 380 }),
     hazardEntry('Zacisk boczny', 'Dwie szczęki zamykają się z boków.', (rt) => {
       const c = rt.clamps[0];
       return { x: C.WORLD_WIDTH / 2, y: c.def.y + c.def.height / 2 };
-    }, 1.2),
+    }, { w: C.WORLD_WIDTH + 40, h: 360 }),
     {
       group: 'Przeszkody',
       label: 'Czujnik grupowy',
       hint: 'Co kilka sekund atrament zwiera czujnik i cała grupa ramion gaśnie.',
       mount(mount) {
-        const { run, bench } = hazardBench(mount, (rt) => rt.sensors[0].pos, 1.4);
+        const { run, bench } = hazardBench(mount, (rt) => rt.sensors[0].pos, { w: 320, h: 380 });
         let t = 0;
         let tripped = false;
         const base = run.update;
@@ -508,16 +524,12 @@ function effectEntries(): AnimationEntry[] {
     group: 'Efekty',
     label,
     mount(mount) {
+      // The effect fires at the origin; bubbles and steam rise, so the view reaches higher up.
       const vfx = new WorldVfx(mount.engine.textures);
-      const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
-      const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: SECTION_PALETTES.quarantine.bgBottom });
-      const world = new Container();
-      world.position.set(mount.width / 2, mount.height * 0.7);
-      world.addChild(vfx.container);
-      mount.container.addChild(bg, world, clip);
-      mount.container.mask = clip;
+      mount.container.addChild(vfx.container);
       let time = period;
       return {
+        view: { x: -130, y: -250, width: 260, height: 330 },
         update(dt) {
           time += dt;
           if (time >= period) {
@@ -532,7 +544,6 @@ function effectEntries(): AnimationEntry[] {
         },
         destroy() {
           vfx.destroy();
-          mount.container.mask = null;
           mount.container.destroy({ children: true });
         },
       };
@@ -547,6 +558,9 @@ function effectEntries(): AnimationEntry[] {
   ];
 }
 
+/** Distance the easing boxes travel (px). */
+const EASE_TRACK = 300;
+
 /** The project's easings, as boxes on the studio clock (the old "Ruch" tab). */
 function easingEntries(): AnimationEntry[] {
   const row = (name: keyof typeof EASES, animate: (box: Container, track: number, mount: AnimationMount) => void): AnimationEntry => ({
@@ -555,17 +569,18 @@ function easingEntries(): AnimationEntry[] {
     mount(mount) {
       const box = new Container();
       box.addChild(new Graphics().roundRect(-14, -10, 28, 20, 4).fill({ color: HAZARD_PALETTE.housing }).stroke({ width: 1.5, color: HAZARD_PALETTE.stripeA }));
-      const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: SECTION_PALETTES.quarantine.bgBottom });
-      mount.container.addChild(bg, box);
-      box.position.set(40, mount.height / 2);
+      // A dashed track line shows where the box travels.
+      const track = new Graphics().moveTo(20, 0).lineTo(20 + EASE_TRACK + 40, 0).stroke({ width: 1, color: HAZARD_PALETTE.stripeA, alpha: 0.35 });
+      mount.container.addChild(track, box);
       const play = () => {
         mount.clock.clear();
-        box.position.set(40, mount.height / 2);
+        box.position.set(40, 0);
         box.rotation = 0;
-        animate(box, mount.width - 100, mount);
+        animate(box, EASE_TRACK, mount);
       };
       play();
       return {
+        view: { x: 0, y: -90, width: EASE_TRACK + 80, height: 140 },
         update() {},
         replay: play,
         destroy() {
