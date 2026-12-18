@@ -29,6 +29,26 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   },
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'pocket-lift-call',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Winda bez zasilania: wezwij ją atramentem',
+    startSection: 4,
+    startLabel: 'Węzeł blokady, kieszeń po zaciemnieniu',
+    steps: [
+      'Przejdź zaciemnienie i wejdź do bezpiecznej kieszeni. Na dolnej półce pojawi się dymek z podpowiedzią.',
+      'Winda obok stoi. Wystrzel się z półki tuż obok czerwonego czujnika na ścianie. Po kliknięciu winda zaczyna jeździć.',
+      'Wsiądź, pojedź w górę i zeskocz na prawą górną półkę.',
+      'Zgiń albo zrestartuj od punktu kontrolnego poniżej i sprawdź, że winda znowu stoi, dopóki nie zewrzesz czujnika.',
+    ],
+    check: [
+      'Podpowiedź mówi jasno, co zrobić, i wskazuje czujnik.',
+      'Winda rusza chwilę po kliknięciu, a potem jeździ w górę i w dół bez końca (nie da się utknąć).',
+      'Bez windy nie da się wspiąć: ściany są szklane, a górna półka za wysoko.',
+    ],
+    report: 'Czy było jasne, że trzeba strzelić obok czujnika? Czy winda jedzie za wolno albo za szybko?',
+  },
+  {
     id: 'required-lifts',
     kind: 'feature',
     added: '2026-12-18',

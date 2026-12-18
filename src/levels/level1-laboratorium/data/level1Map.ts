@@ -553,7 +553,7 @@ export const CHASE_TRIGGER_Y = Y(RAW_CHASE_TRIGGER_Y);
 
 const SHIFTED_MAP = shiftLevel(RAW_MAP, Y);
 
-type ExtraKey = 'platforms' | 'breakables' | 'nets' | 'wires' | 'jets' | 'clamps' | 'doors' | 'zones';
+type ExtraKey = 'platforms' | 'breakables' | 'nets' | 'wires' | 'jets' | 'clamps' | 'doors' | 'zones' | 'sensors';
 
 function extra<K extends ExtraKey>(key: K): NonNullable<LevelDef[K]> {
   const out: unknown[] = [];
@@ -574,6 +574,7 @@ export const LEVEL1_MAP: LevelDef = {
   jets: [...(SHIFTED_MAP.jets ?? []), ...extra('jets')],
   clamps: [...(SHIFTED_MAP.clamps ?? []), ...extra('clamps')],
   doors: [...(SHIFTED_MAP.doors ?? []), ...extra('doors')],
+  sensors: [...(SHIFTED_MAP.sensors ?? []), ...extra('sensors')],
   // Extra checkpoints stand on top of ledges of the new stretches; the list stays ordered bottom → top.
   checkpoints: [
     ...SHIFTED_MAP.checkpoints,

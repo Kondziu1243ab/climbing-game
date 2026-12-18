@@ -1,3 +1,5 @@
+import type { GroupSensorDef } from '../../../game/hazards/GroupSensor';
+import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
 import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_CARGO_ELEVATOR, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
@@ -20,6 +22,10 @@ export interface Level1Extension {
   clamps?: SideClampDef[];
   doors?: DoorDef[];
   zones?: ZoneDef[];
+  /** Group sensors (also "call buttons" the script listens to). */
+  sensors?: GroupSensorDef[];
+  /** Script triggers of this stretch (appended to the level script). */
+  script?: ScriptTrigger[];
   /** Extra checkpoints: a respawn standing on top of a sticky ledge of this stretch. */
   checkpoints?: ExtensionCheckpoint[];
 }
@@ -246,18 +252,39 @@ const lockdownMixed: Level1Extension = {
   ],
 };
 
-/** Lockdown B, +600 px: in the safe pocket, only sticky ledges, a place to catch one's breath. */
+/**
+ * Lockdown B, +600 px: the powered-down lift in the safe pocket. The walls are behind glass and the
+ * top ledge is out of reach; the lift beside the bottom ledge stands still until the player shoots
+ * off right next to the red sensor on the wall (the ink shorts it). Then the lift runs back and
+ * forth for good: nobody can be stranded, and a restart powers it down again.
+ */
 const P0 = base(GAP_LOCKDOWN_POCKET.at);
+export const POCKET_LIFT = { id: 'pocket-lift', group: 'pocket-lift', sensor: { x: 62, y: P0 - 120 } };
 const lockdownPocket: Level1Extension = {
   solids: [
-    S(280, P0 - 90, 110, 18),
-    S(70, P0 - 260, 110, 18),
-    S(280, P0 - 430, 110, 18),
-    S(70, P0 - 590, 110, 18),
+    S(62, P0 - 80, 110, 18), // bottom ledge, the sensor on the wall above it
+    S(330, P0 - 600, 70, 18), // top ledge
+    G(50, P0 - 560, 12, 420), // glass over the pocket walls
+    G(388, P0 - 560, 12, 460),
+  ],
+  sensors: [{ id: 'pocket-lift-sensor', pos: POCKET_LIFT.sensor, group: POCKET_LIFT.group }],
+  platforms: [
+    { id: POCKET_LIFT.id, kind: 'shuttle', idle: true, from: { x: 195, y: P0 - 60 }, to: { x: 195, y: P0 - 560 }, w: 110, h: 16, travel: 3, dwell: 1.6 },
+  ],
+  script: [
+    { id: 'pocket-lift-tip', when: { kind: 'above', y: P0 - 40 }, steps: [{ type: 'tip', id: 'liftCall', target: POCKET_LIFT.sensor }] },
+    {
+      id: 'pocket-lift-call',
+      when: { kind: 'signal', name: `sensor:${POCKET_LIFT.group}` },
+      steps: [
+        { type: 'sfx', sound: 'panel_click' },
+        { type: 'platform', id: POCKET_LIFT.id, at: 0.6 },
+      ],
+    },
   ],
   shrimps: [
-    { x: 225, y: P0 - 180 },
-    { x: 225, y: P0 - 510 },
+    { x: 250, y: P0 - 300 },
+    { x: 250, y: P0 - 480 },
   ],
 };
 

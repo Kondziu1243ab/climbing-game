@@ -244,3 +244,37 @@ describe('script action: platform (lift)', () => {
     expect(validateLevel(def).join()).toMatch(/unknown lift/);
   });
 });
+
+describe('MovingPlatform: idle shuttle (called with a sensor)', () => {
+  const idleDef: MovingPlatformDef = { id: 'call', kind: 'shuttle', idle: true, from: { x: 100, y: -100 }, to: { x: 100, y: -600 }, w: 100, h: 16, travel: 2, dwell: 1 };
+
+  it('stands at A until started, then runs back and forth for good', () => {
+    const p = new MovingPlatform('p', idleDef);
+    run(p, 10);
+    expect(p.shape.y).toBe(-100);
+    expect(p.running).toBe(false);
+    p.start();
+    expect(p.running).toBe(true);
+    run(p, 1 + 2.05); // dwell at A, the ride up
+    expect(p.shape.y).toBeCloseTo(-600, 0);
+    run(p, 1 + 2.05); // and back down: it never strands anyone at the top
+    expect(p.shape.y).toBeCloseTo(-100, 0);
+  });
+
+  it('powers down again on a reset, and a restart past the call powers it up at once', () => {
+    const p = new MovingPlatform('p', idleDef);
+    p.start();
+    run(p, 2);
+    p.reset();
+    expect(p.running).toBe(false);
+    expect(p.shape.y).toBe(-100);
+    p.finishRide();
+    expect(p.running).toBe(true);
+  });
+
+  it('may be started by the script (validation accepts it like a lift)', () => {
+    const level = levelWith([idleDef]);
+    level.script = [{ id: 'go', when: { kind: 'above', y: -50 }, steps: [{ type: 'platform', id: 'call' }] }];
+    expect(validateLevel(level).filter((p) => p.includes('lift'))).toEqual([]);
+  });
+});

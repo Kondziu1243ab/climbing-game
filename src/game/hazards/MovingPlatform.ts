@@ -28,6 +28,11 @@ export interface MovingPlatformDef {
   dwell?: number;
   /** Start offset in seconds into the cycle (shuttle only). */
   offset?: number;
+  /**
+   * Shuttle only: stands at A, powered down, until `start()` (a script action, e.g. after a sensor
+   * is shot with ink); then it runs for ever, starting with a dwell at A. Never strands the player.
+   */
+  idle?: boolean;
 }
 
 /** A shuttle never stands still for less than this (the player must be able to land on it). */
@@ -56,6 +61,8 @@ export class MovingPlatform {
   private time = 0;
   /** Lift: -1 waiting at A, otherwise seconds into the ride (stays at B after the ride). */
   private rideTime = -1;
+  /** Idle shuttle: false until started. */
+  private powered = true;
 
   /** `speedMultiplier`: difficulty hazard speed (>1 = faster, shorter dwells and rides, within limits). */
   constructor(id: string, public readonly def: MovingPlatformDef, speedMultiplier = 1) {
@@ -78,8 +85,14 @@ export class MovingPlatform {
     return this.phase === 'ride';
   }
 
+  /** False while an idle shuttle waits to be started. */
+  public get running(): boolean {
+    return this.def.kind === 'shuttle' ? this.powered : this.rideTime >= 0;
+  }
+
   public reset(): void {
-    this.time = this.def.kind === 'shuttle' ? this.wrap(this.def.offset ?? 0) : 0;
+    this.powered = !this.def.idle;
+    this.time = this.def.kind === 'shuttle' && this.powered ? this.wrap(this.def.offset ?? 0) : 0;
     this.rideTime = -1;
     if (this.def.kind === 'shuttle') this.updateShuttle(0);
     else this.apply(0, true);
@@ -87,22 +100,30 @@ export class MovingPlatform {
     this.delta.y = 0;
   }
 
-  /** Lift: starts the ride (no effect on shuttles or a lift that already rides). */
+  /** Lift: starts the ride; idle shuttle: powers it up (no effect otherwise). */
   public start(): void {
     if (this.def.kind === 'lift' && this.rideTime < 0) this.rideTime = 0;
+    if (this.def.kind === 'shuttle' && !this.powered) {
+      this.powered = true;
+      this.time = 0;
+    }
   }
 
-  /** Lift: jumps to the end of the track at once (restart past the ride). */
+  /** Lift: jumps to the end of the track at once (restart past the ride); idle shuttle: starts. */
   public finishRide(): void {
-    if (this.def.kind !== 'lift') return;
+    if (this.def.kind === 'shuttle') {
+      this.start();
+      return;
+    }
     this.rideTime = this.travel;
     this.apply(1, true);
   }
 
   public update(dt: number): void {
     const before = { x: this.shape.x, y: this.shape.y };
-    if (this.def.kind === 'shuttle') this.updateShuttle(dt);
-    else this.updateLift(dt);
+    if (this.def.kind === 'shuttle') {
+      if (this.powered) this.updateShuttle(dt);
+    } else this.updateLift(dt);
     this.delta.x = this.shape.x - before.x;
     this.delta.y = this.shape.y - before.y;
   }

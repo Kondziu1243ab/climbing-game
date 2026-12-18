@@ -1,5 +1,6 @@
 import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { LevelDef } from '../../../game/level/LevelDef';
+import { LEVEL1_EXTENSIONS } from './level1Extensions';
 import { AIRLOCK, AIRLOCK_TRIGGER_Y, CHASE_TRIGGER_Y, HALL, HALL_GROUP, LAB_SENSOR, LEVEL1_BLACKOUT_ZONE, LEVEL1_MAP, TANK, Y } from './level1Map';
 
 /**
@@ -170,4 +171,7 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 ];
 
 /** Level 1 as played: the map with its script. */
+// The script of the inserted stretches (call buttons and their tips) goes on after the main one.
+for (const extension of LEVEL1_EXTENSIONS) LEVEL1_SCRIPT.push(...(extension.script ?? []));
+
 export const LEVEL1: LevelDef = { ...LEVEL1_MAP, script: LEVEL1_SCRIPT };

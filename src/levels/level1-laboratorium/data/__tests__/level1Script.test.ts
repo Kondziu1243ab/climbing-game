@@ -5,6 +5,7 @@ import type { ScriptAction } from '../../../../game/script/LevelScript';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
 import type { Vec2 } from '../../../../physics/types';
 import { AIRLOCK, HALL_GROUP, LAB_GROUP, LEVEL1_BLACKOUT_ZONE, SHAFT_DOOR_Y, TANK, Y } from '../level1Map';
+import { POCKET_LIFT } from '../level1Extensions';
 import { LEVEL1_BACKDROP } from '../level1Backdrop';
 import { LEVEL1 } from '../level1Script';
 
@@ -307,6 +308,23 @@ describe('level 1 script', () => {
       expect(zooms.at(-1)).toBeLessThan(0.8);
       r.restartAtCheckpoint(LEVEL1.checkpoints.findIndex((c) => c.id === 'cp-after-hall'));
       expect(zooms.at(-1)).toBe(1);
+    });
+  });
+
+  describe('plan 05: the powered-down lift in the safe pocket', () => {
+    it('stands still until its sensor is shorted, then runs; a restart powers it down again', () => {
+      const r = make({}, false);
+      const lift = r.platforms.find((p) => p.id === POCKET_LIFT.id)!;
+      place(r, { x: 110, y: POCKET_LIFT.sensor.y + 24 });
+      run(r, 2);
+      expect(lift.running).toBe(false);
+      r.tripSensor(r.sensors.find((s) => s.group === POCKET_LIFT.group)!);
+      run(r, 0.3);
+      expect(lift.running).toBe(false); // the click first, the lift a moment later
+      run(r, 0.5);
+      expect(lift.running).toBe(true);
+      r.restartAtCheckpoint(LEVEL1.checkpoints.findIndex((c) => c.id === 'cp-after-hall'));
+      expect(lift.running).toBe(false);
     });
   });
 });

@@ -83,7 +83,7 @@ export function validateLevel(level: LevelDef): string[] {
   for (const trigger of level.script ?? []) {
     for (const step of trigger.steps) {
       if (step.type === 'door' && !doorIds.has(step.id)) problems.push(`script ${trigger.id}: unknown door ${step.id}`);
-      if (step.type === 'platform' && !(level.platforms ?? []).some((p) => p.id === step.id && p.kind === 'lift')) {
+      if (step.type === 'platform' && !(level.platforms ?? []).some((p) => p.id === step.id && (p.kind === 'lift' || p.idle))) {
         problems.push(`script ${trigger.id}: unknown lift ${step.id}`);
       }
       if (step.type === 'armChase' && !level.chase?.requiresArm) problems.push(`script ${trigger.id}: arms a chase that needs no arming`);
@@ -103,6 +103,10 @@ export function validateLevel(level: LevelDef): string[] {
   const machineGroups = new Set<string>();
   for (const net of level.nets ?? []) if (net.group) machineGroups.add(net.group);
   for (const zone of level.zones) if (zone.kind === 'directional' && zone.group) machineGroups.add(zone.group);
+  // A sensor may also be a call button: the script listens to it (e.g. it starts a lift).
+  for (const trigger of level.script ?? []) {
+    if (trigger.when.kind === 'signal' && trigger.when.name.startsWith('sensor:')) machineGroups.add(trigger.when.name.slice('sensor:'.length));
+  }
   for (const group of sensorGroups) if (!machineGroups.has(group)) problems.push(`sensor group ${group} controls nothing`);
   for (const group of machineGroups) if (!sensorGroups.has(group)) problems.push(`machine group ${group} has no sensor`);
   problems.push(...validatePlatforms(level));
@@ -120,7 +124,7 @@ function validatePlatforms(level: LevelDef): string[] {
       if (ids.has(p.id)) problems.push(`${name}: duplicate id`);
       ids.add(p.id);
     }
-    if (p.kind === 'lift' && !p.id) problems.push(`${name}: a lift needs an id (the script starts it)`);
+    if ((p.kind === 'lift' || p.idle) && !p.id) problems.push(`${name}: a lift needs an id (the script starts it)`);
     if (!(p.travel > 0)) problems.push(`${name}: travel time must be positive`);
     if (p.kind === 'shuttle' && (p.dwell ?? MIN_PLATFORM_DWELL_S) < MIN_PLATFORM_DWELL_S) {
       problems.push(`${name}: dwell shorter than ${MIN_PLATFORM_DWELL_S} s`);

@@ -92,6 +92,8 @@ function attempt(
   runtime.sensors.length = 0;
   runtime.respawn();
   runtime.teleportToSection(sectionIndex);
+  // Platforms called with a sensor run from the start (the bot ignores sensors, see above).
+  for (const platform of runtime.platforms) if (platform.def.idle && !platform.running) platform.start();
   let steps = 0;
   let minChaseGap: number | null = null;
   const tick = () => {
