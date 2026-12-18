@@ -7,6 +7,9 @@ import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from './HitFlash';
+import { PausePanel } from '../PausePanel';
+import { canVibrate, setVibration, vibrate, vibrationEnabled } from '../../engine/haptics';
+import type { QualityId } from '../../art/quality';
 import { TrajectoryArt } from './TrajectoryArt';
 import type { TipIllustration } from './TipBubble';
 import { SectionCard, ToastStack, type ToastIcon } from './Toasts';
@@ -173,6 +176,8 @@ export abstract class GameplayScene extends Scene {
     style: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
   });
   private readonly backButton: PillButton;
+  /** Pause and settings (O7): opened by the top-left button or Escape. */
+  private readonly pausePanel: PausePanel;
   private readonly restartButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
   private hintVisible = true;
@@ -237,9 +242,11 @@ export abstract class GameplayScene extends Scene {
         fail: (reason) => {
           this.playerView.playFail(FAIL_ANIM_S);
           this.engine.audio.playSfx('fail_sting');
+          vibrate([60, 40, 90]);
           this.onFail(reason);
         },
         respawn: (point) => {
+          if (this.pausePanel.isOpen) this.closePause();
           this.engine.audio.setMuffle(1);
           this.playerView.reset();
           this.heroFx.clear();
@@ -291,7 +298,30 @@ export abstract class GameplayScene extends Scene {
       : null;
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
     this.trajectoryArt = new TrajectoryArt(engine.textures, C.TRAJECTORY_DOTS);
-    this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
+    this.backButton = new PillButton(this.backLabel(), () => this.openPause(), { width: 84, height: 30, fontSize: 11 });
+    const quality: QualityId[] = ['auto', 'high', 'low'];
+    this.pausePanel = new PausePanel({
+      resume: () => this.closePause(),
+      mainMenu: () => {
+        this.closePause();
+        this.handleBack();
+      },
+      getMusic: () => engine.audio.getSettings().musicVolume,
+      setMusic: (v) => engine.audio.setMusicVolume(v),
+      getSfx: () => engine.audio.getSettings().sfxVolume,
+      setSfx: (v) => engine.audio.setSfxVolume(v),
+      getMuted: () => engine.audio.getSettings().muted,
+      setMuted: (m) => engine.audio.setMuted(m),
+      getVibration: () => (canVibrate() ? vibrationEnabled() : null),
+      setVibration: (on) => {
+        setVibration(on);
+        vibrate(30);
+      },
+      qualityLabel: () => t(`quality_${engine.getQuality()}`),
+      nextQuality: () => engine.setQuality(quality[(quality.indexOf(engine.getQuality()) + 1) % quality.length]),
+      graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
+      toggleGraphics: () => engine.setViewMode(this.views.toggle()),
+    });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
   }
@@ -313,8 +343,27 @@ export abstract class GameplayScene extends Scene {
     return t('sandbox_keys');
   }
 
+  /** The top-left button opens the pause panel; its "main menu" leaves through `handleBack`. */
   protected backLabel(): string {
-    return t('playgroundBack');
+    return `❚❚ ${t('hud_pause')}`;
+  }
+
+  protected openPause(): void {
+    if (this.pausePanel.isOpen) return;
+    this.engine.audio.playSfx('ui_click');
+    this.engine.input.cancelDrag();
+    this.pausePanel.open();
+    this.runtime.paused = true;
+    this.engine.audio.setMuffle(0.15);
+  }
+
+  protected closePause(): void {
+    if (!this.pausePanel.isOpen) return;
+    this.engine.audio.playSfx('ui_back');
+    this.pausePanel.close();
+    // A freeze-frame tip keeps the world paused on its own.
+    if (!this.tip.isOpen) this.runtime.paused = false;
+    this.engine.audio.setMuffle(1);
   }
 
   protected onFail(reason: FailReason): void {
@@ -376,6 +425,7 @@ export abstract class GameplayScene extends Scene {
   protected onChaseStarted(): void {
     this.engine.audio.playSfx('bulkhead_slam');
     this.shake(6);
+    vibrate(70);
   }
 
   protected onChaseStopped(): void {}
@@ -548,6 +598,7 @@ export abstract class GameplayScene extends Scene {
       this.restartButton,
       this.ui,
       this.tip,
+      this.pausePanel,
     );
 
     // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
@@ -885,6 +936,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleHit(collider: Collider): void {
     this.shake(collider.tag === 'electric' ? 12 : 9);
+    vibrate(collider.tag === 'electric' ? [25, 20, 25] : 40);
     this.hitFlash.play(collider.tag === 'electric', prefersReducedMotion());
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
     if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
@@ -967,7 +1019,8 @@ export abstract class GameplayScene extends Scene {
         this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), 0xe2e8f0, 0.8);
         break;
       case 'escape':
-        this.handleBack();
+        if (this.pausePanel.isOpen) this.closePause();
+        else this.openPause();
         return;
       default:
         return;
@@ -1131,6 +1184,7 @@ export abstract class GameplayScene extends Scene {
     this.sectionCard.layout(width, height * 0.28);
     this.backButton.position.set(52, top + 16);
     this.tip.layout(width, height);
+    this.pausePanel.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);
 
     this.debug.screen.position.set(8, top + 100);

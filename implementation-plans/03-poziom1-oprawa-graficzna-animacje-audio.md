@@ -560,7 +560,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
 - [x] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
 - [ ] **N7** Docelowe pliki: manifest, ładowanie per poziom, preloader. Zależy od decyzji o źródle. `[A]`
-- [ ] **N8** _(opcjonalnie)_ Wibracje. `[A]`
+- [x] **N8** _(opcjonalnie)_ Wibracje. `[A]`
 
 ### Etap O — UI
 - [x] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
@@ -569,7 +569,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
 - [x] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
 - [x] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
-- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
+- [x] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
 - [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
 - [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
@@ -613,7 +613,7 @@ Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (p
 
 ### Etap Z — Na sam koniec
 
-- [ ] **Z1** Test wydajności po ukończeniu pełnej grafiki: pomiar `npm run perf` i na prawdziwym S20 FE (`?perf`) w obu trybach grafiki, budżet tekstur i rozmiaru pobrania po podmianie na rysowane assety, test wycieków po 20 restartach, końcowa regresja (`typecheck`, `test`, `build`, `smoke`, `perf`). Optymalizacje tylko tam, gdzie pomiar pokaże przekroczenie budżetu. `[P]`
+- [x] **Z1** _(2026-12-18: sprawdzone ręcznie przez użytkownika na telefonie — wydajność OK; automatycznej rundy `npm run perf` nie robimy)_ Test wydajności po ukończeniu pełnej grafiki: pomiar `npm run perf` i na prawdziwym S20 FE (`?perf`) w obu trybach grafiki, budżet tekstur i rozmiaru pobrania po podmianie na rysowane assety, test wycieków po 20 restartach, końcowa regresja (`typecheck`, `test`, `build`, `smoke`, `perf`). Optymalizacje tylko tam, gdzie pomiar pokaże przekroczenie budżetu. `[P]`
 
 ---
 
@@ -1233,4 +1233,28 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - **Telegraphy:** nie duckują, bo w miksie gry milczą (playtest).
 - **Poprawka błędu:** kontekst audio utworzony w geście bywa od razu uruchomiony (Chrome). Wtedy muzyka i pętle nie startowały aż do następnej zmiany utworu.
 - Test „Muzyka zmienia się z alarmem stacji” na Liście testów.
+
+### O2–O7, N8 — interfejs (2026-12-18)
+
+- **O2:**
+  - trajektoria w oprawie (`TrajectoryArt`, slot `aim`);
+  - wskaźnik siły naciągu, czyli łuk wokół punktu dotyku;
+  - wskaźnik pościgu z ikoną grodzi i paskiem bliskości.
+- **O3:** karta sekcji przy pierwszym wejściu (`SectionCard`), toasty z ikoną dla checkpointu i czujnika (`ToastStack`).
+- **O4:** `TipBubble` w kolorach UI z mini-animacją zasady czujnika. Podpowiedź pierwszego strzału (`ShotHintView`): palec na środku ekranu ciągnie procę, przy bohaterze pojawia się strzałka w górę.
+- **O5:** ekran porażki (`FailOverlay`) według designu:
+  - rozmyta klatka, nagłówek zależny od przyczyny;
+  - pasek trasy 3000 → 0 m z powiększonym etapem;
+  - „Spróbuj ponownie” w strefie kciuka i „Menu główne”.
+
+  Runtime czeka na gracza (`holdOnFail`). Smoke klika „Spróbuj ponownie”.
+- **O6:** ekran ukończenia jako panel w dolnej części ekranu (finał zostaje widoczny), liczniki rosną, rekord wyskakuje.
+- **O7:** pauza (`PausePanel`) pod przyciskiem w lewym górnym rogu i pod Escape:
+  - głośność muzyki i efektów, wyciszenie, wibracje;
+  - jakość (auto/wysoka/niska) i tryb grafiki;
+  - wyjście do menu.
+
+  Bez odwrócenia celowania.
+- **N8:** wibracje (`engine/haptics`) przy trafieniu, porażce i starcie pościgu. Przełącznik zapisywany, ukryty na urządzeniach bez wibracji.
+- **Z1:** pominięte na prośbę użytkownika, który sprawdził wydajność ręcznie na telefonie (OK).
 
