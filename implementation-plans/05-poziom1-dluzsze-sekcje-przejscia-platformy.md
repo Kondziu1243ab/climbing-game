@@ -111,8 +111,8 @@ Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 - [x] **W2** Akwaria +1 600 (U1 pękające szkło, drugie rozwidlenie „tory” z pływakiem-wózkiem) — gotowe, boty 9/9.
 - [x] **W3** Wieża +1 600 (pływak pionowy i poziomy, dysze, siatka) — gotowe, boty 9/9.
 - [x] **W4** Hala +1 000 (dodatkowe ramiona i suwnica-wózek; taśmociąg odłożony do V4, jeśli test ręczny pokaże potrzebę) — boty 9/9.
-- [ ] **W5** Węzeł +1 200 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).
-- [ ] **W6** Szyb +1 200 (rozwidlenie, klatka windy; strojenie tempa grodzi `ChaseDef`, żeby pościg nadal był napięty).
+- [x] **W5** Węzeł +1 200 (drugi odcinek mieszany z siatką i wahadłem + spokojny odcinek w kieszeni; blackout przesunięty, nie wydłużany). Grodzie cykliczne (U2) odłożone do V4.
+- [x] **W6** Szyb +1 200 (po +600 w obu odcinkach, wąskie półki; pościg bez zmian, boty „ostrożny” i „sprawny” przechodzą). Rozwidlenie i klatka windy odłożone do V4.
 - [ ] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży).
 - [ ] **W8** Krewetki i ekonomia atramentu przeliczone dla dłuższych odcinków; tła i paralaksa (`level1Backdrop`, `level1Parallax`) rozciągnięte na nowe długości.
 

@@ -22,6 +22,15 @@ export const GAP_FILTRATION_CHAMBER: Gap = { at: -6790, add: 800 };
 /** Section 3b (machine hall), below the sensor shelf: +1000 of more arms under the same suction. */
 export const GAP_HALL: Gap = { at: -9360, add: 1000 };
 
+/** Section 4 (lockdown), between the mixed zone and the net slalom: +600 of a second mixed stretch. */
+export const GAP_LOCKDOWN_MIXED: Gap = { at: -10880, add: 600 };
+/** Section 4, in the safe pocket (not in the blackout): +600 of calm sticky climbing. */
+export const GAP_LOCKDOWN_POCKET: Gap = { at: -12180, add: 600 };
+/** Section 5 (shaft), first stretch, between the ledge and the clamp: +600. */
+export const GAP_SHAFT_FIRST: Gap = { at: -13340, add: 600 };
+/** Section 5, second stretch, the same spot in the mirrored copy: +600. */
+export const GAP_SHAFT_SECOND: Gap = { at: -14940, add: 600 };
+
 export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_QUARANTINE,
   GAP_AQUARIUMS_GLASS,
@@ -29,4 +38,8 @@ export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_FILTRATION_FLOATS,
   GAP_FILTRATION_CHAMBER,
   GAP_HALL,
+  GAP_LOCKDOWN_MIXED,
+  GAP_LOCKDOWN_POCKET,
+  GAP_SHAFT_FIRST,
+  GAP_SHAFT_SECOND,
 ];

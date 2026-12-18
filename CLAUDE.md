@@ -39,7 +39,7 @@ Mapa Poziomu 1 jest zapisana w pierwotnych współrzędnych, a `level1Gaps.ts` m
 
 ## Testy i narzędzia
 
-- **Testy jednostkowe:** Vitest, w katalogach `__tests__` obok kodu. `npm test` (≈5 s) pomija testy wolne (`*.slow.test.ts`); `npm run test:slow` (≈75–90 s, boty przejezdności Poziomu 1; używają `findPlayableRoute`, który próbuje kilku ustawień wyszukiwania, bo pierwsza trasa bota bywa krucha) uruchamiaj **tylko** po zmianach w danych poziomu, fizyce, `game/hazards` lub `game/bots`. `npm run check` = `typecheck` + `test` z krótkim raportem.
+- **Testy jednostkowe:** Vitest, w katalogach `__tests__` obok kodu. `npm test` (≈5 s) pomija testy wolne (`*.slow.test.ts`); `npm run test:slow` (≈150 s, boty przejezdności Poziomu 1; używają `findPlayableRoute`, który próbuje kilku ustawień wyszukiwania, bo pierwsza trasa bota bywa krucha) uruchamiaj **tylko** po zmianach w danych poziomu, fizyce, `game/hazards` lub `game/bots`. `npm run check` = `typecheck` + `test` z krótkim raportem.
 - Przed zakończeniem pracy uruchom `npm run typecheck` i `npm test` (a przy zmianach wymienionych wyżej także `npm run test:slow`).
 - **Po skończonym zadaniu zawsze merguj do `main`:** zatwierdź zmiany na gałęzi roboczej, wypchnij ją, a potem zmerguj do `main` i wypchnij `main`. Nie zostawiaj zakończonej pracy tylko na gałęzi.
 - **Smoke w przeglądarce** (Playwright): `npm run smoke` = `smoke:level` (przejście Etapu 1) + `smoke:devtools` (Playground, lista testów, Studio: każdy asset i animacja). Wynik to lista ✓/✗; zrzuty ekranu tylko z `--shots` (np. `npm run smoke:devtools -- --shots`, trafiają do `smoke-output/`) — nie oglądaj ich bez potrzeby.

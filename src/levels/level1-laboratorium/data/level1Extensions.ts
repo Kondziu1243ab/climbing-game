@@ -1,6 +1,6 @@
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
 import { makeShift } from './levelShift';
 
 /**
@@ -193,4 +193,63 @@ const hall: Level1Extension = {
   ],
 };
 
-export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes, filtrationFloats, filtrationChamber, hall];
+/**
+ * Lockdown A, +600 px: a second mixed stretch before the net slalom: ledges across the channel, a
+ * rhythm net on the right between the first two, a pendulum wire over the middle.
+ */
+const K0 = base(GAP_LOCKDOWN_MIXED.at);
+const lockdownMixed: Level1Extension = {
+  solids: [
+    S(330, K0 - 80, 110, 18),
+    S(150, K0 - 250, 100, 18),
+    S(30, K0 - 420, 110, 18),
+    S(330, K0 - 590, 110, 18),
+  ],
+  nets: [{ side: 'right', y: K0 - 340, offset: 1.2 }],
+  wires: [{ kind: 'pendulum', anchor: { x: 225, y: K0 - 520 }, length: 100, amplitude: 0.7, period: 2.8 }],
+  shrimps: [
+    { x: 225, y: K0 - 170 },
+    { x: 225, y: K0 - 420 },
+  ],
+};
+
+/** Lockdown B, +600 px: in the safe pocket, only sticky ledges, a place to catch one's breath. */
+const P0 = base(GAP_LOCKDOWN_POCKET.at);
+const lockdownPocket: Level1Extension = {
+  solids: [
+    S(280, P0 - 90, 110, 18),
+    S(70, P0 - 260, 110, 18),
+    S(280, P0 - 430, 110, 18),
+    S(70, P0 - 590, 110, 18),
+  ],
+  shrimps: [
+    { x: 225, y: P0 - 180 },
+    { x: 225, y: P0 - 510 },
+  ],
+};
+
+/** Shaft: a zig-zag of narrow ledges in front of the chase, +600 px per stretch. */
+const shaftStretch = (z0: number): Level1Extension => ({
+  solids: [
+    S(90, z0 - 100, 70, 18),
+    S(290, z0 - 250, 70, 18),
+    S(90, z0 - 400, 70, 18),
+    S(290, z0 - 550, 70, 18),
+  ],
+  shrimps: [{ x: 225, y: z0 - 300 }],
+});
+const shaftFirst = shaftStretch(base(GAP_SHAFT_FIRST.at));
+const shaftSecond = shaftStretch(base(GAP_SHAFT_SECOND.at));
+
+export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [
+  quarantine,
+  aquariumsGlass,
+  aquariumsLanes,
+  filtrationFloats,
+  filtrationChamber,
+  hall,
+  lockdownMixed,
+  lockdownPocket,
+  shaftFirst,
+  shaftSecond,
+];

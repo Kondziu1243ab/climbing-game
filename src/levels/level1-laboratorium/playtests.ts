@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'lockdown-shaft-longer',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Węzeł blokady i Szyb: dłuższe odcinki',
+    startSection: 4,
+    startLabel: 'Węzeł blokady (początek sekcji)',
+    steps: [
+      'Przejdź Węzeł blokady: strefę mieszaną (teraz dwa razy dłuższą), slalom z siatkami, blackout i kieszeń.',
+      'W kieszeni po blackoucie wspinaj się spokojnie po dodatkowych półkach i zbierz krewetki.',
+      'Wejdź do Szybu i wspinaj się z pościgiem: w obu odcinkach jest teraz dodatkowy zygzak wąskich półek.',
+    ],
+    check: [
+      'Strefa mieszana ma rytm: siatka, wahadło, przerwa.',
+      'Blackout jest tak samo długi jak wcześniej, a po nim jest chwila oddechu.',
+      'Pościg w szybie nadal dogania, gdy się marudzi, ale pozwala przejść, gdy się nie traci czasu.',
+    ],
+    report: 'Czy pościg w szybie jest za łatwy albo za trudny po wydłużeniu? Czy któraś półka jest za wąska? Czy brakowało punktu kontrolnego w środku Szybu?',
+  },
+  {
     id: 'machine-hall-longer',
     kind: 'stage',
     added: '2026-12-18',
