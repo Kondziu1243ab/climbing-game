@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'machine-hall-longer',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Hala maszyn: dłuższa, z suwnicą',
+    startSection: 3,
+    startLabel: 'Hala maszyn (początek sekcji)',
+    steps: [
+      'Przejdź całą halę od śluzy do góry. Czujnik grupowy jest teraz wyżej niż wcześniej, więc ramiona pracują dłużej.',
+      'W nowym odcinku na dole spróbuj wskoczyć na suwnicę (wózek jeżdżący w poprzek) i odpocząć na niej, zanim ruszysz dalej.',
+      'Pomimo zasysającego prądu trafiaj w półki tak, żeby nie zsunąć się na dół.',
+    ],
+    check: [
+      'Hala jest dłuższa, ale ramiona nie zlewają się w jeden ciąg: między parami zawsze jest chwila na oddech.',
+      'Suwnica daje chwilę odpoczynku i nie zaskakuje ruchem.',
+      'Czujnik nadal jest do znalezienia bez szukania po całej hali.',
+    ],
+    report: 'Czy hala jest za długa? Czy któreś ramię jest nie do przejścia bez zgadywania? Czy czujnik wydaje się za daleko?',
+  },
+  {
     id: 'filtration-longer',
     kind: 'stage',
     added: '2026-12-18',

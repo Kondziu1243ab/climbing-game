@@ -160,7 +160,7 @@ describe('level 1 map: group sensors', () => {
     const sensor = MAP.sensors!.find((s) => s.id === 'hall-sensor')!;
     const share = (hall.bottom - sensor.pos.y) / (hall.bottom - hall.top);
     expect(share).toBeGreaterThan(0.55);
-    expect(share).toBeLessThan(0.75);
+    expect(share).toBeLessThan(0.85); // the hall was lengthened below the sensor (plan 05, W4)
     const shelf = MAP.solids.find(
       (s) => s.surface === 'SAFE_STICKY' && s.shape.kind === 'rect' && Math.abs(s.shape.y - sensor.pos.y) < 70 && s.shape.x <= sensor.pos.x,
     );

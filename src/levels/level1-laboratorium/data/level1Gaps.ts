@@ -19,10 +19,14 @@ export const GAP_FILTRATION_FLOATS: Gap = { at: -5870, add: 800 };
 /** Section 3, between the jets and the equalisation chamber: +800 with a net and a horizontal float. */
 export const GAP_FILTRATION_CHAMBER: Gap = { at: -6790, add: 800 };
 
+/** Section 3b (machine hall), below the sensor shelf: +1000 of more arms under the same suction. */
+export const GAP_HALL: Gap = { at: -9360, add: 1000 };
+
 export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_QUARANTINE,
   GAP_AQUARIUMS_GLASS,
   GAP_AQUARIUMS_LANES,
   GAP_FILTRATION_FLOATS,
   GAP_FILTRATION_CHAMBER,
+  GAP_HALL,
 ];

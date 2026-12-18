@@ -1,6 +1,6 @@
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_QUARANTINE, LEVEL1_GAPS } from './level1Gaps';
 import { makeShift } from './levelShift';
 
 /**
@@ -161,4 +161,36 @@ const filtrationChamber: Level1Extension = {
   ],
 };
 
-export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes, filtrationFloats, filtrationChamber];
+/**
+ * Machine hall, +1000 px: more staggered arms under the same suction (the hall sensor at the top
+ * of the stretch still switches them all off). Ledges alternate wall / centre; a gantry (horizontal
+ * shuttle) crosses the bottom of the stretch as a place to rest and to catch a shrimp.
+ */
+const H0 = base(GAP_HALL.at);
+const HALL_NET = { group: 'hall', housingSurface: 'NON_STICKY' } as const;
+const hall: Level1Extension = {
+  solids: [
+    S(370, H0 - 80, 80, 18),
+    S(0, H0 - 280, 80, 18),
+    S(180, H0 - 470, 90, 18),
+    S(370, H0 - 660, 80, 18),
+    S(0, H0 - 850, 80, 18),
+    S(370, H0 - 1020, 80, 18),
+  ],
+  nets: [
+    { side: 'left', y: H0 - 370, offset: 0.5, ...HALL_NET },
+    { side: 'right', y: H0 - 570, offset: 1.8, ...HALL_NET },
+    { side: 'left', y: H0 - 760, offset: 1.0, ...HALL_NET },
+    { side: 'right', y: H0 - 935, offset: 2.6, ...HALL_NET },
+  ],
+  platforms: [
+    { id: 'hall-gantry', kind: 'shuttle', from: { x: 130, y: H0 - 190 }, to: { x: 250, y: H0 - 190 }, w: 90, h: 16, travel: 2.6, dwell: 1.4 },
+  ],
+  shrimps: [
+    { x: 225, y: H0 - 190 },
+    { x: 225, y: H0 - 560 },
+    { x: 225, y: H0 - 900 },
+  ],
+};
+
+export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [quarantine, aquariumsGlass, aquariumsLanes, filtrationFloats, filtrationChamber, hall];

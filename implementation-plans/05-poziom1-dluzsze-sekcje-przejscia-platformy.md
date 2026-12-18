@@ -110,7 +110,7 @@ Robimy sekcja po sekcji, każda od razu grywalna i sprawdzona botem:
 - [x] **W1** Kwarantanna +1 200 px (3 000 px). Szczelina `GAP_QUARANTINE` w `data/level1Gaps.ts`, nowa zawartość w `data/level1Extensions.ts` (7 półek w zygzaku, 3 krewetki, pierwszy wózek `quarantine-shuttle` w otwartej wodzie, daleko od przeszkód). Półki tworzą całą trasę, wózek to skrót i dodatkowe krewetki. U3 zmieniono: zamiast kabla dla krewetek jest krewetka nad końcem szyny wózka (nagroda za skorzystanie z platformy), bo kabel na trasie psułby powtórki botów. Test ręczny: `quarantine-longer`.
 - [x] **W2** Akwaria +1 600 (U1 pękające szkło, drugie rozwidlenie „tory” z pływakiem-wózkiem) — gotowe, boty 9/9.
 - [x] **W3** Wieża +1 600 (pływak pionowy i poziomy, dysze, siatka) — gotowe, boty 9/9.
-- [ ] **W4** Hala +1 000 (taśmociąg nad prądem zasysającym, suwnica, dodatkowe ramiona).
+- [x] **W4** Hala +1 000 (dodatkowe ramiona i suwnica-wózek; taśmociąg odłożony do V4, jeśli test ręczny pokaże potrzebę) — boty 9/9.
 - [ ] **W5** Węzeł +1 200 (U2, dłuższy slalom; strefa blackoutu przesunięta, ale **nie** wydłużana).
 - [ ] **W6** Szyb +1 200 (rozwidlenie, klatka windy; strojenie tempa grodzi `ChaseDef`, żeby pościg nadal był napięty).
 - [ ] **W7** Checkpointy: przy wydłużeniu dodajemy CP tak, żeby odcinek między CP nie przekraczał ~45 s gry (prawdopodobnie +1 CP w Akwariach i +1 w Wieży).
