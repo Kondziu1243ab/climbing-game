@@ -45,6 +45,17 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 
   // Section 2: breach warning; the gallery wakes the nets, the young researcher backs away.
   { id: 's2-breach', when: { kind: 'above', y: Y(-1800) }, steps: [{ type: 'station', state: 'WARNING' }] },
+  // Transition: the quarantine hatch slams shut under the player standing on the aquariums landing.
+  {
+    id: 's2-hatch',
+    when: { kind: 'above', y: Y(-1850) },
+    steps: [
+      { type: 'door', id: 'quarantine-hatch', open: false },
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'shake', amount: 4 },
+      { type: 'bubbles', pos: { x: 225, y: Y(-1810) } },
+    ],
+  },
   {
     id: 's2-gallery',
     when: { kind: 'above', y: Y(-2640) },
@@ -171,7 +182,19 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
 ];
 
 /** Level 1 as played: the map with its script. */
-// The script of the inserted stretches (call buttons and their tips) goes on after the main one.
-for (const extension of LEVEL1_EXTENSIONS) LEVEL1_SCRIPT.push(...(extension.script ?? []));
+// The script of the inserted stretches goes in by height (the list runs bottom → top, and a restart
+// replays it in order: the station state must end up as the highest trigger left it). Signals and
+// `after` chains have no height of their own: they go at the end.
+const heightOf = (t: ScriptTrigger): number | null =>
+  t.when.kind === 'above' ? t.when.y : t.when.kind === 'enter' ? t.when.rect.y + t.when.rect.h : null;
+for (const trigger of LEVEL1_EXTENSIONS.flatMap((e) => e.script ?? [])) {
+  const h = heightOf(trigger);
+  const at = h === null ? -1 : LEVEL1_SCRIPT.findIndex((t) => {
+    const th = heightOf(t);
+    return th !== null && th < h;
+  });
+  if (at < 0) LEVEL1_SCRIPT.push(trigger);
+  else LEVEL1_SCRIPT.splice(at, 0, trigger);
+}
 
 export const LEVEL1: LevelDef = { ...LEVEL1_MAP, script: LEVEL1_SCRIPT };

@@ -36,6 +36,9 @@ export const GAP_SHAFT_FIRST: Gap = { at: -13340, add: 600 };
 /** Section 5, second stretch, the same spot in the mirrored copy: +600. */
 export const GAP_SHAFT_SECOND: Gap = { at: -14940, add: 600 };
 
+/** Top of the machine hall, between the last arm and the lockdown landing: +500 of the gantry crossing. */
+export const GAP_HALL_GANTRY: Gap = { at: -10140, add: 500 };
+
 export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_QUARANTINE,
   GAP_AQUARIUMS_GLASS,
@@ -44,6 +47,7 @@ export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_FILTRATION_FLOATS,
   GAP_FILTRATION_CHAMBER,
   GAP_HALL,
+  GAP_HALL_GANTRY,
   GAP_LOCKDOWN_MIXED,
   GAP_LOCKDOWN_POCKET,
   GAP_SHAFT_FIRST,

@@ -60,6 +60,7 @@ describe('level 1 map: route bots (slow)', () => {
     ['filtration-float', 'filtration'],
     ['hall-gantry', 'machine-hall'],
     ['pocket-lift', 'lockdown'],
+    ['hall-exit-gantry', 'machine-hall'],
   ])('%s is required in %s', (platformId, sectionId) => {
     const index = MAP.sections.findIndex((s) => s.id === sectionId);
     const without = { ...MAP, platforms: (MAP.platforms ?? []).filter((p) => p.id !== platformId) };

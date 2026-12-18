@@ -253,6 +253,9 @@ const section3: SolidDef[] = [
 // A group sensor at 2/3 of the height shuts every arm and the current down when hit with ink.
 
 /** Airlock chamber: walls, the lower door (open, closes behind the player) and the upper door. */
+/** Top of the quarantine shaft (raw): the hatch into the aquariums. */
+const RAW_QUARANTINE_HATCH_Y = -1814;
+
 const RAW_AIRLOCK = { left: 90, right: 360, bottom: -7800, top: -8180 };
 /**
  * The airlock cycle starts once the player is inside, clear of the lower door (its spawn on the
@@ -354,6 +357,9 @@ const section5: SolidDef[] = [
 
 const doors: DoorDef[] = [
   { id: 'tank-lid', shape: rect(RAW_TANK.left + 12, RAW_TANK.top, RAW_TANK.right - RAW_TANK.left - 24, 12), surface: 'NON_STICKY', style: 'lid' },
+  // Transition Quarantine → Aquariums (plan 05, T2): the hatch at the top of the quarantine shaft is
+  // open and slams shut under the player once they reach the aquariums landing (no way back).
+  { id: 'quarantine-hatch', shape: rect(40, RAW_QUARANTINE_HATCH_Y, 370, 14), surface: 'SAFE_STICKY', style: 'slide', open: true },
   { id: 'shaft-door', shape: rect(SHAFT_LEFT, RAW_SHAFT_DOOR_Y, SHAFT_RIGHT - SHAFT_LEFT, 20), surface: 'NON_STICKY', style: 'slide' },
   { id: 'valve', shape: FINISH, surface: 'SAFE_STICKY', style: 'wings' },
   { id: 'valve-hatch', shape: HATCH, surface: 'SAFE_STICKY', style: 'wings' },

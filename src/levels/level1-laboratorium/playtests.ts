@@ -8,6 +8,26 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'transitions',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Przejścia między sekcjami: właz, winda towarowa, suwnica',
+    startSection: 0,
+    startLabel: 'Kwarantanna (koniec), potem Akwaria i Hala',
+    steps: [
+      'Wspinaj się do końca Kwarantanny i stań na półce Akwariów: właz pod Tobą ma się zatrzasnąć z hukiem i wstrząsem.',
+      'Na końcu Akwariów wsiądź do windy towarowej: przy wejściu słychać syk i lekki wstrząs, a panele stacji pokazują CARGO LIFT.',
+      'Na samej górze Hali maszyn wskocz na suwnicę jeżdżącą po skosie i wyjedź nią z hali na półkę Węzła blokady.',
+      'Zagraj raz w grafice Basic i raz w Docelowej.',
+    ],
+    check: [
+      'Każde przejście jest wyraźnym momentem: coś się dzieje, ale nie zatrzymuje gry na długo.',
+      'Zatrzaśnięty właz nie zrzuca Oktusia i nie blokuje drogi w górę.',
+      'Suwnica po skosie jest czytelna: widać szynę i kierunek jazdy.',
+    ],
+    report: 'Które przejście jest najlepsze, a które najsłabsze? Czy któreś trwa za długo? Czy przy którymś coś się zacięło?',
+  },
+  {
     id: 'whole-stage-interesting',
     kind: 'stage',
     added: '2026-12-18',

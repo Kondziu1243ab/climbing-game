@@ -2,7 +2,7 @@ import type { GroupSensorDef } from '../../../game/hazards/GroupSensor';
 import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_CARGO_ELEVATOR, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_CARGO_ELEVATOR, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_HALL_GANTRY, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
 import { makeShift } from './levelShift';
 
 /**
@@ -143,6 +143,17 @@ const cargoElevator: Level1Extension = {
   platforms: [
     { id: CARGO_ELEVATOR.id, kind: 'shuttle', from: { x: 105, y: CARGO_ELEVATOR.bottom }, to: { x: 105, y: CARGO_ELEVATOR.top }, w: 240, h: 16, travel: 3.5, dwell: 2 },
   ],
+  script: [
+    {
+      id: 'cargo-elevator-board',
+      when: { kind: 'enter', rect: { kind: 'rect', x: 105, y: E0 - 110, w: 240, h: 70 } },
+      steps: [
+        { type: 'sfx', sound: 'lock_hiss' },
+        { type: 'shake', amount: 2 },
+        { type: 'station', state: 'WARNING', panel: 'CARGO LIFT' },
+      ],
+    },
+  ],
   shrimps: [{ x: 225, y: E0 - 400 }],
 };
 
@@ -233,6 +244,29 @@ const hall: Level1Extension = {
 };
 
 /**
+ * Gantry crossing, +500 px (transition Machine hall → Lockdown junction): above the last arm the
+ * hall walls are cased and the suction makes the lockdown landing unreachable; a gantry hook runs
+ * diagonally from the left shelf up to the exit, back and forth. Ride it out of the hall.
+ */
+const J0 = base(GAP_HALL_GANTRY.at);
+export const HALL_EXIT_GANTRY = { id: 'hall-exit-gantry', from: { x: 40, y: J0 - 40 }, to: { x: 290, y: J0 - 470 } };
+const hallExit: Level1Extension = {
+  solids: [G(0, J0 - 480, 14, 460), G(436, J0 - 480, 14, 460)],
+  platforms: [{ id: HALL_EXIT_GANTRY.id, kind: 'shuttle', from: HALL_EXIT_GANTRY.from, to: HALL_EXIT_GANTRY.to, w: 90, h: 16, travel: 4, dwell: 1.6 }],
+  script: [
+    {
+      id: 'hall-exit-gantry-board',
+      when: { kind: 'enter', rect: { kind: 'rect', x: 20, y: J0 - 120, w: 140, h: 70 } },
+      steps: [
+        { type: 'sfx', sound: 'hall_down' },
+        { type: 'shake', amount: 2 },
+      ],
+    },
+  ],
+  shrimps: [{ x: 230, y: J0 - 300 }],
+};
+
+/**
  * Lockdown A, +600 px: a second mixed stretch before the net slalom: ledges across the channel, a
  * rhythm net on the right between the first two, a pendulum wire over the middle.
  */
@@ -309,6 +343,7 @@ export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [
   filtrationFloats,
   filtrationChamber,
   hall,
+  hallExit,
   lockdownMixed,
   lockdownPocket,
   shaftFirst,
