@@ -272,6 +272,22 @@ export const HAZARD_PALETTE = {
   chase: 0xdc2626,
 } as const;
 
+/** Shaft clamps and the bulkhead chase (plan 03, K6). */
+export const SHAFT_PALETTE = {
+  /** Heavy bulkhead plate and its darker ribs. */
+  plate: 0x3b4a5c,
+  plateDark: 0x1e2935,
+  plateLight: 0x7b8ea3,
+  rivet: 0x94a3b8,
+  /** Clamp bolt body (machined steel). */
+  bolt: 0x56687c,
+  boltLight: 0xb6c4d3,
+  /** Closed zone below the cut-off line. */
+  sealed: 0x12080a,
+  /** Red-hot seam of a slammed door. */
+  seam: 0xff7a45,
+} as const;
+
 /** Hero colours live in `entities/skins.ts` (per skin); these are the shared effect colours. */
 export const HERO_FX = {
   ink: 0x0f172a,

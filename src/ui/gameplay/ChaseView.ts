@@ -43,7 +43,8 @@ export class ChaseView {
     const g = this.g.clear();
     const chase = this.chase;
     const visible = chase.state !== 'idle';
-    this.world.visible = visible;
+    // The slot (`ViewSlots`) owns `world.visible`; the drawing only shows while the chase runs.
+    this.g.visible = visible;
     if (visible) {
       const line = chase.lineY;
       const W = C.WORLD_WIDTH;

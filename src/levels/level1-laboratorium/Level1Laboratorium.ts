@@ -28,6 +28,7 @@ import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { ViewMode } from '../../engine/viewMode';
+import { ClampView } from './view/hazards/ClampView';
 
 /** The hall hum starts this far (world px) before the hero enters the hall. */
 const HALL_HUM_MARGIN = 500;
@@ -102,6 +103,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
     this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));
     this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
+    this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {

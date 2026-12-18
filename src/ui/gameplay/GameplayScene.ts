@@ -34,6 +34,7 @@ import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 import type { ViewMode } from '../../engine/viewMode';
+import { ChaseArtView } from './ChaseArtView';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -136,6 +137,7 @@ export abstract class GameplayScene extends Scene {
   /** Lab blackout: darkness with a light circle around the player; lit hazards stay visible. */
   protected readonly blackout = new BlackoutOverlay(this.worldClock);
   protected readonly chaseView: ChaseView | null;
+  private readonly chaseArt: ChaseArtView | null;
   private readonly trajectory = new TrajectoryDots();
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
@@ -231,6 +233,7 @@ export abstract class GameplayScene extends Scene {
           this.vfx.clear();
           this.surfacesArt?.reset();
           for (const art of this.hazardArts) art.reset();
+          this.chaseArt?.reset();
           this.onRespawn(point);
         },
         checkpoint: (index) => this.onCheckpoint(index),
@@ -264,6 +267,11 @@ export abstract class GameplayScene extends Scene {
     this.doorsView = new DoorsView(config.level.doors ?? [], this.worldClock);
     this.hazardSounds = new HazardSoundTracker(this.runtime);
     this.chaseView = this.runtime.chase ? new ChaseView(this.runtime.chase) : null;
+    this.chaseArt = this.runtime.chase
+      ? new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
+          if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
+        })
+      : null;
     this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
@@ -442,6 +450,7 @@ export abstract class GameplayScene extends Scene {
       this.labHazards.lit,
       this.hazardArtLit,
       ...(this.chaseView ? [this.chaseView.world] : []),
+      ...(this.chaseArt ? [this.chaseArt.world] : []),
       this.trajectory,
       this.vfx.container,
       this.heroFx,
@@ -478,6 +487,8 @@ export abstract class GameplayScene extends Scene {
     this.views.register('surfaces', 'greybox', this.worldView.surfaces);
     this.views.register('hazards', 'greybox', this.labHazards.unlit, this.labHazards.lit);
     this.views.register('doors', 'greybox', this.doorsView);
+    if (this.chaseView) this.views.register('chase', 'greybox', this.chaseView.world);
+    if (this.chaseArt) this.views.register('chase', 'art', this.chaseArt.world);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
@@ -523,6 +534,7 @@ export abstract class GameplayScene extends Scene {
     this.doorsView.destroy();
     this.blackout.destroy();
     this.chaseView?.destroy();
+    this.chaseArt?.destroy();
     this.hud.destroy();
     this.debug.destroy();
     this.worldClock.destroy();
@@ -613,6 +625,7 @@ export abstract class GameplayScene extends Scene {
     if (this.views.shown('hazards') === 'greybox') this.labHazards.update(worldDt, this.debug.visible, this.band);
     this.blackout.sync(player.body.position.x, player.body.position.y);
     this.chaseView?.update(worldDt, player.body.position.y);
+    if (this.chaseArt && this.views.shown('chase') === 'art') this.chaseArt.update(worldDt, this.band, prefersReducedMotion());
     const pos = player.body.position;
     // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
     this.pointerLookAge += dt;

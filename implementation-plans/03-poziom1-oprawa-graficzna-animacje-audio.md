@@ -526,7 +526,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **K3** Siatki i ramiona hali (teleskop, obręcz, overshoot, drżenie obudowy, obrys zasięgu, wyłączenie z opadnięciem). `[V][G]`
 - [ ] **K4** Czujnik grupowy: skanująca wiązka, kable z płynącym światłem, łańcuch wyłączenia ramion i prądu hali. `[V][G][S]`
 - [ ] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
-- [ ] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
+- [x] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
 - [ ] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
 - [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
 
@@ -1089,3 +1089,22 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - Reszta oprawy (S3–S5, przeszkody, sceny, UI) powstaje w pełnej jakości kodem, nie jako „ładny greybox”.
 - Przy każdym nowym elemencie pilnujemy, żeby dało się go później podmienić: klucz tekstury w `TextureFactory`, części rigu zamiast jednego obrazka, kotwica w punkcie rysowania.
 - Dalsza praca idzie bez udziału użytkownika. Testy ręczne zbieramy na Liście testów, a użytkownik zrobi je na końcu.
+
+### K6 — zaciski i grodzie pościgu (2026-12-18)
+
+- **Atlas `shaft`** (`art/shaftTextures.ts`, kolory `SHAFT_PALETTE`):
+  - rygiel (9-slice), szyna, pas BHP czoła, kreska obrysu;
+  - skrzydło grodzi (9-slice, krawędź BHP i rozżarzony styk);
+  - pas poświaty i blok do wypełnień.
+- **`ClampView`** (`HazardArt` dla `clamps`):
+  - rygle wysuwają się z szyn w ścianach;
+  - w telegraphie lampki nad szynami pulsują na czerwono i są widoczne nad blackoutem, a przerywana linia pokazuje, gdzie staną czoła;
+  - na końcu ruchu rygle sypią iskrami;
+  - cały wygląd idzie z `SideClamp` i `clampLook`.
+- **`ChaseArtView`** (slot `chase`, wersja `art`):
+  - łuna 320 px nad linią odcięcia, zapieczętowany szyb pod nią i rozżarzony szew na linii;
+  - co 220 px grodzie, których skrzydła wyjeżdżają ze ścian i trzaskają na środku;
+  - przy zamknięciu iskry, para i mikro-wstrząs, ale tylko gdy dzieje się to blisko dołu ekranu i bez reduced-motion;
+  - drzwi są czystym odczytem `lineY` (`chaseLook.ts`, testy), więc wygląd nie może wyprzedzić logiki;
+  - bez dźwięku przy każdych drzwiach (miks sporadyczny).
+- `ChaseView` (greybox) nie ustawia już `world.visible`: widoczność slotu należy do `ViewSlots`. Wskaźnik bliskości na ekranie zostaje w obu trybach.

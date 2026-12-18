@@ -12,6 +12,7 @@ import { InkCloudView } from '../levels/level1-laboratorium/view/hazards/InkClou
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
+import { ClampView } from '../levels/level1-laboratorium/view/hazards/ClampView';
 
 /** Which test map the sandbox runs. */
 export type SandboxVariant = 'physics' | 'lab';
@@ -55,6 +56,7 @@ export class PhysicsSandboxScene extends GameplayScene {
       this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
       this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, LAB_MACHINES_GROUP));
       this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
+      this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
     }
 
     const runtime = this.runtime;
