@@ -7,6 +7,8 @@ import { getOctopusSkinName, getSelectedOctopusSkin } from '../entities/skins';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
 import { LEVEL_ORDER } from '../levels/LevelManager';
 import { ArtGalleryScene } from './ArtGalleryScene';
+import { BugTestScene } from './BugTestScene';
+import { BUG_TESTS, loadDoneTests } from './bugTests';
 import { PhysicsSandboxScene, type SandboxVariant } from './PhysicsSandboxScene';
 import { PillButton } from './PillButton';
 import { OctopusPreview } from './OctopusPreview';
@@ -57,6 +59,7 @@ export class PlaygroundScene extends Scene {
   private readonly sandboxButton: PillButton;
   private readonly labPolygonButton: PillButton;
   private readonly galleryButton: PillButton;
+  private readonly testsButton: PillButton;
   private readonly octopus: OctopusPreview;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
@@ -86,6 +89,8 @@ export class PlaygroundScene extends Scene {
     this.labPolygonButton.setActive(true);
     this.galleryButton = new PillButton('', () => this.handleGallery(), { width: 240, height: 48, fontSize: 16 });
     this.galleryButton.setActive(true);
+    this.testsButton = new PillButton('', () => this.handleTests(), { width: 240, height: 48, fontSize: 16 });
+    this.testsButton.setActive(true);
 
     LEVEL_ORDER.forEach((_level, index) => {
       this.levelButtons.push(
@@ -126,6 +131,7 @@ export class PlaygroundScene extends Scene {
       this.sandboxButton,
       this.labPolygonButton,
       this.galleryButton,
+      this.testsButton,
       this.octopus,
       this.octopusLabel,
       this.settingsPanel,
@@ -163,6 +169,7 @@ export class PlaygroundScene extends Scene {
       this.sandboxButton,
       this.labPolygonButton,
       this.galleryButton,
+      this.testsButton,
       this.settingsPanel,
       ...this.levelButtons,
       ...this.settingRows,
@@ -208,6 +215,15 @@ export class PlaygroundScene extends Scene {
     const engine = this.engine;
     const onBack = this.onBack;
     engine.setScene(new ArtGalleryScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
+  }
+
+  private handleTests(): void {
+    if (this.isLeaving) return;
+    this.isLeaving = true;
+    this.engine.audio.playSfx('ui_click');
+    const engine = this.engine;
+    const onBack = this.onBack;
+    engine.setScene(new BugTestScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
   private selectLevel(index: number): void {
@@ -259,6 +275,8 @@ export class PlaygroundScene extends Scene {
     this.sandboxButton.setLabel(t('playgroundSandbox'));
     this.labPolygonButton.setLabel(t('playgroundLabPolygon'));
     this.galleryButton.setLabel(t('playgroundArtGallery'));
+    const open = BUG_TESTS.length - loadDoneTests().size;
+    this.testsButton.setLabel(open > 0 ? `${t('playgroundBugTests')} (${open})` : t('playgroundBugTests'));
 
     this.settingRows[0].setLabel(
       `${t('settingDifficulty')}: ${getDifficultyLabel(this.engine.getDifficulty())}`,
@@ -357,6 +375,8 @@ export class PlaygroundScene extends Scene {
     this.labPolygonButton.position.set(centerX, settingsY + 306);
     this.galleryButton.setBox(Math.min(contentWidth, 260), 48);
     this.galleryButton.position.set(centerX, settingsY + 364);
+    this.testsButton.setBox(Math.min(contentWidth, 260), 48);
+    this.testsButton.position.set(centerX, settingsY + 422);
 
     // Octopus at the bottom
     this.octopus.scale.set(Math.min(1.8, width / 300));

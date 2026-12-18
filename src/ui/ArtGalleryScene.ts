@@ -606,7 +606,7 @@ export class ArtGalleryScene extends Scene {
     const gap = 6;
     const bw = (width - gap * (columns - 1)) / columns;
     SOUND_IDS.forEach((id, i) => {
-      const button = new PillButton(id, () => audio.playSfx(id), { width: bw, height: 26, fontSize: 9 });
+      const button = new PillButton(id, () => audio.previewSfx(id), { width: bw, height: 26, fontSize: 9 });
       button.position.set((i % columns) * (bw + gap) + bw / 2, y + Math.floor(i / columns) * 32 + 13);
       this.content.addChild(button);
     });
@@ -616,7 +616,7 @@ export class ArtGalleryScene extends Scene {
     let hall = false;
     const hallButton = new PillButton(t('gallery_audio_hall'), () => {
       hall = !hall;
-      if (hall) audio.startLoop('hall_machines');
+      if (hall) audio.startLoop('hall_machines', true);
       else audio.stopLoop('hall_machines');
     }, { width: 150, height: 28, fontSize: 10 });
     hallButton.position.set(75, y + 14);

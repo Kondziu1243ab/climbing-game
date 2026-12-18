@@ -5,6 +5,7 @@ import { DEBUG_TOOLS } from './debug/flags';
 import { Engine } from './engine/Engine';
 import { Level1Laboratorium } from './levels/level1-laboratorium/Level1Laboratorium';
 import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './ui/ArtGalleryScene';
+import { BugTestScene } from './ui/BugTestScene';
 import { PhysicsSandboxScene } from './ui/PhysicsSandboxScene';
 import { PlaygroundScene } from './ui/PlaygroundScene';
 import { StartScreenScene } from './ui/StartScreenScene';
@@ -36,10 +37,14 @@ import { StartScreenScene } from './ui/StartScreenScene';
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
   // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
-  // `#art-gallery` the art gallery.
+  // `#art-gallery` the art gallery, `#tests` the playtest checklist.
   const hash = window.location.hash;
   if (hash === '#sandbox') {
     engine.setScene(new PhysicsSandboxScene(engine, toPlayground));
+    return;
+  }
+  if (hash === '#tests') {
+    engine.setScene(new BugTestScene(engine, toPlayground));
     return;
   }
   if (hash === '#lab-sandbox') {
@@ -53,7 +58,7 @@ import { StartScreenScene } from './ui/StartScreenScene';
     engine.setScene(new ArtGalleryScene(engine, toPlayground, tab));
     return;
   }
-  const level1 = /^#level1(?:-s([1-5]))?$/.exec(hash);
+  const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
   if (level1) {
     engine.setScene(new Level1Laboratorium(engine, toPlayground, level1[1] ? Number(level1[1]) - 1 : 0));
     return;

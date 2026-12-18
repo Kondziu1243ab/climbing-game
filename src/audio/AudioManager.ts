@@ -1,11 +1,13 @@
 import { loadAudioSettings, saveAudioSettings } from './audioSettings';
 import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
+import { GAMEPLAY_LOOPS, gameplaySfxGain } from './soundMix';
 import { WebAudioBackend } from './WebAudioBackend';
 
 /**
  * Central audio module for music and sound effects. The facade the rest of the game uses; the
  * Web Audio engine (`WebAudioBackend`, plan 03 N1) sits underneath. Settings are saved.
- * Music is still silent: the adaptive `MusicDirector` comes in N5 (the track id is kept).
+ * Music is a generated ambient track (`musicSynth`) until the composed ones arrive (N5/N7).
+ * Effects during play go through the sporadic mix in `soundMix`; the gallery previews any sound.
  */
 export class AudioManager {
   private settings: AudioSettings = loadAudioSettings();
@@ -36,19 +38,33 @@ export class AudioManager {
   public playMusic(track: MusicTrackId): void {
     if (this.currentTrack === track) return;
     this.currentTrack = track;
+    this.backend.setMusic(track);
   }
 
   public stopMusic(): void {
     this.currentTrack = null;
+    this.backend.setMusic(null);
   }
 
-  /** @param gainScale louder / quieter than the recipe (e.g. by impact speed). */
+  /**
+   * A game sound hook. Only the sporadic effects in `GAMEPLAY_SFX` sound; the rest stay silent.
+   * @param gainScale louder / quieter than the recipe (e.g. by impact speed).
+   */
   public playSfx(sound: SoundId, gainScale = 1): void {
-    if (this.settings.muted) return;
-    this.backend.playSfx(sound, gainScale);
+    const mix = gameplaySfxGain(sound);
+    if (this.settings.muted || mix <= 0) return;
+    this.backend.playSfx(sound, gainScale * mix);
   }
 
-  public startLoop(loop: LoopId): void {
+  /** Any sound, past the mix (art gallery console). */
+  public previewSfx(sound: SoundId): void {
+    if (this.settings.muted) return;
+    this.backend.playSfx(sound, 1);
+  }
+
+  /** A looping ambience; only loops in `GAMEPLAY_LOOPS` start unless `preview` is set. */
+  public startLoop(loop: LoopId, preview = false): void {
+    if (!preview && !GAMEPLAY_LOOPS.has(loop)) return;
     this.backend.startLoop(loop);
   }
 

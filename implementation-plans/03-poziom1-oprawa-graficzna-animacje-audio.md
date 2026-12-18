@@ -1011,3 +1011,26 @@ Metoda F3 z planu 02: `checkSectionRoute` znajduje trasę bez krewetek, a `repla
     - w Blokadzie wahadło `wire-6` (y ≈ −11 856) trafia gracza, który celuje na ścianie;
     - w Szybie ostatnia półka przed zaworem (344, −15 430) leży w zasięgu zacisku `clamp-3-right`.
   - Bot planuje tylko czekanie przed strzałem, a nie bezpieczne miejsce na celowanie. Człowiek może tam po prostu szybciej strzelić. Do sprawdzenia ręcznie, czy te miejsca nie są pułapką.
+
+### R2 — pierwszy playtest na telefonie (2026-12-18)
+
+Uwagi gracza po zagraniu PR #8 i co z nimi zrobiono:
+
+- **Dźwięk:** ton celowania brzmiał jak wyjąca syrena, w tle ciągle trzaskało (fazy dysz, siatek, kabli i zacisków), a efekty zlewały się w bałagan. Gracz chce muzyki w tle i tylko sporadycznych efektów (np. porażka, czujnik w hali).
+  - `audio/soundMix.ts`: lista efektów, które brzmią w rozgrywce, z głośnością. Reszta hooków zostaje w kodzie, ale milczy: naciąganie, wystrzał, przyssanie, odbicia, fazy zagrożeń, bullet-time. Pętla hali jest wyłączona.
+  - Ton celowania usunięty z rozgrywki; zostaje tylko w galerii. Galeria odtwarza wszystko przez `previewSfx`, z pominięciem miksu.
+  - Syrena blokady jest łagodniejsza (trójkąt zamiast prostokąta, węższe pasmo).
+  - `audio/musicSynth.ts`: generowana muzyka w tle, wypełniająca lukę przed N5. Wolne pady (Dm9 → B♭maj7 → F/A → Csus2), miękki bas, rzadkie pentatoniczne „plinki”. Takty są planowane z wyprzedzeniem na zegarze Web Audio. Ścieżki `level1_lab` i `menu`, poziom szczytowy ok. 0,2.
+- **Długość:** w porządku, nie skracamy. Gracz celowałby w przyszłości nawet w ok. 5 minut na poziom, więc **decyzja o cięciu Sekcji 3 z R1 odpada**.
+- **Pościg grodzi:** gracz w ogóle go nie zauważył. Grodzie startują 400 px pod graczem, a gracz stał na 70% wysokości ekranu, więc pod nim było widać tylko ok. 230–270 px. Płynny gracz ucieka na ok. 600 px, więc grodzie nigdy nie wchodziły w kadr, a wskaźnik pojawiał się dopiero przy 300 px.
+  - W czasie pościgu kamera płynnie przesuwa gracza na 48% wysokości ekranu (pod nim widać ok. 450 px).
+  - Czerwona poświata nad linią grodzi ma teraz 300 px i jest jaśniejsza.
+  - Przez cały pościg u dołu ekranu świeci czerwony pas z trójkątem, silniejszy od 900 px odległości.
+  - Logika i tempo pościgu bez zmian.
+- **Testy z graczem:** pytania techniczne („ile kosztuje upadek”, „wahadło”, „ostatnia półka”) były niezrozumiałe. Powstała **Lista testów** w Playground (`ui/bugTests.ts`, `ui/BugTestScene.ts`, skrót `#tests`). Każdy wpis to:
+  - miejsce startu w poziomie;
+  - kroki prostym językiem;
+  - na co patrzeć;
+  - co odpisać.
+
+  Gracz może odhaczyć test jako sprawdzony (zapis w przeglądarce). Dwa miejsca z R1 (kabel-wahadło w blokadzie i ostatnia półka pod zaworem) są w testach opisane tym, co widać na ekranie. **Zasada na przyszłość:** każda potrzeba ręcznego sprawdzenia to nowy wpis na górze `BUG_TESTS`.

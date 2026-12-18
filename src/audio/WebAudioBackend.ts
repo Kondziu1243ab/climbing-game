@@ -1,5 +1,6 @@
+import { MUSIC_TRACKS, MusicPlayer } from './musicSynth';
 import { makeNoiseBuffer, playRecipe, recipeDuration, SFX_RECIPES, startLoop, type RunningLoop } from './sfxSynth';
-import type { AudioSettings, LoopId, SoundId } from './types';
+import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
 import { VoiceLimiter } from './VoiceLimiter';
 
 /**
@@ -28,6 +29,8 @@ export class WebAudioBackend {
   private aimOsc: OscillatorNode | null = null;
   private aimGain: GainNode | null = null;
   private settings: AudioSettings;
+  private musicPlayer: MusicPlayer | null = null;
+  private wantedTrack: MusicTrackId | null = null;
 
   constructor(settings: AudioSettings) {
     this.settings = { ...settings };
@@ -54,7 +57,10 @@ export class WebAudioBackend {
   public unlock(): void {
     if (!this.ctx) this.create();
     if (this.ctx && this.ctx.state !== 'running') {
-      void this.ctx.resume().then(() => this.restartWantedLoops());
+      void this.ctx.resume().then(() => {
+        this.restartWantedLoops();
+        this.startWantedMusic();
+      });
     }
   }
 
@@ -74,6 +80,15 @@ export class WebAudioBackend {
     const recipe = SFX_RECIPES[id];
     if (!this.voices.tryStart(id, ctx.currentTime, recipeDuration(recipe))) return;
     playRecipe(ctx, this.sfx, recipe, this.noise, gainScale);
+  }
+
+  /** Background track (null = fade out). Asked for before unlock: starts on the first gesture. */
+  public setMusic(track: MusicTrackId | null): void {
+    if (track === this.wantedTrack && (this.musicPlayer || track === null)) return;
+    this.wantedTrack = track;
+    this.musicPlayer?.stop();
+    this.musicPlayer = null;
+    this.startWantedMusic();
   }
 
   public startLoop(id: LoopId): void {
@@ -145,6 +160,13 @@ export class WebAudioBackend {
     this.sfx.connect(this.master);
     this.noise = makeNoiseBuffer(ctx);
     this.applySettings(this.settings);
+  }
+
+  private startWantedMusic(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.music || ctx.state !== 'running' || this.musicPlayer || !this.wantedTrack) return;
+    const track = MUSIC_TRACKS[this.wantedTrack] ?? MUSIC_TRACKS.level1_lab;
+    if (track) this.musicPlayer = new MusicPlayer(ctx, this.music, track);
   }
 
   private restartWantedLoops(): void {
