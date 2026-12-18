@@ -58,6 +58,28 @@ export const BUG_TESTS: readonly BugTest[] = [
 
   // --- Full stage tests (both graphic modes) -----------------------------------------------
   {
+    id: 'hazards-art',
+    kind: 'stage',
+    added: '2026-12-18',
+    title: 'Przeszkody w nowej grafice: kable, czujniki, drzwi, krewetki',
+    startSection: 1,
+    startLabel: 'Kolumna akwariów',
+    steps: [
+      'Wybierz grafikę DOCELOWA i uruchom test. Graj normalnie w górę aż do szczytu poziomu.',
+      'Przy czerwonym czujniku (na lewej ścianie) wystrzel się tuż obok niego, żeby go zalać atramentem. To samo zrób z czujnikiem w Hali Maszyn.',
+      'Po drodze zbieraj krewetki.',
+      'Na koniec możesz przełączyć grafikę na BASIC (w Playground → Ustawienia) i przejść ten sam kawałek dla porównania.',
+    ],
+    check: [
+      'Kable pod napięciem: kołyszą się, przed wyładowaniem biegnie po nich niebieskie światełko, a potem strzela łuk. Czy da się wyczuć, kiedy można przelecieć?',
+      'Czujnik: omiata szyb czerwoną wiązką. Po trafieniu atramentem soczewka robi się czarna, a niebieska iskra biegnie przewodami do ramion, które gasną jedno po drugim.',
+      'Hala Maszyn: strzałki prądu płyną w dół do dwóch wentylatorów. Po zalaniu czujnika prąd powoli zwalnia i znika, a wentylatory stają.',
+      'Drzwi: śluza drga i ciężko się przesuwa, gródź w szybie chowa się w ścianę, zawór na szczycie rozsuwa się z bąbelkami.',
+      'Krewetki: są dobrze widoczne (także w ciemności), a po zjedzeniu „pękają” z bąbelkami.',
+    ],
+    report: 'Co wyglądało dobrze, a co nieczytelnie albo dziwnie? Czy w którymś miejscu grafika przeszkadzała w ocenie, czy coś jest groźne?',
+  },
+  {
     id: 'stage1-full',
     kind: 'stage',
     added: '2026-12-18',

@@ -610,12 +610,14 @@ export abstract class GameplayScene extends Scene {
     }
 
     // Views
-    // Zones, shrimps and enemies live in the greybox view in both looks (K8 gives them art).
+    // Zones, shrimps and enemies animate in the greybox view in both looks; art views of currents
+    // and shrimps (K8) cover them in the art look.
     this.worldView.update(worldDt);
     if (this.surfacesArt && this.views.shown('surfaces') === 'art') this.surfacesArt.update(worldDt, this.band);
     // Kinds with an art view are drawn by it in the art look; the greybox draws the rest.
     const hazardArt = this.views.mode === 'art' && this.hazardArts.length > 0;
     this.labHazards.skip = hazardArt ? this.hazardArtKinds : NO_HAZARD_KINDS;
+    this.worldView.setCovered(this.labHazards.skip);
     this.hazardArtUnlit.visible = hazardArt;
     this.hazardArtLit.visible = hazardArt;
     if (hazardArt) for (const art of this.hazardArts) art.update(worldDt, this.band, prefersReducedMotion());

@@ -55,6 +55,8 @@ export class GreyboxWorldView extends Container {
    */
   public readonly surfaces = new Container();
   private readonly zonesLayer = new Container();
+  /** Directional currents (an art view can take them over, see `setCovered`). */
+  private readonly currentsLayer = new Container();
   private readonly solidsLayer = new Graphics();
   private readonly padsLayer = new Container();
   private readonly pulsingLayer = new Container();
@@ -94,6 +96,7 @@ export class GreyboxWorldView extends Container {
     this.channel.rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY).fill({ color: 0x0a2033 });
 
     this.drawSections(map, sectionLabel);
+    this.zonesLayer.addChild(this.currentsLayer);
     for (const zone of map.zones) this.drawZone(zone);
 
     for (const solid of map.solids) {
@@ -198,6 +201,15 @@ export class GreyboxWorldView extends Container {
       view.position.set(enemy.shape.x, enemy.shape.y);
       view.scale.x = enemy.facing;
     }
+  }
+
+  /**
+   * Hides what an art view draws instead in the art look (plan 03, K8): directional currents
+   * (`zones`) and shrimps (`shrimps`). They still animate here, ready for the greybox look.
+   */
+  public setCovered(kinds: ReadonlySet<string>): void {
+    this.currentsLayer.visible = !kinds.has('zones');
+    this.shrimpsLayer.visible = !kinds.has('shrimps');
   }
 
   /** Squish feedback when the player hits a bounce pad. */
@@ -311,7 +323,7 @@ export class GreyboxWorldView extends Container {
       const holder = new Container();
       holder.addChild(markers, mask);
       markers.mask = mask;
-      this.zonesLayer.addChild(bg, holder);
+      this.currentsLayer.addChild(bg, holder);
       const speed = Math.min(140, strength * 0.12);
       this.scrollingMarkers.push({ container: markers, dx: ux * speed, dy: uy * speed, spacing, group: zone.group, holder, bg });
     } else {

@@ -288,6 +288,22 @@ export const SHAFT_PALETTE = {
   seam: 0xff7a45,
 } as const;
 
+/** Shrimps to collect (plan 03, K8): warm coral against the cold lab, with a soft halo. */
+export const SHRIMP_PALETTE = {
+  body: 0xfb7185,
+  tail: 0xfda4af,
+  shine: 0xffe4e6,
+  halo: 0xfb7185,
+} as const;
+
+/** Force currents (plan 03, K8): the hall suction's streaks and chevrons. */
+export const CURRENT_PALETTE = {
+  streak: 0x7dd3fc,
+  chevron: 0x7dd3fc,
+  /** Bubbles pulled into the intake fans. */
+  bubble: 0xbae6fd,
+} as const;
+
 /** Hero colours live in `entities/skins.ts` (per skin); these are the shared effect colours. */
 export const HERO_FX = {
   ink: 0x0f172a,

@@ -528,7 +528,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **K5** Kable: kołysanie (`MeshRope` ze stałą liczbą punktów, grubość z `texture.height`), impuls ładowania, łuk (jedyny `Graphics` przebudowywany co klatkę), wahadło z zaczepem. `[V][G]`
 - [x] **K6** Zaciski i grodzie pościgu (skrzydła, iskry, łuna, mikro-wstrząs). `[V][G]`
 - [x] **K7** Drzwi: pokrywa, śluza ×2, gródź szybu, zawór z zapadkami, właz. `[V][S]`
-- [ ] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
+- [x] **K8** Krewetki (ruch, zebranie) i prąd zasysający hali (chevrony, wentylatory, wygaszanie). `[V]`
 
 ### Etap L — Scenki z naukowcami i eventy
 - [x] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
@@ -1145,3 +1145,15 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - całość działa na zegarze świata, a restart ustawia stan od razu;
   - logika i kolider zostają w runtime.
 - Wyrzut z falą ciśnienia i kopułą to L10.
+
+### K8 — krewetki i prąd zasysający hali (2026-12-18)
+
+- **Tekstury** (`art/faunaTextures.ts`, kolory `SHRIMP_PALETTE`, `CURRENT_PALETTE`):
+  - atlas `fauna`: krewetka (zwinięte segmenty, ogon, czułki), aureola, obudowa wentylatora z kratką i wirnik;
+  - smugi i chevrony prądu to osobne wypieki pod `TilingSprite`.
+- **`FaunaView`** (`HazardArt` dla nowych rodzajów `zones` i `shrimps`):
+  - krewetki świecą miękko w `lit` (widać je w blackoucie), kołyszą się i co jakiś czas machają ogonem; zjedzone pęcznieją, bledną i puszczają bąbelki;
+  - prąd kierunkowy to przewijane smugi i chevrony wzdłuż siły. Prąd maszynowy (z grupą) ma wentylatory, które wciągają bąbelki; w hali stoją w blokach ścian śluzy tuż pod podłogą hali;
+  - po zwarciu czujnika prąd wygasa w ok. 1,8 s: przepływ zwalnia z kwadratem mocy, smugi bledną, a wentylatory dobiegają do zatrzymania. To zamyka `TODO(animacje)` z greyboxu;
+  - restart z wyłączoną grupą pokazuje od razu stan końcowy.
+- `GreyboxWorldView.setCovered` chowa prądy kierunkowe i krewetki greyboxu, gdy w trybie Docelowa rysuje je oprawa. Wiry (radialne) zostają w greyboxie, bo Etap 1 ich nie używa.

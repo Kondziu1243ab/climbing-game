@@ -12,6 +12,7 @@ import { InkCloudView } from '../levels/level1-laboratorium/view/hazards/InkClou
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { GameplayScene } from './gameplay/GameplayScene';
 import { PillButton } from './PillButton';
+import { FaunaView } from '../levels/level1-laboratorium/view/FaunaView';
 import { SensorView } from '../levels/level1-laboratorium/view/hazards/SensorView';
 import { WireView } from '../levels/level1-laboratorium/view/hazards/WireView';
 import { ClampView } from '../levels/level1-laboratorium/view/hazards/ClampView';
@@ -61,6 +62,7 @@ export class PhysicsSandboxScene extends GameplayScene {
       this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
       this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
       this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
+      this.useHazardArt(new FaunaView(config.level.zones, this.runtime.shrimps, [], engine.textures, this.vfx, (g) => !this.runtime.isGroupOffline(g)));
     }
 
     const runtime = this.runtime;

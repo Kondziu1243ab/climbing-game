@@ -13,7 +13,7 @@ import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { Level2RowOceaniczny } from '../level2-row-oceaniczny/Level2RowOceaniczny';
 import type { LevelMetadata } from '../types';
 import { LEVEL1_BACKDROP } from './level1Backdrop';
-import { HALL, HALL_GROUP, TANK } from './level1Map';
+import { AIRLOCK, HALL, HALL_GROUP, TANK } from './level1Map';
 import { LEVEL1 } from './level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { LabSurfacesView } from './view/LabSurfacesView';
@@ -23,6 +23,7 @@ import { InkCloudView } from './view/hazards/InkCloudView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
+import { FaunaView } from './view/FaunaView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
@@ -112,6 +113,13 @@ export class Level1Laboratorium extends GameplayScene {
     this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
     this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
     this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
+    // Intake fans of the hall suction: in the airlock's wall blocks right under the hall floor.
+    const fans = [
+      { x: AIRLOCK.left / 2, y: HALL.bottom + 45 },
+      { x: (AIRLOCK.right + C.WORLD_WIDTH) / 2, y: HALL.bottom + 45 },
+    ];
+    const online = (group: string) => !this.runtime.isGroupOffline(group);
+    this.useHazardArt(new FaunaView(LEVEL1.zones, this.runtime.shrimps, fans, engine.textures, this.vfx, online));
     const next = onNext ?? (() => engine.setScene(new Level2RowOceaniczny(onBack)));
     this.overlay = new LevelCompleteOverlay(
       () => {
