@@ -4,7 +4,7 @@ import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
 import { LEVELS, createLevel, getLevel } from './levels/registry';
-import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './devtools/ArtGalleryScene';
+import { STUDIO_TABS, StudioScene, type StudioTabId } from './devtools/studio/StudioScene';
 import { PlaytestScene } from './devtools/PlaytestScene';
 import { SandboxScene } from './devtools/SandboxScene';
 import { PlaygroundScene } from './devtools/PlaygroundScene';
@@ -42,20 +42,20 @@ import { createStartScene, level1TexturesStep, openStartScreen } from './app/sta
   const toPlayground = () => engine.setScene(new PlaygroundScene(engine, toMenu));
 
   // Dev shortcuts: `#sandbox` opens the physics sandbox, `#lab-sandbox` the Level 1 polygon, `#level1` (or `#level1-s3`) Level 1,
-  // `#art-gallery` the art gallery, `#tests` the playtest checklist. Without one: the start screen.
+  // `#tests` the playtest checklist. Without one: the start screen.
   const hash = window.location.hash;
-  const gallery = /^#art-gallery(?:-([a-z]+))?$/.exec(hash);
+  const studio = /^#(?:studio|art-gallery)(?:-([a-z]+))?$/.exec(hash);
   const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
   const tests = /^#tests(?:-(level\d+))?$/.exec(hash);
   const findLevelId = (slug: string) => LEVELS.find((level) => level.metadata.id.startsWith(slug))?.metadata.id;
-  const isLevel = !gallery && !tests && !['#sandbox', '#lab-sandbox'].includes(hash);
+  const isLevel = !studio && !tests && !['#sandbox', '#lab-sandbox'].includes(hash);
   const makeScene = (): Scene => {
     if (hash === '#sandbox') return new SandboxScene(engine, toPlayground);
     if (tests) return new PlaytestScene(engine, toPlayground, { level: tests[1] ? findLevelId(tests[1]) : undefined });
     if (hash === '#lab-sandbox') return getLevel('level1-laboratorium').polygon!(engine, toPlayground);
-    if (gallery) {
-      const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
-      return new ArtGalleryScene(engine, toPlayground, tab);
+    if (studio) {
+      const tab = STUDIO_TABS.find(({ id }) => id === studio[1])?.id as StudioTabId | undefined;
+      return new StudioScene(engine, toPlayground, tab);
     }
     if (level1) return createLevel(engine, 'level1-laboratorium', { onBack: toPlayground, startSection: level1[1] ? Number(level1[1]) - 1 : 0 });
     return createStartScene(engine);

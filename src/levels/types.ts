@@ -2,7 +2,10 @@ import type { PreloadStep } from '../app/Preloader';
 import type { MusicTrackId } from '../audio/types';
 import type { Engine } from '../engine/Engine';
 import type { Scene } from '../engine/Scene';
+import type { AnimClock } from '../anim/AnimClock';
+import type { TextureFactory } from '../art/TextureFactory';
 import type { ViewMode } from '../engine/viewMode';
+import type { Container } from 'pixi.js';
 
 export type LevelId =
   | 'level1-laboratorium'
@@ -78,4 +81,65 @@ export interface LevelModule {
   polygon?(engine: Engine, onBack: () => void): Scene;
   /** Manual playtests of the level, newest first in each kind. */
   playtests?: readonly Playtest[];
+  /** Assets and animations shown in the Studio. */
+  studio?: LevelStudio;
+}
+
+// ---------------------------------------------------------------------------
+// Studio (plan 04, D): what a level shows in the art studio
+// ---------------------------------------------------------------------------
+
+/** The game's background of one section, drawn behind the studio's assets. */
+export interface StudioBackdrop {
+  container: Container;
+  /** World time (the studio clock). */
+  update(dt: number): void;
+  destroy(): void;
+}
+
+/** Where an animation preview is mounted. */
+export interface AnimationMount {
+  engine: Engine;
+  clock: AnimClock;
+  /** Empty container clipped to the preview frame (local 0,0 = its top-left corner). */
+  container: Container;
+  width: number;
+  height: number;
+}
+
+/** A running animation preview. */
+export interface AnimationRun {
+  /** World time (slowed or paused with the studio clock). */
+  update(dt: number): void;
+  /** Starts it again from the beginning. */
+  replay(): void;
+  destroy(): void;
+}
+
+/** One animation of the studio's animation browser (a scientist scene, a moving hazard, ...). */
+export interface AnimationEntry {
+  /** Group chip, e.g. "Sceny z naukowcami". */
+  group: string;
+  label: string;
+  /** What to look at, one line. */
+  hint?: string;
+  mount(mount: AnimationMount): AnimationRun;
+}
+
+export interface LevelStudio {
+  /** Bakes every texture of the level (idempotent: the factory caches by key). */
+  bakeAssets(factory: TextureFactory): void;
+  /** Sections for the asset background (id and name). */
+  sections: readonly { id: string; label: string }[];
+  /** The game's background of a section, fitted into `width` × `height` px. */
+  backdrop(engine: Engine, sectionIndex: number, width: number, height: number): StudioBackdrop;
+  animations(): AnimationEntry[];
+  /** Colour tokens of the level for the palette tab. */
+  palette(): StudioPaletteGroup[];
+}
+
+export interface StudioPaletteGroup {
+  title: string;
+  /** One row per set: a name and its colours. */
+  rows: { name: string; colors: [string, number][] }[];
 }

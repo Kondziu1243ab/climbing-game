@@ -15,6 +15,13 @@ export interface AtlasEntry {
   frame: Rectangle;
 }
 
+export interface TextureEntry {
+  key: string;
+  texture: Texture;
+  /** Atlas name, or null for a single bake. */
+  owner: string | null;
+}
+
 /**
  * Bakes procedural vector art into textures (plan 03, H2, rule 4).
  *
@@ -40,6 +47,19 @@ export class TextureFactory {
   /** Number of GPU textures owned (one per bake, one per atlas). */
   public get count(): number {
     return this.baked.size + this.atlases.size;
+  }
+
+  /**
+   * Every texture owned, bakes and atlas pieces, with its owner (the atlas name, or null for a bake).
+   * The Studio lists the game's real assets from this, so there is no second list to keep up to date.
+   */
+  public entries(prefix = ''): TextureEntry[] {
+    const list: TextureEntry[] = [];
+    for (const [key, { texture }] of this.baked) if (key.startsWith(prefix)) list.push({ key, texture, owner: null });
+    for (const [name, { pieces }] of this.atlases) {
+      for (const [key, texture] of pieces) if (key.startsWith(prefix)) list.push({ key, texture, owner: name });
+    }
+    return list;
   }
 
   public has(key: string): boolean {

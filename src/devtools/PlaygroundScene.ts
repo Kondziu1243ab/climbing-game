@@ -4,7 +4,7 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { DIFFICULTY_ORDER } from '../engine/difficulty';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
-import { ArtGalleryScene } from './ArtGalleryScene';
+import { StudioScene } from './studio/StudioScene';
 import { PlaytestScene } from './PlaytestScene';
 import { allPlaytests, loadDoneTests } from './playtests';
 import { SandboxScene } from './SandboxScene';
@@ -140,7 +140,7 @@ export class PlaygroundScene extends Scene {
     this.engine.audio.playSfx('ui_click');
     const engine = this.engine;
     const onBack = this.onBack;
-    engine.setScene(new ArtGalleryScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
+    engine.setScene(new StudioScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
   private handleTests(): void {

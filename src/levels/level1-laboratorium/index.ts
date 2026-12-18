@@ -3,6 +3,7 @@ import { LabPolygonScene } from './polygon/LabPolygonScene';
 import { Level1Laboratorium } from './Level1Laboratorium';
 import { LEVEL1 } from './data/level1Script';
 import { LEVEL1_PLAYTESTS } from './playtests';
+import { LEVEL1_STUDIO } from './studio';
 import { LEVEL1_TEXTURE_BAKES } from './preload';
 import type { LevelModule } from '../types';
 
@@ -12,6 +13,7 @@ export const LEVEL1_MODULE: LevelModule = {
   available: true,
   sectionCount: LEVEL1.sections.length,
   playtests: LEVEL1_PLAYTESTS,
+  studio: LEVEL1_STUDIO,
   create: (engine, launch) => new Level1Laboratorium(engine, launch),
   preload: (engine) => ({
     label: 'loading_textures',

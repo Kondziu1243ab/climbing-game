@@ -1,0 +1,412 @@
+import { Container, Graphics } from 'pixi.js';
+import { LEVEL1_TEXTURE_BAKES } from './preload';
+import { placardTexture, signTexture, type PlacardIcon } from './art/backdropTextures';
+import { tankTextures } from './art/tankTextures';
+import { SECTION_PALETTES, STATION_LIGHT, type SectionId, type SectionPalette } from './art/labPalette';
+import { LEVEL1 } from './data/level1Script';
+import { HALL_GROUP } from './data/level1Map';
+import { LEVEL1_PARALLAX } from './data/level1Parallax';
+import { LEVEL1_BACKDROP } from './data/level1Backdrop';
+import { LabParallaxView } from './view/LabParallaxView';
+import { createLabHazardArt } from './view/labHazardArt';
+import { LabWindowsView } from './view/scientists/LabWindowsView';
+import type { TextureFactory } from '../../art/TextureFactory';
+import { GameplayRuntime } from '../../game/GameplayRuntime';
+import { TimeController } from '../../engine/TimeController';
+import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
+import type { Vec2 } from '../../physics/types';
+import { ALL_WORLD } from '../../render/looks/worldBand';
+import { WorldVfx } from '../../vfx/WorldVfx';
+import { vfxFrames } from '../../vfx/vfxAtlas';
+import type { ScriptStep } from '../../game/script/LevelScript';
+import type { StationStateId } from '../../game/script/StationState';
+import type { HazardArt } from '../../render/contracts/hazardArt';
+import type { AnimationEntry, AnimationMount, AnimationRun, LevelStudio, StudioPaletteGroup } from '../types';
+import { EASES } from '../../anim/gsapSetup';
+import { HAZARD_PALETTE, HERO_FX } from '../../art/palette';
+
+const SECTION_NAMES: Record<SectionId, string> = {
+  quarantine: 'Kwarantanna',
+  aquariums: 'Akwaria',
+  filtration: 'Filtracja',
+  'machine-hall': 'Hala maszyn',
+  lockdown: 'Blokada',
+  shaft: 'Szyb',
+};
+
+/** Friendly names of the script's scientist scenes (trigger id → label); others show their id. */
+const SCENE_NAMES: Record<string, string> = {
+  's1-notice': 'Nocna warta zauważa ośmiornicę',
+  's3-technician': 'Technik biegnie do dźwigni',
+};
+
+const sectionIds = LEVEL1.sections.map((s) => s.id as SectionId);
+
+function bakeAssets(factory: TextureFactory): void {
+  for (const bake of LEVEL1_TEXTURE_BAKES) bake(factory);
+  vfxFrames(factory);
+  const lid = LEVEL1.doors?.find((d) => d.id === 'tank-lid');
+  tankTextures(factory, lid?.shape.w ?? 200);
+  // Dynamic pieces: one texture per sign text and per placard icon.
+  const texts = new Set(LEVEL1_PARALLAX.filter((i) => i.piece === 'sign').map((i) => i.text ?? ''));
+  for (const text of texts) signTexture(factory, text);
+  for (const icon of ['warning', 'bolt', 'lock'] as PlacardIcon[]) placardTexture(factory, icon);
+}
+
+// ---------------------------------------------------------------------------
+// Background of a section
+// ---------------------------------------------------------------------------
+
+function backdrop(engine: Parameters<LevelStudio['backdrop']>[0], sectionIndex: number, width: number, height: number) {
+  const section = LEVEL1.sections[sectionIndex] ?? LEVEL1.sections[0];
+  const view = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+  const scale = width / C.WORLD_WIDTH;
+  const worldH = height / scale;
+  const centre = (section.top + section.bottom) / 2;
+  const band = { top: centre - worldH / 2, bottom: centre + worldH / 2 };
+  const container = new Container({ label: 'studio-backdrop' });
+  view.container.scale.set(scale);
+  view.container.y = -band.top * scale;
+  const clip = new Graphics().rect(0, 0, width, height).fill({ color: 0xffffff });
+  container.addChild(view.container, clip);
+  container.mask = clip;
+  return {
+    container,
+    update: (dt: number) => view.update(dt, band, 3),
+    destroy: () => {
+      view.destroy();
+      container.destroy({ children: true });
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Animations
+// ---------------------------------------------------------------------------
+
+/** Frames the preview: a clipped, tinted box with the section's water colour. */
+function frame(mount: AnimationMount, sectionIndex: number): { world: Container; focus: (at: Vec2, scale: number) => void } {
+  const palette = SECTION_PALETTES[sectionIds[sectionIndex] ?? 'quarantine'];
+  const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: palette.bgBottom });
+  const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
+  const world = new Container();
+  mount.container.addChild(bg, world, clip);
+  mount.container.mask = clip;
+  return {
+    world,
+    focus(at, scale) {
+      world.scale.set(scale);
+      world.position.set(mount.width / 2 - at.x * scale, mount.height / 2 - at.y * scale);
+    },
+  };
+}
+
+function sectionAt(y: number): number {
+  const index = LEVEL1.sections.findIndex((s) => y <= s.bottom && y > s.top);
+  return Math.max(0, index);
+}
+
+interface Bench {
+  runtime: GameplayRuntime;
+  vfx: WorldVfx;
+  art: HazardArt[];
+}
+
+/** The real game logic and the real art views of the hazards, without the player's route. */
+function hazardBench(mount: AnimationMount, at: (runtime: GameplayRuntime) => Vec2, scale = 1.7): { run: AnimationRun; bench: Bench } {
+  const runtime = new GameplayRuntime(
+    { ...LEVEL1, script: undefined, chase: undefined },
+    { time: new TimeController(), getPull: () => null, getMaxDrag: () => 100, maxHp: 99, inkRestoreMultiplier: 1, hazardSpeedMultiplier: 1 },
+  );
+  runtime.controlsLocked = true;
+  const focusAt = at(runtime);
+  const { world, focus } = frame(mount, sectionAt(focusAt.y));
+  focus(focusAt, scale);
+  const vfx = new WorldVfx(mount.engine.textures);
+  const fans: Vec2[] = [];
+  const art = createLabHazardArt({ runtime, textures: mount.engine.textures, clock: mount.clock, vfx, machinesGroup: HALL_GROUP, zones: LEVEL1.zones, fans });
+  for (const view of art) world.addChild(view.unlit);
+  world.addChild(vfx.container);
+  for (const view of art) world.addChild(view.lit);
+  let acc = 0;
+  const STEP = 1 / 60;
+  const bench: Bench = { runtime, vfx, art };
+  const run: AnimationRun = {
+    update(dt) {
+      acc += dt;
+      // The studio clock is already slowed: feed the logic with the slowed time.
+      while (acc >= STEP) {
+        runtime.fixedUpdate(STEP);
+        acc -= STEP;
+      }
+      for (const view of art) view.update(dt, ALL_WORLD, false);
+      vfx.update(dt);
+    },
+    replay() {
+      runtime.resetRun();
+      for (const view of art) view.reset();
+      vfx.clear();
+    },
+    destroy() {
+      mount.clock.clear();
+      for (const view of art) view.destroy();
+      vfx.destroy();
+      mount.container.mask = null;
+      mount.container.destroy({ children: true });
+    },
+  };
+  return { run, bench };
+}
+
+function hazardEntry(label: string, hint: string, at: (rt: GameplayRuntime) => Vec2, scale?: number): AnimationEntry {
+  return { group: 'Przeszkody', label, hint, mount: (mount) => hazardBench(mount, at, scale).run };
+}
+
+/** The scientist scenes of the script: every trigger that has a `scientist` step, with its timing. */
+function scientistEntries(): AnimationEntry[] {
+  const entries: AnimationEntry[] = [];
+  for (const trigger of LEVEL1.script ?? []) {
+    const steps = trigger.steps.filter((s): s is Extract<ScriptStep, { type: 'scientist' }> => s.type === 'scientist');
+    if (steps.length === 0) continue;
+    const station = trigger.steps.find((s) => s.type === 'station');
+    const stationState: StationStateId | null = station && station.type === 'station' ? station.state : null;
+    const names = steps.map((s) => `${s.id}: ${s.reaction}`).join(', ');
+    entries.push({
+      group: 'Sceny z naukowcami',
+      label: SCENE_NAMES[trigger.id] ?? trigger.id,
+      hint: names,
+      mount: (mount) => scientistScene(mount, steps, stationState),
+    });
+  }
+  return entries;
+}
+
+function scientistScene(mount: AnimationMount, steps: Extract<ScriptStep, { type: 'scientist' }>[], station: StationStateId | null): AnimationRun {
+  const ids = new Set(steps.map((s) => s.id));
+  const windows = LEVEL1_BACKDROP.windows.filter((w) => w.scientists.some((p) => ids.has(p.id))).map((w) => ({ ...w, cables: undefined }));
+  // Windows stacked in the preview's own space, scaled to fit.
+  const pad = 8;
+  let y = pad;
+  const widest = Math.max(...windows.map((w) => w.w));
+  for (const w of windows) {
+    w.x = pad;
+    w.y = y;
+    y += w.h + pad;
+  }
+  const scale = Math.min((mount.width - 2 * pad) / widest, mount.height / y, 2);
+  const view = new LabWindowsView(windows, mount.engine.textures, mount.clock, widest + 2 * pad, () => mount.engine.audio.playSfx('glass_tap'));
+  const root = new Container();
+  root.scale.set(scale);
+  root.position.set((mount.width - widest * scale) / 2 - pad * scale, 0);
+  root.addChild(view.container);
+  const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0x000000 });
+  mount.container.addChild(clip, root);
+  const mask = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
+  mount.container.addChild(mask);
+  mount.container.mask = mask;
+
+  let time = 0;
+  let fired = 0;
+  const due = steps.map((s) => s.at ?? 0).sort((a, b) => a - b);
+  const ordered = [...steps].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const start = () => {
+    time = 0;
+    fired = 0;
+    view.reset();
+    if (station) view.setStation(station, true);
+  };
+  start();
+  return {
+    update(dt) {
+      time += dt;
+      while (fired < ordered.length && time >= due[fired]) {
+        const step = ordered[fired++];
+        view.react(step.id, step.reaction, false);
+      }
+      view.update(dt, ALL_WORLD, false);
+    },
+    replay: start,
+    destroy() {
+      // Tweens the preview queued on the shared studio clock must not outlive its views.
+      mount.clock.clear();
+      view.destroy();
+      mount.container.mask = null;
+      mount.container.destroy({ children: true });
+    },
+  };
+}
+
+function animations(): AnimationEntry[] {
+  const jets = (rt: GameplayRuntime, pulsed: boolean) => rt.jets.find((j) => j.pulsed === pulsed) ?? rt.jets[0];
+  const wire = (rt: GameplayRuntime, kind: string) => rt.wires.find((w) => w.def.kind === kind) ?? rt.wires[0];
+  const entries: AnimationEntry[] = [
+    ...scientistEntries(),
+    hazardEntry('Dysza ciągła', 'Strumień bąbli stale spycha w bok.', (rt) => {
+      const j = jets(rt, false);
+      return { x: j.def.origin.x, y: j.def.origin.y - 40 };
+    }),
+    hazardEntry('Dysza pulsacyjna', 'Zapowiedź (drżenie), potem uderzenie strumienia.', (rt) => {
+      const j = jets(rt, true);
+      return { x: j.def.origin.x, y: j.def.origin.y - 40 };
+    }),
+    hazardEntry('Siatka laboratorium', 'Ramię wystrzeliwuje siatkę z obudowy; czujnik widzi ośmiornicę.', (rt) => {
+      const n = rt.nets[0];
+      return { x: C.WORLD_WIDTH / 2, y: n.def.y };
+    }, 1.2),
+    hazardEntry('Ramię hali maszyn', 'Siatka z obudowy hali, wyłączana grupą czujnika.', (rt) => {
+      const n = rt.nets.find((x) => x.def.group === HALL_GROUP) ?? rt.nets[0];
+      return { x: C.WORLD_WIDTH / 2, y: n.def.y };
+    }, 1.2),
+    hazardEntry('Kabel zwisający', 'Pod prądem w rytmie cyklu.', (rt) => {
+      const w = wire(rt, 'hanging');
+      return { x: w.a.x, y: w.a.y };
+    }, 2),
+    hazardEntry('Kabel — bramka', 'Poziomy kabel w poprzek toru.', (rt) => {
+      const w = wire(rt, 'gate');
+      return { x: (w.a.x + w.b.x) / 2, y: w.a.y };
+    }, 2),
+    hazardEntry('Kabel — wahadło', 'Kabel na zawiasie huśta się nad torem.', (rt) => {
+      const w = wire(rt, 'pendulum');
+      return { x: w.a.x, y: w.a.y + 40 };
+    }, 1.6),
+    hazardEntry('Zacisk boczny', 'Dwie szczęki zamykają się z boków.', (rt) => {
+      const c = rt.clamps[0];
+      return { x: C.WORLD_WIDTH / 2, y: c.def.y + c.def.height / 2 };
+    }, 1.2),
+    {
+      group: 'Przeszkody',
+      label: 'Czujnik grupowy',
+      hint: 'Co kilka sekund atrament zwiera czujnik i cała grupa ramion gaśnie.',
+      mount(mount) {
+        const { run, bench } = hazardBench(mount, (rt) => rt.sensors[0].pos, 1.4);
+        let t = 0;
+        let tripped = false;
+        const base = run.update;
+        run.update = (dt) => {
+          t += dt;
+          if (!tripped && t > 1.6) {
+            tripped = true;
+            bench.runtime.tripSensor(bench.runtime.sensors[0]);
+          }
+          if (t > 7) {
+            t = 0;
+            tripped = false;
+            run.replay();
+          }
+          base(dt);
+        };
+        return run;
+      },
+    },
+  ];
+  entries.push(...effectEntries(), ...easingEntries());
+  return entries;
+}
+
+/** One-off VFX loops: the shared pool of the world effects. */
+function effectEntries(): AnimationEntry[] {
+  const loop = (label: string, period: number, fire: (vfx: WorldVfx, x: number, y: number) => void): AnimationEntry => ({
+    group: 'Efekty',
+    label,
+    mount(mount) {
+      const vfx = new WorldVfx(mount.engine.textures);
+      const clip = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: 0xffffff });
+      const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: SECTION_PALETTES.quarantine.bgBottom });
+      const world = new Container();
+      world.position.set(mount.width / 2, mount.height * 0.7);
+      world.addChild(vfx.container);
+      mount.container.addChild(bg, world, clip);
+      mount.container.mask = clip;
+      let time = period;
+      return {
+        update(dt) {
+          time += dt;
+          if (time >= period) {
+            time = 0;
+            fire(vfx, 0, 0);
+          }
+          vfx.update(dt);
+        },
+        replay() {
+          time = period;
+          vfx.clear();
+        },
+        destroy() {
+          vfx.destroy();
+          mount.container.mask = null;
+          mount.container.destroy({ children: true });
+        },
+      };
+    },
+  });
+  return [
+    loop('Bąbelki', 1.2, (v, x, y) => v.bubbles(x, y, 10, 1, 0, -60)),
+    loop('Rozprysk atramentu', 1.6, (v, x, y) => v.inkSplash(x, y, 1.2)),
+    loop('Chmura atramentu', 1.8, (v, x, y) => v.ink(x, y, 0, -1, 1)),
+    loop('Iskry', 1, (v, x, y) => v.sparks(x, y, 14)),
+    loop('Para', 1.4, (v, x, y) => v.puff(x, y, 0, -1, HERO_FX.bubble, 6)),
+  ];
+}
+
+/** The project's easings, as boxes on the studio clock (the old "Ruch" tab). */
+function easingEntries(): AnimationEntry[] {
+  const row = (name: keyof typeof EASES, animate: (box: Container, track: number, mount: AnimationMount) => void): AnimationEntry => ({
+    group: 'Easingi',
+    label: String(name),
+    mount(mount) {
+      const box = new Container();
+      box.addChild(new Graphics().roundRect(-14, -10, 28, 20, 4).fill({ color: HAZARD_PALETTE.housing }).stroke({ width: 1.5, color: HAZARD_PALETTE.stripeA }));
+      const bg = new Graphics().rect(0, 0, mount.width, mount.height).fill({ color: SECTION_PALETTES.quarantine.bgBottom });
+      mount.container.addChild(bg, box);
+      box.position.set(40, mount.height / 2);
+      const play = () => {
+        mount.clock.clear();
+        box.position.set(40, mount.height / 2);
+        box.rotation = 0;
+        animate(box, mount.width - 100, mount);
+      };
+      play();
+      return {
+        update() {},
+        replay: play,
+        destroy() {
+          mount.clock.clear();
+          mount.container.destroy({ children: true });
+        },
+      };
+    },
+  });
+  return [
+    row('telegraph', (box, _t, m) => m.clock.to(box, { x: '+=8', duration: 0.9, ease: EASES.telegraph, repeat: -1, repeatDelay: 0.6 })),
+    row('rattle', (box, _t, m) => m.clock.to(box, { rotation: 0.14, duration: 0.8, ease: EASES.rattle, repeat: -1, repeatDelay: 0.6 })),
+    row('limpDrop', (box, _t, m) => m.clock.fromTo(box, { y: box.y - 60 }, { y: box.y, duration: 1.2, ease: EASES.limpDrop, repeat: -1, repeatDelay: 0.6 })),
+    row('netShoot', (box, track, m) => m.clock.fromTo(box, { x: 40 }, { x: 40 + track, duration: 0.5, ease: EASES.netShoot, repeat: -1, repeatDelay: 1 })),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+
+function palette(): StudioPaletteGroup[] {
+  return [
+    {
+      title: 'Sekcje poziomu',
+      rows: Object.entries(SECTION_PALETTES).map(([id, p]) => ({
+        name: id,
+        colors: (Object.keys(p) as (keyof SectionPalette)[]).map((k) => [k, p[k]] as [string, number]),
+      })),
+    },
+    {
+      title: 'Światło stacji',
+      rows: Object.entries(STATION_LIGHT).map(([id, light]) => ({ name: id, colors: [['kolor', light.color]] as [string, number][] })),
+    },
+  ];
+}
+
+export const LEVEL1_STUDIO: LevelStudio = {
+  bakeAssets,
+  sections: sectionIds.map((id) => ({ id, label: SECTION_NAMES[id] ?? id })),
+  backdrop,
+  animations,
+  palette,
+};
+

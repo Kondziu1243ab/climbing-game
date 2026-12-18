@@ -232,26 +232,6 @@ try {
   await page.waitForTimeout(300);
   s = await state();
   check(s.locked && !s.lidOpen && s.station === 'NOMINAL' && !s.finished, '"Replay" restarts the level with the prologue');
-
-  // Art gallery (plan 03, H4): every tab opens, the texture factory bakes in a real renderer and
-  // frees the gallery's textures when it closes
-  await page.goto('about:blank');
-  await page.goto(`${url}#art-gallery-textures`);
-  await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.currentTab');
-  await page.waitForTimeout(400);
-  const baked = await page.evaluate('window.__engine.currentScene.textureCount');
-  check(baked === 2, `art gallery: texture factory baked the sample and the atlas (${baked})`);
-  await page.screenshot({ path: `${OUT}/40-gallery-textures.png` });
-  for (const tab of ['palette', 'motion', 'hazards', 'scientists', 'vfx', 'audio', 'hero']) {
-    await page.evaluate(`window.__engine.currentScene.showTab('${tab}')`);
-    await page.waitForTimeout(150);
-  }
-  await page.evaluate("window.__engine.currentScene.showTab('palette')");
-  await page.screenshot({ path: `${OUT}/41-gallery-palette.png` });
-  await page.evaluate('window.__engine.currentScene.onBack()');
-  await page.waitForTimeout(200);
-  const left = await page.evaluate("window.__engine.textures.has('gallery/atlas') || window.__engine.textures.has('gallery/panel')");
-  check(!left, 'art gallery: its textures are released when it closes');
 } catch (e) {
   failures.push(String(e));
   console.error(e);
