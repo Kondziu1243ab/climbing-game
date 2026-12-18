@@ -534,14 +534,14 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **L1** `ScientistRig` z wariantami (naukowiec, młody, technik, szef), filtr szyby, pętle idle grane tylko w kadrze. `[V][G]`
 - [x] **L2** Nocna warta (S1). `[V][G]`
 - [x] **L3** Galeria (S2): stukanie, panel zsynchronizowany z siatkami (światło w kablu), młody badacz. `[V][G]`
-- [ ] **L4** Technik na kładce (S3). `[V][G]`
-- [ ] **L5** Operator i blackout (S4). `[V][G]`
-- [ ] **L6** Szef + młody, lockdown, koguty naraz (kieszeń). `[V][G][S]`
+- [x] **L4** Technik na kładce (S3). `[V][G]`
+- [x] **L5** Operator i blackout (S4). `[V][G]`
+- [x] **L6** Szef + młody, lockdown, koguty naraz (kieszeń). `[V][G][S]`
 - [x] **L7** Prolog w pełnej oprawie (wstrząs, zamek, pokrywa, bąbelki, dioda). `[V][S]`
-- [ ] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
-- [ ] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
+- [x] **L8** Śluza: drzwi, pompy, lampka, płynny zoom-out z odsłonięciem hali. `[V][S]`
+- [x] **L9** Prezentacja beatów wg decyzji z §7 (pytanie 3). `[V]`
 - [ ] **L10** Finał i przejście: zawór, fala ciśnienia, kopuła „ABYSS”, cisza, czerń Rowu. `[V][S]`
-- [ ] **L11** Operator hali w pełnej oprawie (sterownia, konsola z czerwonym ekranem, rig technika). Logika, design i greybox zrobione w H5. `[V][G]`
+- [x] **L11** Operator hali w pełnej oprawie (sterownia, konsola z czerwonym ekranem, rig technika). Logika, design i greybox zrobione w H5. `[V][G]`
 - [ ] **L12** Restart od każdego checkpointu odtwarza pozy i światło bez animacji (test skryptu + smoke). `[L][S]`
 
 ### Etap M — Efekty specjalne
@@ -1182,3 +1182,13 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
 - Zbiornik `ABYSS // 08`, zbiorniki `#04/#06/#07`, tuby `FEED` i bulaje istniały już wcześniej (`LabBackdropView`, L7). J2 dołożył bulaje S3 i S5 oraz tablice głębokości i sektorów wszystkich sekcji.
 - Nowe są **tabliczki ostrzegawcze** (`placardTexture`, klucze `backdrop/placard/<ikona>`, bez barwienia): wykrzyknik, piorun i kłódka. Stoją przy kablach (piorun), czujniku i hali (wykrzyknik) oraz przy śluzie i lockdownie (kłódka).
 - Test „Tła sekcji 3–6 i boki ekranu” na Liście testów.
+
+### L4–L6, L8, L9, L11 — sceny S3–S5 (2026-12-18)
+
+- Choreografie (`scientistScenes`) i okna (`LabWindowsView`) powstały już w L1. Tu doszła synchronizacja z otoczeniem:
+  - **L4 Technik:** przy szarpnięciach dźwigni bucha para (nowy hook `steam`).
+  - **L5 Operator:** przy pociągnięciu dźwigni sypią się iskry z rozdzielnicy. Wnętrza wszystkich okien idą za stanem stacji (`setStation`, płynnie w 0,6 s): w blackoucie prawie ciemno, przy alarmie, lockdownie i pościgu czerwone światło na twarzach.
+  - **L6 Szef i młody:** stan `LOCKDOWN` (panele, syrena) wchodzi dokładnie w chwili uderzenia w przycisk (`at: 0.45`). Od tej chwili wszystkie koguty kręcą się w jednym rytmie (`beaconLook`, test).
+- **L8 Śluza:** trzaśnięcie dolnych drzwi uruchamia cykl na górnych (`LabDoorArt.cycle`): lampka miga na bursztynowo, a kratki pomp w ścianach komory puszczają bąbelki. Przy otwarciu lampka robi się zielona. Ciężkie drzwi z drganiem dał K7, a płynny zoom-out był już w skrypcie. Przywarcie Oktusia i rozglądanie się zostaje na M/O, jeśli będzie potrzebne.
+- **L9 Beaty (forma mieszana z §7):** każdy beat lekko przechyla kadr ku oknu sceny (`beatCam`, do 40 px). Beaty `push` (blackout, lockdown) dodatkowo najeżdżają kamerą (×1,14, do 70 px). Przy reduced-motion kamera się nie rusza. Pasmo cullingu i ramy boczne uwzględniają przesunięcie.
+- **L11 Operator hali:** sterownia, konsola z czerwonym ekranem i rig technika były gotowe w oprawie (L1/H5). Weryfikacja na zrzucie.
