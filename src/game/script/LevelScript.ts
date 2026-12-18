@@ -47,6 +47,8 @@ export type ScriptAction =
   | { type: 'scientist'; id: string; reaction: ScientistReaction }
   | { type: 'blackout'; on: boolean }
   | { type: 'door'; id: string; open: boolean }
+  /** Starts a lift (moving platform of kind `lift`) by id; a restart past it puts the lift at its end. */
+  | { type: 'platform'; id: string }
   | { type: 'armChase' }
   | { type: 'controls'; locked: boolean }
   /** Camera shake (screen px). */

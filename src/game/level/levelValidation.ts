@@ -83,6 +83,9 @@ export function validateLevel(level: LevelDef): string[] {
   for (const trigger of level.script ?? []) {
     for (const step of trigger.steps) {
       if (step.type === 'door' && !doorIds.has(step.id)) problems.push(`script ${trigger.id}: unknown door ${step.id}`);
+      if (step.type === 'platform' && !(level.platforms ?? []).some((p) => p.id === step.id && p.kind === 'lift')) {
+        problems.push(`script ${trigger.id}: unknown lift ${step.id}`);
+      }
       if (step.type === 'armChase' && !level.chase?.requiresArm) problems.push(`script ${trigger.id}: arms a chase that needs no arming`);
     }
   }

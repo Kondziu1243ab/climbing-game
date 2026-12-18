@@ -314,6 +314,7 @@ export class GameplayRuntime {
     this.inkClouds.length = 0;
     this.chase?.reset();
     this.resetScript(point.spawn.y, options.intro ?? false);
+    this.attachedCollider = this.platformUnder(point.spawn);
     this.updateSection(true);
     this.events.respawn?.(point);
   }
@@ -461,6 +462,16 @@ export class GameplayRuntime {
     }
   }
 
+  /** The platform a spawn point rests on (the player then rides it), if any. */
+  private platformUnder(spawn: Vec2): Collider | null {
+    const feet = spawn.y + C.PLAYER_PHYSICS_R;
+    for (const p of this.platforms) {
+      const s = p.shape;
+      if (spawn.x >= s.x && spawn.x <= s.x + s.w && Math.abs(feet - s.y) <= 4) return p.collider;
+    }
+    return null;
+  }
+
   /** Starts a lift by its id (script action); returns whether a lift was found. */
   public startPlatform(id: string): boolean {
     const platform = this.platforms.find((p) => p.id === id);
@@ -546,6 +557,14 @@ export class GameplayRuntime {
       case 'door': {
         const collider = this.doors.get(action.id);
         if (collider) collider.enabled = !action.open;
+        break;
+      }
+      case 'platform': {
+        const platform = this.platforms.find((p) => p.id === action.id);
+        if (platform) {
+          if (instant) platform.finishRide();
+          else platform.start();
+        }
         break;
       }
       case 'armChase':

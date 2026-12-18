@@ -198,3 +198,49 @@ describe('validateLevel: platforms', () => {
     expect(validateLevel(levelWith([twin, { ...twin, from: { x: 100, y: -600 }, to: { x: 300, y: -600 } }])).join()).toMatch(/duplicate id/);
   });
 });
+
+describe('script action: platform (lift)', () => {
+  const lift: MovingPlatformDef = { id: 'lift', kind: 'lift', from: { x: 100, y: -200 }, to: { x: 100, y: -600 }, w: 120, h: 16, travel: 2 };
+
+  function liftLevel(): LevelDef {
+    const def = levelWith([lift]);
+    return {
+      ...def,
+      script: [{ id: 'ride', when: { kind: 'enter', rect: { kind: 'rect', x: 100, y: -230, w: 120, h: 30 } }, steps: [{ type: 'platform', id: 'lift' }] }],
+    };
+  }
+
+  it('starts the lift when the trigger fires and carries the rider up', () => {
+    const runtime = runtimeFor(liftLevel());
+    const body = runtime.player.body;
+    body.position.x = 160;
+    body.position.y = -200 - C.PLAYER_PHYSICS_R - 6;
+    body.state = 'SWIMMING';
+    body.velocity.x = 0;
+    body.velocity.y = 60;
+    body.canAttach = true;
+    for (let t = 0; t < 4; t += DT) runtime.fixedUpdate(DT);
+    expect(runtime.platforms[0].shape.y).toBeCloseTo(-600, 0);
+    expect(runtime.player.state).toBe('ATTACHED');
+    expect(body.position.y).toBeCloseTo(-600 - C.PLAYER_PHYSICS_R, 0);
+  });
+
+  it('a restart past the ride finds the lift at its end', () => {
+    const def = liftLevel();
+    def.checkpoints = [
+      { id: 'start', spawn: { x: 225, y: -16 }, spawnNormal: UP, activateY: 0 },
+      { id: 'top', spawn: { x: 160, y: -600 - C.PLAYER_PHYSICS_R }, spawnNormal: UP, activateY: -590 },
+    ];
+    const runtime = runtimeFor(def);
+    runtime.teleportToSection(0);
+    runtime.checkpoints.setCustom({ spawn: def.checkpoints[1].spawn, spawnNormal: UP });
+    runtime.respawn();
+    expect(runtime.platforms[0].shape.y).toBe(-600);
+  });
+
+  it('validation rejects a script that starts an unknown lift', () => {
+    const def = liftLevel();
+    def.script = [{ id: 'x', when: { kind: 'above', y: -300 }, steps: [{ type: 'platform', id: 'nope' }] }];
+    expect(validateLevel(def).join()).toMatch(/unknown lift/);
+  });
+});
