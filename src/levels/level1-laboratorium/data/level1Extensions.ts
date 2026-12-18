@@ -1,6 +1,6 @@
 import type { BreakableGlassDef, BubbleJetDef, DoorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef, SolidDef, ZoneDef } from '../../../game/level/LevelDef';
 import type { Vec2 } from '../../../physics/types';
-import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
+import { GAP_AQUARIUMS_GLASS, GAP_AQUARIUMS_LANES, GAP_CARGO_ELEVATOR, GAP_FILTRATION_CHAMBER, GAP_FILTRATION_FLOATS, GAP_HALL, GAP_LOCKDOWN_MIXED, GAP_LOCKDOWN_POCKET, GAP_QUARANTINE, GAP_SHAFT_FIRST, GAP_SHAFT_SECOND, LEVEL1_GAPS } from './level1Gaps';
 import { makeShift } from './levelShift';
 
 /**
@@ -32,6 +32,8 @@ export interface ExtensionCheckpoint {
 }
 
 const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: { kind: 'rect', x, y, w, h }, surface: 'SAFE_STICKY' });
+/** Slick glass (or a machine casing): nothing to cling to. */
+const G = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: { kind: 'rect', x, y, w, h }, surface: 'NON_STICKY' });
 
 /** Raw Y → final Y for a gap's own position (the stretch above it starts there and grows upward). */
 const base = makeShift(LEVEL1_GAPS);
@@ -118,31 +120,51 @@ const aquariumsLanes: Level1Extension = {
 };
 
 /**
- * Filtration A, +800 px: the flipper ladder goes on in the tank. A zig-zag of sticky ledges on both
- * walls is the route; in the middle a vertical float carries a rider up the whole stretch, and a
- * continuous jet and a pulsing jet push from the first ledges (never over the float's lane).
+ * Cargo elevator, +700 px (transition Aquariums → Filtration tower): from the fork's exit ledge the
+ * way up is a shaft with slick walls, far too tall to jump. A wide cabin rides it on its own, stops
+ * at the bottom and at the top for two seconds and trembles before it leaves: wait for it, step in,
+ * ride, and jump off onto the filtration landing.
+ */
+const E0 = base(GAP_CARGO_ELEVATOR.at);
+/** Bottom and top Y of the cabin's track (its top-left corner). */
+export const CARGO_ELEVATOR = { id: 'cargo-elevator', bottom: E0 - 30, top: E0 - 690 };
+const cargoElevator: Level1Extension = {
+  solids: [
+    // Shaft walls; below them the bottom stop stays open on both sides, so the cabin can be boarded
+    G(0, E0 - 660, 90, 460),
+    G(360, E0 - 660, 90, 460),
+  ],
+  platforms: [
+    { id: CARGO_ELEVATOR.id, kind: 'shuttle', from: { x: 105, y: CARGO_ELEVATOR.bottom }, to: { x: 105, y: CARGO_ELEVATOR.top }, w: 240, h: 16, travel: 3.5, dwell: 2 },
+  ],
+  shrimps: [{ x: 225, y: E0 - 400 }],
+};
+
+/**
+ * Filtration A, +800 px: the float lift. The walls are behind slick glass and the gap between the
+ * two ledges is far beyond one jump (about 370 px at full power), so the only way up is the float
+ * rising through the middle of the tank. Live wires sweep both side lanes: the float's lane is the
+ * safe one, and the rider jumps off at the top onto the checkpoint ledge.
  */
 const F0 = base(GAP_FILTRATION_FLOATS.at);
 const filtrationFloats: Level1Extension = {
   solids: [
     S(30, F0 - 90, 110, 18),
-    S(300, F0 - 260, 110, 18),
-    S(30, F0 - 430, 110, 18),
-    S(300, F0 - 600, 110, 18),
     S(30, F0 - 770, 110, 18),
+    G(0, F0 - 720, 14, 590), // glass over the left wall
+    G(436, F0 - 720, 14, 590), // glass over the right wall
   ],
   checkpoints: [{ id: 'cp-filtration-mid', x: 85, ledgeTop: F0 - 770 }],
-  jets: [
-    { origin: { x: 85, y: F0 - 90 }, length: 260 },
-    { origin: { x: 355, y: F0 - 600 }, length: 260, pulse: true, offset: 0.8 },
+  wires: [
+    { kind: 'gate', a: { x: 14, y: F0 - 330 }, b: { x: 150, y: F0 - 330 }, offset: 0.4 },
+    { kind: 'gate', a: { x: 300, y: F0 - 500 }, b: { x: 436, y: F0 - 500 }, offset: 1.6 },
   ],
   platforms: [
-    { id: 'filtration-float', kind: 'shuttle', from: { x: 175, y: F0 - 130 }, to: { x: 175, y: F0 - 710 }, w: 90, h: 16, travel: 3.5, dwell: 1.4 },
+    { id: 'filtration-float', kind: 'shuttle', from: { x: 175, y: F0 - 130 }, to: { x: 175, y: F0 - 710 }, w: 90, h: 16, travel: 3.5, dwell: 1.6 },
   ],
   shrimps: [
     { x: 220, y: F0 - 330 },
-    { x: 85, y: F0 - 520 },
-    { x: 355, y: F0 - 430 },
+    { x: 220, y: F0 - 560 },
   ],
 };
 
@@ -173,34 +195,34 @@ const filtrationChamber: Level1Extension = {
 };
 
 /**
- * Machine hall, +1000 px: more staggered arms under the same suction (the hall sensor at the top
- * of the stretch still switches them all off). Ledges alternate wall / centre; a gantry (horizontal
- * shuttle) crosses the bottom of the stretch as a place to rest and to catch a shrimp.
+ * Machine hall, +1000 px: the gantry lift. The walls are behind slick casings and the suction makes
+ * every jump short, so the way up is the lift rising through the middle of the hall. Arms with a
+ * short reach shoot out on both sides: they never reach the lift's lane, but they guard the
+ * boarding jump at the bottom and the jump off at the top, so both need timing. The hall sensor
+ * above the stretch still shuts every arm down.
  */
 const H0 = base(GAP_HALL.at);
-const HALL_NET = { group: 'hall', housingSurface: 'NON_STICKY' } as const;
+const HALL_NET = { group: 'hall', housingSurface: 'NON_STICKY', reach: 110 } as const;
 const hall: Level1Extension = {
   solids: [
     S(370, H0 - 80, 80, 18),
-    S(0, H0 - 280, 80, 18),
-    S(180, H0 - 470, 90, 18),
-    S(370, H0 - 660, 80, 18),
-    S(0, H0 - 850, 80, 18),
     S(370, H0 - 1020, 80, 18),
+    G(0, H0 - 960, 14, 840), // casings over the walls
+    G(436, H0 - 960, 14, 840),
   ],
   nets: [
-    { side: 'left', y: H0 - 370, offset: 0.5, ...HALL_NET },
-    { side: 'right', y: H0 - 570, offset: 1.8, ...HALL_NET },
-    { side: 'left', y: H0 - 760, offset: 1.0, ...HALL_NET },
+    { side: 'right', y: H0 - 200, offset: 0.3, ...HALL_NET },
+    { side: 'left', y: H0 - 420, offset: 1.0, ...HALL_NET },
+    { side: 'right', y: H0 - 600, offset: 1.8, ...HALL_NET },
+    { side: 'left', y: H0 - 780, offset: 0.6, ...HALL_NET },
     { side: 'right', y: H0 - 935, offset: 2.6, ...HALL_NET },
   ],
   platforms: [
-    { id: 'hall-gantry', kind: 'shuttle', from: { x: 130, y: H0 - 190 }, to: { x: 250, y: H0 - 190 }, w: 90, h: 16, travel: 2.6, dwell: 1.4 },
+    { id: 'hall-gantry', kind: 'shuttle', from: { x: 185, y: H0 - 150 }, to: { x: 185, y: H0 - 900 }, w: 80, h: 16, travel: 4, dwell: 1.6 },
   ],
   shrimps: [
-    { x: 225, y: H0 - 190 },
-    { x: 225, y: H0 - 560 },
-    { x: 225, y: H0 - 900 },
+    { x: 225, y: H0 - 420 },
+    { x: 225, y: H0 - 720 },
   ],
 };
 
@@ -256,6 +278,7 @@ export const LEVEL1_EXTENSIONS: readonly Level1Extension[] = [
   quarantine,
   aquariumsGlass,
   aquariumsLanes,
+  cargoElevator,
   filtrationFloats,
   filtrationChamber,
   hall,

@@ -17,6 +17,11 @@ import { LevelScript } from '../script/LevelScript';
  * A section counts as passable when the bot gets from the section spawn to an attach point above the section top (or onto the
  * finish platform in the last section).
  *
+ * Moving platforms (plan 05): each platform stands as a static solid at both ends of its track.
+ * Attaching to one adds a "ride" edge to the same spot at the other end (a shuttle rides both
+ * ways, a lift only from its start to its end); the replay then waits for the platform to be at
+ * the planned end before shooting at it, and rides it instead of shooting.
+ *
  * Simplifications, all of them conservative except the last: timed hazards (nets, wires, clamps)
  * are left out (net housings stay, they are static), pulsed jets are off, constant jets are on,
  * static HAZARD solids end a trajectory. Hazard timing is checked afterwards by `replayRoute`,
@@ -41,6 +46,10 @@ export interface ReachNode {
   normal: Vec2;
   /** The shot that reached this node from the previous one (direction and power). */
   shot?: { direction: Vec2; power: number };
+  /** Index into `level.platforms` when this attach point is on a moving platform. */
+  platform?: number;
+  /** Reached by riding platform `platform` from the previous node (no shot). */
+  ride?: boolean;
 }
 
 export interface ReachResult {
@@ -99,6 +108,13 @@ function routeWorld(level: LevelDef, top: number, bottom: number, spawnY: number
     const s = g.shape;
     if (s.y > bottom || s.y + s.h < top) return;
     world.addCollider({ id: `glass-${i}`, shape: s, surface: 'NON_STICKY', enabled: true });
+  });
+  // Moving platforms: a static solid at each end of the track (see the module comment).
+  (level.platforms ?? []).forEach((p, i) => {
+    for (const [end, at] of [['a', p.from], ['b', p.to]] as const) {
+      if (at.y > bottom || at.y + p.h < top) continue;
+      world.addCollider({ id: `plat-${i}-${end}`, shape: { kind: 'rect', x: at.x, y: at.y, w: p.w, h: p.h }, surface: p.surface ?? 'SAFE_STICKY', enabled: true });
+    }
   });
   // Net housings are static solids on the walls.
   (level.nets ?? []).forEach((def, i) => {
@@ -193,6 +209,12 @@ function robust(
   return true;
 }
 
+/** `plat-<index>-<a|b>` → which platform and which end of its track. */
+function platformEnd(colliderId: string): { index: number; end: 'a' | 'b' } | null {
+  const m = /^plat-(\d+)-([ab])$/.exec(colliderId);
+  return m ? { index: Number(m[1]), end: m[2] as 'a' | 'b' } : null;
+}
+
 /** Checks that the bot can climb from a section's spawn past its top (see the module comment). */
 export function checkSectionRoute(level: LevelDef, sectionIndex: number, options: ReachOptions = {}): ReachResult {
   const opts = { ...DEFAULTS, ...options };
@@ -230,11 +252,14 @@ export function checkSectionRoute(level: LevelDef, sectionIndex: number, options
         const speed = launchSpeed(power);
         const hit = fly(world, current.position, { x: dir.x * speed, y: dir.y * speed }, opts.maxFlightS, fallLimitY);
         if (!hit) continue;
+        const onPlatform = platformEnd(hit.colliderId);
+        // The platform under the bot is not at its other end any more: no landing back on it.
+        if (onPlatform && onPlatform.index === current.platform) continue;
         const k = key(hit.node.position, hit.node.normal);
         if (parent.has(k)) continue;
         if (!robust(world, current, angle, speed, hit.node, opts, fallLimitY)) continue;
         parent.set(k, currentKey);
-        nodes.set(k, { ...hit.node, shot: { direction: dir, power } });
+        nodes.set(k, { ...hit.node, shot: { direction: dir, power }, platform: onPlatform?.index });
         highestY = Math.min(highestY, hit.node.position.y);
         const reachedGoal = isLast ? hit.colliderId === finishId : hit.node.position.y < section.top;
         if (reachedGoal) {
@@ -242,6 +267,28 @@ export function checkSectionRoute(level: LevelDef, sectionIndex: number, options
           break search;
         }
         queue.push(k);
+        // Ride the platform to the other end of its track (a lift only forwards), standing on it.
+        if (onPlatform && hit.node.normal.y < -0.5) {
+          const def = level.platforms![onPlatform.index];
+          if (def.kind === 'lift' && onPlatform.end === 'b') continue;
+          const sign = onPlatform.end === 'a' ? 1 : -1;
+          const ridden: ReachNode = {
+            position: { x: hit.node.position.x + sign * (def.to.x - def.from.x), y: hit.node.position.y + sign * (def.to.y - def.from.y) },
+            normal: { ...hit.node.normal },
+            platform: onPlatform.index,
+            ride: true,
+          };
+          const rk = key(ridden.position, ridden.normal);
+          if (parent.has(rk)) continue;
+          parent.set(rk, k);
+          nodes.set(rk, ridden);
+          highestY = Math.min(highestY, ridden.position.y);
+          if (!isLast && ridden.position.y < section.top) {
+            goalKey = rk;
+            break search;
+          }
+          queue.push(rk);
+        }
       }
     }
   }

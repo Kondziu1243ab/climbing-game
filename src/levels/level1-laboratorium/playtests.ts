@@ -29,6 +29,27 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   },
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'required-lifts',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Windy, które są jedyną drogą: winda towarowa, pływak, suwnica',
+    startSection: 1,
+    startLabel: 'Koniec Akwariów (winda towarowa), potem Wieża i Hala',
+    steps: [
+      'Na końcu Akwariów, za rozwidleniem, jest szyb ze śliskimi ścianami. Poczekaj na kabinę windy na dole, wskocz na nią i pojedź w górę. Na górze zeskocz na półkę Wieży.',
+      'W Wieży filtracji znajdź odcinek ze śliskimi ścianami i kablami po bokach. Wjedź na pionowy pływak w środku i zeskocz na półkę na górze (tam jest punkt kontrolny).',
+      'W Hali maszyn, pod czujnikiem, ściany są obudowane. Wskocz na suwnicę w środku, gdy prawe ramię jest schowane, przejedź między ramionami i zeskocz na prawą półkę na górze, też w dobrym momencie.',
+      'W każdym z tych miejsc spróbuj też wspiąć się bez windy, żeby zobaczyć, że się nie da.',
+    ],
+    check: [
+      'Od razu widać, że ściany są śliskie i trzeba jechać.',
+      'Czekanie na windę nie trwa za długo (najwyżej kilka sekund).',
+      'Ramiona w Hali nigdy nie sięgają środka, ale przy wsiadaniu i wysiadaniu trzeba trafić w moment.',
+      'Kable w Wieży są po bokach i nie dotykają jadącego na pływaku.',
+    ],
+    report: 'Czy było jasne, że trzeba wsiąść do windy? Czy któraś jazda się dłuży? Czy wysiadanie w Hali jest za trudne albo za łatwe?',
+  },
+  {
     id: 'lockdown-shaft-longer',
     kind: 'stage',
     added: '2026-12-18',

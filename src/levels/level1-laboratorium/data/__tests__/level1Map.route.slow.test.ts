@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAB_CONSTANTS as L } from '../../../../game/hazards/labConstants';
 import { findPlayableRoute } from '../../../../game/bots/routeReplay';
+import { checkSectionRoute } from '../../../../game/bots/reachability';
 import { LEVEL1 as MAP } from '../level1Script';
 import { DIFFICULTY_PRESETS } from '../../../../engine/difficulty';
 
@@ -51,4 +52,19 @@ describe('level 1 map: route bots (slow)', () => {
     expect(run.minChaseGap).toBeLessThan(L.CHASE_NEAR_GAP);
     expect(run.minChaseGap).toBeGreaterThan(50);
   }, 60_000);
+
+  // Plan 05: some lifts are the only way up (slick walls, a gap far beyond one jump). Without them
+  // the bot finds no route, with them it rides (the section tests above play those rides).
+  it.each([
+    ['cargo-elevator', 'aquariums'],
+    ['filtration-float', 'filtration'],
+    ['hall-gantry', 'machine-hall'],
+  ])('%s is required in %s', (platformId, sectionId) => {
+    const index = MAP.sections.findIndex((s) => s.id === sectionId);
+    const without = { ...MAP, platforms: (MAP.platforms ?? []).filter((p) => p.id !== platformId) };
+    expect(checkSectionRoute(without, index).passable).toBe(false);
+    const route = checkSectionRoute(MAP, index);
+    const rideOn = (MAP.platforms ?? []).findIndex((p) => p.id === platformId);
+    expect(route.path.some((n) => n.ride && n.platform === rideOn)).toBe(true);
+  }, 120_000);
 });

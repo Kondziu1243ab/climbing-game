@@ -14,6 +14,11 @@ export const GAP_AQUARIUMS_GLASS: Gap = { at: -2690, add: 800 };
 /** Section 2, sensor lesson: +800 of a two-lane climb with a vertical shuttle as the shortcut. */
 export const GAP_AQUARIUMS_LANES: Gap = { at: -3520, add: 800 };
 
+/**
+ * End of section 2, above the fork's exit ledge and below the filtration landing: +700 of the cargo
+ * elevator shaft (the transition Aquariums → Filtration tower).
+ */
+export const GAP_CARGO_ELEVATOR: Gap = { at: -4760, add: 700 };
 /** Section 3, between the flipper ladder and the jets: +800 with a float lift and pulsing jets. */
 export const GAP_FILTRATION_FLOATS: Gap = { at: -5870, add: 800 };
 /** Section 3, between the jets and the equalisation chamber: +800 with a net and a horizontal float. */
@@ -35,6 +40,7 @@ export const LEVEL1_GAPS: readonly Gap[] = [
   GAP_QUARANTINE,
   GAP_AQUARIUMS_GLASS,
   GAP_AQUARIUMS_LANES,
+  GAP_CARGO_ELEVATOR,
   GAP_FILTRATION_FLOATS,
   GAP_FILTRATION_CHAMBER,
   GAP_HALL,

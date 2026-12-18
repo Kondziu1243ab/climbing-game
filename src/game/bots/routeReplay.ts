@@ -32,8 +32,12 @@ export interface ReplayResult {
   /** Shots that landed safely, out of `path.length - 1`. */
   landed: number;
   shots: number;
-  /** Chosen wait before each landed shot (s). */
+  /** Chosen wait before each landed shot (s); shots at a moving platform are in `platformWaits`. */
   waits: number[];
+  /** Waits before shots that land on a moving platform (the bot waits for it to come). */
+  platformWaits: number[];
+  /** Platform rides on the route. */
+  rides: number;
   /** Simulated time of the clean run (s). */
   timeS: number;
   /** Closest the bulkhead chase came to the player during the clean run (px), or null without a chase. */
@@ -101,6 +105,24 @@ function attempt(
   };
   for (let i = 0; i < waitSteps.length; i++) {
     const node = path[i + 1];
+    if (node.ride) {
+      // Stay attached: the platform carries the player to the other end of its track.
+      const platform = runtime.platforms[node.platform!];
+      const maxSteps = Math.ceil((2 * ((platform.def.dwell ?? 1) + platform.def.travel) + 2) / C.FIXED_DT);
+      let arrived = false;
+      for (let k = 0; k < maxSteps; k++) {
+        tick();
+        if (hit) return { ok: false, timeS: 0, reason: `while riding: ${hit}` };
+        if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'fell off the platform' };
+        const p = runtime.player.body.position;
+        if (!platform.moving && Math.hypot(p.x - node.position.x, p.y - node.position.y) <= tolerance) {
+          arrived = true;
+          break;
+        }
+      }
+      if (!arrived) return { ok: false, timeS: 0, reason: 'the platform never delivered' };
+      continue;
+    }
     for (let k = 0; k < SETTLE_STEPS + aimSteps + waitSteps[i]; k++) tick();
     if (hit) return { ok: false, timeS: 0, reason: `while waiting: ${hit}` };
     if (runtime.player.body.state !== 'ATTACHED') return { ok: false, timeS: 0, reason: 'not attached before the shot' };
@@ -130,9 +152,16 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
   const waits: number[] = [];
   let timeS = 0;
   let minChaseGap: number | null = null;
+  const platforms = level.platforms ?? [];
   for (let n = 1; n < path.length; n++) {
     let chosen: number | null = null;
-    for (let w = 0; w <= maxWait; w += waitStep) {
+    const node = path[n];
+    // A ride needs no wait; a shot at a moving platform may wait a whole cycle for it to come.
+    const target = node.platform !== undefined ? platforms[node.platform] : null;
+    const limit = node.ride ? 0 : target ? Math.max(maxWait, Math.round((2 * ((target.dwell ?? 1) + target.travel) + 0.5) / C.FIXED_DT)) : maxWait;
+    // A platform stands still for at least 0.8 s: coarser steps find it just as well, much faster.
+    const step = target && !node.ride ? Math.max(waitStep, Math.round(0.2 / C.FIXED_DT)) : waitStep;
+    for (let w = 0; w <= limit; w += step) {
       const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed, aimSteps, options.chaseSpeedMultiplier);
       if (result.ok) {
         chosen = w;
@@ -143,11 +172,23 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
     }
     if (chosen === null) {
       const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed, aimSteps, options.chaseSpeedMultiplier).reason;
-      return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: n, reason };
+      return { landed: n - 1, shots: path.length - 1, ...split(path, waits), timeS, minChaseGap, blockedAt: n, reason };
     }
     waits.push(chosen);
   }
-  return { landed: path.length - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: null };
+  return { landed: path.length - 1, shots: path.length - 1, ...split(path, waits), timeS, minChaseGap, blockedAt: null };
+}
+
+/** Waits (steps, one per node after the first) → seconds, split into wall waits and platform waits. */
+function split(path: ReachNode[], waits: number[]): Pick<ReplayResult, 'waits' | 'platformWaits' | 'rides'> {
+  const out = { waits: [] as number[], platformWaits: [] as number[], rides: 0 };
+  waits.forEach((w, i) => {
+    const node = path[i + 1];
+    if (node.ride) out.rides++;
+    else if (node.platform !== undefined) out.platformWaits.push(w * C.FIXED_DT);
+    else out.waits.push(w * C.FIXED_DT);
+  });
+  return out;
 }
 
 /**
@@ -188,7 +229,7 @@ export function findPlayableRoute(
   for (let i = 0; i < variants.length; i++) {
     const route = checkSectionRoute(level, sectionIndex, variants[i]);
     if (!route.passable) {
-      first ??= { route, run: { landed: 0, shots: 0, waits: [], timeS: 0, minChaseGap: null, blockedAt: 0, reason: 'no route' }, attempts: i + 1 };
+      first ??= { route, run: { landed: 0, shots: 0, waits: [], platformWaits: [], rides: 0, timeS: 0, minChaseGap: null, blockedAt: 0, reason: 'no route' }, attempts: i + 1 };
       continue;
     }
     const run = replayRoute(level, sectionIndex, route.path, replay);
