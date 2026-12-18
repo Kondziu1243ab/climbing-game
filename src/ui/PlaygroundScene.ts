@@ -3,7 +3,6 @@ import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { DIFFICULTY_ORDER } from '../engine/difficulty';
-import { getOctopusSkinName, getSelectedOctopusSkin } from '../entities/skins';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
 import { LEVEL_ORDER } from '../levels/LevelManager';
 import { ArtGalleryScene } from './ArtGalleryScene';
@@ -11,7 +10,6 @@ import { BugTestScene } from './BugTestScene';
 import { BUG_TESTS, loadDoneTests } from './bugTests';
 import { PhysicsSandboxScene, type SandboxVariant } from './PhysicsSandboxScene';
 import { PillButton } from './PillButton';
-import { OctopusPreview } from './OctopusPreview';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 const MARGIN = 16;
@@ -19,12 +17,11 @@ const MAX_CONTENT_WIDTH = 420;
 const LEVEL_GAP = 8;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
-const SETTING_ROWS = 4;
+const SETTING_ROWS = 5;
 
 /**
  * Test playground opened from the start screen.
  * Top: a dropdown with settings and a level selector with a launch button.
- * Bottom: the currently selected octopus skin, rendered and animated.
  */
 export class PlaygroundScene extends Scene {
   private readonly engine: Engine;
@@ -44,10 +41,6 @@ export class PlaygroundScene extends Scene {
     text: '',
     style: { fontFamily: FONT_FAMILY, fontSize: 12.5, fontWeight: '500', fill: 0x94a3b8 },
   });
-  private readonly octopusLabel = new Text({
-    text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 11.5, fontWeight: '600', fill: 0x7dd3fc, letterSpacing: 1.2 },
-  });
 
   private readonly backButton: PillButton;
   private readonly settingsButton: PillButton;
@@ -60,25 +53,20 @@ export class PlaygroundScene extends Scene {
   private readonly labPolygonButton: PillButton;
   private readonly galleryButton: PillButton;
   private readonly testsButton: PillButton;
-  private readonly octopus: OctopusPreview;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
   private selectedLevelIndex = 0;
   private settingsOpen = false;
   private isLeaving = false;
-  private viewHeight = 0;
-  private elapsed = 0;
 
   constructor(engine: Engine, onBack: () => void) {
     super();
     this.engine = engine;
-    this.octopus = new OctopusPreview(engine.textures);
     this.onBack = onBack;
 
     this.titleText.anchor.set(0.5);
     this.levelHeading.anchor.set(0.5);
     this.levelInfoText.anchor.set(0.5);
-    this.octopusLabel.anchor.set(0.5);
 
     this.backButton = new PillButton('', () => this.handleBack(), { width: 84, height: 32, fontSize: 11 });
     this.settingsButton = new PillButton('', () => this.toggleSettings(), { width: 200, height: 40 });
@@ -117,7 +105,6 @@ export class PlaygroundScene extends Scene {
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
-    this.container.on('globalpointermove', this.handlePointerMove, this);
     this.bgLayer.eventMode = 'none';
 
     this.contentLayer.addChild(
@@ -132,8 +119,6 @@ export class PlaygroundScene extends Scene {
       this.labPolygonButton,
       this.galleryButton,
       this.testsButton,
-      this.octopus,
-      this.octopusLabel,
       this.settingsPanel,
     );
     this.container.addChild(this.bgLayer, this.contentLayer);
@@ -149,18 +134,7 @@ export class PlaygroundScene extends Scene {
     this.layout(width, height);
   }
 
-  public onUpdate(dt: number): void {
-    this.elapsed += dt;
-    this.octopus.update(dt);
-
-    // Gentle float around the resting point at the bottom of the screen
-    if (this.viewHeight > 0) {
-      this.octopus.position.y = this.octopusBaseY() + Math.sin(this.elapsed * 2.1) * 7;
-    }
-  }
-
   public onExit(): void {
-    this.container.off('globalpointermove', this.handlePointerMove, this);
     gsap.killTweensOf([
       this.contentLayer,
       this.backButton,
@@ -175,10 +149,6 @@ export class PlaygroundScene extends Scene {
       ...this.settingRows,
     ]);
   }
-
-  private handlePointerMove = (e: { global: { x: number; y: number } }): void => {
-    this.octopus.lookAt(e.global.x, e.global.y);
-  };
 
   private handleBack(): void {
     if (this.isLeaving) return;
@@ -253,6 +223,8 @@ export class PlaygroundScene extends Scene {
       this.engine.audio.setMuted(nextMuted);
     } else if (index === 2) {
       this.engine.input.toggleAimMode();
+    } else if (index === 4) {
+      this.engine.setViewMode(this.engine.getViewMode() === 'art' ? 'greybox' : 'art');
     } else {
       toggleLanguage();
     }
@@ -290,8 +262,10 @@ export class PlaygroundScene extends Scene {
     this.settingRows[3].setLabel(
       `${t('settingLanguage')}: ${language === 'en' ? '🇬🇧 EN' : '🇵🇱 PL'}`,
     );
+    this.settingRows[4].setLabel(
+      `${t('settingGraphics')}: ${t(this.engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
+    );
 
-    this.octopusLabel.text = `${t('playgroundHeroLabel')} • ${getOctopusSkinName(getSelectedOctopusSkin())}`;
     this.updateLevelUi();
   }
 
@@ -304,12 +278,7 @@ export class PlaygroundScene extends Scene {
     this.levelInfoText.text = `${level.name} • ${level.startDepthMeters} → ${level.endDepthMeters} m`;
   }
 
-  private octopusBaseY(): number {
-    return this.viewHeight - 170;
-  }
-
   private layout(width: number, height: number): void {
-    this.viewHeight = height;
     this.hitRect.width = width;
     this.hitRect.height = height;
 
@@ -378,9 +347,5 @@ export class PlaygroundScene extends Scene {
     this.testsButton.setBox(Math.min(contentWidth, 260), 48);
     this.testsButton.position.set(centerX, settingsY + 422);
 
-    // Octopus at the bottom
-    this.octopus.scale.set(Math.min(1.8, width / 300));
-    this.octopus.position.set(centerX, this.octopusBaseY());
-    this.octopusLabel.position.set(centerX, height - 60);
   }
 }

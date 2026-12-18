@@ -7,7 +7,9 @@
  * Pure logic over anything with a `visible` flag (Pixi containers in the game, plain objects in tests).
  */
 
-export type ViewMode = 'art' | 'greybox';
+import type { ViewMode } from '../../engine/viewMode';
+
+export type { ViewMode };
 
 export type ViewSlot = 'backdrop' | 'surfaces' | 'hazards' | 'doors' | 'chase' | 'hero' | 'lighting';
 

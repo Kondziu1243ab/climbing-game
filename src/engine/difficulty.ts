@@ -7,6 +7,11 @@ export interface DifficultyConfig {
   maxHp: number;
   hazardSpeedMultiplier: number;
   inkRestoreMultiplier: number;
+  /**
+   * Bulkhead chase speed (× `CHASE_BASE_SPEED`). Set per difficulty, not from the hazard speed:
+   * the R2 playtest found hard right and easy / normal a bit too easy.
+   */
+  chaseSpeedMultiplier: number;
 }
 
 export const DIFFICULTY_ORDER: readonly DifficultyId[] = ['easy', 'normal', 'hard'];
@@ -19,6 +24,7 @@ export const DIFFICULTY_PRESETS: Record<DifficultyId, DifficultyConfig> = {
     maxHp: 4,
     hazardSpeedMultiplier: 0.8,
     inkRestoreMultiplier: 1.25,
+    chaseSpeedMultiplier: 0.97,
   },
   normal: {
     id: 'normal',
@@ -27,6 +33,7 @@ export const DIFFICULTY_PRESETS: Record<DifficultyId, DifficultyConfig> = {
     maxHp: 3,
     hazardSpeedMultiplier: 1.0,
     inkRestoreMultiplier: 1.0,
+    chaseSpeedMultiplier: 1.06,
   },
   hard: {
     id: 'hard',
@@ -35,6 +42,7 @@ export const DIFFICULTY_PRESETS: Record<DifficultyId, DifficultyConfig> = {
     maxHp: 2,
     hazardSpeedMultiplier: 1.25,
     inkRestoreMultiplier: 0.8,
+    chaseSpeedMultiplier: 1.125,
   },
 };
 

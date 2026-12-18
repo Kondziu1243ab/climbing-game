@@ -22,6 +22,8 @@ export interface ReplayOptions {
   tolerance?: number;
   /** Difficulty hazard speed (1 = normal). */
   hazardSpeedMultiplier?: number;
+  /** Chase speed (× base); default derived from the hazard speed. */
+  chaseSpeedMultiplier?: number;
   /** Extra time spent aiming before every shot, like a human player (s). Default 0. */
   aimDelayS?: number;
 }
@@ -68,6 +70,7 @@ function attempt(
   tolerance: number,
   speed: number,
   aimSteps: number,
+  chaseSpeed: number | undefined,
 ): Attempt {
   let hit: string | null = null;
   const runtime = new GameplayRuntime(level, {
@@ -77,6 +80,7 @@ function attempt(
     maxHp: 99,
     inkRestoreMultiplier: 1,
     hazardSpeedMultiplier: speed,
+    chaseSpeedMultiplier: chaseSpeed,
     events: { hit: (collider) => (hit ??= `hit by ${collider.id} at y=${Math.round(runtime.player.body.position.y)}`) },
   });
   // The bot proves the route with every machine running: a sensor it brushes past with ink would
@@ -129,7 +133,7 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
   for (let n = 1; n < path.length; n++) {
     let chosen: number | null = null;
     for (let w = 0; w <= maxWait; w += waitStep) {
-      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed, aimSteps);
+      const result = attempt(level, sectionIndex, path, [...waits, w], tolerance, speed, aimSteps, options.chaseSpeedMultiplier);
       if (result.ok) {
         chosen = w;
         timeS = result.timeS;
@@ -138,7 +142,7 @@ export function replayRoute(level: LevelDef, sectionIndex: number, path: ReachNo
       }
     }
     if (chosen === null) {
-      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed, aimSteps).reason;
+      const reason = attempt(level, sectionIndex, path, [...waits, 0], tolerance, speed, aimSteps, options.chaseSpeedMultiplier).reason;
       return { landed: n - 1, shots: path.length - 1, waits: waits.map((w) => w * C.FIXED_DT), timeS, minChaseGap, blockedAt: n, reason };
     }
     waits.push(chosen);

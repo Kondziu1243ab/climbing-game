@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL1 } from '../../levels/level1-laboratorium/level1Script';
-import { BUG_TESTS, loadDoneTests, saveDoneTests } from '../bugTests';
+import { parseViewMode } from '../../engine/viewMode';
+import { BUG_TEST_KINDS, BUG_TESTS, loadDoneTests, saveDoneTests } from '../bugTests';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -18,6 +19,19 @@ describe('playtest checklist', () => {
       expect(test.report.length, test.id).toBeGreaterThan(0);
       expect(test.added, test.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+
+  it('splits tests into feature tests and full stage tests, each kind listed once', () => {
+    expect(BUG_TEST_KINDS.map((k) => k.kind)).toEqual(['feature', 'stage']);
+    for (const test of BUG_TESTS) expect(['feature', 'stage'], test.id).toContain(test.kind);
+    expect(BUG_TESTS.some((test) => test.kind === 'stage')).toBe(true);
+  });
+
+  it('reads the saved graphic mode, defaulting to the target look', () => {
+    expect(parseViewMode('greybox')).toBe('greybox');
+    expect(parseViewMode('art')).toBe('art');
+    expect(parseViewMode(null)).toBe('art');
+    expect(parseViewMode('weird')).toBe('art');
   });
 
   it('keeps ticks on the device and drops unknown ids', () => {

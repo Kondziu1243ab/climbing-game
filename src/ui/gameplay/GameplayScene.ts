@@ -33,6 +33,7 @@ import type { HazardArt, HazardKind } from './hazardArt';
 import type { SurfacesArt } from './surfacesArt';
 import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
+import type { ViewMode } from '../../engine/viewMode';
 
 const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
 /** Extra world pixels shown on each side so the side walls are visible. */
@@ -48,6 +49,8 @@ const CHASE_CAMERA_MARGIN = 80;
 const CHASE_PLAYER_SCREEN_Y = 0.48;
 /** How fast the framing moves to / from the chase layout (1/s). */
 const CHASE_FRAME_RATE = 1.6;
+/** How long a failure message stays (s): through the restart, long enough to read. */
+export const FAIL_MESSAGE_S = 2.8;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
 const GLASS_REACT_SPEED = 160;
 /** How long the hero sinks and fades after a failure (the runtime restarts after ~1.1 s). */
@@ -62,6 +65,8 @@ export interface GameplaySceneConfig {
   onBack: () => void;
   /** Background gradient (top, bottom). */
   background?: [number, number];
+  /** Graphic mode to start in; default: the player's setting (`Engine.getViewMode`). */
+  viewMode?: ViewMode;
 }
 
 type AimPreview = ReturnType<GameplayRuntime['aimPreview']>;
@@ -161,6 +166,8 @@ export abstract class GameplayScene extends Scene {
   private glassCooldown = 0;
   /** 0 = normal framing, 1 = chase framing (player higher on screen). */
   private chaseFrame = 0;
+  /** `performance.now()` until which a sticky message (failure) keeps the message line. */
+  private stickyMessageUntil = 0;
   /** Last pointer position (global) and how long ago it moved: the idle hero's eyes follow it. */
   private readonly pointerLook = { x: 0, y: 0 };
   private pointerLookAge = Infinity;
@@ -177,6 +184,7 @@ export abstract class GameplayScene extends Scene {
     this.engine = engine;
     this.config = config;
     this.level = config.level;
+    this.views.setMode(config.viewMode ?? engine.getViewMode());
     this.playerView = new PlayerView(this.worldClock, engine.textures);
     this.heroFx = new HeroFx(engine.textures);
     this.vfx = new WorldVfx(engine.textures);
@@ -189,6 +197,7 @@ export abstract class GameplayScene extends Scene {
       maxHp: difficulty.maxHp,
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
       hazardSpeedMultiplier: difficulty.hazardSpeedMultiplier,
+      chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
       events: {
         launch: (outcome) => this.handleLaunch(outcome),
         noInk: () => this.handleNoInk(),
@@ -282,7 +291,7 @@ export abstract class GameplayScene extends Scene {
   }
 
   protected onFail(reason: FailReason): void {
-    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), 0xfca5a5);
+    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), 0xfca5a5, FAIL_MESSAGE_S, true);
   }
 
   /** The player entered another section (also fired on teleports and respawns). */
@@ -896,7 +905,14 @@ export abstract class GameplayScene extends Scene {
     });
   }
 
-  protected showMessage(text: string, color: number, duration = 1.2): void {
+  /**
+   * Shows a centred message. A `sticky` one (failures) stays readable through the restart: other
+   * messages wait until it is gone instead of replacing it (R2 playtest: "the text vanishes at once").
+   */
+  protected showMessage(text: string, color: number, duration = 1.2, sticky = false): void {
+    const now = performance.now();
+    if (!sticky && now < this.stickyMessageUntil) return;
+    if (sticky) this.stickyMessageUntil = now + (duration + 0.2) * 1000;
     this.messageText.text = text;
     this.messageText.style.fill = color;
     gsap.killTweensOf(this.messageText);
