@@ -8,6 +8,7 @@ import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from './HitFlash';
 import { TrajectoryArt } from './TrajectoryArt';
+import type { TipIllustration } from './TipBubble';
 import { SectionCard, ToastStack, type ToastIcon } from './Toasts';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
@@ -999,7 +1000,7 @@ export abstract class GameplayScene extends Scene {
    * Freezes the game and points a speech bubble at a world position until the player taps.
    * The script, hazards and physics are all paused meanwhile.
    */
-  protected showTip(text: string, worldTarget: Vec2): void {
+  protected showTip(text: string, worldTarget: Vec2, illustration: TipIllustration | null = null): void {
     this.engine.input.cancelDrag();
     this.tipTarget = worldTarget;
     this.runtime.paused = true;
@@ -1007,7 +1008,7 @@ export abstract class GameplayScene extends Scene {
     this.tip.show(text, () => {
       this.tipTarget = null;
       this.runtime.paused = false;
-    });
+    }, illustration);
   }
 
   /**

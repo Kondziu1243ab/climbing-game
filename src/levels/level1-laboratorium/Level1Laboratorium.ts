@@ -30,6 +30,7 @@ import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
 import { TankView } from './view/TankView';
 import { FinaleView } from './view/FinaleView';
+import { ShotHintView } from '../../ui/gameplay/ShotHintView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
@@ -82,6 +83,7 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly tintState = { alpha: 0 };
   private readonly overlay: LevelCompleteOverlay;
   private shotHint = false;
+  private readonly shotHintView = new ShotHintView();
   private elapsed = 0;
 
   /**
@@ -167,12 +169,13 @@ export class Level1Laboratorium extends GameplayScene {
     // Greybox light: the flat wash behind the world and the simple beacons.
     this.views.register('lighting', 'greybox', this.tint, this.backdrop.decor);
     this.views.register('lighting', 'art', this.lighting.world, this.lighting.screen);
-    this.ui.addChild(this.overlay);
+    this.ui.addChild(this.shotHintView, this.overlay);
     super.onEnter(ctx);
     if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
   }
 
   public override destroy(): void {
+    this.shotHintView.destroy();
     this.backdrop.destroy();
     this.finale.destroy();
     this.parallax.destroy();
@@ -204,6 +207,7 @@ export class Level1Laboratorium extends GameplayScene {
 
   protected override onLaunch(_outcome: LaunchOutcome): void {
     this.shotHint = false;
+    this.shotHintView.hide();
   }
 
   protected override onFail(reason: FailReason): void {
@@ -245,13 +249,14 @@ export class Level1Laboratorium extends GameplayScene {
         if (!firstShotHintShown) {
           firstShotHintShown = true;
           this.shotHint = true;
+          this.shotHintView.show(prefersReducedMotion());
           this.refreshTexts();
         }
         break;
       case 'tip':
         if (!sensorTipShown) {
           sensorTipShown = true;
-          this.showTip(t('level_tip_sensor'), action.target);
+          this.showTip(t('level_tip_sensor'), action.target, 'sensor');
         }
         break;
       default:
@@ -319,6 +324,10 @@ export class Level1Laboratorium extends GameplayScene {
     else this.engine.audio.stopLoop('hall_machines');
     this.backdrop.update(dt);
     this.finale.update(dt);
+    if (this.shotHintView.visible) {
+      const p = this.world.toGlobal(this.runtime.player.body.position);
+      this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);
+    }
     // Adaptive music (N5): layers by station state, section and the hall's power.
     const r = this.runtime;
     this.engine.audio.setMusicLayers(
