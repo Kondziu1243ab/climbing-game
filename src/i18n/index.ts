@@ -30,6 +30,13 @@ const TRANSLATIONS = {
     graphics_basic: 'BASIC',
     soundOnShort: 'WŁ',
     soundOffShort: 'WYŁ',
+    setting_music: 'Muzyka',
+    setting_sfx: 'Efekty',
+    setting_vibration: 'Wibracje',
+    setting_quality: 'Jakość',
+    quality_auto: 'AUTO',
+    quality_high: 'WYSOKA',
+    quality_low: 'NISKA',
     controlsHint: 'Przeciągnij i puść w dowolnym miejscu, aby wystrzelić',
     languageLabel: 'JĘZYK',
 
@@ -202,6 +209,11 @@ const TRANSLATIONS = {
     complete_next: 'DALEJ',
     complete_replay: 'POWTÓRZ',
     level2_placeholder: 'ETAP 2: RÓW OCEANICZNY\nw budowie',
+    start_badge: 'PROJEKT ABYSS • 3000 m',
+    loading_title: 'WCZYTYWANIE',
+    loading_fonts: 'CZCIONKI',
+    loading_textures: 'GRAFIKA LABORATORIUM',
+    loading_level: 'PRZYGOTOWANIE ETAPU',
   },
   en: {
     // Start screen
@@ -228,6 +240,13 @@ const TRANSLATIONS = {
     graphics_basic: 'BASIC',
     soundOnShort: 'ON',
     soundOffShort: 'OFF',
+    setting_music: 'Music',
+    setting_sfx: 'Effects',
+    setting_vibration: 'Vibration',
+    setting_quality: 'Quality',
+    quality_auto: 'AUTO',
+    quality_high: 'HIGH',
+    quality_low: 'LOW',
     controlsHint: 'Drag and release anywhere to launch',
     languageLabel: 'LANGUAGE',
 
@@ -400,6 +419,11 @@ const TRANSLATIONS = {
     complete_next: 'NEXT',
     complete_replay: 'REPLAY',
     level2_placeholder: 'STAGE 2: OCEAN TRENCH\nunder construction',
+    start_badge: 'PROJECT ABYSS • 3000 m',
+    loading_title: 'LOADING',
+    loading_fonts: 'FONTS',
+    loading_textures: 'LAB GRAPHICS',
+    loading_level: 'PREPARING THE STAGE',
   },
 } as const;
 

@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, Text, type Texture } from 'pixi.js';
 import { FINALE_PALETTE as P } from './palette';
 import type { TextureFactory } from './TextureFactory';
+import { UI_FONT } from '../ui/fonts';
 
 /**
  * The finale (plan 03, L10): the ABYSS dome seen from the trench as the octopus is blown out.
@@ -45,7 +46,7 @@ function dome(): Container {
   g.roundRect(-14, -r - 8, 28, 12, 3).fill({ color: P.domeRim });
   for (const [x, y] of windowSpots()) g.roundRect(x - 6, y - 5, 12, 10, 2);
   g.fill({ color: 0x000000, alpha: 0.6 });
-  const label = new Text({ text: 'ABYSS', style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '900', fill: P.domeRim, letterSpacing: 6 } });
+  const label = new Text({ text: 'ABYSS', style: { fontFamily: UI_FONT, fontSize: 16, fontWeight: '900', fill: P.domeRim, letterSpacing: 6 } });
   label.anchor.set(0.5);
   label.position.set(0, -18);
   c.addChild(g, label);

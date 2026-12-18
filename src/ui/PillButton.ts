@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
+import { UI_FONT } from './fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 
 export interface PillButtonOptions {
   width: number;

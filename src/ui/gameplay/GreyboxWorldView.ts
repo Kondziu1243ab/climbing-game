@@ -6,8 +6,9 @@ import { SHRIMP_RADIUS, type Shrimp } from '../../entities/Shrimp';
 import type { LevelDef, SolidDef, ZoneDef } from '../../game/LevelDef';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Collider, RectShape, Shape, SurfaceType } from '../../physics/types';
+import { UI_FONT } from '../fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 
 export const SURFACE_COLORS: Record<SurfaceType, { fill: number; stroke: number }> = {
   SAFE_STICKY: { fill: 0x0f766e, stroke: 0x5eead4 },

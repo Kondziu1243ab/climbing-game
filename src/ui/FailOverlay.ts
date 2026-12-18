@@ -3,8 +3,9 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
 import { PillButton } from './PillButton';
+import { UI_FONT } from './fonts';
 
-const FONT = 'system-ui, -apple-system, sans-serif';
+const FONT = UI_FONT;
 /** The whole escape: from the lab floor to the surface. */
 export const ROUTE_BOTTOM_M = 3000;
 

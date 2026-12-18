@@ -1,8 +1,9 @@
 import gsap from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../../art/palette';
+import { UI_FONT } from '../fonts';
 
-const FONT = 'system-ui, -apple-system, sans-serif';
+const FONT = UI_FONT;
 
 export type ToastIcon = 'checkpoint' | 'sensor';
 

@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, Text, type Texture } from 'pixi.js';
 import { HAZARD_PALETTE, UI_PALETTE } from './palette';
 import type { TextureFactory } from './TextureFactory';
+import { UI_FONT } from '../ui/fonts';
 
 /**
  * Background pieces of the lab (plan 03, J2, §3.1), atlas `backdrop`. Drawn in white with shading
@@ -309,7 +310,7 @@ export function backdropTextures(factory: TextureFactory): BackdropTextures {
   };
 }
 
-const SIGN_FONT = 'system-ui, -apple-system, sans-serif';
+const SIGN_FONT = UI_FONT;
 
 /** A wall sign with stencil-like text (own texture per text). Origin at its centre. */
 export function signTexture(factory: TextureFactory, text: string): Texture {

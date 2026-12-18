@@ -4,8 +4,9 @@ import type { AnimClock } from '../../../anim/AnimClock';
 import type { ScientistReaction } from '../../../game/script/LevelScript';
 import type { StationLook } from '../../../game/script/StationState';
 import type { LabBackdropDef, ObservationWindow, ScientistKind, ScientistPlacement, WindowProp } from '../level1Backdrop';
+import { UI_FONT } from '../../../ui/fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 
 const FIGURE: Record<ScientistKind, { coat: number; scale: number }> = {
   scientist: { coat: 0xcbd5e1, scale: 1 },

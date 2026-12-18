@@ -5,8 +5,9 @@ import type { TextureFactory } from '../art/TextureFactory';
 import { UI_BAR_SLICE, UI_PILL_SLICE, uiTextures, type UiTextures } from '../art/uiTextures';
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { inkBarLook } from './hudLooks';
+import { UI_FONT } from './fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 /** Bitmap font of the HUD numbers (a text change only moves glyph quads, §3.9). */
 const DIGITS_FONT = 'HudDigits';
 const PILL_W = 124;

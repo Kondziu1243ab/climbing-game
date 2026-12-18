@@ -7,7 +7,7 @@ import { AIM_REST, aimLook, approach, fallWorry, flightTrail, inkGlow } from './
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import type { Vec2 } from '../physics/types';
 import { OctopusPreview } from '../ui/OctopusPreview';
-import { getSelectedOctopusSkin } from './skins';
+import { getSelectedOctopusSkin, type OctopusSkin } from './skins';
 import type { Player } from './Player';
 
 /** Visual size of the octopus relative to the physics radius. */
@@ -100,6 +100,11 @@ export class PlayerView extends Container {
   /**
    * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
    */
+  /** Changes the octopus skin (start menu, O8). */
+  public setSkin(skin: OctopusSkin): void {
+    this.octopus.setSkin(skin);
+  }
+
   public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false): void {
     this.elapsed += dt;
     this.sinceLaunch += dt;

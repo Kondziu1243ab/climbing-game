@@ -11,6 +11,20 @@ function record(triggers: ScriptTrigger[]) {
 const at = (y: number) => ({ x: 100, y });
 
 describe('LevelScript', () => {
+  it('holds the start trigger while the start menu is up (O8), and a reset clears the hold', () => {
+    const { script, types } = record([{ id: 'intro', when: { kind: 'start' }, steps: [{ type: 'hint' }] }]);
+    script.resetTo(0, true);
+    script.introHeld = true;
+    for (let i = 0; i < 30; i++) script.update(0.1, at(0));
+    expect(types()).toEqual([]);
+    script.introHeld = false;
+    script.update(0.1, at(0));
+    expect(types()).toEqual(['hint']);
+    script.introHeld = true;
+    script.resetTo(0, true);
+    expect(script.introHeld).toBe(false);
+  });
+
   it('fires a height trigger once, when the player reaches it', () => {
     const { script, log } = record([{ id: 'a', when: { kind: 'above', y: -100 }, steps: [{ type: 'station', state: 'ANOMALY' }] }]);
     script.resetTo(0, false);

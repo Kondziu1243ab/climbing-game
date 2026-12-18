@@ -311,6 +311,17 @@ export class GameplayRuntime {
     this.events.respawn?.(point);
   }
 
+  /**
+   * Holds the level intro (and the player's controls) until released: the start menu lies over
+   * the prologue (plan 03, O8). Call after a respawn with `intro`.
+   */
+  public holdIntro(held: boolean): void {
+    if (!this.script) return;
+    this.script.introHeld = held;
+    this.controlsLocked = held;
+    if (held) this.pendingRelease = null;
+  }
+
   /** Debug: make a checkpoint active and restart there. */
   public restartAtCheckpoint(index: number): void {
     this.checkpoints.activate(index);

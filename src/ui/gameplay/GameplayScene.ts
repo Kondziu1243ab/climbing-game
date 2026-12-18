@@ -7,6 +7,9 @@ import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
 import { SURFACE_PALETTE, UI_PALETTE } from '../../art/palette';
 import { HitFlash } from './HitFlash';
+import { PausePanel } from '../PausePanel';
+import { canVibrate, setVibration, vibrate, vibrationEnabled } from '../../engine/haptics';
+import type { QualityId } from '../../art/quality';
 import { TrajectoryArt } from './TrajectoryArt';
 import type { TipIllustration } from './TipBubble';
 import { SectionCard, ToastStack, type ToastIcon } from './Toasts';
@@ -39,8 +42,9 @@ import { ViewSlots } from './viewSlots';
 import { ALL_WORLD, visibleBand, type WorldBand } from './worldBand';
 import type { ViewMode } from '../../engine/viewMode';
 import { ChaseArtView } from './ChaseArtView';
+import { UI_FONT } from '../fonts';
 
-const FONT_FAMILY = 'system-ui, -apple-system, sans-serif';
+const FONT_FAMILY = UI_FONT;
 /** Extra world pixels shown on each side so the side walls are visible. */
 const SIDE_MARGIN = 16;
 /** World height that always fits on screen (smaller screens zoom out). */
@@ -54,6 +58,9 @@ const CHASE_CAMERA_MARGIN = 80;
 const CHASE_PLAYER_SCREEN_Y = 0.48;
 /** How fast the framing moves to / from the chase layout (1/s). */
 const CHASE_FRAME_RATE = 1.6;
+/** Start menu close-up (O8): extra zoom and where the floor sits on screen (fraction of height). */
+const MENU_ZOOM = 1.5;
+const MENU_FLOOR_Y = 0.74;
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
 /** Impact speed (px/s) from which glass makes Oktuś flinch and leaves suction marks. */
@@ -112,6 +119,11 @@ export abstract class GameplayScene extends Scene {
   private readonly zoomState = { zoom: 1 };
   /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
   private readonly beatCam = { x: 0, y: 0, zoom: 1 };
+  /**
+   * Start-menu framing (plan 03, O8): at 1 the camera frames the level floor close up under the
+   * start menu; tweening it to 0 glides into the normal gameplay camera.
+   */
+  protected readonly menuCam = { on: 0 };
   private readonly hudBg = new Graphics();
   /**
    * World-space container (scrolls with the camera). A render group: moving or zooming it is one
@@ -173,6 +185,8 @@ export abstract class GameplayScene extends Scene {
     style: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '800', fill: 0xf0f9ff, align: 'center', stroke: { color: 0x020617, width: 4 }, wordWrap: true, wordWrapWidth: 380 },
   });
   private readonly backButton: PillButton;
+  /** Pause and settings (O7): opened by the top-left button or Escape. */
+  private readonly pausePanel: PausePanel;
   private readonly restartButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
   private hintVisible = true;
@@ -237,9 +251,11 @@ export abstract class GameplayScene extends Scene {
         fail: (reason) => {
           this.playerView.playFail(FAIL_ANIM_S);
           this.engine.audio.playSfx('fail_sting');
+          vibrate([60, 40, 90]);
           this.onFail(reason);
         },
         respawn: (point) => {
+          if (this.pausePanel.isOpen) this.closePause();
           this.engine.audio.setMuffle(1);
           this.playerView.reset();
           this.heroFx.clear();
@@ -291,7 +307,30 @@ export abstract class GameplayScene extends Scene {
       : null;
     this.hitFlash = new HitFlash(engine.textures, this.worldClock);
     this.trajectoryArt = new TrajectoryArt(engine.textures, C.TRAJECTORY_DOTS);
-    this.backButton = new PillButton(this.backLabel(), () => this.handleBack(), { width: 84, height: 30, fontSize: 11 });
+    this.backButton = new PillButton(this.backLabel(), () => this.openPause(), { width: 84, height: 30, fontSize: 11 });
+    const quality: QualityId[] = ['auto', 'high', 'low'];
+    this.pausePanel = new PausePanel({
+      resume: () => this.closePause(),
+      mainMenu: () => {
+        this.closePause();
+        this.handleBack();
+      },
+      getMusic: () => engine.audio.getSettings().musicVolume,
+      setMusic: (v) => engine.audio.setMusicVolume(v),
+      getSfx: () => engine.audio.getSettings().sfxVolume,
+      setSfx: (v) => engine.audio.setSfxVolume(v),
+      getMuted: () => engine.audio.getSettings().muted,
+      setMuted: (m) => engine.audio.setMuted(m),
+      getVibration: () => (canVibrate() ? vibrationEnabled() : null),
+      setVibration: (on) => {
+        setVibration(on);
+        vibrate(30);
+      },
+      qualityLabel: () => t(`quality_${engine.getQuality()}`),
+      nextQuality: () => engine.setQuality(quality[(quality.indexOf(engine.getQuality()) + 1) % quality.length]),
+      graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
+      toggleGraphics: () => engine.setViewMode(this.views.toggle()),
+    });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => this.runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
   }
@@ -313,8 +352,27 @@ export abstract class GameplayScene extends Scene {
     return t('sandbox_keys');
   }
 
+  /** The top-left button opens the pause panel; its "main menu" leaves through `handleBack`. */
   protected backLabel(): string {
-    return t('playgroundBack');
+    return `❚❚ ${t('hud_pause')}`;
+  }
+
+  protected openPause(): void {
+    if (this.pausePanel.isOpen) return;
+    this.engine.audio.playSfx('ui_click');
+    this.engine.input.cancelDrag();
+    this.pausePanel.open();
+    this.runtime.paused = true;
+    this.engine.audio.setMuffle(0.15);
+  }
+
+  protected closePause(): void {
+    if (!this.pausePanel.isOpen) return;
+    this.engine.audio.playSfx('ui_back');
+    this.pausePanel.close();
+    // A freeze-frame tip keeps the world paused on its own.
+    if (!this.tip.isOpen) this.runtime.paused = false;
+    this.engine.audio.setMuffle(1);
   }
 
   protected onFail(reason: FailReason): void {
@@ -376,6 +434,7 @@ export abstract class GameplayScene extends Scene {
   protected onChaseStarted(): void {
     this.engine.audio.playSfx('bulkhead_slam');
     this.shake(6);
+    vibrate(70);
   }
 
   protected onChaseStopped(): void {}
@@ -471,10 +530,28 @@ export abstract class GameplayScene extends Scene {
     this.doorArtLayer.addChild(art.view);
   }
 
-  /** How far the station lights are dipped by a script flicker now (0–1). */
+  /** World scale on screen now: fit, script zoom, beat zoom and the start-menu close-up. */
+  private viewScale(): number {
+    return this.worldScale * this.zoomState.zoom * this.beatCam.zoom * (1 + (MENU_ZOOM - 1) * this.menuCam.on);
+  }
+
+  /** Whether the player's taps and keys reach the game (false under the start menu, O8). */
+  protected inputEnabled(): boolean {
+    return true;
+  }
+
+  /** Shows or hides the HUD and the top buttons (faded under the start menu, O8). */
+  protected setChromeAlpha(alpha: number): void {
+    for (const item of [this.hudBg, this.hud, this.backButton, this.restartButton]) {
+      item.alpha = alpha;
+      item.visible = alpha > 0.01;
+    }
+    this.hintText.visible = alpha > 0.5;
+  }
+
   /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
   protected get sideMarginWorld(): number {
-    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    const scale = this.viewScale();
     // A beat's lean shifts the channel sideways: the wider side decides.
     return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
   }
@@ -548,6 +625,7 @@ export abstract class GameplayScene extends Scene {
       this.restartButton,
       this.ui,
       this.tip,
+      this.pausePanel,
     );
 
     // Greybox views of each slot; art views register themselves in the same slots (plan 03, H3).
@@ -655,7 +733,7 @@ export abstract class GameplayScene extends Scene {
     if (launch && launch.direction.y < 0) {
       lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
     }
-    const scale = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    const scale = this.viewScale();
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
     const chaseOn = !!chase && chase.state === 'running';
@@ -670,7 +748,13 @@ export abstract class GameplayScene extends Scene {
     camera.follow(player.body.position.y, dt, lookAhead);
     const shake = camera.updateShake(dt);
     // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
-    const viewY = camera.y + this.beatCam.y;
+    let viewY = camera.y + this.beatCam.y;
+    const menu = this.menuCam.on;
+    if (menu > 0) {
+      // Under the start menu the floor sits at MENU_FLOOR_Y of the screen (below it: the menu buttons).
+      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * this.viewHeight) / scale;
+      viewY += (menuY - viewY) * menu;
+    }
     this.world.position.set(
       (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
       this.viewHeight * anchorY - viewY * scale + shake.offsetY,
@@ -885,6 +969,7 @@ export abstract class GameplayScene extends Scene {
 
   private handleHit(collider: Collider): void {
     this.shake(collider.tag === 'electric' ? 12 : 9);
+    vibrate(collider.tag === 'electric' ? [25, 20, 25] : 40);
     this.hitFlash.play(collider.tag === 'electric', prefersReducedMotion());
     this.playerView.playHit(collider.tag === 'electric' ? 'electric' : 'normal');
     if (collider.tag === 'electric') this.heroFx.shockSparks(this.runtime.player.body.position, C.PLAYER_PHYSICS_R * 1.3);
@@ -897,7 +982,7 @@ export abstract class GameplayScene extends Scene {
 
   private handlePointerDown(e: FederatedPointerEvent): void {
     // Buttons bubble their presses up to the scene container: ignore those.
-    if (e.target !== this.container) return;
+    if (e.target !== this.container || !this.inputEnabled()) return;
     this.onScreenPointerDown();
     this.engine.input.beginDrag(e.global.x, e.global.y, e.pointerId);
     this.engine.audio.playSfx('slingshot_pull');
@@ -925,6 +1010,7 @@ export abstract class GameplayScene extends Scene {
       return;
     }
     const key = e.key.toLowerCase();
+    if (!this.inputEnabled() && key !== 'v') return;
     const runtime = this.runtime;
     const player = runtime.player;
     if (key.length === 1 && key >= '0' && key <= '9') {
@@ -967,7 +1053,8 @@ export abstract class GameplayScene extends Scene {
         this.showMessage(t(this.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), 0xe2e8f0, 0.8);
         break;
       case 'escape':
-        this.handleBack();
+        if (this.pausePanel.isOpen) this.closePause();
+        else this.openPause();
         return;
       default:
         return;
@@ -1131,6 +1218,7 @@ export abstract class GameplayScene extends Scene {
     this.sectionCard.layout(width, height * 0.28);
     this.backButton.position.set(52, top + 16);
     this.tip.layout(width, height);
+    this.pausePanel.layout(width, height);
     this.restartButton.position.set(52 + 42 + 8 + 20, top + 16);
 
     this.debug.screen.position.set(8, top + 100);

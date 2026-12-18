@@ -12,6 +12,7 @@
 > - wzbogacony interfejs.
 >
 > Na końcu testy wydajności i optymalizacja pod telefony.
+> **Status (2026-12-18): zaimplementowany** (grafika proceduralna, animacje, efekty, muzyka i dźwięki syntezowane, cały interfejs z O8 i O9). Pozostają tylko pozycje świadomie odłożone: **Etap Q** (rysowane assety, następna duża wersja), **N7** (pliki dźwiękowe, czeka na decyzję o źródle), **R2** (playtest użytkownika) i **Z1** (pominięte, wydajność sprawdzona ręcznie).
 > **Numeracja etapów** jest kontynuacją planu 02 (A–G), więc ten plan zaczyna się od etapu **H**.
 
 ---
@@ -404,7 +405,7 @@ Każda reakcja to oś czasu GSAP z pozą końcową. Restart od checkpointu (`ins
 | **Ekran porażki** | Wg designu: przyciemniona i rozmyta klatka, nagłówek zależny od przyczyny („Złapana w śluzie!” / „Koniec sił”), **pionowy pasek całej trasy 3000 → 0 m** z powiększonym odcinkiem bieżącego etapu (znaczniki checkpointów i miejsca porażki), „Spróbuj ponownie” w strefie kciuka, „Menu główne” jako przycisk drugorzędny |
 | **Ekran ukończenia** | Panel niezasłaniający sceny finału, statystyki (czas, skoki, krewetki, trafienia, rekord), animacja liczników |
 | **Pauza i ustawienia** | Przycisk pauzy, panel: głośność muzyki i SFX, wyciszenie, wibracje, jakość grafiki, wyjście do menu. Bez opcji odwrócenia celowania (decyzja z przeglądu, §7) |
-| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Dziś `StartScreenScene` rysuje własny zbiornik i własnego Oktusia, osobno od prologu. Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
+| **Ekran startowy → gra** | Ekran startowy to **nakładka UI na prawdziwym prologu poziomu**: ten sam zbiornik i ten sam Oktuś (idle, oczy śledzą dotyk). Zrobione w O8: `StartMenuOverlay` nad `Level1Laboratorium` (dawny `StartScreenScene` usunięty). Po „Uciekaj” UI znika, zapala się czerwone światło, pokrywa się uchyla i kamera przejmuje kontrolę: bez czarnego ekranu i bez przeskoku między dwoma zbiornikami |
 | **Ładowanie** | Preloader z postępem (tekstury i audio), własne fonty serwowane z projektu |
 
 ### 3.10. Wydajność — budżety i pomiar
@@ -560,7 +561,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **N5** `MusicDirector`: warstwy wg stanu stacji i sekcji (czysta logika + testy), crossfade na granicy taktu. `[A][L]`
 - [x] **N6** LPF na muzyce i ambiencie, ducking przy telegraphach i obrażeniach, efekt bullet-time. `[A]`
 - [ ] **N7** Docelowe pliki: manifest, ładowanie per poziom, preloader. Zależy od decyzji o źródle. `[A]`
-- [ ] **N8** _(opcjonalnie)_ Wibracje. `[A]`
+- [x] **N8** _(opcjonalnie)_ Wibracje. `[A]`
 
 ### Etap O — UI
 - [x] **O1** HUD wg designu (pigułka, ośmiorniczki HP, pasek atramentu z podglądem kosztu, `BitmapText`). `[V][S]`
@@ -569,9 +570,9 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
 - [x] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
 - [x] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
-- [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
-- [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
-- [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
+- [x] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
+- [x] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
+- [x] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
 
 ### Etap P — Testy wydajności i optymalizacja
 _Zamknięty decyzją użytkownika (2026-12-18): płynność na telefonie jest bardzo dobra, a pomiar w trakcie robią `PerfMonitor`, `npm run perf` i limit 60 fps. Jedyny pozostały pomiar to **Z1** na samym końcu planu, po pełnej grafice._
@@ -613,7 +614,7 @@ Punkt kontrolny między wycinkiem (Prolog + S1–S2) a oprawą reszty poziomu (p
 
 ### Etap Z — Na sam koniec
 
-- [ ] **Z1** Test wydajności po ukończeniu pełnej grafiki: pomiar `npm run perf` i na prawdziwym S20 FE (`?perf`) w obu trybach grafiki, budżet tekstur i rozmiaru pobrania po podmianie na rysowane assety, test wycieków po 20 restartach, końcowa regresja (`typecheck`, `test`, `build`, `smoke`, `perf`). Optymalizacje tylko tam, gdzie pomiar pokaże przekroczenie budżetu. `[P]`
+- [x] **Z1** _(2026-12-18: sprawdzone ręcznie przez użytkownika na telefonie — wydajność OK; automatycznej rundy `npm run perf` nie robimy)_ Test wydajności po ukończeniu pełnej grafiki: pomiar `npm run perf` i na prawdziwym S20 FE (`?perf`) w obu trybach grafiki, budżet tekstur i rozmiaru pobrania po podmianie na rysowane assety, test wycieków po 20 restartach, końcowa regresja (`typecheck`, `test`, `build`, `smoke`, `perf`). Optymalizacje tylko tam, gdzie pomiar pokaże przekroczenie budżetu. `[P]`
 
 ---
 
@@ -1233,4 +1234,50 @@ Użytkownik: na teraz zostajemy przy grafice proceduralnej. Rysowane assety wcho
   - **Telegraphy:** nie duckują, bo w miksie gry milczą (playtest).
 - **Poprawka błędu:** kontekst audio utworzony w geście bywa od razu uruchomiony (Chrome). Wtedy muzyka i pętle nie startowały aż do następnej zmiany utworu.
 - Test „Muzyka zmienia się z alarmem stacji” na Liście testów.
+
+### O2–O7, N8 — interfejs (2026-12-18)
+
+- **O2:**
+  - trajektoria w oprawie (`TrajectoryArt`, slot `aim`);
+  - wskaźnik siły naciągu, czyli łuk wokół punktu dotyku;
+  - wskaźnik pościgu z ikoną grodzi i paskiem bliskości.
+- **O3:** karta sekcji przy pierwszym wejściu (`SectionCard`), toasty z ikoną dla checkpointu i czujnika (`ToastStack`).
+- **O4:** `TipBubble` w kolorach UI z mini-animacją zasady czujnika. Podpowiedź pierwszego strzału (`ShotHintView`): palec na środku ekranu ciągnie procę, przy bohaterze pojawia się strzałka w górę.
+- **O5:** ekran porażki (`FailOverlay`) według designu:
+  - rozmyta klatka, nagłówek zależny od przyczyny;
+  - pasek trasy 3000 → 0 m z powiększonym etapem;
+  - „Spróbuj ponownie” w strefie kciuka i „Menu główne”.
+
+  Runtime czeka na gracza (`holdOnFail`). Smoke klika „Spróbuj ponownie”.
+- **O6:** ekran ukończenia jako panel w dolnej części ekranu (finał zostaje widoczny), liczniki rosną, rekord wyskakuje.
+- **O7:** pauza (`PausePanel`) pod przyciskiem w lewym górnym rogu i pod Escape:
+  - głośność muzyki i efektów, wyciszenie, wibracje;
+  - jakość (auto/wysoka/niska) i tryb grafiki;
+  - wyjście do menu.
+
+  Bez odwrócenia celowania.
+- **N8:** wibracje (`engine/haptics`) przy trafieniu, porażce i starcie pościgu. Przełącznik zapisywany, ukryty na urządzeniach bez wibracji.
+- **Z1:** pominięte na prośbę użytkownika, który sprawdził wydajność ręcznie na telefonie (OK).
+
+### O8 — ekran startowy nad prologiem (2026-12-18)
+
+- Gra startuje od `Level1Laboratorium` z nakładką `StartMenuOverlay` (`ui/startScreen.ts` → `openStartScreen`). Osobna scena `StartScreenScene` z własnym zbiornikiem i Oktusiem została usunięta.
+- Prolog czeka pod menu: `LevelScript.introHeld` wstrzymuje wyzwalacz startu, a `GameplayRuntime.holdIntro` blokuje sterowanie. Czas przejścia nie biegnie.
+- Kamera pod menu: zbliżenie ×1,5 na zbiornik, podłoga na 74 % wysokości ekranu (`menuCam` w `GameplayScene`). HUD i przyciski są schowane, dotyk i klawisze nie trafiają do gry (wyjątek: `V`).
+- Menu: tytuł, język, wyciszenie, TESTING (Playground), strzałki skórki przy prawdziwym bohaterze (zmiana od razu na `PlayerView`), tabliczka z nazwą skórki, trudność, START.
+- START: menu zjeżdża, kamera płynnie odjeżdża do widoku gry (1,1 s, z ograniczonym ruchem 0,55 s), HUD wraca, po 0,45 s rusza prolog (mrugnięcie, pokrywa). Bez czarnego ekranu.
+- „Menu główne” (pauza, porażka, podsumowanie) i powrót z Playground otwierają ten ekran ponownie. Smoke sprawdza menu i START.
+
+### O9 — preloader, fonty, i18n (2026-12-18)
+
+- `ui/Preloader`: ekran wczytywania w DOM, widoczny od razu (jeszcze przed startem Pixi), z paskiem i nazwą kroku. Kroki z wagami:
+  - czcionki;
+  - grafika laboratorium: każdy atlas Etapu 1 wypiekany w osobnej klatce (`level1Preload`), więc pasek naprawdę idzie, a widoki poziomu dostają potem gotowe tekstury z pamięci `TextureFactory`;
+  - przygotowanie etapu (budowa sceny).
+
+  Na koniec płynne wygaszenie nad gotowym ekranem startowym. Skróty `#…` też przechodzą przez preloader (same czcionki).
+- Dźwięk nie ma kroku: wszystkie efekty i muzyka są syntezowane na żywo w Web Audio, więc nie ma plików do wczytania.
+- Czcionka: Exo 2 (licencja OFL, `assets/fonts`, podzbiory latin i latin-ext z polskimi literami), ładowana przez Pixi `Assets`. Wspólny stos `UI_FONT` (`ui/fonts`) we wszystkich tekstach i wypiekanych napisach, z systemowym zapasem.
+- Nowe klucze i18n PL/EN: `start_badge`, `loading_title`, `loading_fonts`, `loading_textures`, `loading_level`. Test kompletności kluczy obejmuje je automatycznie.
+- Smoke sprawdza, że preloader znika i czcionka z polskimi literami jest wczytana.
 
