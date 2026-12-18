@@ -568,7 +568,7 @@ Każde zadanie kończy się działającym stanem i commitem. Oznaczenia:
 - [x] **O3** Karta sekcji, toasty (checkpoint, czujnik). `[V]`
 - [x] **O4** `TipBubble` i podpowiedź pierwszego strzału w docelowym stylu z mini-animacją. `[V]`
 - [x] **O5** Ekran porażki: nagłówek zależny od przyczyny, pasek całej trasy z powiększonym odcinkiem etapu, „Spróbuj ponownie” i „Menu główne”. `[V][S]`
-- [ ] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
+- [x] **O6** Ekran ukończenia (panel niezasłaniający sceny, animowane liczniki). `[V][S]`
 - [ ] **O7** Pauza i ustawienia (głośność, wyciszenie, wibracje, jakość, menu; bez odwrócenia celowania). `[V]`
 - [ ] **O8** Ekran startowy jako nakładka UI na prologu poziomu (jeden zbiornik i jeden Oktuś zamiast osobnej sceny) i płynne przejście do gry bez czarnego ekranu. Wybór skórki, trudności, język, wyciszenie i wejście do Playground zostają w nakładce. `[V][S]`
 - [ ] **O9** Preloader i własne fonty, nowe klucze i18n PL/EN (test kompletności kluczy już jest). `[V][L]`
