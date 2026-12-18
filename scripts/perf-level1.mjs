@@ -79,7 +79,7 @@ const RT = `${SC}.runtime`;
 const run = (code) => page.evaluate(code);
 const wait = (ms) => page.waitForTimeout(ms);
 /** Closes a freeze-frame tip if one opened (scripted tips would stall the measurement). */
-const untip = () => run(`(() => { const sc = ${SC}; if (sc.tip && sc.tip.isOpen) { sc.tip.dismiss(true); sc.tipTarget = null; sc.runtime.paused = false; } })()`);
+const untip = () => run(`(() => { const sc = ${SC}; sc.chrome.dismissTipForRestart(); })()`);
 const place = (x, y) => run(`${RT}.player.respawn({ x: ${x}, y: ${y} })`);
 const invincible = () => run(`(() => { const p = ${RT}.player; p.godMode = true; p.infiniteInk = true; })()`);
 

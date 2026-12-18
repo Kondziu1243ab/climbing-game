@@ -131,7 +131,7 @@ try {
   // Group-sensor tip: the game freezes, a bubble points at the sensor, a tap resumes
   await place(380, -3100);
   await page.waitForTimeout(500);
-  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y, clock: window.__engine.currentScene.worldClock.time })`);
+  const tipState = () => page.evaluate(`({ open: window.__engine.currentScene.chrome.tip.isOpen, paused: ${RT}.paused, y: ${RT}.player.body.position.y, clock: window.__engine.currentScene.worldClock.time })`);
   let tipS = await tipState();
   check(tipS.open && tipS.paused, 'sensor tip: game frozen, bubble open');
   await page.screenshot({ path: `${OUT}/05-sensor-tip.png` });
@@ -160,7 +160,7 @@ try {
   await page.evaluate(`${RT}.restartAtCheckpoint(2)`);
   await page.waitForTimeout(600);
   const hallState = () => page.evaluate(`(() => { const sc = window.__engine.currentScene; const r = sc.runtime;
-    return { zoom: sc.zoomState.zoom, high: !r.doors.get('airlock-high').enabled, low: !r.doors.get('airlock-low').enabled,
+    return { zoom: sc.camera.zoomState.zoom, high: !r.doors.get('airlock-high').enabled, low: !r.doors.get('airlock-low').enabled,
       offline: r.isGroupOffline('hall'), armed: r.nets.filter((n) => n.def.group === 'hall' && n.armed).length }; })()`);
   let hall = await hallState();
   check(hall.zoom < 0.8 && hall.high && !hall.low, `airlock checkpoint: airlock cycled, camera pulled back (zoom ${hall.zoom.toFixed(2)})`);

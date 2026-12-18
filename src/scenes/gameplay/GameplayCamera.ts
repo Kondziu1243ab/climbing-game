@@ -1,0 +1,161 @@
+import gsap from 'gsap';
+import type { Container } from 'pixi.js';
+import type { AnimClock } from '../../anim/AnimClock';
+import { prefersReducedMotion } from '../../anim/motion';
+import type { Engine } from '../../engine/Engine';
+import type { GameplayRuntime } from '../../game/GameplayRuntime';
+import type { LevelDef } from '../../game/level/LevelDef';
+import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
+import type { Vec2 } from '../../physics/types';
+import { ALL_WORLD, visibleBand, type WorldBand } from '../../render/looks/worldBand';
+import type { LaunchPreview } from './AimView';
+
+/** Extra world pixels shown on each side so the side walls are visible. */
+const SIDE_MARGIN = 16;
+/** World height that always fits on screen (smaller screens zoom out). */
+const MIN_VISIBLE_WORLD_H = 760;
+/** During the chase the screen bottom never shows more than this below the cut-off line. */
+const CHASE_CAMERA_MARGIN = 80;
+/**
+ * During the chase the player sits higher on screen (playtest: "I never saw the bulkheads"):
+ * more of the shaft below is shown, so the closing doors and their glow stay in view.
+ */
+const CHASE_PLAYER_SCREEN_Y = 0.48;
+/** How fast the framing moves to / from the chase layout (1/s). */
+const CHASE_FRAME_RATE = 1.6;
+/** Start menu close-up (O8): extra zoom and where the floor sits on screen (fraction of height). */
+const MENU_ZOOM = 1.5;
+const MENU_FLOOR_Y = 0.74;
+
+/**
+ * The gameplay camera: fits the 450 px channel to the screen, follows the hero (look-ahead while
+ * aiming, chase framing, shake) and layers the scripted zoom, a beat's lean and the start-menu
+ * close-up on top. It places the scene's `world` container and tells the views which world band
+ * is on screen.
+ */
+export class GameplayCamera {
+  /** Camera zoom on top of the fit-to-screen scale (finale zoom-out). */
+  public readonly zoomState = { zoom: 1 };
+  /** Frame lean of a beat toward the scene's window (world px) and its push-in (L9). */
+  public readonly beatCam = { x: 0, y: 0, zoom: 1 };
+  /**
+   * Start-menu framing (plan 03, O8): at 1 the camera frames the level floor close up under the
+   * start menu; tweening it to 0 glides into the normal gameplay camera.
+   */
+  public readonly menuCam = { on: 0 };
+  /** World Y range on screen (plus a margin) in the current frame: views skip work outside it. */
+  public band: WorldBand = ALL_WORLD;
+  public viewWidth = 1;
+  public viewHeight = 1;
+  public worldScale = 1;
+  /** 0 = normal framing, 1 = chase framing (player higher on screen). */
+  public chaseFrame = 0;
+
+  constructor(
+    private readonly engine: Engine,
+    private readonly level: LevelDef,
+    private readonly runtime: GameplayRuntime,
+    private readonly world: Container,
+    private readonly clock: AnimClock,
+  ) {}
+
+  public layout(width: number, height: number): void {
+    this.viewWidth = width;
+    this.viewHeight = height;
+    this.worldScale = Math.min(width / (C.WORLD_WIDTH + SIDE_MARGIN * 2), height / MIN_VISIBLE_WORLD_H);
+    this.world.scale.set(this.worldScale * this.zoomState.zoom);
+  }
+
+  /** World scale on screen now: fit, script zoom, beat zoom and the start-menu close-up. */
+  public viewScale(): number {
+    return this.worldScale * this.zoomState.zoom * this.beatCam.zoom * (1 + (MENU_ZOOM - 1) * this.menuCam.on);
+  }
+
+  /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
+  public get sideMarginWorld(): number {
+    const scale = this.viewScale();
+    // A beat's lean shifts the channel sideways: the wider side decides.
+    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
+  }
+
+  /** After a respawn: the chase framing matches whether the chase is running. */
+  public syncChaseFrame(): void {
+    this.chaseFrame = this.runtime.chase?.running ? 1 : 0;
+  }
+
+  /** A restart replays the script: zoom and lean go back to normal. */
+  public resetScripted(): void {
+    gsap.killTweensOf([this.zoomState, this.beatCam]);
+    Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
+    this.zoomState.zoom = 1;
+  }
+
+  /** Scripted zoom (finale zoom-out, hall); instant on restarts. */
+  public zoomTo(to: number, duration: number, instant: boolean): void {
+    gsap.killTweensOf(this.zoomState);
+    if (instant) this.zoomState.zoom = to;
+    else this.clock.to(this.zoomState, { zoom: to, duration, ease: 'sine.inOut' });
+  }
+
+  /**
+   * L9 (§7, question 3, mixed form): every beat leans the frame a little toward the scene's window;
+   * the big ones (`push`: blackout, lockdown) also push the camera in. Nothing with reduced motion.
+   */
+  public leanBeat(duration: number, target: Vec2 | null, push: boolean): void {
+    gsap.killTweensOf(this.beatCam);
+    if (prefersReducedMotion() || (!target && !push)) return;
+    const player = this.runtime.player.body.position;
+    const lean = push ? 0.4 : 0.25;
+    const max = push ? 70 : 40;
+    const clamp = (v: number) => Math.max(-max, Math.min(max, v));
+    const to = {
+      x: target ? clamp((target.x - player.x) * lean) : 0,
+      y: target ? clamp((target.y - player.y) * lean) : 0,
+      zoom: push ? 1.14 : 1,
+    };
+    const tl = this.clock.sequence();
+    tl.to(this.beatCam, { ...to, duration: Math.min(0.45, duration * 0.4), ease: 'power2.out' }).to(
+      this.beatCam,
+      { x: 0, y: 0, zoom: 1, duration: 0.6, ease: 'sine.inOut' },
+      Math.max(duration, 0.5),
+    );
+  }
+
+  /** Per frame: follows the hero and places the world container; updates `band`. */
+  public update(dt: number, launch: LaunchPreview | null): void {
+    const player = this.runtime.player;
+    const camera = this.engine.camera;
+    // Camera: player at ~70% of the screen, look-ahead while aiming upward.
+    let lookAhead = 0;
+    if (launch && launch.direction.y < 0) {
+      lookAhead = -C.AIM_LOOK_AHEAD_PX * launch.power * -launch.direction.y;
+    }
+    const scale = this.viewScale();
+    this.world.scale.set(scale);
+    const chase = this.runtime.chase;
+    const chaseOn = !!chase && chase.state === 'running';
+    this.chaseFrame += ((chaseOn ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (chaseOn ? 1 : 0.6));
+    const anchorY = C.CAMERA_PLAYER_SCREEN_Y + (CHASE_PLAYER_SCREEN_Y - C.CAMERA_PLAYER_SCREEN_Y) * this.chaseFrame;
+    const belowPlayer = ((1 - anchorY) * this.viewHeight) / this.worldScale;
+    camera.maxY = this.level.floorY - belowPlayer;
+    if (chase && chaseOn) {
+      // The camera never shows the area below the cut-off line: the closing doors push it up.
+      camera.maxY = Math.min(camera.maxY, chase.lineY + CHASE_CAMERA_MARGIN - belowPlayer);
+    }
+    camera.follow(player.body.position.y, dt, lookAhead);
+    const shake = camera.updateShake(dt);
+    // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
+    let viewY = camera.y + this.beatCam.y;
+    const menu = this.menuCam.on;
+    if (menu > 0) {
+      // Under the start menu the floor sits at MENU_FLOOR_Y of the screen (below it: the menu buttons).
+      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * this.viewHeight) / scale;
+      viewY += (menuY - viewY) * menu;
+    }
+    this.world.position.set(
+      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
+      this.viewHeight * anchorY - viewY * scale + shake.offsetY,
+    );
+    this.band = visibleBand(viewY, this.viewHeight, scale, anchorY);
+  }
+}

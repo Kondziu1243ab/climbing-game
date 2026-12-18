@@ -362,8 +362,8 @@ Dwa nowe wpisy `feature` dla poziomu 1, prostym językiem:
 
 ## Postęp
 
-- [ ] A — Struktura katalogów, `LevelModule`, paleta
-- [ ] B — Podział `GameplayScene`, `createLabHazardArt`
+- [x] A — Struktura katalogów, `LevelModule`, paleta
+- [x] B — Podział `GameplayScene`, `createLabHazardArt`
 - [ ] C — Playground i lista testów per poziom
 - [ ] D — Studio oprawy
 - [ ] E — Narzędzia testowe i deweloperskie

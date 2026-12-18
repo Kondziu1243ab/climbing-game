@@ -20,14 +20,11 @@ import { LEVEL1_BACKDROP } from './data/level1Backdrop';
 import { AIRLOCK, HALL, HALL_GROUP, TANK } from './data/level1Map';
 import { LEVEL1 } from './data/level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
+import { createLabHazardArt } from './view/labHazardArt';
 import { LabSurfacesView } from './view/LabSurfacesView';
-import { JetView } from './view/hazards/JetView';
-import { NetArmView } from './view/hazards/NetArmView';
-import { InkCloudView } from './view/hazards/InkCloudView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
-import { FaunaView } from './view/FaunaView';
 import { ChaseArtView } from './view/ChaseArtView';
 import { ShaftFramesView } from './view/ShaftFramesView';
 import { LabDoorArt } from './view/LabDoorArt';
@@ -37,9 +34,6 @@ import { ShotHintView } from '../../ui/ShotHintView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './data/level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import { SensorView } from './view/hazards/SensorView';
-import { WireView } from './view/hazards/WireView';
-import { ClampView } from './view/hazards/ClampView';
 import { StartMenuOverlay } from '../../ui/StartMenuOverlay';
 import { getSelectedOctopusSkin } from '../../game/entities/skins';
 
@@ -162,19 +156,12 @@ export class Level1Laboratorium extends GameplayScene {
       }));
     }
     this.useSurfacesArt(new LabSurfacesView(LEVEL1, engine.textures, this.worldClock, C.WORLD_WIDTH));
-    this.useHazardArt(new JetView(this.runtime.jets, engine.textures, this.vfx));
-    this.useHazardArt(new NetArmView(this.runtime.nets, engine.textures, this.worldClock, this.vfx, HALL_GROUP));
-    this.useHazardArt(new InkCloudView(this.runtime.inkClouds, engine.textures));
-    this.useHazardArt(new ClampView(this.runtime.clamps, engine.textures, this.vfx));
-    this.useHazardArt(new WireView(this.runtime.wires, engine.textures, this.vfx));
-    this.useHazardArt(new SensorView(this.runtime.sensors, this.runtime.nets, engine.textures, this.vfx, C.WORLD_WIDTH / 2));
     // Intake fans of the hall suction: in the airlock's wall blocks right under the hall floor.
     const fans = [
       { x: AIRLOCK.left / 2, y: HALL.bottom + 45 },
       { x: (AIRLOCK.right + C.WORLD_WIDTH) / 2, y: HALL.bottom + 45 },
     ];
-    const online = (group: string) => !this.runtime.isGroupOffline(group);
-    this.useHazardArt(new FaunaView(LEVEL1.zones, this.runtime.shrimps, fans, engine.textures, this.vfx, online));
+    for (const view of createLabHazardArt({ runtime: this.runtime, textures: engine.textures, clock: this.worldClock, vfx: this.vfx, machinesGroup: HALL_GROUP, zones: LEVEL1.zones, fans })) this.useHazardArt(view);
     const next = onNext ?? onBack;
     this.overlay = new LevelCompleteOverlay(
       () => {
