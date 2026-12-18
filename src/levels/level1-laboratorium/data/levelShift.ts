@@ -98,6 +98,7 @@ export function shiftLevel(def: LevelDef, fn: ShiftFn): LevelDef {
     sensors: def.sensors?.map((s) => ({ ...s, pos: sy(s.pos, fn) })),
     wires: def.wires?.map((w) => shiftWire(w, fn)),
     clamps: def.clamps?.map((c) => ({ ...c, y: fn(c.y) })),
+    platforms: def.platforms?.map((m) => ({ ...m, from: sy(m.from, fn), to: sy(m.to, fn) })),
     chase: def.chase ? { ...def.chase, triggerY: fn(def.chase.triggerY), stopY: fn(def.chase.stopY) } : undefined,
     noDownwardKnockback: def.noDownwardKnockback?.map((z) => ({ top: fn(z.top), bottom: fn(z.bottom) })),
   };

@@ -7,6 +7,7 @@ import { InkCloud } from './hazards/InkCloud';
 import { LAB_CONSTANTS as L } from './hazards/labConstants';
 import { LiveWire } from './hazards/LiveWire';
 import { GroupSensor } from './hazards/GroupSensor';
+import { MovingPlatform } from './hazards/MovingPlatform';
 import { NetArm } from './hazards/NetArm';
 import { SideClamp } from './hazards/SideClamp';
 import { Shrimp } from './entities/Shrimp';
@@ -98,6 +99,9 @@ export class GameplayRuntime {
   private readonly offlineGroups = new Set<string>();
   public readonly wires: LiveWire[] = [];
   public readonly clamps: SideClamp[] = [];
+  public readonly platforms: MovingPlatform[] = [];
+  /** The solid the player is attached to (a moving platform carries the player along). */
+  private attachedCollider: Collider | null = null;
   public readonly inkClouds: InkCloud[] = [];
   public readonly chase: BulkheadChase | null;
   public readonly checkpoints: CheckpointTracker;
@@ -224,6 +228,7 @@ export class GameplayRuntime {
     for (const jet of this.jets) jet.update(worldDt);
     for (const wire of this.wires) wire.update(worldDt);
     for (const clamp of this.clamps) clamp.update(worldDt);
+    this.updatePlatforms(worldDt);
     for (const shrimp of this.shrimps) shrimp.update(worldDt);
     this.updateInkAndNets(worldDt);
 
@@ -304,6 +309,8 @@ export class GameplayRuntime {
     this.offlineGroups.clear();
     for (const wire of this.wires) wire.reset();
     for (const clamp of this.clamps) clamp.reset();
+    for (const platform of this.platforms) platform.reset();
+    this.attachedCollider = null;
     this.inkClouds.length = 0;
     this.chase?.reset();
     this.resetScript(point.spawn.y, options.intro ?? false);
@@ -431,6 +438,35 @@ export class GameplayRuntime {
       this.physics.addCollider(clamp.left);
       this.physics.addCollider(clamp.right);
     });
+    (level.platforms ?? []).forEach((def, i) => {
+      const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
+      this.platforms.push(platform);
+      this.physics.addCollider(platform.collider);
+    });
+  }
+
+  /**
+   * Moves the platforms; a player attached to one rides along (the body is moved by the platform's
+   * step before the physics step). A platform that slides into an attached player pushes it off.
+   */
+  private updatePlatforms(dt: number): void {
+    const body = this.player.body;
+    if (body.state !== 'ATTACHED') this.attachedCollider = null;
+    for (const platform of this.platforms) {
+      platform.update(dt);
+      if (this.attachedCollider === platform.collider) {
+        body.position.x += platform.delta.x;
+        body.position.y += platform.delta.y;
+      }
+    }
+  }
+
+  /** Starts a lift by its id (script action); returns whether a lift was found. */
+  public startPlatform(id: string): boolean {
+    const platform = this.platforms.find((p) => p.id === id);
+    if (!platform) return false;
+    platform.start();
+    return true;
   }
 
   /** Shorts a group sensor: its nets retract for good and its currents stop (until a restart). */
@@ -567,6 +603,7 @@ export class GameplayRuntime {
   }
 
   private onAttached(contact: ContactEvent): void {
+    this.attachedCollider = contact.collider;
     this.player.onAttached();
     this.events.attached?.(contact);
     if (contact.collider === this.finishCollider && !this.finished) {

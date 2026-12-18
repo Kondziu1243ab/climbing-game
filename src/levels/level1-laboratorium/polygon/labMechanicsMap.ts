@@ -43,8 +43,8 @@ function norm(x: number, y: number): Vec2 {
   return { x: x / len, y: y / len };
 }
 
-const TOP_Y = -7200;
-const FINISH = rect(130, -7100, 190, 24);
+const TOP_Y = -8000;
+const FINISH = rect(130, -7900, 190, 24);
 /** Machine group of the group-sensor station (arms + suction). */
 export const LAB_MACHINES_GROUP = 'polygon-machines';
 
@@ -57,7 +57,8 @@ const SECTIONS: SectionDef[] = [
   { id: 'blackout', bottom: -3800, top: -4560, spawn: onTop(225, -3840), spawnNormal: UP },
   { id: 'chase', bottom: -4560, top: -5800, spawn: onTop(225, -4600), spawnNormal: UP },
   { id: 'machines', bottom: -5800, top: -6800, spawn: onTop(225, -5840), spawnNormal: UP },
-  { id: 'finish', bottom: -6800, top: TOP_Y, spawn: onTop(225, -6840), spawnNormal: UP },
+  { id: 'platforms', bottom: -6800, top: -7600, spawn: onTop(225, -6840), spawnNormal: UP },
+  { id: 'finish', bottom: -7600, top: TOP_Y, spawn: onTop(225, -7640), spawnNormal: UP },
 ];
 
 const CHECKPOINTS: CheckpointDef[] = SECTIONS.map((s) => ({
@@ -144,9 +145,15 @@ export const LAB_MECHANICS_MAP: LevelDef = {
     S(0, -6600, 90, 20),
     S(340, -6700, 110, 20),
 
-    // 9. Finish
+    // 9. Moving platforms: a shuttle across the channel, a ledge on the right, a vertical shuttle
     S(150, -6840, 150, 20),
-    ...walls(TOP_Y, -6800, 'SAFE_STICKY'),
+    ...walls(-7600, -6800, 'SAFE_STICKY'),
+    S(340, -7260, 110, 20),
+    S(0, -7400, 90, 20),
+
+    // 10. Finish
+    S(150, -7640, 150, 20),
+    ...walls(TOP_Y, -7600, 'SAFE_STICKY'),
     S(-40, TOP_Y - 40, 530, 40),
     { shape: FINISH, surface: 'SAFE_STICKY' },
   ],
@@ -190,6 +197,13 @@ export const LAB_MECHANICS_MAP: LevelDef = {
   clamps: [
     { y: -3300, height: 36, gap: 120 },
     { y: -3520, height: 36, gap: 96, offset: 1.4 },
+  ],
+
+  platforms: [
+    // Across the channel above the landing; stands 1.2 s at each end and trembles before it leaves
+    { id: 'polygon-shuttle', kind: 'shuttle', from: { x: 60, y: -7060 }, to: { x: 280, y: -7060 }, w: 110, h: 16, travel: 2.2, dwell: 1.2 },
+    // Up and down between the ledges near the top
+    { id: 'polygon-elevator', kind: 'shuttle', from: { x: 170, y: -7330 }, to: { x: 170, y: -7520 }, w: 110, h: 16, travel: 2, dwell: 1.4, offset: 1.1 },
   ],
 
   chase: { triggerY: -4680, stopY: -5600 },

@@ -42,32 +42,34 @@ Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920
 
 ## 2. Etap P — Ruchome platformy (nowa mechanika)
 
+**Stan:** logika, runtime, walidacja, szczeliny, widok greybox, poligon i wpis na liście testów są zrobione. Zostają: taśmociąg, boty przejezdności dla platform wymaganych, widoki docelowe i animacje w Studio.
+
 ### 2.1. Logika (`game/hazards/MovingPlatform.ts`, bez PixiJS)
-- Kinematyczna bryła prostokątna (`SAFE_STICKY` albo `NON_STICKY`) poruszająca się po odcinku `a → b` (lub po łamanej), z postojami na końcach.
-- Cykl na wzór `CycleTimeline`: `stop A → ruch → stop B → ruch`, `offset`, mnożnik trudności (na łatwym dłuższe postoje i wolniejszy ruch).
-- Easing ruchu z `game/hazards/easing.ts` (ruszanie i hamowanie, żeby było czytelnie).
-- **Przyssany gracz jedzie z platformą**: runtime przesuwa ciało o deltę platformy w każdym kroku (`ATTACHED` dziś nie rusza się wcale). Zeskok ma prędkość własną gracza; platforma nie dodaje impulsu (przewidywalność toru kropek).
-- Platforma najeżdżająca na gracza wypycha go (`resolveAttachedOverlap` działa już dla trzonów siatek). Platforma **nigdy nie miażdży**: jeśli nie ma gdzie wypchnąć, zatrzymuje się.
-- Telegraph: przed ruszeniem 0,4 s drgania i dźwięk (`platform_start`), na końcu toru ograniczniki.
-- Warianty danych (`LevelDef.platforms?: MovingPlatformDef[]`):
-  - `shuttle` — w poziomie lub w pionie między dwoma punktami (wózek, pływak, suwnica);
-  - `lift` — jednorazowy przejazd uruchamiany skryptem (winda towarowa, klatka w szybie);
-  - `conveyor` — taśmociąg: bryła stoi, ale przyssany gracz przesuwa się wzdłuż niej; na końcu taśmy odpada (detach).
-- Walidacja (`validateLevel`): tor platformy nie przecina ścian, w każdym punkcie toru zostaje prześwit ≥ średnica gracza, postoje ≥ 0,8 s.
+- [x] Kinematyczna bryła prostokątna (`SAFE_STICKY` albo `NON_STICKY`) na prostym torze `from → to`. Dwa rodzaje:
+  - `shuttle` — jeździ tam i z powrotem: postój w A → jazda → postój w B → jazda;
+  - `lift` — czeka w A, jedzie raz po `startPlatform(id)` (akcja skryptu, Etap T) i zostaje w B.
+- [x] Łagodny ruch (`easeInOutSine`), przesunięcie startu (`offset`), mnożnik trudności skraca postoje i jazdy, ale postój nie spada poniżej 0,8 s, a jazda poniżej 1 s.
+- [x] Telegraph: 0,45 s drgania przed każdą jazdą (`phase = 'telegraph'`).
+- [x] Przyssany gracz jedzie z platformą (runtime pamięta bryłę, do której gracz się przyssał, i przesuwa go o ruch platformy przed krokiem fizyki). Zeskok ma tylko własną prędkość gracza, więc tor kropek zostaje przewidywalny.
+- [x] Platforma najeżdżająca na przyssanego gracza odpycha go (`resolveAttachedOverlap`), nie zgniata.
+- [x] Restart (`respawn`) ustawia platformy w pozycji początkowej.
+- [x] Walidacja: unikalne id, winda ma id, postój ≥ 0,8 s, tor ma długość, a prostokąt przesunięty wzdłuż toru nigdzie nie wchodzi w ścianę ani półkę.
+- [x] Szczeliny (`shiftLevel`) przesuwają platformy razem z resztą poziomu.
+- [ ] **Taśmociąg** (`conveyor`): bryła stoi, a przyssany gracz przesuwa się wzdłuż niej; na końcu taśmy odpada. Do zrobienia razem z Halą Maszyn (W4).
 
 ### 2.2. Widoki
-- Greybox: prostokąt w kolorze powierzchni + szyna/tor kreską + strzałka kierunku.
-- Docelowa: tekstury `lab/platform/*` w `TextureFactory` (wózek, pływak, suwnica z hakiem, taśma z przesuwanym wzorem, klatka windy), kolory z `labPalette`. Nowa grupa w `GROUP_LABELS`. Animacje ruchu na `worldClock`.
-- Studio: platformy w przeglądarce animacji (prawdziwa logika + widok).
+- [x] Greybox (`HazardsGreyboxView`): płyta w kolorze powierzchni, przerywana szyna z ogranicznikami, strzałki kierunku, drżenie w poprzek kierunku jazdy przed ruszeniem. W trybie Docelowa na razie też rysuje je greybox (rodzaj `platforms` w kontrakcie `HazardArt` jest gotowy do podmiany).
+- [ ] Docelowa: tekstury `lab/platform/*` w `TextureFactory` (wózek, pływak, suwnica z hakiem, taśma, klatka windy), kolory z `labPalette`, nowa grupa w `GROUP_LABELS`, animacje na `worldClock` (część Etapu T3).
+- [ ] Studio: platformy w przeglądarce animacji.
 
 ### 2.3. Boty przejezdności
-- `reachability`: platformy traktowane zachowawczo — sprawdzamy trasę z platformą stojącą w **każdym** punkcie postoju (A i B), osobno. Sekcja musi być przejezdna w obu położeniach albo ma bezpieczną ścianę obok.
-- `routeReplay`: czeka na postój platformy przed strzałem na nią i jedzie z nią, gdy jest przyssany.
-- Testy: jednostkowe `MovingPlatform` (cykl, przesuwanie gracza, brak miażdżenia, taśma), walidacja, poligon.
+- Na razie bot (`reachability`) **ignoruje platformy** (to logika tylko dla stałych brył), więc każda sekcja musi być przejezdna bez nich; platformy są wygodnym skrótem i dodatkowym wyzwaniem. Gdy pojawi się odcinek, którego bez platformy nie da się przejść (np. winda), bot dostanie: trasę liczoną przy platformie stojącej w każdym z postojów (A i B) oraz `routeReplay` czekający na postój.
+- [x] Testy jednostkowe `MovingPlatform` (cykl, telegraph, przesunięcia, winda, offset, trudność), runtime (przewożenie, restart, nieznane id) i walidacja.
+- [x] `npm test` 340/340, `npm run test:slow` 9/9, `npm run smoke:devtools` i `smoke:level` bez błędów.
 
 ### 2.4. Poligon i testy ręczne
-- Poligon mechanik (`level1-laboratorium/polygon/`): plac z każdym wariantem.
-- Wpis `feature` w `playtests.ts`: „Wskocz na jadący wózek, przejedź, zeskocz w trakcie jazdy; sprawdź, czy kropki toru pokazują dobrze, gdzie polecisz”.
+- [x] Poligon mechanik: nowa sekcja „RUCHOME PLATFORMY” (wózek poziomy w poprzek kanału, wózek pionowy przy końcu, półki do zeskoku), meta przesunięta wyżej.
+- [x] Wpis `feature` w `playtests.ts`: „Ruchome platformy: wózek poziomy i pionowy” (start, kroki, na co patrzeć, co zgłosić).
 
 ---
 

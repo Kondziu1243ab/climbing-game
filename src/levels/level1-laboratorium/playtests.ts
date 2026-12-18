@@ -9,6 +9,30 @@ import type { Playtest } from '../types';
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
+    id: 'moving-platforms',
+    kind: 'feature',
+    added: '2026-12-18',
+    title: 'Ruchome platformy: wózek poziomy i pionowy',
+    startSection: 0,
+    startLabel: 'Poligon mechanik, sekcja „Ruchome platformy”',
+    steps: [
+      'Wejdź w „Poligon mechanik” (lista testów → Poziom 1) i przejdź do sekcji „RUCHOME PLATFORMY” (przycisk następnej sekcji albo sekcje wybierane z menu narzędzi).',
+      'Wskocz na szary wózek, który jeździ w poprzek kanału. Zanim ruszy, chwilę drży. Zostań na nim przyssany i przejedź na drugą stronę.',
+      'Zeskocz z wózka w trakcie jazdy na półkę po prawej. Obejrzyj kropki toru: pokazują, gdzie naprawdę polecisz?',
+      'Spróbuj wskoczyć na wózek, kiedy jedzie, i kiedy stoi na końcu toru.',
+      'Wskocz na wózek pionowy bliżej góry, przejedź w górę i w dół, zeskocz na półkę lub na ostatnią platformę.',
+      'Zgiń na platformie albo zrestartuj (przycisk ↻) w trakcie jazdy i sprawdź, czy wózki wracają na swoje miejsca.',
+    ],
+    check: [
+      'Wiesz, kiedy wózek ruszy: drży przed jazdą i widać strzałki kierunku oraz szynę.',
+      'Przyssany Oktuś jedzie razem z wózkiem i nie ześlizguje się ani nie drga.',
+      'Wózek nigdy nie zgniata ani nie wpycha Oktusia w ścianę. Jeśli najedzie na niego z boku, po prostu go odpycha.',
+      'Zeskok z jadącego wózka jest przewidywalny (kropki torów się zgadzają).',
+      'Na trudniejszych poziomach wózki jeżdżą szybciej, ale zawsze zostaje czas, żeby wskoczyć.',
+    ],
+    report: 'Czy wózek jedzie za szybko albo za wolno? Czy czas postoju na końcu wystarcza na wskoczenie? Czy zdarzyło się, że Oktuś spadł z wózka bez powodu albo utknął w ścianie?',
+  },
+  {
     id: 'scientist-closeup',
     kind: 'feature',
     added: '2026-12-18',

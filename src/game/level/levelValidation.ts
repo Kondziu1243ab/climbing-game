@@ -2,6 +2,7 @@ import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { PhysicsWorld } from '../../physics/PhysicsWorld';
 import type { PhysicsBody, Vec2 } from '../../physics/types';
 import { validateDepthStops } from './depthMapping';
+import { MIN_PLATFORM_DWELL_S } from '../hazards/MovingPlatform';
 import type { LevelDef } from './LevelDef';
 
 /** Physics world with only the level's static solids (no moving hazards). */
@@ -101,6 +102,41 @@ export function validateLevel(level: LevelDef): string[] {
   for (const zone of level.zones) if (zone.kind === 'directional' && zone.group) machineGroups.add(zone.group);
   for (const group of sensorGroups) if (!machineGroups.has(group)) problems.push(`sensor group ${group} controls nothing`);
   for (const group of machineGroups) if (!sensorGroups.has(group)) problems.push(`machine group ${group} has no sensor`);
+  problems.push(...validatePlatforms(level));
   if (!(level.topY < level.floorY)) problems.push('topY must be above floorY');
+  return problems;
+}
+
+/** Moving platforms: unique ids, sensible timing, and a track that never runs into a wall. */
+function validatePlatforms(level: LevelDef): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  (level.platforms ?? []).forEach((p, i) => {
+    const name = `platform ${p.id ?? i}`;
+    if (p.id) {
+      if (ids.has(p.id)) problems.push(`${name}: duplicate id`);
+      ids.add(p.id);
+    }
+    if (p.kind === 'lift' && !p.id) problems.push(`${name}: a lift needs an id (the script starts it)`);
+    if (!(p.travel > 0)) problems.push(`${name}: travel time must be positive`);
+    if (p.kind === 'shuttle' && (p.dwell ?? MIN_PLATFORM_DWELL_S) < MIN_PLATFORM_DWELL_S) {
+      problems.push(`${name}: dwell shorter than ${MIN_PLATFORM_DWELL_S} s`);
+    }
+    if (p.from.x === p.to.x && p.from.y === p.to.y) problems.push(`${name}: the track has no length`);
+    // The platform's rectangle swept along the track must stay clear of every rectangular solid.
+    const steps = 40;
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      const x = p.from.x + (p.to.x - p.from.x) * u;
+      const y = p.from.y + (p.to.y - p.from.y) * u;
+      const hit = level.solids.find(
+        (s) => s.shape.kind === 'rect' && x < s.shape.x + s.shape.w && x + p.w > s.shape.x && y < s.shape.y + s.shape.h && y + p.h > s.shape.y,
+      );
+      if (hit) {
+        problems.push(`${name}: the track runs into a solid at ${Math.round(u * 100)} % of its length`);
+        break;
+      }
+    }
+  });
   return problems;
 }

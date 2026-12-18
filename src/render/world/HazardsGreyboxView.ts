@@ -3,6 +3,7 @@ import type { BubbleJet } from '../../game/hazards/BubbleJet';
 import type { GroupSensor } from '../../game/hazards/GroupSensor';
 import { LAB_CONSTANTS as L } from '../../game/hazards/labConstants';
 import type { LiveWire } from '../../game/hazards/LiveWire';
+import type { MovingPlatform } from '../../game/hazards/MovingPlatform';
 import type { NetArm } from '../../game/hazards/NetArm';
 import type { SideClamp } from '../../game/hazards/SideClamp';
 import type { GameplayRuntime } from '../../game/GameplayRuntime';
@@ -61,6 +62,8 @@ export class HazardsGreyboxView {
   private readonly staticG = { jets: new Graphics(), nets: new Graphics(), wires: new Graphics(), clamps: new Graphics() };
   /** Kinds drawn by art views instead (plan 03, K): skipped here. */
   public skip: ReadonlySet<HazardKind> = new Set();
+  /** Moving platforms: solid world geometry, so they sit under the blackout like the static solids. */
+  private readonly platformsG = new Graphics();
   private readonly dynamicG = new Graphics();
   private readonly inkG = new Graphics();
   private readonly debugG = new Graphics();
@@ -71,7 +74,7 @@ export class HazardsGreyboxView {
   public drawnCount = 0;
 
   constructor(private readonly runtime: GameplayRuntime) {
-    this.unlit.addChild(this.staticG.jets, this.staticG.nets, this.staticG.wires, this.staticG.clamps);
+    this.unlit.addChild(this.staticG.jets, this.staticG.nets, this.staticG.wires, this.staticG.clamps, this.platformsG);
     this.lit.addChild(this.inkG, this.dynamicG, this.debugG);
     this.drawStatic();
     this.measureExtents();
@@ -96,6 +99,9 @@ export class HazardsGreyboxView {
       return visible;
     };
     this.drawnCount = 0;
+    this.platformsG.visible = !skip.has('platforms');
+    const pg = this.platformsG.clear();
+    if (!skip.has('platforms')) for (const platform of this.runtime.platforms) if (shown(platform)) this.drawPlatform(pg, platform);
     if (!skip.has('jets')) for (const jet of this.runtime.jets) if (shown(jet)) this.drawJet(g, jet);
     if (!skip.has('nets')) for (const net of this.runtime.nets) if (shown(net)) this.drawNet(g, net);
     if (!skip.has('sensors')) for (const sensor of this.runtime.sensors) if (shown(sensor)) this.drawGroupSensor(g, sensor);
@@ -148,6 +154,7 @@ export class HazardsGreyboxView {
     }
     for (const wire of this.runtime.wires) set(wire, wire.a.y, wire.b.y);
     for (const clamp of this.runtime.clamps) set(clamp, clamp.def.y - 12, clamp.def.y + clamp.def.height + 12);
+    for (const platform of this.runtime.platforms) set(platform, platform.def.from.y, platform.def.to.y, platform.def.from.y + platform.def.h, platform.def.to.y + platform.def.h);
   }
 
   private drawStatic(): void {
@@ -199,6 +206,39 @@ export class HazardsGreyboxView {
       const a = wire.a;
       g.roundRect(a.x - 9, a.y - 7, 18, 14, 3).fill({ color: 0x1f2937 }).stroke({ width: 1.5, color: WARN_YELLOW });
     }
+  }
+
+  /**
+   * Greybox platform: a slab in its surface colour on a dashed rail, with chevrons showing the
+   * direction. It trembles in the telegraph (before every ride), never by colour alone.
+   */
+  private drawPlatform(g: Graphics, platform: MovingPlatform): void {
+    const { def, shape } = platform;
+    const colors = SURFACE_COLORS[platform.collider.surface];
+    const half = { x: def.w / 2, y: def.h / 2 };
+    const a = { x: def.from.x + half.x, y: def.from.y + half.y };
+    const b = { x: def.to.x + half.x, y: def.to.y + half.y };
+    dashedLine(g, a, b, 6, 8).stroke({ width: 2, color: STEEL, alpha: 0.5 });
+    // End stops of the rail
+    for (const p of [a, b]) g.circle(p.x, p.y, 4).fill({ color: STEEL_DARK }).stroke({ width: 1.5, color: STEEL });
+    // Trembles across the direction of travel.
+    const shake = platform.phase === 'telegraph' ? Math.sin(this.elapsed * 60) * (1 + 2 * platform.telegraphProgress) : 0;
+    const horizontal = Math.abs(def.to.x - def.from.x) >= Math.abs(def.to.y - def.from.y);
+    const x = shape.x + (horizontal ? 0 : shake);
+    const y = shape.y + (horizontal ? shake : 0);
+    g.rect(x, y, shape.w, shape.h).fill({ color: colors.fill }).stroke({ width: 1.5, color: colors.stroke, alignment: 1 });
+    // Chevrons toward the next stop
+    const toward = platform.u < 0.5 || (def.kind === 'lift' && platform.u < 1) ? b : a;
+    const here = { x: x + half.x, y: y + half.y };
+    const len = Math.hypot(toward.x - here.x, toward.y - here.y) || 1;
+    const ux = (toward.x - here.x) / len;
+    const uy = (toward.y - here.y) / len;
+    for (const k of [-1, 0, 1]) {
+      const cx = here.x + ux * k * 12;
+      const cy = here.y + uy * k * 12;
+      g.moveTo(cx - ux * 4 - uy * 4, cy - uy * 4 + ux * 4).lineTo(cx + ux * 3, cy + uy * 3).lineTo(cx - ux * 4 + uy * 4, cy - uy * 4 - ux * 4);
+    }
+    g.stroke({ width: 1.5, color: platform.phase === 'telegraph' ? WARN_YELLOW : STEEL, alpha: platform.phase === 'telegraph' ? 1 : 0.7 });
   }
 
   private drawJet(g: Graphics, jet: BubbleJet): void {
