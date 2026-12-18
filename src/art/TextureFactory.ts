@@ -1,9 +1,15 @@
 import { Container, Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { packShelves } from './atlasPacking';
-import { drawnSource } from './drawnAssets';
+import { DRAWN_OVERSAMPLE, drawnSource } from './drawnAssets';
 
 /** Which version of a piece: the code-drawn one or the hand-drawn replacement. */
 export type ArtVersion = 'code' | 'drawn';
+
+/** A baked texture and the render texture it was made from (both owned by the factory). */
+interface Baked {
+  source: Texture;
+  texture: Texture;
+}
 
 /**
  * Logical size limit of one atlas. At resolution 2 that is 4096 device px, the safe maximum on
@@ -42,12 +48,12 @@ export interface TextureEntry {
  * baked instead of `build`, in the same frame, so the anchor and the size stay the same.
  */
 export class TextureFactory {
-  private readonly baked = new Map<string, { source: Texture; texture: Texture }>();
-  private readonly atlases = new Map<string, { source: Texture; pieces: Map<string, Texture> }>();
+  private readonly baked = new Map<string, Baked>();
+  private readonly atlases = new Map<string, { source: Texture; pieces: Map<string, Texture>; oversampled: Map<string, Baked> }>();
   /** How each texture was made (key → code builder and frame), so the Studio can bake either version. */
   private readonly recipes = new Map<string, { build: () => Container; frame: Rectangle | undefined }>();
   /** Studio previews of one version (`code:key` / `drawn:key`); not listed in `entries`. */
-  private readonly previews = new Map<string, { source: Texture; texture: Texture }>();
+  private readonly previews = new Map<string, Baked>();
 
   /** @param resolution texture resolution; defaults to the renderer's (crisp at the screen's DPR). */
   constructor(
@@ -87,7 +93,7 @@ export class TextureFactory {
     if (cached) return cached.texture;
     this.recipes.set(key, { build, frame });
     const drawn = drawnSource(key);
-    const baked = drawn ? this.render(drawn.build, frame ?? drawn.frame ?? undefined) : this.render(build, frame);
+    const baked = drawn ? this.render(drawn.build, frame ?? drawn.frame ?? undefined, DRAWN_OVERSAMPLE) : this.render(build, frame);
     this.baked.set(key, baked);
     return baked.texture;
   }
@@ -107,20 +113,20 @@ export class TextureFactory {
     else {
       const drawn = drawnSource(key);
       if (!drawn) return null;
-      baked = this.render(drawn.build, recipe.frame ?? drawn.frame ?? undefined);
+      baked = this.render(drawn.build, recipe.frame ?? drawn.frame ?? undefined, DRAWN_OVERSAMPLE);
     }
     this.previews.set(id, baked);
     return baked.texture;
   }
 
-  private render(build: () => Container, frame: Rectangle | undefined): { source: Texture; texture: Texture } {
+  private render(build: () => Container, frame: Rectangle | undefined, oversample = 1): Baked {
     const target = build();
     // `frame` must be a Rectangle instance (a plain object throws at runtime).
     const region = frame ?? target.getLocalBounds().rectangle.clone();
     const source = this.renderer.generateTexture({
       target,
       frame: region,
-      resolution: this.resolution ?? this.renderer.resolution,
+      resolution: (this.resolution ?? this.renderer.resolution) * oversample,
       antialias: true,
     });
     target.destroy({ children: true });
@@ -140,16 +146,25 @@ export class TextureFactory {
     const cached = this.atlases.get(name);
     if (cached) return cached.pieces;
 
+    // Hand-drawn pieces are baked on their own at a higher resolution; the rest share the atlas.
+    const oversampled = new Map<string, Baked>();
+    const packable: AtlasEntry[] = [];
+    for (const entry of entries) {
+      this.recipes.set(entry.key, { build: entry.build, frame: entry.frame });
+      const drawn = drawnSource(entry.key);
+      if (drawn) oversampled.set(entry.key, this.render(drawn.build, entry.frame, DRAWN_OVERSAMPLE));
+      else packable.push(entry);
+    }
+
     const packed = packShelves(
-      entries.map((e) => ({ key: e.key, width: e.frame.width, height: e.frame.height })),
+      packable.map((e) => ({ key: e.key, width: e.frame.width, height: e.frame.height })),
       ATLAS_MAX,
       ATLAS_MAX,
     );
     const sheet = new Container();
-    for (const entry of entries) {
+    for (const entry of packable) {
       const slot = packed.rects.get(entry.key)!;
-      this.recipes.set(entry.key, { build: entry.build, frame: entry.frame });
-      const piece = (drawnSource(entry.key)?.build ?? entry.build)();
+      const piece = entry.build();
       // The piece's frame origin lands on its slot.
       const holder = new Container();
       holder.position.set(slot.x - entry.frame.x, slot.y - entry.frame.y);
@@ -168,7 +183,8 @@ export class TextureFactory {
     sheet.destroy({ children: true });
 
     const pieces = new Map<string, Texture>();
-    for (const entry of entries) {
+    for (const [key, baked] of oversampled) pieces.set(key, baked.texture);
+    for (const entry of packable) {
       const slot = packed.rects.get(entry.key)!;
       pieces.set(
         entry.key,
@@ -180,7 +196,7 @@ export class TextureFactory {
         }),
       );
     }
-    this.atlases.set(name, { source, pieces });
+    this.atlases.set(name, { source, pieces, oversampled });
     return pieces;
   }
 
@@ -197,7 +213,11 @@ export class TextureFactory {
     if (atlas) {
       for (const [pieceKey, piece] of atlas.pieces) {
         this.forget(pieceKey);
-        piece.destroy(false);
+        if (!atlas.oversampled.has(pieceKey)) piece.destroy(false);
+      }
+      for (const baked of atlas.oversampled.values()) {
+        baked.texture.destroy(false);
+        baked.source.destroy(true);
       }
       atlas.source.destroy(true);
       this.atlases.delete(key);

@@ -1,19 +1,26 @@
-import { Graphics, Rectangle } from 'pixi.js';
+import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 
 /**
  * Hand-drawn replacements of the code-drawn art (plan 03, stage Q).
  *
  * A drawing is an SVG file in `assets/drawn/`, named after the texture key it replaces:
- * `assets/drawn/fauna/shrimp.svg` replaces `fauna/shrimp`. Adding the file is the whole swap: the
- * `TextureFactory` bakes the drawing instead of the code version, at the same resolution and anchor.
+ * `assets/drawn/fauna/shrimp.svg` replaces `fauna/shrimp`. Adding the file is the whole swap.
  *
- * Rules for a drawing (it is parsed by PixiJS `Graphics.svg()`, so it stays vector until baked):
- * - `viewBox` = the texture frame in drawing space, e.g. `viewBox="-23 -10 50 20"`; coordinates are
- *   the same as in the code version, so (0, 0) is the anchor and the swap does not move the element;
- * - only `path`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, `g`, gradients in `defs`,
- *   styling by attributes; no `transform`, `<style>`, `<text>`, `<image>`, masks or filters.
+ * - The file's `viewBox` is the texture frame in drawing space (the same frame as the code version,
+ *   so (0, 0) stays the anchor and the element does not move).
+ * - The SVG is rasterised by the browser at its own size (`width`/`height` attributes) into a canvas,
+ *   so filters, clips, gradients and `<use>` all work. `preloadDrawnAssets()` does this once, from
+ *   the preloader; the factory then bakes it like any other piece.
+ * - Until a drawing is loaded (or if it fails to load) its key falls back to the code version.
  */
-const FILES = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?raw', import: 'default', eager: true });
+/**
+ * Extra resolution for baking a drawing (on top of the renderer's). The code art is vector at the
+ * screen's density; a drawing is a bitmap, so it is baked sharper, to stay crisp at the Studio's 8×.
+ */
+export const DRAWN_OVERSAMPLE = 4;
+
+const RAW = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?raw', import: 'default', eager: true });
+const URLS = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?url', import: 'default', eager: true });
 
 /** Texture key of a drawing's file path (`…/assets/drawn/fauna/shrimp.svg` → `fauna/shrimp`). */
 export function keyOfDrawnFile(path: string): string {
@@ -22,10 +29,8 @@ export function keyOfDrawnFile(path: string): string {
 
 /** The manifest: texture key → file of the drawing (relative to `assets/drawn/`). */
 export const DRAWN_ASSETS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.keys(FILES).map((path) => [keyOfDrawnFile(path), `${keyOfDrawnFile(path)}.svg`]),
+  Object.keys(RAW).map((path) => [keyOfDrawnFile(path), `${keyOfDrawnFile(path)}.svg`]),
 );
-
-const MARKUP = new Map(Object.entries(FILES).map(([path, svg]) => [keyOfDrawnFile(path), svg]));
 
 /** The frame a drawing declares in its `viewBox`, or null when it has none. */
 export function parseViewBox(svg: string): Rectangle | null {
@@ -36,11 +41,70 @@ export function parseViewBox(svg: string): Rectangle | null {
   return new Rectangle(x, y, width, height);
 }
 
-/** How to draw `key` from its drawing (a builder for `TextureFactory`), or null while there is none. */
-export function drawnSource(key: string): { build: () => Graphics; frame: Rectangle | null } | null {
-  const svg = MARKUP.get(key);
-  if (!svg) return null;
-  return { build: () => new Graphics().svg(svg), frame: parseViewBox(svg) };
+/** The frame of the drawing for `key` (from its viewBox), or null while there is none. */
+export function drawnFrame(key: string): Rectangle | null {
+  const path = Object.keys(RAW).find((p) => keyOfDrawnFile(p) === key);
+  return path ? parseViewBox(RAW[path]) : null;
+}
+
+const loaded = new Map<string, Texture>();
+
+/** Rasterises one SVG file at its own size (browser SVG rendering, full feature set). */
+async function rasterize(url: string): Promise<Texture> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('no 2D canvas context');
+  context.drawImage(image, 0, 0);
+  return Texture.from(canvas);
+}
+
+/**
+ * Loads every drawing as a texture (preloader step). A file that fails to load is skipped, so its
+ * key keeps the code version. Safe to call again: loaded drawings are not loaded twice.
+ */
+export async function preloadDrawnAssets(): Promise<void> {
+  await Promise.all(
+    Object.keys(URLS).map(async (path) => {
+      const key = keyOfDrawnFile(path);
+      if (loaded.has(key)) return;
+      try {
+        loaded.set(key, await rasterize(URLS[path]));
+      } catch (error) {
+        console.warn(`Rysunek ${key} nie wczytał się, gra używa wersji z kodu.`, error);
+      }
+    }),
+  );
+}
+
+/** The loaded drawing texture for `key`, or null while there is none. */
+export function drawnTexture(key: string): Texture | null {
+  return loaded.get(key) ?? null;
+}
+
+/**
+ * How to draw `key` from its drawing, for `TextureFactory`: a builder that places the loaded texture
+ * in the drawing's frame, and the frame itself. Null while the drawing is not loaded.
+ */
+export function drawnSource(key: string): { build: () => Container; frame: Rectangle | null } | null {
+  const texture = drawnTexture(key);
+  if (!texture) return null;
+  const frame = drawnFrame(key);
+  return {
+    frame,
+    build: () => {
+      const container = new Container();
+      // The drawing's viewBox is its frame: the texture is stretched to it, origin at the frame origin.
+      const sprite = new Sprite({ texture, x: frame?.x ?? 0, y: frame?.y ?? 0 });
+      if (frame) sprite.setSize(frame.width, frame.height);
+      container.addChild(sprite);
+      return container;
+    },
+  };
 }
 
 /** How many of `keys` already have a drawing. */

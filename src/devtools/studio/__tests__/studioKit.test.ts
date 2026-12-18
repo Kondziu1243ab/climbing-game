@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWN_ASSETS, drawnCount, drawnSource, keyOfDrawnFile, parseViewBox } from '../../../art/drawnAssets';
+import { DRAWN_ASSETS, drawnCount, drawnFrame, drawnSource, keyOfDrawnFile, parseViewBox } from '../../../art/drawnAssets';
 import { GROUP_LABELS, groupOfKey } from '../studioKit';
 
 describe('studioKit', () => {
@@ -30,11 +30,12 @@ describe('drawnAssets', () => {
 
   it('has the shrimp drawing, framed like the code version', () => {
     expect(DRAWN_ASSETS['fauna/shrimp']).toBe('fauna/shrimp.svg');
-    const frame = drawnSource('fauna/shrimp')?.frame;
+    const frame = drawnFrame('fauna/shrimp');
     expect([frame?.x, frame?.y, frame?.width, frame?.height]).toEqual([-23, -10, 50, 20]);
   });
 
-  it('falls back to the code version where there is no drawing', () => {
+  it('falls back to the code version until a drawing is loaded', () => {
+    expect(drawnSource('fauna/shrimp')).toBeNull();
     expect(drawnSource('hazard/jet/nozzle')).toBeNull();
     expect(drawnCount(['hazard/jet/nozzle', 'hero/fx/ink', 'fauna/shrimp'])).toBe(1);
   });

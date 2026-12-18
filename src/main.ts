@@ -6,6 +6,7 @@ import { Engine } from './engine/Engine';
 import { openPlayground } from './devtools/open';
 import type { Scene } from './engine/Scene';
 import { loadUiFonts } from './app/fontLoader';
+import { preloadDrawnAssets } from './art/drawnAssets';
 import { Preloader, nextFrame, type PreloadStep } from './app/Preloader';
 import { resolveRoute } from './app/routes';
 import { level1TexturesStep, openStartScreen } from './app/startScreen';
@@ -42,6 +43,9 @@ import { level1TexturesStep, openStartScreen } from './app/startScreen';
 
   let scene: Scene | null = null;
   const steps: PreloadStep[] = [{ label: 'loading_fonts', weight: 1, run: async (progress) => void (await loadUiFonts(progress)) }];
+  // Hand-drawn replacements (assets/drawn) load on every route, the Studio included; the bakes that
+  // follow pick them up. A drawing that fails to load keeps its code version.
+  steps.push({ label: 'loading_textures', weight: 1, run: () => preloadDrawnAssets() });
   if (route.isLevel) steps.push(level1TexturesStep(engine));
   steps.push({ label: 'loading_level', weight: 1, run: async () => void (scene = await route.make()) });
   await preloader.run(steps);
