@@ -10,6 +10,31 @@ export type LevelId =
   | 'level3-rafa'
   | 'level4-statki';
 
+/**
+ * A manual playtest (plan 04): `feature` = one bug or one small mechanic, played only in the Basic
+ * graphics (greybox); `stage` = a real slice of a stage as in the game, playable in both graphic
+ * modes, picked before the start.
+ */
+export type PlaytestKind = 'feature' | 'stage';
+
+export interface Playtest {
+  id: string;
+  kind: PlaytestKind;
+  /** When it was added (YYYY-MM-DD). */
+  added: string;
+  title: string;
+  /** Where the test starts: a section of its level (0 = the very start, with the prologue). */
+  startSection: number;
+  /** Short name of the start point shown on the list. */
+  startLabel: string;
+  /** What to do, step by step. */
+  steps: readonly string[];
+  /** What to look at while doing it. */
+  check: readonly string[];
+  /** What to write back. */
+  report: string;
+}
+
 export interface LevelMetadata {
   id: LevelId;
   name: string;
@@ -44,9 +69,13 @@ export interface LevelModule {
   metadata: LevelMetadata;
   /** False = a placeholder ("under construction"). */
   available: boolean;
+  /** Number of sections (debug start points, test validation). */
+  sectionCount: number;
   create(engine: Engine, launch: LevelLaunch): Scene;
   /** Preloader step that bakes the level's textures. */
   preload?(engine: Engine): PreloadStep;
   /** Mechanics polygon of the level (opened from its page in the test list). */
   polygon?(engine: Engine, onBack: () => void): Scene;
+  /** Manual playtests of the level, newest first in each kind. */
+  playtests?: readonly Playtest[];
 }

@@ -364,7 +364,7 @@ Dwa nowe wpisy `feature` dla poziomu 1, prostym językiem:
 
 - [x] A — Struktura katalogów, `LevelModule`, paleta
 - [x] B — Podział `GameplayScene`, `createLabHazardArt`
-- [ ] C — Playground i lista testów per poziom
+- [x] C — Playground i lista testów per poziom
 - [ ] D — Studio oprawy
 - [ ] E — Narzędzia testowe i deweloperskie
 - [ ] F — Przegląd grafiki, `CLAUDE.md`, raport

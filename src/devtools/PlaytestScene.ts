@@ -5,9 +5,10 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import { getDifficultyLabel } from '../i18n';
-import { createLevel } from '../levels/registry';
+import { LEVELS, createLevel, getLevel } from '../levels/registry';
+import type { LevelId, LevelModule, Playtest } from '../levels/types';
 import type { ViewMode } from '../engine/viewMode';
-import { BUG_TEST_KINDS, BUG_TESTS, loadDoneTests, saveDoneTests, type BugTest } from './bugTests';
+import { PLAYTEST_KINDS, loadDoneTests, openPlaytests, playtestsOf, saveDoneTests } from './playtests';
 import { PillButton } from '../ui/PillButton';
 import { UI_FONT } from '../app/fonts';
 
@@ -38,11 +39,12 @@ const text = (value: string, size: number, fill: number, weight: '500' | '700' |
   });
 
 /**
- * Playtest checklist opened from the Playground (`#tests`): every entry of `BUG_TESTS` as a card;
- * a card opens its instructions with a button that starts Level 1 at that slice. Back from the
- * level returns here with the same test open. Tests can be ticked as done (saved on the device).
+ * Playtest checklist opened from the Playground (`#tests`, `#tests-level1`). First the player picks
+ * a level; the level's page lists its tests as cards (and its mechanics polygon). A card opens its
+ * instructions with a button that starts the level at that slice. Back from the level returns here
+ * with the same test open. Tests can be ticked as done (saved on the device).
  */
-export class BugTestScene extends Scene {
+export class PlaytestScene extends Scene {
   private readonly bg = new Graphics();
   private readonly header = new Container();
   private readonly scroll = new Container();
@@ -50,6 +52,7 @@ export class BugTestScene extends Scene {
   private readonly backButton: PillButton;
   private readonly done = loadDoneTests();
   private readonly hit = new Rectangle();
+  private levelId: LevelId | null;
   private openId: string | null;
   private width = 0;
   private height = 0;
@@ -59,10 +62,11 @@ export class BugTestScene extends Scene {
   constructor(
     private readonly engine: Engine,
     private readonly onBack: () => void,
-    openId: string | null = null,
+    nav: { level?: LevelId; openId?: string } = {},
   ) {
     super();
-    this.openId = openId;
+    this.levelId = nav.level ?? null;
+    this.openId = nav.openId ?? null;
     this.backButton = new PillButton('', () => this.back(), { width: 92, height: 32, fontSize: 11 });
     this.title.anchor.set(0.5);
   }
@@ -96,25 +100,36 @@ export class BugTestScene extends Scene {
 
   private back(): void {
     this.engine.audio.playSfx('ui_back');
-    if (this.openId) this.show(null);
+    if (this.openId) this.show(this.levelId, null);
+    else if (this.levelId) this.show(null, null);
     else this.onBack();
   }
 
-  private show(id: string | null): void {
+  /** Opens the level picker (`level` null), a level's page, or one test of it. */
+  private show(level: LevelId | null, id: string | null): void {
+    this.levelId = level;
     this.openId = id;
     this.layout(this.width, this.height);
     this.scroll.y = HEADER_H;
   }
 
-  private start(test: BugTest): void {
+  private start(level: LevelId, test: Playtest): void {
     if (this.drag?.moved) return;
     this.engine.audio.playSfx('ui_click');
     const engine = this.engine;
     const onBack = this.onBack;
-    const back = () => engine.setScene(new BugTestScene(engine, onBack, test.id));
+    const back = () => engine.setScene(new PlaytestScene(engine, onBack, { level, openId: test.id }));
     // Feature tests always run in the Basic graphics; stage tests in the mode picked on the card.
     const mode: ViewMode = test.kind === 'feature' ? 'greybox' : engine.getViewMode();
-    engine.setScene(createLevel(engine, 'level1-laboratorium', { onBack: back, startSection: test.startSection, viewMode: mode }));
+    engine.setScene(createLevel(engine, level, { onBack: back, startSection: test.startSection, viewMode: mode }));
+  }
+
+  private openPolygon(level: LevelId, polygon: NonNullable<LevelModule['polygon']>): void {
+    if (this.drag?.moved) return;
+    this.engine.audio.playSfx('ui_click');
+    const engine = this.engine;
+    const onBack = this.onBack;
+    engine.setScene(polygon(engine, () => engine.setScene(new PlaytestScene(engine, onBack, { level }))));
   }
 
   private pickViewMode(mode: ViewMode): void {
@@ -131,7 +146,7 @@ export class BugTestScene extends Scene {
     this.layout(this.width, this.height);
   }
 
-  private toggleDone(test: BugTest): void {
+  private toggleDone(test: Playtest): void {
     if (this.drag?.moved) return;
     this.engine.audio.playSfx('ui_click');
     if (this.done.has(test.id)) this.done.delete(test.id);
@@ -159,18 +174,66 @@ export class BugTestScene extends Scene {
     const contentW = Math.min(width - MARGIN * 2, MAX_CONTENT_WIDTH);
     const left = (width - contentW) / 2;
     this.backButton.position.set(left + 46, 32);
-    this.backButton.setLabel(this.openId ? '← LISTA' : '← WRÓĆ');
+    this.backButton.setLabel(this.openId || this.levelId ? '← LISTA' : '← WRÓĆ');
     this.title.position.set(width / 2 + 30, 32);
 
     for (const child of this.scroll.removeChildren()) child.destroy({ children: true });
-    const test = BUG_TESTS.find((entry) => entry.id === this.openId);
-    this.title.text = test ? 'TEST' : 'LISTA TESTÓW';
-    this.contentH = test ? this.buildDetail(test, left, contentW) : this.buildList(left, contentW);
+    const level = this.levelId ? getLevel(this.levelId) : null;
+    const test = level?.playtests?.find((entry) => entry.id === this.openId);
+    this.title.text = test ? 'TEST' : level ? level.metadata.name.toUpperCase() : 'LISTA TESTÓW';
+    this.contentH = test && level ? this.buildDetail(level.metadata.id, test, left, contentW) : level ? this.buildList(level, left, contentW) : this.buildLevels(left, contentW);
     this.scroll.y = this.clampScroll(this.scroll.y || HEADER_H);
   }
 
-  private buildList(left: number, w: number): number {
+  /** The level picker: every level of the registry, with its open tests (unavailable ones are greyed). */
+  private buildLevels(left: number, w: number): number {
     let y = 14;
+    const intro = text('Wybierz poziom. Każdy poziom ma własne testy i własne stanowisko do sprawdzania mechanik.', 12.5, UI_PALETTE.textMuted, '500', w);
+    intro.position.set(left, y);
+    this.scroll.addChild(intro);
+    y += intro.height + 14;
+    LEVELS.forEach((module, index) => {
+      const ready = module.available;
+      const open = openPlaytests(module.metadata.id, this.done);
+      const card = new Container();
+      const name = text(`${index + 1}. ${module.metadata.name}`, 14.5, ready ? UI_PALETTE.text : UI_PALETTE.textMuted, '700', w - 60);
+      name.position.set(14, 12);
+      const info = ready ? (open > 0 ? `do sprawdzenia: ${open}` : 'wszystko sprawdzone') : 'wkrótce';
+      const meta = text(`${module.metadata.startDepthMeters} → ${module.metadata.endDepthMeters} m • ${info}`, 11.5, ACCENT, '500', w - 60);
+      meta.position.set(14, 16 + name.height);
+      const h = 28 + name.height + meta.height;
+      const box = new Graphics().roundRect(0, 0, w, h, 12).fill({ color: CARD }).stroke({ width: 1.2, color: CARD_STROKE });
+      const mark = text('›', 22, ACCENT, '800');
+      mark.anchor.set(0.5);
+      mark.position.set(w - 24, h / 2);
+      card.addChild(box, name, meta, mark);
+      card.alpha = ready ? 1 : 0.45;
+      card.position.set(left, y);
+      if (ready) {
+        card.eventMode = 'static';
+        card.cursor = 'pointer';
+        card.on('pointertap', () => {
+          if (this.drag?.moved) return;
+          this.engine.audio.playSfx('ui_click');
+          this.show(module.metadata.id, null);
+        });
+      }
+      this.scroll.addChild(card);
+      y += h + CARD_GAP;
+    });
+    return y + 20;
+  }
+
+  private buildList(level: LevelModule, left: number, w: number): number {
+    let y = 14;
+    if (level.polygon) {
+      const polygon = level.polygon;
+      const button = new PillButton('POLIGON MECHANIK', () => this.openPolygon(level.metadata.id, polygon), { width: w, height: 44, fontSize: 14 });
+      button.setActive(true);
+      button.position.set(left + w / 2, y + 22);
+      this.scroll.addChild(button);
+      y += 56;
+    }
     const intro = text(
       'Każdy test uruchamia konkretny kawałek poziomu i mówi dokładnie, co sprawdzić. Po teście odpisz mi według punktu „Co mi napisać”.',
       12.5,
@@ -182,8 +245,8 @@ export class BugTestScene extends Scene {
     this.scroll.addChild(intro);
     y += intro.height + 14;
 
-    for (const group of BUG_TEST_KINDS) {
-      const tests = BUG_TESTS.filter((test) => test.kind === group.kind);
+    for (const group of PLAYTEST_KINDS) {
+      const tests = playtestsOf(level.metadata.id).filter((test) => test.kind === group.kind);
       const heading = text(group.title, 12, ACCENT, '800');
       heading.position.set(left, y + 6);
       this.scroll.addChild(heading);
@@ -198,12 +261,12 @@ export class BugTestScene extends Scene {
         this.scroll.addChild(empty);
         y += empty.height + 10;
       }
-      y = this.buildCards(tests, left, w, y) + 12;
+      y = this.buildCards(level.metadata.id, tests, left, w, y) + 12;
     }
     return y + 20;
   }
 
-  private buildCards(tests: readonly BugTest[], left: number, w: number, top: number): number {
+  private buildCards(level: LevelId, tests: readonly Playtest[], left: number, w: number, top: number): number {
     let y = top;
     for (const test of tests) {
       const done = this.done.has(test.id);
@@ -224,7 +287,7 @@ export class BugTestScene extends Scene {
       card.on('pointertap', () => {
         if (this.drag?.moved) return;
         this.engine.audio.playSfx('ui_click');
-        this.show(test.id);
+        this.show(level, test.id);
       });
       this.scroll.addChild(card);
       y += h + CARD_GAP;
@@ -232,7 +295,7 @@ export class BugTestScene extends Scene {
     return y;
   }
 
-  private buildDetail(test: BugTest, left: number, w: number): number {
+  private buildDetail(level: LevelId, test: Playtest, left: number, w: number): number {
     let y = 14;
     const add = (node: Text, gapAfter: number) => {
       node.position.set(left, y);
@@ -282,7 +345,7 @@ export class BugTestScene extends Scene {
     });
     y += 56;
 
-    const startButton = new PillButton(`▶  START (${getDifficultyLabel(this.engine.getDifficulty())} • ${test.kind === 'feature' || this.engine.getViewMode() === 'greybox' ? 'BASIC' : 'DOCELOWA'})`, () => this.start(test), { width: w, height: 48, fontSize: 15 });
+    const startButton = new PillButton(`▶  START (${getDifficultyLabel(this.engine.getDifficulty())} • ${test.kind === 'feature' || this.engine.getViewMode() === 'greybox' ? 'BASIC' : 'DOCELOWA'})`, () => this.start(level, test), { width: w, height: 48, fontSize: 15 });
     startButton.setActive(true);
     startButton.position.set(left + w / 2, y + 24);
     this.scroll.addChild(startButton);

@@ -7,6 +7,7 @@ import type { LevelId, LevelLaunch, LevelMetadata, LevelModule } from './types';
 const placeholder = (metadata: LevelMetadata): LevelModule => ({
   metadata,
   available: false,
+  sectionCount: 0,
   create: (_engine, launch) => new PlaceholderLevel(metadata, launch.onBack),
 });
 

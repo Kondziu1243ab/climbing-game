@@ -4,27 +4,23 @@ import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
 import { DIFFICULTY_ORDER } from '../engine/difficulty';
 import { getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
-import { LEVEL_ORDER } from '../levels/registry';
 import { ArtGalleryScene } from './ArtGalleryScene';
-import { BugTestScene } from './BugTestScene';
-import { BUG_TESTS, loadDoneTests } from './bugTests';
+import { PlaytestScene } from './PlaytestScene';
+import { allPlaytests, loadDoneTests } from './playtests';
 import { SandboxScene } from './SandboxScene';
-import { createLevel, getLevel } from '../levels/registry';
-type SandboxVariant = 'physics' | 'lab';
 import { PillButton } from '../ui/PillButton';
 import { UI_FONT } from '../app/fonts';
 
 const FONT_FAMILY = UI_FONT;
 const MARGIN = 16;
 const MAX_CONTENT_WIDTH = 420;
-const LEVEL_GAP = 8;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
 const SETTING_ROWS = 5;
 
 /**
- * Test playground opened from the start screen.
- * Top: a dropdown with settings and a level selector with a launch button.
+ * Test playground opened from the start screen (plan 04): a dropdown with settings and three
+ * tools: the art studio, the test list (per level, with the mechanics polygons) and the physics sandbox.
  */
 export class PlaygroundScene extends Scene {
   private readonly engine: Engine;
@@ -36,29 +32,17 @@ export class PlaygroundScene extends Scene {
     text: '',
     style: { fontFamily: FONT_FAMILY, fontSize: 16, fontWeight: '800', fill: 0xf0f9ff, letterSpacing: 1.5 },
   });
-  private readonly levelHeading = new Text({
-    text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '700', fill: 0x7dd3fc, letterSpacing: 2 },
-  });
-  private readonly levelInfoText = new Text({
-    text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 12.5, fontWeight: '500', fill: 0x94a3b8 },
-  });
 
   private readonly backButton: PillButton;
   private readonly settingsButton: PillButton;
   private readonly settingsPanel = new Container();
   private readonly settingsPanelBg = new Graphics();
   private readonly settingRows: PillButton[] = [];
-  private readonly levelButtons: PillButton[] = [];
-  private readonly launchButton: PillButton;
   private readonly sandboxButton: PillButton;
-  private readonly labPolygonButton: PillButton;
   private readonly galleryButton: PillButton;
   private readonly testsButton: PillButton;
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
-  private selectedLevelIndex = 0;
   private settingsOpen = false;
   private isLeaving = false;
 
@@ -68,26 +52,15 @@ export class PlaygroundScene extends Scene {
     this.onBack = onBack;
 
     this.titleText.anchor.set(0.5);
-    this.levelHeading.anchor.set(0.5);
-    this.levelInfoText.anchor.set(0.5);
 
     this.backButton = new PillButton('', () => this.handleBack(), { width: 84, height: 32, fontSize: 11 });
     this.settingsButton = new PillButton('', () => this.toggleSettings(), { width: 200, height: 40 });
-    this.launchButton = new PillButton('', () => this.handleLaunch(), { width: 240, height: 48, fontSize: 16 });
-    this.sandboxButton = new PillButton('', () => this.handleSandbox('physics'), { width: 240, height: 48, fontSize: 16 });
+    this.sandboxButton = new PillButton('', () => this.handleSandbox(), { width: 240, height: 48, fontSize: 16 });
     this.sandboxButton.setActive(true);
-    this.labPolygonButton = new PillButton('', () => this.handleSandbox('lab'), { width: 240, height: 48, fontSize: 16 });
-    this.labPolygonButton.setActive(true);
     this.galleryButton = new PillButton('', () => this.handleGallery(), { width: 240, height: 48, fontSize: 16 });
     this.galleryButton.setActive(true);
     this.testsButton = new PillButton('', () => this.handleTests(), { width: 240, height: 48, fontSize: 16 });
     this.testsButton.setActive(true);
-
-    LEVEL_ORDER.forEach((_level, index) => {
-      this.levelButtons.push(
-        new PillButton(`${index + 1}`, () => this.selectLevel(index), { width: 60, height: 40, fontSize: 15 }),
-      );
-    });
 
     for (let index = 0; index < SETTING_ROWS; index++) {
       this.settingRows.push(
@@ -114,14 +87,9 @@ export class PlaygroundScene extends Scene {
       this.titleText,
       this.backButton,
       this.settingsButton,
-      this.levelHeading,
-      ...this.levelButtons,
-      this.levelInfoText,
-      this.launchButton,
-      this.sandboxButton,
-      this.labPolygonButton,
       this.galleryButton,
       this.testsButton,
+      this.sandboxButton,
       this.settingsPanel,
     );
     this.container.addChild(this.bgLayer, this.contentLayer);
@@ -142,13 +110,10 @@ export class PlaygroundScene extends Scene {
       this.contentLayer,
       this.backButton,
       this.settingsButton,
-      this.launchButton,
       this.sandboxButton,
-      this.labPolygonButton,
       this.galleryButton,
       this.testsButton,
       this.settingsPanel,
-      ...this.levelButtons,
       ...this.settingRows,
     ]);
   }
@@ -160,24 +125,13 @@ export class PlaygroundScene extends Scene {
     this.onBack();
   }
 
-  private handleLaunch(): void {
-    if (this.isLeaving) return;
-    this.isLeaving = true;
-    this.engine.audio.playSfx('ui_click');
-    const level = LEVEL_ORDER[this.selectedLevelIndex];
-    const engine = this.engine;
-    const onBack = this.onBack;
-    engine.setScene(createLevel(engine, level.id, { onBack: () => engine.setScene(new PlaygroundScene(engine, onBack)) }));
-  }
-
-  private handleSandbox(variant: SandboxVariant): void {
+  private handleSandbox(): void {
     if (this.isLeaving) return;
     this.isLeaving = true;
     this.engine.audio.playSfx('ui_click');
     const engine = this.engine;
     const onBack = this.onBack;
-    const back = () => engine.setScene(new PlaygroundScene(engine, onBack));
-    engine.setScene(variant === 'lab' ? getLevel('level1-laboratorium').polygon!(engine, back) : new SandboxScene(engine, back));
+    engine.setScene(new SandboxScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
   private handleGallery(): void {
@@ -195,13 +149,7 @@ export class PlaygroundScene extends Scene {
     this.engine.audio.playSfx('ui_click');
     const engine = this.engine;
     const onBack = this.onBack;
-    engine.setScene(new BugTestScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
-  }
-
-  private selectLevel(index: number): void {
-    this.engine.audio.playSfx('ui_click');
-    this.selectedLevelIndex = index;
-    this.updateLevelUi();
+    engine.setScene(new PlaytestScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
   }
 
   private toggleSettings(): void {
@@ -241,15 +189,12 @@ export class PlaygroundScene extends Scene {
 
     this.titleText.text = t('playgroundTitle');
     this.backButton.setLabel(t('playgroundBack'));
-    this.levelHeading.text = t('playgroundLevels');
     this.settingsButton.setLabel(
       `${t('playgroundSettings')} ${this.settingsOpen ? '▴' : '▾'}`,
     );
-    this.launchButton.setLabel(t('playgroundLaunch'));
     this.sandboxButton.setLabel(t('playgroundSandbox'));
-    this.labPolygonButton.setLabel(t('playgroundLabPolygon'));
-    this.galleryButton.setLabel(t('playgroundArtGallery'));
-    const open = BUG_TESTS.length - loadDoneTests().size;
+    this.galleryButton.setLabel(t('playgroundStudio'));
+    const open = allPlaytests().length - loadDoneTests().size;
     this.testsButton.setLabel(open > 0 ? `${t('playgroundBugTests')} (${open})` : t('playgroundBugTests'));
 
     this.settingRows[0].setLabel(
@@ -268,16 +213,6 @@ export class PlaygroundScene extends Scene {
       `${t('settingGraphics')}: ${t(this.engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
     );
 
-    this.updateLevelUi();
-  }
-
-  private updateLevelUi(): void {
-    this.levelButtons.forEach((button, index) => {
-      button.setActive(index === this.selectedLevelIndex);
-    });
-
-    const level = LEVEL_ORDER[this.selectedLevelIndex];
-    this.levelInfoText.text = `${level.name} • ${level.startDepthMeters} → ${level.endDepthMeters} m`;
   }
 
   private layout(width: number, height: number): void {
@@ -326,28 +261,11 @@ export class PlaygroundScene extends Scene {
       );
     });
 
-    // Level selector
-    this.levelHeading.position.set(centerX, settingsY + 74);
-    const buttonWidth = (contentWidth - LEVEL_GAP * (this.levelButtons.length - 1)) / this.levelButtons.length;
-    this.levelButtons.forEach((button, index) => {
-      button.setBox(buttonWidth, 40);
-      button.position.set(
-        left + buttonWidth / 2 + index * (buttonWidth + LEVEL_GAP),
-        settingsY + 104,
-      );
+    // The tools
+    const toolW = Math.min(contentWidth, 260);
+    [this.galleryButton, this.testsButton, this.sandboxButton].forEach((button, i) => {
+      button.setBox(toolW, 52);
+      button.position.set(centerX, settingsY + 96 + i * 66);
     });
-    this.levelInfoText.position.set(centerX, settingsY + 150);
-
-    this.launchButton.setBox(Math.min(contentWidth, 260), 48);
-    this.launchButton.position.set(centerX, settingsY + 190);
-    this.sandboxButton.setBox(Math.min(contentWidth, 260), 48);
-    this.sandboxButton.position.set(centerX, settingsY + 248);
-    this.labPolygonButton.setBox(Math.min(contentWidth, 260), 48);
-    this.labPolygonButton.position.set(centerX, settingsY + 306);
-    this.galleryButton.setBox(Math.min(contentWidth, 260), 48);
-    this.galleryButton.position.set(centerX, settingsY + 364);
-    this.testsButton.setBox(Math.min(contentWidth, 260), 48);
-    this.testsButton.position.set(centerX, settingsY + 422);
-
   }
 }

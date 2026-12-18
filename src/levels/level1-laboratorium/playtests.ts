@@ -1,41 +1,12 @@
+import type { Playtest } from '../types';
+
 /**
- * Playtest checklist ("Lista testów" in the Playground). Every time something needs a human
- * check, a new entry goes here: where it starts, what to do, what to look at and what to report,
- * in plain words (no tuning jargon). Newest entries first in each category. Written in Polish: the
- * tester plays in Polish.
- *
- * Two categories:
- * - `feature`: one bug or one small mechanic, played only in the Basic graphics (greybox), so the
- *   check is about the mechanic and nothing else;
- * - `stage`: a real slice of a stage as in the game, playable in both graphic modes (Basic and
- *   Docelowa), picked before the start.
+ * Manual playtests of Level 1 (plan 04): the list the tester sees in Playground → "Lista testów" →
+ * Poziom 1. Every time something needs a human check, a new entry goes on top of its category:
+ * where it starts, what to do, what to look at and what to report, in plain words (no tuning
+ * jargon). Written in Polish: the tester plays in Polish.
  */
-export type BugTestKind = 'feature' | 'stage';
-
-export interface BugTest {
-  id: string;
-  kind: BugTestKind;
-  /** When it was added (YYYY-MM-DD). */
-  added: string;
-  title: string;
-  /** Where the test starts: a Level 1 section (0 = the very start, with the prologue). */
-  startSection: number;
-  /** Short name of the start point shown on the list. */
-  startLabel: string;
-  /** What to do, step by step. */
-  steps: readonly string[];
-  /** What to look at while doing it. */
-  check: readonly string[];
-  /** What to write back. */
-  report: string;
-}
-
-export const BUG_TEST_KINDS: readonly { kind: BugTestKind; title: string; note: string }[] = [
-  { kind: 'feature', title: 'TESTY FUNKCJI', note: 'Pojedyncze błędy i małe kawałki mechaniki. Zawsze w grafice Basic.' },
-  { kind: 'stage', title: 'PEŁNE TESTY ETAPÓW', note: 'Prawdziwe kawałki etapu jak w grze. Grafikę (Basic albo Docelowa) wybierasz przed startem.' },
-];
-
-export const BUG_TESTS: readonly BugTest[] = [
+export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   // --- Feature tests (Basic graphics only) ---------------------------------------------------
   {
     id: 'adaptive-music',
@@ -304,37 +275,3 @@ export const BUG_TESTS: readonly BugTest[] = [
     report: 'Czy czułeś presję? Ile razy Cię złapały? Jak wygląda finał z zaworem?',
   },
 ];
-
-/** Ticked tests, kept on the device. */
-const STORAGE_KEY = 'ucieczka_z_glebin_bug_tests';
-
-type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-function defaultStorage(): KeyValueStorage | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Ids of the tests marked as done (unknown ids are dropped). */
-export function loadDoneTests(storage: KeyValueStorage | null = defaultStorage()): Set<string> {
-  try {
-    const raw = storage?.getItem(STORAGE_KEY);
-    const ids: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(ids)) return new Set();
-    const known = new Set(BUG_TESTS.map((test) => test.id));
-    return new Set(ids.filter((id): id is string => typeof id === 'string' && known.has(id)));
-  } catch {
-    return new Set();
-  }
-}
-
-export function saveDoneTests(done: ReadonlySet<string>, storage: KeyValueStorage | null = defaultStorage()): void {
-  try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify([...done]));
-  } catch {
-    // Storage full or blocked: the ticks only live until reload.
-  }
-}

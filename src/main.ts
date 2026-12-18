@@ -3,9 +3,9 @@ import './anim/gsapSetup';
 import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
-import { createLevel, getLevel } from './levels/registry';
+import { LEVELS, createLevel, getLevel } from './levels/registry';
 import { ArtGalleryScene, GALLERY_TABS, type GalleryTab } from './devtools/ArtGalleryScene';
-import { BugTestScene } from './devtools/BugTestScene';
+import { PlaytestScene } from './devtools/PlaytestScene';
 import { SandboxScene } from './devtools/SandboxScene';
 import { PlaygroundScene } from './devtools/PlaygroundScene';
 import type { Scene } from './engine/Scene';
@@ -46,10 +46,12 @@ import { createStartScene, level1TexturesStep, openStartScreen } from './app/sta
   const hash = window.location.hash;
   const gallery = /^#art-gallery(?:-([a-z]+))?$/.exec(hash);
   const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
-  const isLevel = !gallery && !['#sandbox', '#tests', '#lab-sandbox'].includes(hash);
+  const tests = /^#tests(?:-(level\d+))?$/.exec(hash);
+  const findLevelId = (slug: string) => LEVELS.find((level) => level.metadata.id.startsWith(slug))?.metadata.id;
+  const isLevel = !gallery && !tests && !['#sandbox', '#lab-sandbox'].includes(hash);
   const makeScene = (): Scene => {
     if (hash === '#sandbox') return new SandboxScene(engine, toPlayground);
-    if (hash === '#tests') return new BugTestScene(engine, toPlayground);
+    if (tests) return new PlaytestScene(engine, toPlayground, { level: tests[1] ? findLevelId(tests[1]) : undefined });
     if (hash === '#lab-sandbox') return getLevel('level1-laboratorium').polygon!(engine, toPlayground);
     if (gallery) {
       const tab = GALLERY_TABS.find((id) => id === gallery[1]) as GalleryTab | undefined;
