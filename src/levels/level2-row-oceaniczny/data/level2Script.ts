@@ -68,9 +68,8 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'launchPlayer', speed: 950, towardX: 225, at: 0.3 },
       { type: 'zoom', to: 0.92, duration: 1.2, at: 0.5 },
       { type: 'sfx', sound: 'valve_open', at: 0.5 },
-      { type: 'zoom', to: 1, duration: 1.0, at: 2.2 },
-      { type: 'fade', duration: 1.0, at: 2.8 },
-      { type: 'complete', at: 3.9 },
+      { type: 'outro', duration: 2.6, at: 1.4 },
+      { type: 'complete', at: 4.2 },
     ],
   },
 ];

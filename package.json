@@ -14,6 +14,7 @@
     "test:slow": "vitest run --dir src \"slow.test\"",
     "check": "tsc --noEmit && vitest run --exclude \"**/*.slow.test.ts\" --exclude \"**/*.pacing.test.ts\" --reporter=dot",
     "smoke:level": "node scripts/smoke/level.mjs",
+    "smoke:level2": "node scripts/smoke/level2.mjs",
     "smoke:devtools": "node scripts/smoke/devtools.mjs",
     "pacing": "vitest run --dir src \"pacing.test\""
   },

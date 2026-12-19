@@ -284,3 +284,11 @@ Mapa Poziomu 2 pisana od razu we współrzędnych końcowych (bez szczelin). `st
 ## 10. Uwagi z implementacji
 
 (uzupełniane w trakcie)
+
+### Stan wdrożenia (2026-12-19, grafika Basic)
+
+- Gotowe: logika mechanik (`game/light`, `game/trench`, `game/enemies/{Jellyfish,Anglerfish}`, `game/hazards/FallingRock`, kłapnięcie mureny w `BulkheadChase`), widoki greybox (`DarknessView`, `TrenchGreyboxView`, murena w `ChaseView`), moduł `levels/level2-row-oceaniczny` (mapa 5 sekcji, skrypt, scena `Level2Trench`, i18n PL/EN, `playtests.ts`), hash `#level2` / `#level2-s1..5`, smoke `npm run smoke:level2`.
+- Testy: `level2Map.test.ts` (struktura, 4 checkpointy, ≥26 krewetek), `level2Map.route.slow.test.ts` (boty przechodzą wszystkie 5 sekcji bez krewetek, z żywymi stworzeniami; wisząca płyta jest wymagana).
+- Poprawki po botach: ściany sekcji 2 są lepkie poza śliskim odcinkiem płyty (inaczej dało się ominąć płytę); żabnice i meduzy przesunięte poza linię przelotu między wyspami (bot trafiany w locie); `MovingPlatformDef.from` to lewy górny róg platformy.
+- Skrót `5` w grze: restart w ostatnim checkpoincie (grota przed mureną), `L`: włącz/wyłącz ciemność.
+- Do zrobienia później: rysowana oprawa Poziomu 2 (widoki `art`, tło, paralaksa, Studio), muzyka `level2_trench`, wpis o nowych folderach `game/light` i `game/trench` w CLAUDE.md (wymaga zgody użytkownika).
