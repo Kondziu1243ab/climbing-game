@@ -52,6 +52,8 @@ export class AbyssGreyboxView {
   public skipCurrent = false;
   /** The art look draws the dust shaken off by the moray. */
   public skipDust = false;
+  /** The art look draws the mast. */
+  public skipMast = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -68,7 +70,7 @@ export class AbyssGreyboxView {
       for (const school of r.trench?.schools ?? []) if (inBand(band, school.y - school.r, school.y + school.r)) this.drawSchool(g, school);
       for (const floor of r.crumbles) this.drawCrumble(g, floor, band);
     }
-    if (r.mast) this.drawMast(g, r.mast, band);
+    if (r.mast && !this.skipMast) this.drawMast(g, r.mast, band);
     if (!this.skipCreatures) for (const shoal of r.shoals) if (inBand(band, shoal.def.y - shoal.def.ry - 160, shoal.def.y + shoal.def.ry + 160)) this.drawShoal(g, shoal);
     if (!this.skipCurrent) this.drawCurrent(g, band);
     if (!this.skipDust) this.drawDust(g, band);

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -22 44 44" width="352" height="352">
+  <!-- wreck/wheel: valve wheel with eight spokes. White and greys only: the view tints it (orange, green when open). -->
+  <circle r="17" fill="none" stroke="#fff" stroke-width="4"/>
+  <circle r="17" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="1" transform="translate(0.8 0.8)"/>
+  <circle r="20.5" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="1.1"/>
+  <g stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+    <path d="M0 0L16 0M0 0L11.3 11.3M0 0L0 16M0 0L-11.3 11.3M0 0L-16 0M0 0L-11.3-11.3M0 0L0-16M0 0L11.3-11.3"/>
+  </g>
+  <g fill="#fff"><circle r="4.8"/><circle cx="17" r="2"/><circle cy="17" r="2"/><circle cx="-17" r="2"/><circle cy="-17" r="2"/></g>
+  <circle r="1.8" fill="#000" fill-opacity="0.4"/>
+</svg>
