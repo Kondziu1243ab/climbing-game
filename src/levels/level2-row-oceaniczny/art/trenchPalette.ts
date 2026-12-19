@@ -122,6 +122,7 @@ export const ABYSS_ART = {
 export const WRECK_ART = {
   steel: 0x8b9bb0,
   steelDark: 0x2d3846,
+  rustDust: 0xb08a68,
   hook: 0xd6dee8,
   hookGrip: LIGHT_CODE.safe,
   valve: 0xc2410c,
@@ -136,4 +137,13 @@ export const WRECK_ART = {
   book: 0x92400e,
   bookPages: 0xfef3c7,
   bookGlow: LIGHT_CODE.goal,
+} as const;
+
+/** Material colours of Level 2's surfaces (plan 10 §3.1). They sit under the darkness: light reveals them. */
+export const SURFACE_ART = {
+  rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c },
+  obsidian: { base: 0x111b2b, light: 0x1d2c43, dark: 0x070c15, glint: 0x6ec6e8 },
+  hull: { base: 0x4a4038, light: 0x6a5d50, dark: 0x201b17, rim: 0x8a7a66, rust: 0x8a4a28, rivet: 0xb8a58c },
+  hazard: { base: 0x4a1f18, light: 0x7a3022, dark: 0x1e0c09, rim: LIGHT_CODE.sting, spike: 0xff5a36 },
+  barnacle: 0xcfd8dc,
 } as const;

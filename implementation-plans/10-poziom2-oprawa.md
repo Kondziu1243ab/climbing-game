@@ -300,8 +300,8 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [x] **A5** `EdgeContourView` (kontur „nigdy czarny ekran”, statyczna geometria nad ciemnością, śliskie chłodniejsze) i warstwa świateł w tle nad ciemnością. *Ślad po błysku na tych samych pasach: później (E–H).*
 
 ### Etap B — Powierzchnie
-- [ ] **B1** Bazalt (`SAFE_STICKY`) i obsydian (`NON_STICKY`), moduły rozbijające ściany.
-- [ ] **B2** Kadłub wraku: blachy, nity, pąkle; materiał per strefa.
+- [x] **B1** Bazalt, obsydian, kolce `HAZARD` (`TrenchSurfacesView`, 9-slice + pąkle, rysy, refleksy).
+- [x] **B2** Kadłub wraku: blachy, nity, zacieki rdzy; materiał per strefa, schody jako rozciągnięte płyty.
 - [ ] **B3** Napisy, wręgi, bulaje, rury jako tekstury (`DecalsView` → art).
 - [ ] **B4** Iglice ławicy, występy komina, półki rzeki (charakterystyczne bryły).
 
@@ -325,10 +325,10 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 
 ### Etap F — Wrak
 - [x] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs) — `WreckArtView`.
-- [~] **F2** Haki z łańcuchem, koło zaworu z lampką. *Rura-podpowiedź i grodzie (`TrenchDoorArt`) zostają w greyboxie.*
+- [x] **F2** Haki z łańcuchem, koło zaworu z lampką, grodzie (`TrenchDoorArt`; lampy ostrzegawcze grodzi cyklicznych zostają z greyboxa). *Rura-podpowiedź od koła: nie zrobiona.*
 - [x] **F3** Równonogi (chód, zwinięcie, budzenie).
-- [~] **F4** Dziennik kapitana i kładki (Etap D). *Mesa, schody, okna mostka: greybox.*
-- [~] **F5** Migające lampy przy wstrząsie. *Pył i spadający złom: Etap H.*
+- [~] **F4** Dziennik, kładki, schody (jako powierzchnie). *Stoły mesy i okna mostka (`BreakableGlass`): greybox.*
+- [~] **F5** Migające lampy i pył przy wstrząsie. *Spadający złom (kamienie): wciąż greybox.*
 
 ### Etap G — Murena i maszt
 - [ ] **G1** `MorayRig` (ciało, głowa, szczęka, oko, fala światła).
@@ -401,3 +401,5 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Etap E: bez nowych SVG (efekty to rozmyte plamy z `trench/soft`).
 
 - Etap F: kody tekstur w `art/wreckTextures.ts`, bez SVG (rysunki po akceptacji sylwetek, Etap I).
+
+- Powierzchnie i grodzie (B, F2) są z kodu, bez SVG; `DecalsView` (B3: napisy, bulaje, rury) i iglice/występy (B4) jeszcze nie przerobione.

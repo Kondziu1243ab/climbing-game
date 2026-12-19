@@ -10,6 +10,7 @@ import { wreckTextures, type WreckTextures } from '../art/wreckTextures';
 
 const ADD = 'add' as BLEND_MODES;
 const LINK_STEP = 11;
+const DUST_N = 40;
 /** Wreck lamps only: lights below the wreck's keel belong to the Abyss and have no fixture. */
 const WRECK_BOTTOM = LEVEL2_ZONES.find((z) => z.id === 'wreck')!.bottom;
 
@@ -25,6 +26,12 @@ interface HookItem {
  * isopods and the captain's log. Sprites only; drawn over the darkness like the greybox view.
  * Bulkheads and the mast keep the greybox until their own stages.
  */
+const hash = (n: number): number => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+const anim = (reduced: boolean): number => (reduced ? 0.3 : 1);
+
 export class WreckArtView {
   public readonly container = new Container({ label: 'wreck-art' });
   private readonly tex: WreckTextures;
@@ -34,6 +41,7 @@ export class WreckArtView {
   private readonly valves: { wheel: Sprite; glow: Sprite }[] = [];
   private readonly isopods: { body: Sprite; ball: Sprite; ring: Sprite }[] = [];
   private readonly books: { book: Sprite; glow: Sprite }[] = [];
+  private readonly dust: Sprite[] = [];
   private elapsed = 0;
 
   constructor(
@@ -63,6 +71,7 @@ export class WreckArtView {
       const ring = this.glow(WRECK_ART.isoLegs, 0.8);
       this.isopods.push({ body: this.sprite(this.tex.isopod), ball: this.sprite(this.tex.ball), ring });
     }
+    for (let i = 0; i < DUST_N; i++) this.dust.push(this.glow(WRECK_ART.rustDust, 0.05));
     for (const _ of r.level.secrets ?? []) {
       const glow = this.glow(WRECK_ART.bookGlow, 0.8);
       this.books.push({ glow, book: this.sprite(this.tex.book) });
@@ -104,6 +113,7 @@ export class WreckArtView {
       it.glow.position.set(l.x, l.y + 6);
       it.glow.alpha = 0.35 * level;
     });
+    this.updateDust(band, rumble, anim(reduced));
     r.hooks.forEach((h, i) => this.updateHook(this.hooks[i], h, band));
     r.valves.forEach((v, i) => this.updateValve(this.valves[i], v, band));
     (r.trench?.isopods ?? []).forEach((iso, i) => this.updateIsopod(this.isopods[i], iso, band));
@@ -115,6 +125,19 @@ export class WreckArtView {
       it.book.position.set(s.x, s.y);
       it.glow.position.set(s.x, s.y);
       it.glow.alpha = 0.3 + 0.2 * Math.sin(this.elapsed * 3);
+    });
+  }
+
+  /** While the moray gathers for a strike, dust and rust flakes trickle from the ceilings in view. */
+  private updateDust(band: WorldBand, rumble: number, speed: number): void {
+    const on = rumble > 0.01 && Number.isFinite(band.top + band.bottom);
+    const n = on ? Math.round(DUST_N * Math.min(1, rumble)) : 0;
+    this.dust.forEach((d, i) => {
+      d.visible = i < n;
+      if (i >= n) return;
+      const fall = (this.elapsed * (0.6 + hash(i) * 0.5) * speed + hash(i + 7)) % 1;
+      d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
+      d.alpha = 0.7 * rumble * (1 - fall);
     });
   }
 

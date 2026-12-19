@@ -24,6 +24,8 @@ import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { EdgeContourView } from './view/EdgeContourView';
+import { TrenchDoorArt } from './view/TrenchDoorArt';
+import { TrenchSurfacesView } from './view/TrenchSurfacesView';
 import { WreckArtView } from './view/WreckArtView';
 import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
@@ -134,6 +136,8 @@ export class Level2Trench extends GameplayScene {
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
+    this.useSurfacesArt(new TrenchSurfacesView(LEVEL2, engine.textures));
+    for (const door of LEVEL2.doors ?? []) this.useDoorArt(new TrenchDoorArt(door, engine.textures, this.worldClock));
     this.flashMemory = new FlashMemoryView(this.runtime);
     this.failOverlay = new FailOverlay(
       () => this.retry(),
@@ -419,6 +423,7 @@ export class Level2Trench extends GameplayScene {
     const creaturesArt = this.views.shown('creatures') === 'art';
     this.abyss.skipCreatures = creaturesArt;
     this.abyss.skipCurrent = creaturesArt;
+    this.abyss.skipDust = creaturesArt;
     this.abyss.update(dt, band);
     if (creaturesArt) {
       this.abyssArt.update(dt, band, prefersReducedMotion());
