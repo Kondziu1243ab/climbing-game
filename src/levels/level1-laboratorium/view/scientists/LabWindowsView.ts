@@ -3,6 +3,7 @@ import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../../anim/AnimClock';
 import { hazardTextures } from '../../art/hazardTextures';
 import { lightTextures } from '../../../../art/lightTextures';
+import { atmosphereTextures, WATER_GLOW_RADIUS } from '../../art/atmosphereTextures';
 import { WINDOW_PALETTE as P } from '../../art/labPalette';
 import { scientistTextures, type ScientistTextures } from '../../art/scientistTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
@@ -73,7 +74,13 @@ interface Room {
   cables: Cable[];
   on: boolean;
   flash: { a: number };
+  /** The room's light spilling out into the water around the pane (plan 06), additive. */
+  spill: Sprite;
 }
+
+/** How far the light of a room spills past its pane, and how bright. */
+const SPILL_REACH = 1.5;
+const SPILL_ALPHA = 0.5;
 
 /**
  * Observation windows in their art look (plan 03, L1–L3, §3.5): a room behind armoured glass
@@ -94,6 +101,7 @@ export class LabWindowsView {
   private readonly sci: ScientistTextures;
   private readonly cableTexture: Texture;
   private readonly halo: Texture;
+  private readonly waterGlow: Texture;
   private readonly point = { x: 0, y: 0 };
   private time = 0;
   private mood: number = P.filter;
@@ -115,6 +123,7 @@ export class LabWindowsView {
     this.sci = scientistTextures(textures);
     this.cableTexture = hazardTextures(textures).cable;
     this.halo = lightTextures(textures).halo;
+    this.waterGlow = atmosphereTextures(textures).waterGlow;
     this.container.addChild(this.cablesLayer);
     for (const def of windows) this.rooms.push(this.buildRoom(def));
   }
@@ -201,7 +210,10 @@ export class LabWindowsView {
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / MOOD_S);
       this.mood = lerpColor(this.moodFrom, this.moodTarget, this.moodT);
-      for (const room of this.rooms) room.interior.tint = this.mood;
+      for (const room of this.rooms) {
+        room.interior.tint = this.mood;
+        room.spill.tint = this.mood;
+      }
     }
     const flicker = reduced ? 0.9 : 0.85 + Math.sin(this.time * 9) * 0.08;
     for (const room of this.rooms) {
@@ -272,7 +284,13 @@ export class LabWindowsView {
     cabinet.position.set(def.x + 8, def.y + 10);
     interior.addChild(cabinet);
 
-    const room: Room = { def, root, interior, glass, people: [], lights: [], rings: [], cover: null, cables: [], on: false, flash: { a: 0 } };
+    // The room's light spills into the water around the pane: the room's mood colour, added.
+    const spill = new Sprite({ texture: this.waterGlow, anchor: 0.5, blendMode: 'add', tint: this.mood, alpha: SPILL_ALPHA });
+    spill.position.set(def.x + def.w / 2, def.y + def.h / 2);
+    spill.scale.set((def.w * SPILL_REACH) / (2 * WATER_GLOW_RADIUS), (def.h * SPILL_REACH * 1.4) / (2 * WATER_GLOW_RADIUS));
+    root.addChild(spill);
+
+    const room: Room = { def, root, interior, glass, people: [], lights: [], rings: [], cover: null, cables: [], on: false, flash: { a: 0 }, spill };
     const propX = def.x + (def.propX ?? def.w - 20);
     let deskTop = floorY;
     if (def.prop) deskTop = this.buildProp(room, def.prop, propX, floorY);

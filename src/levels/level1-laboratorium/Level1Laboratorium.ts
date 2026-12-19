@@ -125,7 +125,9 @@ export class Level1Laboratorium extends GameplayScene {
       () => this.retry(),
       () => this.handleBack(),
     );
-    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures, this.vfx);
+    // The lamps' light lands on the level's rect solids (pools on shelves, washes on walls).
+    const lit = LEVEL1.solids.flatMap((solid) => (solid.shape.kind === 'rect' ? [solid.shape] : []));
+    this.lighting = new LabLighting(LEVEL1_BACKDROP, engine.textures, this.vfx, lit);
     this.ambient = new LabAmbientFx(LEVEL1_BACKDROP, LEVEL1.sections, engine.textures, this.vfx, C.WORLD_WIDTH);
     this.windows = new LabWindowsView(
       LEVEL1_BACKDROP.windows,

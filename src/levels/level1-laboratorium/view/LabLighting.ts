@@ -8,6 +8,8 @@ import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import type { WorldVfx } from '../../../vfx/WorldVfx';
 import type { LabBackdropDef } from '../data/level1Backdrop';
 import { alarmPulse, beaconLook, lampLook, vignetteStrength, washColor } from './lightingLooks';
+import { atmosphereTextures, CAUSTIC_SIZE, WASH_H, type AtmosphereTextures } from '../art/atmosphereTextures';
+import { lampLight, type Box } from './lampLightLooks';
 
 const CONE_REACH = 240;
 /** Share of the screen height covered by the top and bottom vignette bands. */
@@ -35,11 +37,28 @@ interface Mote {
   phase: number;
 }
 
+/** Light a lamp lays on the world (plan 06): a glow at its head, pools, wall washes, caustics. */
+interface Splash {
+  sprite: Sprite;
+  /** Brightness of this piece at full lamp light. */
+  strength: number;
+  /** Caustic shimmer: rest X and phase (null for steady pieces). */
+  ripple: { x: number; phase: number } | null;
+}
+
+/** How bright the light a lamp lays on things is, relative to its cone. */
+const SPLASH = { head: 0.85, pool: 0.8, wash: 0.75, caustic: 0.8 } as const;
+/** Width of a wall wash, world px into the wall. */
+const WASH_DEPTH = 18;
+
 interface Lamp {
   x: number;
   y: number;
   fixture: Sprite;
   cone: Sprite;
+  splashes: Splash[];
+  /** Lowest point its light reaches (band test). */
+  reach: number;
   seed: number;
   alpha: number;
   motes: Mote[];
@@ -79,12 +98,17 @@ export class LabLighting {
   private readonly tex: LightTextures;
   private time = 0;
 
+  private readonly atmo: AtmosphereTextures;
+
+  /** @param solids the level's rect solids: where the lamps' light lands (pools, wall washes). */
   constructor(
     def: LabBackdropDef,
     textures: TextureFactory,
     private readonly vfx: WorldVfx | null = null,
+    private readonly solids: readonly Box[] = [],
   ) {
     this.tex = lightTextures(textures);
+    this.atmo = atmosphereTextures(textures);
     def.lamps.forEach((p, i) => this.addLamp(p.x, p.y, i));
     def.beacons.forEach((p, i) => this.addBeacon(p.x, p.y, i));
     this.world.addChild(this.glows, this.fixtures);
@@ -132,9 +156,10 @@ export class LabLighting {
 
     const follow = Math.min(1, dt * LAMP_FOLLOW);
     for (const lamp of this.lamps) {
-      const on = inBand(band, lamp.y, lamp.y + CONE_REACH);
+      const on = inBand(band, lamp.y - 30, Math.max(lamp.y + CONE_REACH, lamp.reach));
       lamp.fixture.visible = on;
       lamp.cone.visible = on;
+      for (const splash of lamp.splashes) splash.sprite.visible = on;
       if (!on) continue;
       const look = lampLook(state, this.time, lamp.seed, reduced);
       this.shorts(lamp, look.alpha, state, on);
@@ -144,6 +169,7 @@ export class LabLighting {
       lamp.cone.alpha = lamp.alpha * 0.55 * (1 - dip);
       lamp.cone.tint = look.color;
       this.drift(lamp, dt, on, look.color);
+      this.splash(lamp, look.color, dip, reduced);
       lamp.fixture.tint = look.color;
     }
 
@@ -179,7 +205,66 @@ export class LabLighting {
       this.glows.addChild(sprite);
       motes.push({ sprite, u: Math.random() * 2 - 1, v: Math.random(), speed: 0.03 + Math.random() * 0.04, phase: Math.random() * 6 });
     }
-    this.lamps.push({ x, y, fixture, cone, seed: i * 1.37, alpha: 1, motes, nextShort: SHORT_MIN_S + i * 1.7, shortUntil: 0, flickering: false });
+    const { splashes, reach } = this.splashesFor(x, y);
+    this.lamps.push({ x, y, fixture, cone, splashes, reach, seed: i * 1.37, alpha: 1, motes, nextShort: SHORT_MIN_S + i * 1.7, shortUntil: 0, flickering: false });
+  }
+
+  /** The light a lamp lays on the world: a glow at its head, a pool below, washes on wall faces. */
+  private splashesFor(x: number, y: number): { splashes: Splash[]; reach: number } {
+    const light = lampLight(x, y, this.solids, CONE_HALF, CONE_LENGTH);
+    const splashes: Splash[] = [];
+    const add = (sprite: Sprite, strength: number, ripple = false): void => {
+      sprite.blendMode = 'add';
+      this.glows.addChild(sprite);
+      splashes.push({ sprite, strength, ripple: ripple ? { x: sprite.x, phase: splashes.length * 2.3 + x * 0.01 } : null });
+    };
+    const head = new Sprite({ texture: this.tex.halo, anchor: 0.5, x, y: y + 2 });
+    head.scale.set(0.9, 0.7);
+    add(head, SPLASH.head);
+    let reach = y + CONE_LENGTH;
+    if (light.pool) {
+      const p = light.pool;
+      const pool = new Sprite({ texture: this.tex.halo, anchor: 0.5, x: p.x, y: p.y });
+      pool.scale.set((p.width * 1.3) / 66, 0.42);
+      add(pool, SPLASH.pool * p.strength);
+      for (let k = 0; k < 2; k++) {
+        const c = new Sprite({ texture: this.atmo.caustic, anchor: 0.5, x: p.x, y: p.y - 3 });
+        c.scale.set(((k ? -1 : 1) * p.width) / CAUSTIC_SIZE, 0.24);
+        add(c, SPLASH.caustic * p.strength, true);
+      }
+      reach = Math.max(reach, p.y + 10);
+    }
+    for (const w of light.washes) {
+      const span = w.bottom - w.top;
+      const wash = new Sprite({ texture: this.atmo.wash, x: w.x, y: w.top });
+      // The texture is bright at x = 0 and fades toward +x: flipped for a wall on the left of its face.
+      wash.scale.set(((w.side === 'left' ? -1 : 1) * WASH_DEPTH) / 16, span / WASH_H);
+      add(wash, SPLASH.wash * w.strength);
+      for (let k = 0; k < 2; k++) {
+        const into = w.side === 'left' ? -WASH_DEPTH * 0.5 : WASH_DEPTH * 0.5;
+        const c = new Sprite({ texture: this.atmo.caustic, anchor: 0.5, x: w.x + into, y: w.top + span / 2 });
+        c.scale.set((k ? -1 : 1) * 0.34, Math.min(1.6, span / CAUSTIC_SIZE));
+        add(c, SPLASH.caustic * w.strength * 0.8, true);
+      }
+      reach = Math.max(reach, w.bottom);
+    }
+    return { splashes, reach };
+  }
+
+  /** Follows the lamp's light (colour, flicker, dips) and lets the caustics shimmer. */
+  private splash(lamp: Lamp, color: number, dip: number, reduced: boolean): void {
+    const level = lamp.alpha * (1 - dip);
+    for (const s of lamp.splashes) {
+      s.sprite.tint = color;
+      let a = level * s.strength;
+      if (s.ripple) {
+        const t = reduced ? 0 : this.time;
+        // Two copies drifting against each other, cross-fading: the light ripples like water.
+        a *= 0.55 + 0.45 * Math.sin(t * 1.1 + s.ripple.phase);
+        s.sprite.x = s.ripple.x + Math.sin(t * 0.7 + s.ripple.phase) * 3;
+      }
+      s.sprite.alpha = a;
+    }
   }
 
   /** Dust in the light: motes sink slowly through the cone and show only where it is bright. */

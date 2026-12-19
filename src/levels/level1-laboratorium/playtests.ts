@@ -8,6 +8,24 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'lamp-window-light',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Światło lamp i okien, cieniowanie ścian, drobiny w wodzie',
+    startSection: 0,
+    startLabel: 'Kwarantanna, potem kolejne sekcje',
+    steps: [
+      'Zagraj w grafice Docelowej i przejdź kilka sekcji, patrząc na lampy, okna z naukowcami i ściany.',
+    ],
+    check: [
+      'Lampa ma jasną głowicę, a pod nią na półce leży plama światła z falującymi refleksami wody; ściana obok lampy jest jaśniejsza.',
+      'Wokół okien z naukowcami woda lekko świeci kolorem pokoju (czerwonym w alarmie).',
+      'Ściany są jaśniejsze od strony szybu i ciemnieją w stronę krawędzi ekranu; w wodzie powoli opadają drobinki.',
+      'Trasa i Oktuś nadal są najjaśniejsze w kadrze.',
+    ],
+    report: 'Czy jest ładniej niż wcześniej? Czy coś jest za jasne, za ciemne albo przeszkadza w grze?',
+  },
+  {
     id: 'drawn-pilot-quarantine',
     kind: 'stage',
     added: '2026-12-19',
