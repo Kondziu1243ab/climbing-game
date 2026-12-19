@@ -40,7 +40,7 @@ export class AimView {
   }
 
   /** Per frame: shows the dots and the pull indicator; returns the shot being aimed, if any. */
-  public update(views: ViewSlots, viewWidth: number, dt: number, reduced: boolean): { preview: AimPreview; launch: LaunchPreview | null } {
+  public update(views: ViewSlots, dragBasis: number, dt: number, reduced: boolean): { preview: AimPreview; launch: LaunchPreview | null } {
     const player = this.runtime.player;
     const preview = this.runtime.aimPreview();
     const launch = preview && preview.outcome.kind === 'launch' ? preview.outcome : null;
@@ -60,7 +60,7 @@ export class AimView {
       this.trajectory.hide();
       this.trajectoryArt.hide();
     }
-    this.drawPullIndicator(preview, viewWidth);
+    this.drawPullIndicator(preview, dragBasis);
     return { preview, launch };
   }
 
@@ -69,13 +69,13 @@ export class AimView {
    * minimum-pull ring and a power gauge, an arc around the touch point that fills with the pull
    * (cyan, pink near full power, amber when weakened by low ink, red when the shot is not possible).
    */
-  private drawPullIndicator(preview: AimPreview, viewWidth: number): void {
+  private drawPullIndicator(preview: AimPreview, dragBasis: number): void {
     const g = this.pullIndicator.clear();
     const sling = this.input.slingshot;
     if (!sling.isDragging || this.runtime.controlsLocked) return;
 
     const { dragStart, dragCurrent } = sling;
-    const maxDrag = maxDragPx(viewWidth);
+    const maxDrag = maxDragPx(dragBasis);
     g.circle(dragStart.x, dragStart.y, C.MIN_DRAG_PX).stroke({ width: 1.5, color: UI_PALETTE.text, alpha: 0.35 });
     g.circle(dragStart.x, dragStart.y, maxDrag).stroke({ width: 1, color: UI_PALETTE.text, alpha: 0.08 });
 

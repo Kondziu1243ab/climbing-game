@@ -13,6 +13,8 @@ export interface PointerDeps {
   inputEnabled(): boolean;
   /** A press on empty screen space, before the slingshot drag starts. */
   onScreenPointerDown(): void;
+  /** Turns a screen-space pull into the world's frame (the camera may turn the world). */
+  toWorldPull(pull: Vec2): Vec2;
 }
 
 /**
@@ -68,7 +70,7 @@ export class GameplayPointer {
 
   private up(e: FederatedPointerEvent): void {
     const pull = this.d.engine.input.endDrag(e.pointerId);
-    if (pull) this.d.runtime.queueRelease(pull);
+    if (pull) this.d.runtime.queueRelease(this.d.toWorldPull(pull));
   }
 
   private cancel(): void {

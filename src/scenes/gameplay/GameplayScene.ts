@@ -145,9 +145,9 @@ export abstract class GameplayScene extends Scene {
       // The pull is a screen vector; with the world turned on its side (plan 10) it is turned back.
       getPull: () => {
         const pull = engine.input.getPull();
-        return pull && this.camera ? this.camera.screenToWorldDir(pull) : pull;
+        return pull ? this.toWorldPull(pull) : pull;
       },
-      getMaxDrag: () => maxDragPx(this.viewWidth),
+      getMaxDrag: () => maxDragPx(this.dragBasis()),
       maxHp: difficulty.maxHp,
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
       abyssFallCostsHp: difficulty.id !== 'easy',
@@ -258,7 +258,21 @@ export abstract class GameplayScene extends Scene {
       runtime: this.runtime,
       inputEnabled: () => this.inputEnabled(),
       onScreenPointerDown: () => this.onScreenPointerDown(),
+      toWorldPull: (pull) => this.toWorldPull(pull),
     });
+  }
+
+  /**
+   * Screen size that full slingshot power scales with: the width, or the height while the world
+   * is turned sideways (a landscape phone is too short to pull 35% of its width).
+   */
+  private dragBasis(): number {
+    return this.wantsTurn() ? this.viewHeight : this.viewWidth;
+  }
+
+  /** The aim preview and the release must map a screen pull to the world the same way. */
+  private toWorldPull(pull: Vec2): Vec2 {
+    return this.camera ? this.camera.screenToWorldDir(pull) : pull;
   }
 
   // ---------------------------------------------------------------------------
@@ -622,7 +636,7 @@ export abstract class GameplayScene extends Scene {
 
     const player = this.runtime.player;
     const reduced = prefersReducedMotion();
-    const { launch } = this.aim.update(this.views, this.viewWidth, dt, reduced);
+    const { launch } = this.aim.update(this.views, this.dragBasis(), dt, reduced);
     this.camera.setTurn(this.wantsTurn(), false);
     this.camera.update(dt, launch);
     this.effects.update();
