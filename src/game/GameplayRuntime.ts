@@ -445,6 +445,11 @@ export class GameplayRuntime {
     if (this.checkpoints.index > 0) {
       for (const valve of this.valves) {
         if (!this.latchedValves.has(valve.def.id)) continue;
+        // A wheel below the spawn (a descent to turn it) is to be turned again: its hatch shuts once more.
+        if (valve.shape.y > point.spawn.y) {
+          this.latchedValves.delete(valve.def.id);
+          continue;
+        }
         valve.open();
         this.applyScript({ type: 'door', id: valve.def.door, open: true }, true);
       }
