@@ -96,6 +96,12 @@ export const SFX_RECIPES: Record<SoundId, SynthRecipe> = {
   glass_tap: [osc('sine', 2200, 2000, 0.06, 0.12), noise('highpass', 3500, 3500, 0.02, 0.12)],
   panel_click: [osc('square', 1800, 1800, 0.02, 0.08), osc('square', 900, 900, 0.03, 0.07, { delay: 0.05 })],
   airlock_door: [noise('lowpass', 700, 150, 0.9, 0.38), osc('sawtooth', 55, 45, 0.9, 0.08)],
+  // A powered-down lift wakes up: motor spinning up under a short clank.
+  platform_start: [osc('sawtooth', 70, 190, 0.7, 0.1, { attack: 0.08 }), noise('bandpass', 900, 900, 0.08, 0.22, { q: 3 })],
+  // Aquarium glass gives under a hit: a dry crack with a ringing tail.
+  glass_crack: [noise('highpass', 4200, 2600, 0.09, 0.26), osc('sine', 2400, 1900, 0.3, 0.06, { delay: 0.02 })],
+  // The pane bursts: shattering, then the rush of water.
+  glass_break: [noise('highpass', 5000, 2000, 0.35, 0.3), osc('triangle', 2900, 1500, 0.4, 0.08), noise('lowpass', 900, 200, 0.9, 0.22, { delay: 0.12, attack: 0.1 })],
   airlock_pump: [noise('bandpass', 500, 300, 1.4, 0.24, { q: 2, attack: 0.25 }), osc('sine', 60, 60, 1.4, 0.12, { attack: 0.25 })],
   hall_down: [osc('sawtooth', 160, 25, 1.8, 0.14), noise('lowpass', 1500, 100, 1.8, 0.2)],
   fail_sting: [

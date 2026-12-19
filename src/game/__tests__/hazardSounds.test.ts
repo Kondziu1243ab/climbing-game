@@ -58,4 +58,31 @@ describe('hazard sound hooks', () => {
   it('hazards out of hearing range stay silent', () => {
     expect(collect(-(HEARING_RANGE + 200), 8)).toEqual([]);
   });
+
+  it('a lift starting and glass cracking, then bursting, each sound once', () => {
+    const def: LevelDef = {
+      ...level(-3000),
+      nets: [],
+      wires: [],
+      platforms: [{ id: 'lift', kind: 'lift', from: { x: 150, y: -120 }, to: { x: 150, y: -300 }, w: 100, h: 16, travel: 2 }],
+      breakables: [{ shape: { kind: 'rect', x: 14, y: -200, w: 80, h: 120 } }],
+    };
+    const runtime = new GameplayRuntime(def, { time: new TimeController(), getPull: () => null, getMaxDrag: () => 160, maxHp: 3, inkRestoreMultiplier: 1, hazardSpeedMultiplier: 1 });
+    runtime.respawn();
+    const tracker = new HazardSoundTracker(runtime);
+    const step = () => {
+      runtime.fixedUpdate(C.FIXED_DT);
+      return tracker.update(runtime.player.body.position.y).map((s) => s.sound);
+    };
+    expect(step()).toEqual([]);
+    runtime.platforms[0].start();
+    expect(step()).toEqual(['platform_start']);
+    expect(step()).toEqual([]);
+    const glass = runtime.breakables[0];
+    glass.registerHit(1000);
+    expect(step()).toEqual(['glass_crack']);
+    for (let i = 0; i < 60; i++) step();
+    glass.registerHit(1000);
+    expect(step()).toEqual(['glass_break']);
+  });
 });

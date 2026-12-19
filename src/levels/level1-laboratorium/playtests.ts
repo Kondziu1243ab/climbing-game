@@ -8,6 +8,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'platform-art',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Wygląd i dźwięk platform, szkła i taśmociągu',
+    startSection: 1,
+    startLabel: 'Akwaria, potem Hala maszyn i Węzeł blokady',
+    steps: [
+      'Zagraj w grafice Docelowej. W Akwariach uderz kilka razy w taflę szkła akwarium na lewej ścianie, aż pęknie.',
+      'Wsiądź do windy towarowej na końcu Akwariów. Patrz na lampkę na pokładzie i na strzałki przed odjazdem.',
+      'W Hali wskocz na taśmociąg i na suwnicę. W Węźle blokady wezwij windę atramentem (czujnik w kieszeni).',
+      'Na koniec przełącz na Basic (przed startem) i przejdź te same miejsca jeszcze raz.',
+    ],
+    check: [
+      'Platforma wygląda jak metalowy pokład w żółto-czarne pasy na kropkowanej szynie; przed każdym ruszeniem drży, a lampka miga na żółto.',
+      'Winda bez zasilania ma ciemną lampkę, a po wezwaniu słychać rozruch silnika i lampka zapala się na niebiesko.',
+      'Szkło pęka stopniowo (słychać trzask), a przy ostatnim uderzeniu rozpryskuje się z bąblami i hukiem.',
+      'Taśma ma kręcące się rolki i żółte strzałki płynące w stronę, w którą wiezie.',
+    ],
+    report: 'Czy coś wygląda gorzej niż w Basic albo jest nieczytelne? Czy któryś dźwięk jest za głośny, za cichy albo irytujący?',
+  },
+  {
     id: 'transitions',
     kind: 'stage',
     added: '2026-12-18',

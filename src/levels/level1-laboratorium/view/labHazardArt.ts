@@ -11,6 +11,7 @@ import { ClampView } from './hazards/ClampView';
 import { InkCloudView } from './hazards/InkCloudView';
 import { JetView } from './hazards/JetView';
 import { NetArmView } from './hazards/NetArmView';
+import { PlatformView } from './hazards/PlatformView';
 import { SensorView } from './hazards/SensorView';
 import { WireView } from './hazards/WireView';
 
@@ -27,8 +28,8 @@ export interface LabHazardArtOptions {
 }
 
 /**
- * The art views of the lab's hazards: jets, nets, ink, clamps, wires, sensors, shrimps and
- * currents. One list for the level, the mechanics polygon and the studio, so they always look alike.
+ * The art views of the lab's hazards: jets, nets, ink, clamps, wires, sensors, moving
+ * platforms, glass, conveyors, shrimps and currents. One list for the level, the mechanics polygon and the studio, so they always look alike.
  */
 export function createLabHazardArt(o: LabHazardArtOptions): HazardArt[] {
   const { runtime, textures, clock, vfx } = o;
@@ -40,6 +41,7 @@ export function createLabHazardArt(o: LabHazardArtOptions): HazardArt[] {
     new ClampView(runtime.clamps, textures, vfx),
     new WireView(runtime.wires, textures, vfx),
     new SensorView(runtime.sensors, runtime.nets, textures, vfx, C.WORLD_WIDTH / 2),
+    new PlatformView(runtime.platforms, runtime.breakables, runtime.conveyors, textures, vfx),
     new FaunaView(o.zones, runtime.shrimps, o.fans, textures, vfx, online),
   ];
 }

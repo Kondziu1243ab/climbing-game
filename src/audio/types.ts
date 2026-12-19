@@ -45,7 +45,10 @@ export type SoundId =
   | 'hall_down'
   | 'fail_sting'
   | 'section_sting'
-  | 'ui_back';
+  | 'ui_back'
+  | 'platform_start'
+  | 'glass_crack'
+  | 'glass_break';
 
 /** Every `SoundId` (the gallery console and the completeness test walk this list). */
 export const SOUND_IDS: readonly SoundId[] = [
@@ -86,6 +89,9 @@ export const SOUND_IDS: readonly SoundId[] = [
   'fail_sting',
   'section_sting',
   'ui_back',
+  'platform_start',
+  'glass_crack',
+  'glass_break',
 ];
 
 /** Looping sounds started and stopped by the game (machine hall). */

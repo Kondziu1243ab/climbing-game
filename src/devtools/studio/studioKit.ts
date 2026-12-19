@@ -141,6 +141,7 @@ export const GROUP_LABELS: Readonly<Record<string, string>> = {
   hero: 'Bohater',
   surface: 'Powierzchnie',
   hazard: 'Przeszkody',
+  platform: 'Platformy, szkło, taśmy',
   sensor: 'Czujnik',
   wire: 'Kable',
   fauna: 'Fauna i prądy',

@@ -230,3 +230,32 @@ export const FINALE_PALETTE = {
   hero: 0x22d3ee,
 } as const;
 
+
+/** Moving platforms, breakable glass and conveyor belts (plan 05, P). */
+export const PLATFORM_PALETTE = {
+  /** Deck of a platform: painted steel, a shade warmer than the walls. */
+  deck: 0x3b4a5c,
+  deckDark: 0x1e2734,
+  deckLight: 0x8494a8,
+  /** Tint of a slick (glass-topped) platform deck. */
+  deckSlick: 0xb6d4ee,
+  /** Safety stripes on the deck edge. */
+  stripeA: 0xfacc15,
+  stripeB: 0x111827,
+  /** Rail of the track and its end stops. */
+  rail: 0x475569,
+  railDark: 0x1e293b,
+  /** Status lamp: ready, about to move, powered down. */
+  lampReady: 0x22d3ee,
+  lampWarn: 0xfacc15,
+  lampOff: 0x334155,
+  /** Aquarium glass: pane, frame and cracks. */
+  glass: 0x67e8f9,
+  glassFrame: 0x94a3b8,
+  crack: 0xe0f2fe,
+  /** Conveyor: rubber belt, rollers and moving chevrons. */
+  belt: 0x1f2937,
+  beltEdge: 0x64748b,
+  roller: 0xcbd5e1,
+  chevron: 0xfbbf24,
+} as const;

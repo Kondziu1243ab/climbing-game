@@ -30,6 +30,10 @@ export const GAMEPLAY_SFX: Readonly<Partial<Record<SoundId, number>>> = {
   valve_slam: 1,
   airlock_door: 0.8,
   glass_tap: 0.8,
+  // Player-caused or one-off machine events (plan 05, P); shuttle rides themselves stay silent.
+  platform_start: 0.8,
+  glass_crack: 0.7,
+  glass_break: 1,
   // Menus
   ui_click: 1,
   ui_back: 1,

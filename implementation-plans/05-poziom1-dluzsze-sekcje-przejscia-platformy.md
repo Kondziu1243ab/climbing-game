@@ -57,12 +57,12 @@ Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920
 - [x] Restart (`respawn`) ustawia platformy w pozycji początkowej.
 - [x] Walidacja: unikalne id, winda ma id, postój ≥ 0,8 s, tor ma długość, a prostokąt przesunięty wzdłuż toru nigdzie nie wchodzi w ścianę ani półkę.
 - [x] Szczeliny (`shiftLevel`) przesuwają platformy razem z resztą poziomu.
-- [ ] **Taśmociąg** (`conveyor`): bryła stoi, a przyssany gracz przesuwa się wzdłuż niej; na końcu taśmy odpada. Do zrobienia razem z Halą Maszyn (W4).
+- [x] **Taśmociąg** (`SolidDef.conveyor`, px/s wzdłuż powierzchni): przyssany gracz jedzie wzdłuż bryły, za końcem odpada z prędkością taśmy. W Hali spycha w stronę przepaści pod suwnicą.
 
 ### 2.2. Widoki
 - [x] Greybox (`HazardsGreyboxView`): płyta w kolorze powierzchni, przerywana szyna z ogranicznikami, strzałki kierunku, drżenie w poprzek kierunku jazdy przed ruszeniem. W trybie Docelowa na razie też rysuje je greybox (rodzaj `platforms` w kontrakcie `HazardArt` jest gotowy do podmiany).
-- [ ] Docelowa: tekstury `lab/platform/*` w `TextureFactory` (wózek, pływak, suwnica z hakiem, taśma, klatka windy), kolory z `labPalette`, nowa grupa w `GROUP_LABELS`, animacje na `worldClock` (część Etapu T3).
-- [ ] Studio: platformy w przeglądarce animacji.
+- [x] Docelowa: `art/platformTextures.ts` (atlas `platforms`, klucze `platform/*`: pokład 9-slice z pasami, szyna, ograniczniki, strzałki, szyba z 4 stopniami pęknięć, taśma, rolki), kolory `PLATFORM_PALETTE` w `labPalette`, grupa w `GROUP_LABELS`, widok `view/hazards/PlatformView.ts` (rodzaje `platforms` i `glass`, z taśmociągami). Lampka: niebieska gotowa, żółta miga przed jazdą, ciemna, gdy winda czeka na zasilanie.
+- [x] Studio: „Platforma wahadłowa”, „Pękające szkło akwarium”, „Taśmociąg” w animacjach i gotowych elementach, paleta platform.
 
 ### 2.3. Boty przejezdności
 - Na razie bot (`reachability`) **ignoruje platformy** (to logika tylko dla stałych brył), więc każda sekcja musi być przejezdna bez nich; platformy są wygodnym skrótem i dodatkowym wyzwaniem. Gdy pojawi się odcinek, którego bez platformy nie da się przejść (np. winda), bot dostanie: trasę liczoną przy platformie stojącej w każdym z postojów (A i B) oraz `routeReplay` czekający na postój.
@@ -78,9 +78,9 @@ Dziś `level1Map.ts` i `level1Script.ts` używają bezwzględnych Y (np. `-12920
 ## 3. Etap U — Urozmaicenia (bez ciemności i bez nowych mechanik atramentu)
 
 - [x] **U1 Pękające akwaria** (Sekcja 2): szyba `NON_STICKY` z licznikiem uderzeń (`hitsToBreak: 2`). Po pierwszym uderzeniu rysa (telegraph), po drugim szyba pęka: bryła znika, przez 0,6 s działa strefa kierunkowa (fala wody spychająca w bok). Za szybą krótszy przelot lub krewetka. Zawsze jest droga bez rozbijania. — gotowe (klasa `BreakableGlass`, 2 uderzenia, prąd wody po rozbiciu).
-- [ ] **U2 Cykliczne grodzie przesuwne** (Sekcja 4): drzwi `slide` otwierające się i zamykające w rytmie (`DoorDef` + `CycleTimeline`), z lampką ostrzegawczą. Drzwi nie zadają obrażeń, tylko blokują; zamykające się drzwi wypychają gracza (bez miażdżenia).
-- [ ] **U3 Odnoga ryzyka** (Sekcja 1): krótka boczna odnoga z krewetką pilnowaną przez kabel — pierwsza „nagroda za ryzyko”.
-- [ ] **U4 Drugie rozwidlenie** (Sekcja 2) i **rozwidlenie w szybie** (Sekcja 5): krótsza droga przy zaciskach albo dłuższa bez zagrożeń. Bot sprawdza obie.
+- [x] **U2 Cykliczne grodzie przesuwne** (Sekcja 4): drzwi `slide` otwierające się i zamykające w rytmie (`DoorDef` + `CycleTimeline`), z lampką ostrzegawczą. Drzwi nie zadają obrażeń, tylko blokują; zamykające się drzwi wypychają gracza (bez miażdżenia).
+- [x] **U3 Odnoga ryzyka** (Sekcja 1): krótka boczna odnoga z krewetką pilnowaną przez kabel — pierwsza „nagroda za ryzyko”.
+- [ ] **U4 Drugie rozwidlenie** (Sekcja 2) i **rozwidlenie w szybie** (Sekcja 5): krótsza droga przy zaciskach albo dłuższa bez zagrożeń. Bot sprawdza obie. — rozwidlenie w Akwariach jest (tory z pływakiem); szybka winda w szybie została wypróbowana i wycofana: każdy wariant psuł strojenie pościgu (bot „ostrożny” nie zdążał przed grodziami).
 
 ---
 
@@ -97,9 +97,9 @@ Karty sekcji (`SectionCard`) już są. Dokładamy przejścia „w świecie”, z
 | 4 → 5 **Blokada** | bez zmian (jest: szef, przycisk, `LOCKDOWN`) | istniejące |
 | 5 (środek) **Klatka windy serwisowej** | w połowie szybu klatka rusza w górę; jazda na niej jest szybsza od grodzi, ale klatka staje przy zaciskach | platforma `lift` uruchamiana triggerem, opcjonalna (bot przechodzi bez niej) |
 
-- [ ] **T1** Akcja skryptu `ride` (`LevelScript`): `{ type: 'ride'; platform: string }` — przypina gracza do platformy, odpala jej przejazd, odblokowuje sterowanie na końcu. Restart od checkpointu ustawia windę w położeniu końcowym.
-- [ ] **T2** Właz 1 → 2, winda 2 → 3 (z checkpointem w kabinie), suwnica 3b → 4.
-- [ ] **T3** Oprawa: kabina windy, szyb windy z mijanymi piętrami (paralaksa), właz, suwnica; dźwięki (`lift_start`, `lift_loop`, `lift_stop`, `hatch_slam`).
+- [x] **T1** Akcja skryptu `ride` (`LevelScript`): `{ type: 'ride'; platform: string }` — przypina gracza do platformy, odpala jej przejazd, odblokowuje sterowanie na końcu. Restart od checkpointu ustawia windę w położeniu końcowym.
+- [x] **T2** Właz 1 → 2 (zatrzaskuje się pod graczem), winda towarowa 2 → 3 (konieczna, szyb ze śliskimi ścianami), suwnica po skosie 3 → 4 (konieczna).
+- [~] **T3** Oprawa: pokłady platform, szyny i lampki w trybie Docelowa; dźwięki `platform_start`, `glass_crack`, `glass_break` (przejazdy wahadłowe celowo ciche, jak inne cykle przeszkód). Kabina windy z mijanymi piętrami odłożona do rysowanych assetów.
 
 ---
 
@@ -182,6 +182,15 @@ Wpis `stage` „Cały Etap 1 — czy jest ciekawie i wymagająco” na górze `p
 
 ## Status wykonania (2026-12-18)
 
-Zrobione: R (szczeliny), P (ruchome platformy), U1 (pękające szkło), W1–W7 (wydłużenie do ok. 24 200 px, boty 9/9), T1 (akcja `platform`), V1 (`npm run pacing` → `perf-output/pacing.md`, progi w `level1Pacing.slow.test.ts`), V3 (wpis `whole-stage-interesting`), Z1, Z2.
+Zrobione: R (szczeliny), P (ruchome platformy), U1 (pękające szkło), W1–W7 (wydłużenie do ok. 24 200 px, boty 9/9), T1 (akcja `platform`), V1 (`npm run pacing` → `perf-output/pacing.md`, progi w `level1Pacing.pacing.test.ts`), V3 (wpis `whole-stage-interesting`), Z1, Z2.
 
 Świadomie odłożone do następnej iteracji (po teście ręcznym gracza, V4): taśmociąg (`conveyor`), cykliczne grodzie (U2), odnoga ryzyka w Kwarantannie (U3), rozwidlenie w szybie i klatka windy, przejścia fabularne T2/T3 (właz, winda, suwnica), oprawa docelowa platform i szkła (tekstury `lab/platform/*`, Studio, dźwięki), statystyki sekcji na ekranie końcowym (V2), rozciągnięte dekoracje tła dla nowych odcinków (tło jest rozciągane automatycznie przez `Y`).
+
+## Status wykonania (2026-12-19) — platformy z sensem
+
+Platformy przestały być ozdobą; każda ma zadanie:
+- **Konieczne** (test `level1Map.route.slow.test.ts`: bez nich bot nie znajduje trasy): winda towarowa (Akwaria → Wieża), pływak w Wieży, suwnica w Hali (osłona między ramionami, z taśmociągiem spychającym w przepaść), suwnica po skosie (wyjazd z Hali), winda w kieszeni Węzła.
+- **Wzywana atramentem**: winda w kieszeni Węzła stoi bez zasilania, dopóki gracz nie trafi czujnika (`idle` + sygnał `sensor:<grupa>`).
+- Boty jeżdżą na platformach (krawędzie przejazdu w `reachability`, czekanie na wózek w `routeReplay`).
+- Zrobione też: U2 (cykliczna gródź w Węźle), U3 (krewetka pod kablem w Kwarantannie), taśmociąg, przejścia T2, oprawa i dźwięki (T3 częściowo), Studio.
+- Odłożone: rozwidlenie / szybka winda w szybie (psuje pościg), kabina windy z piętrami (rysowane assety), V2, Z3, Z4.

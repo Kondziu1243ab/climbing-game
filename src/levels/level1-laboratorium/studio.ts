@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { LEVEL1_TEXTURE_BAKES } from './preload';
 import { placardTexture, signTexture, type PlacardIcon } from './art/backdropTextures';
 import { tankTextures } from './art/tankTextures';
-import { SECTION_PALETTES, STATION_LIGHT, type SectionId, type SectionPalette } from './art/labPalette';
+import { PLATFORM_PALETTE, SECTION_PALETTES, STATION_LIGHT, type SectionId, type SectionPalette } from './art/labPalette';
 import { LEVEL1 } from './data/level1Script';
 import { AIRLOCK, HALL_GROUP, TANK } from './data/level1Map';
 import { LabDoorArt } from './view/LabDoorArt';
@@ -20,7 +20,7 @@ import type { TextureFactory } from '../../art/TextureFactory';
 import { GameplayRuntime } from '../../game/GameplayRuntime';
 import { TimeController } from '../../engine/TimeController';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import type { Vec2 } from '../../physics/types';
+import type { RectShape, Vec2 } from '../../physics/types';
 import { ALL_WORLD } from '../../render/looks/worldBand';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { vfxFrames } from '../../vfx/vfxAtlas';
@@ -488,6 +488,42 @@ function animations(): AnimationEntry[] {
       const c = rt.clamps[0];
       return { x: C.WORLD_WIDTH / 2, y: c.def.y + c.def.height / 2 };
     }, { w: C.WORLD_WIDTH + 40, h: 360 }),
+    hazardEntry('Platforma wahadłowa', 'Pokład jeździ po torze; przed każdym przejazdem drży, a lampka miga na żółto.', (rt) => {
+      const p = rt.platforms.find((x) => x.def.kind === 'shuttle' && !x.def.idle) ?? rt.platforms[0];
+      return { x: (p.def.from.x + p.def.to.x) / 2 + p.def.w / 2, y: (p.def.from.y + p.def.to.y) / 2 };
+    }, { w: C.WORLD_WIDTH + 40, h: 760 }),
+    {
+      group: 'Przeszkody',
+      label: 'Pękające szkło akwarium',
+      hint: 'Każde uderzenie dokłada pęknięć; przy ostatnim tafla pęka i woda wypycha w bok.',
+      mount(mount) {
+        const { run, bench } = hazardBench(mount, (rt) => {
+          const g = rt.breakables[0].shape;
+          return { x: g.x + g.w / 2 + 60, y: g.y + g.h / 2 };
+        }, { w: 320, h: 360 });
+        let t = 0;
+        const base = run.update;
+        run.update = (dt) => {
+          t += dt;
+          const glass = bench.runtime.breakables[0];
+          if (t > 1.2 && !glass.broken) {
+            t = 0;
+            glass.registerHit(10_000);
+          }
+          if (glass.broken && t > 2.5) {
+            t = 0;
+            run.replay();
+          }
+          base(dt);
+        };
+        return run;
+      },
+    },
+    hazardEntry('Taśmociąg', 'Taśma niesie przyczepioną ośmiornicę; szewrony i rolki pokazują kierunek.', (rt) => {
+      const belt = [...rt.conveyors.keys()][0];
+      const r = belt.shape as RectShape;
+      return { x: r.x + r.w / 2, y: r.y };
+    }, { w: 320, h: 240 }),
     {
       group: 'Przeszkody',
       label: 'Czujnik grupowy',
@@ -533,6 +569,9 @@ const ITEM_PARTS: Record<string, readonly string[]> = {
   'Kabel — wahadło': ['wire/', 'hazard/cable'],
   'Zacisk boczny': ['shaft/clamp/'],
   'Czujnik grupowy': ['sensor/'],
+  'Platforma wahadłowa': ['platform/deck', 'platform/stripe', 'platform/rail-dot', 'platform/stop', 'platform/chevron', 'hazard/diode'],
+  'Pękające szkło akwarium': ['platform/glass'],
+  'Taśmociąg': ['platform/belt', 'platform/roller', 'platform/chevron'],
   'Chmura atramentu': ['hazard/ink-'],
   'Pościg grodzi': ['shaft/bulkhead/', 'shaft/block', 'shaft/glow-band'],
   'Pokrywa zbiornika (prolog)': ['tank/'],
@@ -659,6 +698,10 @@ function palette(): StudioPaletteGroup[] {
     {
       title: 'Światło stacji',
       rows: Object.entries(STATION_LIGHT).map(([id, light]) => ({ name: id, colors: [['kolor', light.color]] as [string, number][] })),
+    },
+    {
+      title: 'Platformy, szkło, taśmy',
+      rows: [{ name: 'platform', colors: Object.entries(PLATFORM_PALETTE) as [string, number][] }],
     },
   ];
 }
