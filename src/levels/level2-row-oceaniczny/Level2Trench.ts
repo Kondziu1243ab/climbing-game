@@ -30,6 +30,7 @@ import { DECAL_ART } from './art/trenchPalette';
 import { TrenchHazardArt } from './view/TrenchHazardArt';
 import { CreaturesArtView } from './view/CreaturesArtView';
 import { WreckArtView } from './view/WreckArtView';
+import { RescueView } from './view/RescueView';
 import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
@@ -43,9 +44,6 @@ import { LEVEL2 } from './data/level2Script';
 
 /** The failure screen comes up once the hero has sunk (~1 s fail animation). */
 const FAIL_SCREEN_DELAY_S = 0.8;
-
-/** How far the wreck slides down past the camera in the outro (world px). */
-const OUTRO_SLIDE_PX = 1800;
 
 /** Tips are shown once per app session (not again after a restart). */
 const tipsShown = new Set<string>();
@@ -70,7 +68,8 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
  * the Abyss (open black water, living platforms: giant jellyfish, sinking containers, the living
  * ladder) and section 2 the wreck of the ABYSS convoy, deck by deck — the three-way junction (the
  * lower hold's wheel opens the bulkhead door, the captain's cabin hides a secret), then the moray's
- * strikes (quakes) through the crew decks up to the main deck, where the mast falls. Section 3 (the
+ * strikes (quakes) through the crew decks up to the main deck, where the mast leans against the canyon
+ * wall and the probe of the depths carries the hero away to the reef. Section 3 (the
  * moray) comes later. Darkness works in both graphics modes (key `L` toggles it).
  */
 export class Level2Trench extends GameplayScene {
@@ -103,8 +102,8 @@ export class Level2Trench extends GameplayScene {
   private readonly creaturesArt: CreaturesArtView;
   /** Faint contour of the solids over the darkness (plan 10 §1). */
   private readonly contour: EdgeContourView;
-  private outroTween: gsap.core.Tween | null = null;
-  private readonly slide = { y: 0 };
+  /** The finale: the probe of the depths carries the hero up toward the reef. */
+  private readonly rescue: RescueView;
   private readonly lightBuf: LightSource[] = [];
   private readonly overlay: LevelCompleteOverlay;
   private readonly failOverlay: FailOverlay;
@@ -145,6 +144,7 @@ export class Level2Trench extends GameplayScene {
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
     this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
+    this.rescue = new RescueView(this.runtime, engine.textures);
     this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
     this.useSurfacesArt(new TrenchSurfacesView(LEVEL2, engine.textures));
     for (const door of LEVEL2.doors ?? []) this.useDoorArt(new TrenchDoorArt(door, engine.textures, this.worldClock));
@@ -178,7 +178,7 @@ export class Level2Trench extends GameplayScene {
     this.views.register('surfaces', 'greybox', this.decals.container);
     this.views.register('surfaces', 'art', this.decalsArt.container);
     this.worldDark.addChild(this.darkness.container);
-    this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container);
+    this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
     if (this.startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(this.startCheckpoint, this.level.checkpoints.length - 1));
@@ -187,7 +187,6 @@ export class Level2Trench extends GameplayScene {
 
   public override destroy(): void {
     this.closeFailScreen();
-    this.outroTween?.kill();
     this.wreck.destroy();
     this.abyss.destroy();
     this.decals.destroy();
@@ -200,6 +199,7 @@ export class Level2Trench extends GameplayScene {
     this.creaturesArt.destroy();
     this.flashMemory.destroy();
     this.moray.destroy();
+    this.rescue.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
     this.darkness.destroy();
@@ -240,7 +240,7 @@ export class Level2Trench extends GameplayScene {
       this.world.filters = [this.failBlur];
       this.failOverlay.show(
         {
-          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'crushed' ? 'level2_fail_crushed' : 'fail_title_hp'),
+          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'fell' ? 'level2_fail_fell' : 'fail_title_hp'),
           depth: r.depthMeters,
           section: this.sectionName(r.sectionIndex),
           stageBottom: stops[0].meters,
@@ -358,33 +358,14 @@ export class Level2Trench extends GameplayScene {
     this.shake(3);
   }
 
-  /** The outro: the wreck slides down into the abyss below the hero (its scenery layers move). */
-  protected override playOutro(duration: number): boolean {
-    const layers = this.sceneryLayers();
-    this.outroTween?.kill();
-    this.slide.y = 0;
-    this.outroTween = this.worldClock.to(this.slide, {
-      y: OUTRO_SLIDE_PX,
-      duration,
-      ease: 'power2.in',
-      onUpdate: () => {
-        for (const layer of layers) layer.y = this.slide.y;
-      },
-    });
-    return true;
-  }
-
   protected override onScriptReset(): void {
     this.backdrop.reset();
     this.abyssArt.reset();
     this.zoneFx.reset();
     this.wreckArt.reset();
     this.creaturesArt.reset();
-    this.outroTween?.kill();
-    this.outroTween = null;
-    this.slide.y = 0;
-    for (const layer of this.sceneryLayers()) layer.y = 0;
     this.moray.clear();
+    this.rescue.reset();
   }
 
   protected override onComplete(): void {
@@ -452,6 +433,7 @@ export class Level2Trench extends GameplayScene {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, prefersReducedMotion());
     }
     this.moray.update(dt);
+    this.rescue.update(dt, band, prefersReducedMotion());
     // The river (plan 10): gravity sideways on a portrait screen — ask to turn the phone.
     // ...and after it (the exit has played, the view is upright again) a wide screen is asked to go back.
     const wide = this.viewWidth > this.viewHeight;
@@ -459,6 +441,7 @@ export class Level2Trench extends GameplayScene {
     this.rotatePrompt.update(dt, riverPrompt);
     if (trench) {
       const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
+      this.rescue.addLights(lights);
       this.darkness.update(this.world, this.viewWidth, this.viewHeight, lights, trench.darknessOpacity(r.player.body.position.y));
       this.playCreatureSounds(trench);
     }

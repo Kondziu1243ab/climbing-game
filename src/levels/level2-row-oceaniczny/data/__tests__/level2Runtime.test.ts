@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, LEDGE_PERCH, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -88,7 +88,7 @@ describe('level 2 in the runtime (plan 09)', () => {
     }
   });
 
-  it('the mast: the ledge is out of reach upright, in reach once it leans; the slide ends below the ledge', () => {
+  it('the mast: the ledge is out of reach upright, in reach once it leans, and it stays leaning on the wall', () => {
     const mast = new FallingMast(LEVEL2.mast!);
     const ledgeTop = { x: CANYON_LEDGE.x + CANYON_LEDGE.w, y: CANYON_LEDGE.y };
     const reach = () =>
@@ -99,11 +99,139 @@ describe('level 2 in the runtime (plan 09)', () => {
     for (let t = 0; t < 20 && !struck; t += C.FIXED_DT) struck = mast.update(C.FIXED_DT) === 'strike';
     expect(struck).toBe(true);
     expect(reach()).toBeLessThan(200);
-    for (let t = 0; t < 20 && mast.state !== 'gone'; t += C.FIXED_DT) mast.update(C.FIXED_DT);
-    expect(mast.tip.y).toBeGreaterThan(LEVEL2.mast!.safeY);
+    // It does not slide away: seconds later it is where it struck, its parts still grippy.
+    const tip = { ...mast.tip };
+    for (let t = 0; t < 6; t += C.FIXED_DT) expect(mast.update(C.FIXED_DT)).toBeNull();
+    expect(mast.state).toBe('down');
+    expect(mast.tip).toEqual(tip);
+    expect(mast.colliders.every((c) => c.enabled)).toBe(true);
   });
 
   const cp = (id: string) => LEVEL2.checkpoints.findIndex((c) => c.id === id);
+
+  /** A runtime on the main deck with the mast already down, the hero holding on at `at`. */
+  const onTheLeanedMast = (fails: FailReason[], at: { x: number; y: number }, normal: { x: number; y: number }, complete?: () => void) => {
+    const r = new GameplayRuntime(LEVEL2, {
+      time: new TimeController(),
+      getPull: () => null,
+      getMaxDrag: () => 160,
+      maxHp: 3,
+      inkRestoreMultiplier: 1,
+      hazardSpeedMultiplier: 1,
+      failDelayS: 0.5,
+      events: { fail: (reason) => fails.push(reason), complete },
+    });
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-deck'));
+    r.mast!.start();
+    for (let t = 0; t < 8; t += C.FIXED_DT) r.mast!.update(C.FIXED_DT);
+    expect(r.mast!.state).toBe('down');
+    const body = r.player.body;
+    body.state = 'ATTACHED';
+    body.position.x = at.x;
+    body.position.y = at.y;
+    body.velocity.x = 0;
+    body.velocity.y = 0;
+    body.surfaceNormal.x = normal.x;
+    body.surfaceNormal.y = normal.y;
+    body.canAttach = true;
+    return r;
+  };
+
+  /** Where the hero hangs on the end of a yard of the leaned mast, and which way that surface faces. */
+  const atYardEnd = (r: GameplayRuntime, yard: number, end: -1 | 1, face: 'up' | 'out') => {
+    const m = r.mast!;
+    const y = LEVEL2.mast!.yards[yard];
+    const foot = m.point(y.at, end * y.half);
+    const c = Math.cos(m.angle);
+    const s = Math.sin(m.angle);
+    const n = face === 'up' ? { x: s, y: -c } : { x: end * c, y: end * s };
+    return { at: { x: foot.x + n.x * (C.PLAYER_PHYSICS_R + 9), y: foot.y + n.y * (C.PLAYER_PHYSICS_R + 9) }, n };
+  };
+
+  it('a jump from the top yard of the leaned mast can land on the small ledge (in many ways, not by accident)', () => {
+    const inPerch = (p: { x: number; y: number }) => p.x >= LEDGE_PERCH.x && p.x <= LEDGE_PERCH.x + LEDGE_PERCH.w && p.y >= LEDGE_PERCH.y && p.y <= LEDGE_PERCH.y + LEDGE_PERCH.h;
+    const top = LEVEL2.mast!.yards.length - 1;
+    let landed = 0;
+    let tried = 0;
+    for (const [end, face] of [[-1, 'up'], [1, 'out']] as const) {
+      for (let a = 0; a < 36; a++) {
+        const probe = onTheLeanedMast([], { x: 0, y: 0 }, { x: 0, y: -1 });
+        const { at, n } = atYardEnd(probe, top, end, face);
+        const r = onTheLeanedMast([], at, n);
+        const ang = (a / 36) * Math.PI * 2;
+        r.queueRelease({ x: Math.cos(ang) * 150, y: Math.sin(ang) * 150 });
+        tried++;
+        for (let t = 0; t < 3; t += C.FIXED_DT) {
+          r.fixedUpdate(C.FIXED_DT);
+          const b = r.player.body;
+          if (t > 0.1 && b.state === 'ATTACHED' && inPerch(b.position)) {
+            landed++;
+            break;
+          }
+        }
+      }
+    }
+    expect(landed).toBeGreaterThanOrEqual(6);
+    expect(landed).toBeLessThan(tried / 2);
+  });
+
+  it('a hero who falls far below the last hold on the leaned mast has lost; a short slip down to a lower yard has not', () => {
+    // A slip: the hero lets go of the top yard and drops onto the one under it.
+    const slip: FailReason[] = [];
+    const a = onTheLeanedMast(slip, { x: 0, y: 0 }, { x: 0, y: -1 });
+    const top = atYardEnd(a, LEVEL2.mast!.yards.length - 1, 1, 'out');
+    const r1 = onTheLeanedMast(slip, top.at, top.n);
+    steps(r1, 0.2);
+    r1.player.body.state = 'SWIMMING';
+    steps(r1, 2);
+    expect(slip).toEqual([]);
+    // A fall past the mast, far down toward the deck: the run is lost ("fell").
+    const fails: FailReason[] = [];
+    const r2 = onTheLeanedMast(fails, top.at, top.n);
+    steps(r2, 0.2);
+    const body = r2.player.body;
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.position.x = 20;
+    body.position.y += 700;
+    steps(r2, 1);
+    expect(fails).toEqual(['fell']);
+    // Before the mast leans there is no such rule: only the deck below.
+    const standing: FailReason[] = [];
+    const r3 = makeRuntime(standing);
+    r3.respawn();
+    r3.restartAtCheckpoint(cp('cp-deck'));
+    expect(r3.mast!.state).toBe('standing');
+    steps(r3, 2);
+    expect(standing).toEqual([]);
+  });
+
+  it('the finale: holding on to the ledge calls the probe; the hero hops onto it, rides up, the level completes', () => {
+    const fails: FailReason[] = [];
+    let completed = 0;
+    const r = onTheLeanedMast(fails, { x: 35, y: CANYON_LEDGE.y - C.PLAYER_PHYSICS_R }, { x: 0, y: -1 }, () => completed++);
+    const ride = r.rescue!;
+    const startY = r.player.body.position.y;
+    expect(ride.active).toBe(false);
+    steps(r, 1);
+    // The script took the controls and the probe is on its way.
+    expect(r.script?.hasFired('escape')).toBe(true);
+    expect(r.controlsLocked).toBe(true);
+    expect(ride.phase).toBe('approach');
+    expect(ride.probe.x).toBeGreaterThan(ride.def.hover.x);
+    // It arrives, the hero hops on and sits on its back.
+    steps(r, 4);
+    expect(ride.phase).toBe('ride');
+    const body = r.player.body;
+    expect(body.state).toBe('ATTACHED');
+    expect(Math.hypot(body.position.x - ride.probe.x, body.position.y - ride.probe.y)).toBeLessThan(60);
+    // The probe carries them far up; the level is complete after the whole ride, with no failure.
+    steps(r, 10);
+    expect(body.position.y).toBeLessThan(startY - ride.def.rise * 0.9);
+    expect(fails).toEqual([]);
+    expect(completed).toBe(1);
+  });
 
   it('before the world turns, the hero cannot fly off to the left of the ledge (and out of the screen)', () => {
     const r = makeRuntime();

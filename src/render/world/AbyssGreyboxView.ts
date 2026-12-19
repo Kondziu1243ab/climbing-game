@@ -233,7 +233,6 @@ export class AbyssGreyboxView {
   }
 
   private drawMast(g: Graphics, mast: FallingMast, band: WorldBand): void {
-    if (mast.state === 'gone') return;
     const base = mast.point(0);
     const tip = mast.tip;
     if (!inBand(band, Math.min(base.y, tip.y) - 40, Math.max(base.y, tip.y) + 40)) return;
