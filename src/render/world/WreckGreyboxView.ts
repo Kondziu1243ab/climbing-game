@@ -36,6 +36,8 @@ export class WreckGreyboxView {
   public readonly container = new Container();
   private readonly g = new Graphics();
   private elapsed = 0;
+  /** The art look draws hooks, valves, isopods and the log. */
+  public skipParts = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -45,6 +47,7 @@ export class WreckGreyboxView {
     this.elapsed += dt;
     const g = this.g.clear();
     const r = this.runtime;
+    if (this.skipParts) return;
     for (const hook of r.hooks) if (inBand(band, hook.def.pivot.y - 20, hook.shape.y + 30)) this.drawHook(g, hook);
     for (const valve of r.valves) if (inBand(band, valve.shape.y - 30, valve.shape.y + 30)) this.drawValve(g, valve);
     for (const iso of r.trench?.isopods ?? []) if (inBand(band, iso.shape.y - 30, iso.shape.y + 30)) this.drawIsopod(g, iso);

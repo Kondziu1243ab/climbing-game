@@ -324,11 +324,11 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [x] **E4** Murena w ciszy drabiny: tylko dwoje zielonych oczu i ledwie widoczna smuga (sylwetka zlewa się z mrokiem z założenia).
 
 ### Etap F — Wrak
-- [ ] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs).
-- [ ] **F2** Haki z łańcuchem, koło zaworu z rurą-podpowiedzią, grodzie (`TrenchDoorArt`).
-- [ ] **F3** Równonogi (chód, zwinięcie, ucieczka).
-- [ ] **F4** Mesa, schody, kładki, okna mostka, dziennik kapitana.
-- [ ] **F5** Wstrząsy: pył, drobiny, migające lampy; spadający złom.
+- [x] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs) — `WreckArtView`.
+- [~] **F2** Haki z łańcuchem, koło zaworu z lampką. *Rura-podpowiedź i grodzie (`TrenchDoorArt`) zostają w greyboxie.*
+- [x] **F3** Równonogi (chód, zwinięcie, budzenie).
+- [~] **F4** Dziennik kapitana i kładki (Etap D). *Mesa, schody, okna mostka: greybox.*
+- [~] **F5** Migające lampy przy wstrząsie. *Pył i spadający złom: Etap H.*
 
 ### Etap G — Murena i maszt
 - [ ] **G1** `MorayRig` (ciało, głowa, szczęka, oko, fala światła).
@@ -399,3 +399,5 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - SVG z Etapu D: `assets/drawn/abyss/bell|crate|fish.svg`; pozostałe klucze `abyss/*` (czułek, węzeł, lampka, deska, rysy) na razie z kodu.
 
 - Etap E: bez nowych SVG (efekty to rozmyte plamy z `trench/soft`).
+
+- Etap F: kody tekstur w `art/wreckTextures.ts`, bez SVG (rysunki po akceptacji sylwetek, Etap I).

@@ -9,6 +9,29 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-wreck',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: lampy, haki, koła, równonogi i dziennik we wraku (Etap F planu 10)',
+    startSection: 0,
+    startCheckpoint: 4,
+    startLabel: 'Wejście do wraku',
+    steps: [
+      'Wybierz grafikę Docelową. Rozejrzyj się po pokładach: lampy awaryjne mają klosze i bursztynowy blask, czasem mrugają.',
+      'Złap hak na łańcuchu: ogniwa łańcucha mają iść za hakiem, a obręcz zaświeci się na turkusowo.',
+      'Trzymaj koło zaworu: ma się kręcić i mieć ośmioro szprych oraz pulsującą lampkę-cel.',
+      'Spotkaj równonoga: chodzi z czerwonymi nóżkami, po nadepnięciu zwija się w kulkę, a przed rozwinięciem drży.',
+      'W kajucie kapitana znajdź dziennik (złota poświata).',
+      'Poczekaj na wstrząs mureny: wszystkie lampy mają na chwilę gwałtownie migać.',
+    ],
+    check: [
+      'Czy wiadomo, co jest groźne (równonóg, czerwone nogi), a co bezpieczne (hak, koło)?',
+      'Czy lampy dodają klimatu, a nie rozjaśniają wraku ponad miarę?',
+      'Czy przełączenie V między Basic a Docelową nie zostawia podwójnych rysunków?',
+    ],
+    report: 'Co wygląda najsłabiej? Czy czegoś nie widać w mroku?',
+  },
+  {
     id: 'level2-art-zones',
     kind: 'stage',
     added: '2026-12-19',
