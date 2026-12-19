@@ -272,6 +272,37 @@ describe('level 2 in the runtime (plan 09)', () => {
     }
   });
 
+  it('the river jellies: landing on a bell does not refill the ink (a bell in the garden does)', () => {
+    const land = (jelly: GameplayRuntime['giantJellies'][number], r: GameplayRuntime): number => {
+      const body = r.player.body;
+      const cap = jelly.cap.shape as { x: number; y: number; w: number; h: number };
+      r.player.ink = 10;
+      body.state = 'SWIMMING';
+      body.canAttach = true;
+      r.player.reattachCooldown = 0;
+      if (jelly.def.side) {
+        body.position.x = cap.x - C.PLAYER_PHYSICS_R - 4;
+        body.position.y = cap.y + cap.h / 2 + 5;
+        body.velocity.x = 60;
+        body.velocity.y = 0;
+      } else {
+        body.position.x = cap.x + cap.w / 2;
+        body.position.y = cap.y - C.PLAYER_PHYSICS_R - 4;
+        body.velocity.x = 0;
+        body.velocity.y = 60;
+      }
+      steps(r, 0.4);
+      expect(body.state).toBe('ATTACHED');
+      return r.player.ink;
+    };
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-river'));
+    expect(land(r.giantJellies.find((j) => j.def.side)!, r)).toBeCloseTo(10, 5);
+    r.restartAtCheckpoint(0);
+    expect(land(r.giantJellies.find((j) => !j.def.side)!, r)).toBeCloseTo(C.INK_MAX, 5);
+  });
+
   it('the river: sinking toward its floor puts the hero back on the last hold', () => {
     const r = makeRuntime();
     r.respawn();
