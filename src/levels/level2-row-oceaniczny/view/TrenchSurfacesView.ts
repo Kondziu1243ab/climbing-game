@@ -8,6 +8,9 @@ import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSu
 import { zoneAt } from '../art/trenchPalette';
 import { rand } from './backdropLooks';
 
+/** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
+const ZONE_ROCK_TINT: Partial<Record<string, number>> = { chimney: 0xe0b8a0, river: 0xa8d8cc, shoal: 0xc8d4ff, garden: 0xd8c8ff };
+
 /** World px of Y per detail chunk; one visibility switch per chunk. */
 const CHUNK_PX = 512;
 /** Spacing of edge details along a long side (px). */
@@ -94,6 +97,7 @@ export class TrenchSurfacesView implements SurfacesArt {
     const material = materialOf(solid, r.y + r.h / 2);
     const body = this.body(material, r.w, r.h);
     body.position.set(r.x, r.y);
+    if (material === 'rock') body.tint = ZONE_ROCK_TINT[zoneAt(r.y + r.h / 2).id] ?? 0xffffff;
     this.bodiesLayer.addChild(body);
     this.bodies.push({ view: body, top: r.y, bottom: r.y + r.h });
 

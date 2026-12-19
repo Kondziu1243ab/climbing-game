@@ -302,8 +302,8 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 ### Etap B — Powierzchnie
 - [x] **B1** Bazalt, obsydian, kolce `HAZARD` (`TrenchSurfacesView`, 9-slice + pąkle, rysy, refleksy).
 - [x] **B2** Kadłub wraku: blachy, nity, zacieki rdzy; materiał per strefa, schody jako rozciągnięte płyty.
-- [ ] **B3** Napisy, wręgi, bulaje, rury jako tekstury (`DecalsView` → art).
-- [ ] **B4** Iglice ławicy, występy komina, półki rzeki (charakterystyczne bryły).
+- [x] **B3** Napisy, wręgi, bulaje, rury: `DecalsView` z własnym wyglądem (`DECAL_ART`: nity, refleks bulaja), przełączany `V`.
+- [x] **B4** Skała barwiona per strefa (komin ciepły, rzeka zielonkawa, ławica zimna). *Osobne bryły iglic: nie zrobione.*
 
 ### Etap C — Tła i atmosfera
 - [x] **C1** Gradient wody per odcinek (płynne przejścia po Y).
@@ -327,12 +327,13 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [x] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs) — `WreckArtView`.
 - [x] **F2** Haki z łańcuchem, koło zaworu z lampką, grodzie (`TrenchDoorArt`; lampy ostrzegawcze grodzi cyklicznych zostają z greyboxa). *Rura-podpowiedź od koła: nie zrobiona.*
 - [x] **F3** Równonogi (chód, zwinięcie, budzenie).
-- [~] **F4** Dziennik, kładki, schody (jako powierzchnie). *Stoły mesy i okna mostka (`BreakableGlass`): greybox.*
-- [~] **F5** Migające lampy i pył przy wstrząsie. *Spadający złom (kamienie): wciąż greybox.*
+- [x] **F4** Dziennik, kładki, schody, stoły mesy i okna mostka (`TrenchHazardArt`: deski na szynie, pękające szkło z bąbelkami).
+- [x] **F5** Migające lampy, pył, spadający złom i kamienie z ostrzeżeniem (`CreaturesArtView`, razem z małą meduzą i anglerfishem).
 
-### Etap G — Murena i maszt
-- [ ] **G1** `MorayRig` (ciało, głowa, szczęka, oko, fala światła).
-- [ ] **G2** Scenki: oko, przelot, owinięcie, obrót.
+### Etap G — Maszt (murena przeniesiona do Poziomu 3, decyzja użytkownika 2026-12-19)
+- Murena (`MorayRig`, jej scenki i oczy w ciszy drabiny) nie dostaje oprawy w tym poziomie. Do usunięcia razem z jej logiką przy przenosinach.
+- [~] **G1** ~~`MorayRig`~~: wypada (Poziom 3).
+- [~] **G2** ~~Scenki mureny~~: wypadają (Poziom 3).
 - [ ] **G3** Maszt z olinowaniem, uderzenie w skałę, outro wraku.
 
 ### Etap H — Efekty i dopieszczenie

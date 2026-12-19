@@ -42,6 +42,8 @@ export class TrenchGreyboxView {
   public readonly container = new Container();
   private readonly g = new Graphics();
   private elapsed = 0;
+  /** The art look draws the creatures, rocks and lamps. */
+  public skip = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -51,7 +53,7 @@ export class TrenchGreyboxView {
     this.elapsed += dt;
     const g = this.g.clear();
     const trench = this.runtime.trench;
-    if (!trench) return;
+    if (!trench || this.skip) return;
     const player = this.runtime.player.body.position;
     for (const rock of trench.rocks) this.drawRock(g, rock, band);
     for (const j of trench.jellyfish) if (inBand(band, j.shape.y - 90, j.shape.y + 90)) this.drawJelly(g, j);
