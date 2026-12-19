@@ -6,7 +6,8 @@ import type { CircleShape, Collider, Vec2 } from '../../physics/types';
  * floor or ceiling between `a` and `b` (its centre line, already off the surface). Touching it
  * hurts from the front and the sides. Landing on its back stuns it (plan 09 §2): it curls into a
  * harmless, slick ball (`NON_STICKY`) for a moment and the hero bounces off; before it unrolls it
- * twitches. It is afraid of light: an ink flash near it makes it turn and hurry away.
+ * twitches. A second hit while it is curled kicks it into a roll: it falls with gravity and dies
+ * as soon as it runs into something. It is afraid of light: an ink flash near it makes it turn and hurry away.
  */
 export interface IsopodDef {
   a: Vec2;
@@ -17,9 +18,12 @@ export interface IsopodDef {
   phase?: number;
   /** Direction away from the surface it clings to (legs point the other way); default up. */
   up?: Vec2;
+  /** Appears only from this difficulty up (0 = easy, 1 = normal, 2 = hard); default: on every difficulty. */
+  minDifficulty?: 0 | 1 | 2;
 }
 
-export type IsopodState = 'crawl' | 'curled' | 'waking';
+/** `rolling`: kicked while curled — a slick ball that falls with gravity; `dead`: it hit something and is gone. */
+export type IsopodState = 'crawl' | 'curled' | 'waking' | 'rolling' | 'dead';
 
 export class Isopod {
   public readonly collider: Collider;
@@ -74,18 +78,57 @@ export class Isopod {
 
   /** Landing on its back: curls up (stunned); true when it was crawling. */
   public stomp(): boolean {
-    return this.scare();
+    return this.state === 'crawl' && this.scare();
   }
 
   /** Curls up; returns true when it was crawling. */
   public scare(): boolean {
+    if (this.state === 'rolling' || this.state === 'dead') return false;
     const was = this.state === 'crawl';
     this.curlLeft = T.ISOPOD_CURL_S;
     this.setState('curled');
     return was;
   }
 
+  /** Seconds a rolling ball is still pushed sideways before gravity takes it (it has not fallen yet). */
+  public rollGrace = 0;
+  /** Velocity of a rolling ball (px/s). */
+  public readonly velocity: Vec2 = { x: 0, y: 0 };
+
+  /** A hit on a curled ball: it rolls off with `v` (along its surface); true when it was curled. */
+  public kick(v: Vec2): boolean {
+    if (this.state !== 'curled' && this.state !== 'waking') return false;
+    this.velocity.x = v.x;
+    this.velocity.y = v.y;
+    this.rollGrace = T.ISOPOD_ROLL_GRACE_S;
+    this.setState('rolling');
+    return true;
+  }
+
+  /** Gravity on a rolling ball (after the grace period); moves it. */
+  public roll(dt: number, gravity: Vec2): void {
+    if (this.state !== 'rolling') return;
+    if (this.rollGrace > 0) this.rollGrace -= dt;
+    else {
+      this.velocity.x += gravity.x * dt;
+      this.velocity.y += gravity.y * dt;
+      const speed = Math.hypot(this.velocity.x, this.velocity.y);
+      if (speed > T.ISOPOD_ROLL_MAX) {
+        this.velocity.x *= T.ISOPOD_ROLL_MAX / speed;
+        this.velocity.y *= T.ISOPOD_ROLL_MAX / speed;
+      }
+    }
+    this.shape.x += this.velocity.x * dt;
+    this.shape.y += this.velocity.y * dt;
+  }
+
+  /** The rolling ball ran into something: gone. */
+  public die(): void {
+    this.setState('dead');
+  }
+
   public update(dt: number): void {
+    if (this.state === 'rolling' || this.state === 'dead') return;
     if (this.state !== 'crawl') {
       this.curlLeft = Math.max(0, this.curlLeft - dt);
       if (this.curlLeft <= 0) this.setState('crawl');
@@ -102,6 +145,9 @@ export class Isopod {
     this.s = ((this.def.phase ?? 0) % 1) * 2 * this.length;
     this.curlLeft = 0;
     this.fleeLeft = 0;
+    this.rollGrace = 0;
+    this.velocity.x = 0;
+    this.velocity.y = 0;
     this.setState('crawl');
     this.sync();
   }
@@ -110,6 +156,7 @@ export class Isopod {
     this.state = state;
     const curled = state !== 'crawl';
     this.collider.surface = curled ? 'NON_STICKY' : 'HAZARD';
+    this.collider.enabled = state !== 'dead';
     this.shape.r = curled ? T.ISOPOD_CURLED_R : T.ISOPOD_R;
   }
 

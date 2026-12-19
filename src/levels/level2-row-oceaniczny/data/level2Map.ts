@@ -6,7 +6,6 @@ import type {
   DecalDef,
   DepthStop,
   DoorDef,
-  EnemyDef,
   FallingRockDef,
   GiantJellyDef,
   IsopodDef,
@@ -434,7 +433,15 @@ export const BAY_VALVE: Vec2 = { x: BAY.x0 + T.VALVE_R, y: -5250 };
   jellyfish.push({ x: 300, y: -5430, amp: 35, speed: 22 });
   // The wheel's ledge against the bulkhead, an isopod crawling down the bulkhead toward it.
   solids.push(S(BAY.x0, -5200, 90, 18));
-  valves.push({ id: 'bay', x: BAY_VALVE.x, y: BAY_VALVE.y, door: 'door-bulkhead', holdS: 1.2 });
+  valves.push({
+    id: 'bay',
+    x: BAY_VALVE.x,
+    y: BAY_VALVE.y,
+    door: 'door-bulkhead',
+    holdS: 1.2,
+    // Checkpoint on the wheel's ledge once it has turned (the fall rescue stays below it, in the jellyfish soup).
+    checkpoint: { spawn: { x: BAY.x0 + 50, y: -5200 - R }, normal: { x: 0, y: -1 } },
+  });
   isopods.push({ a: { x: BAY.x0 + T.ISOPOD_R, y: -5300 }, b: { x: BAY.x0 + T.ISOPOD_R, y: -5520 }, phase: 0.6, up: { x: 1, y: 0 } });
   lamp(BAY_VALVE.x + 12, BAY_VALVE.y - 26, true, 45);
   // The jellyfish soup at the bottom (falling far into it puts you back, 1 HP lost).
@@ -665,23 +672,25 @@ const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 const onTop = (x: number, top: number): Vec2 => ({ x, y: top - R });
 
 /**
- * Worms on the river's ceiling (−X): one on Easy, two on Normal, three on Hard. They crawl back and forth
- * along the rock, so whoever flies up out of the jellies' reach brushes against them. (Spaced along the
- * river: the middle one is always there, the next ones add to it.)
+ * Worms (isopods) on the river's ceiling (−X): one on Easy, two on Normal, three on Hard. They crawl back and
+ * forth along the rock; a sling against their back curls them up, a second hit sends the ball rolling and it
+ * dies when it falls onto something. (The middle one is always there, the next ones add to it.)
  */
-export const WORM_R = 26;
-const WORM_X = RIVER_CEILING_X + WORM_R;
-const worm = (from: number, to: number, speed: number, minDifficulty: 0 | 1 | 2): EnemyDef => ({
-  path: { kind: 'line', from: { x: WORM_X, y: from }, to: { x: WORM_X, y: to }, speed },
-  radius: WORM_R,
-  look: 'worm',
+const WORM_X = RIVER_CEILING_X + T.ISOPOD_R;
+const worm = (from: number, to: number, speed: number, minDifficulty: 0 | 1 | 2, phase: number): IsopodDef => ({
+  a: { x: WORM_X, y: from },
+  b: { x: WORM_X, y: to },
+  speed,
+  phase,
+  up: { x: 1, y: 0 },
   minDifficulty,
 });
-const riverWorms: EnemyDef[] = [
-  worm(RIVER.bottom - 650, RIVER.bottom - 1350, 85, 0),
-  worm(RIVER.bottom - 100, RIVER.bottom - 600, 100, 1),
-  worm(RIVER.bottom - 1500, RIVER.bottom - 2150, 115, 2),
+const riverWorms: IsopodDef[] = [
+  worm(RIVER.bottom - 650, RIVER.bottom - 1350, 60, 0, 0.1),
+  worm(RIVER.bottom - 100, RIVER.bottom - 600, 70, 1, 0.5),
+  worm(RIVER.bottom - 1500, RIVER.bottom - 2150, 80, 2, 0.8),
 ];
+isopods.push(...riverWorms);
 
 const checkpoints: CheckpointDef[] = [
   { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: ABYSS_START },
@@ -738,7 +747,7 @@ export const LEVEL2_MAP: LevelDef = {
   solids,
   doors,
   zones: [],
-  enemies: riverWorms,
+  enemies: [],
   pulsing: [],
   shrimps,
   breakables,
@@ -790,6 +799,8 @@ export const LEVEL2_MAP: LevelDef = {
       deep: RIVER.floorX - 35,
       restartAt: { x: RIVER_START_SHELF.x - R, y: RIVER_START_SHELF.y + 70, normal: { x: -1, y: 0 } },
     },
-    { top: JUNCTION_FLOOR - 30, bottom: BAY.bottom, fall: 320 },
+    // The lower hold: only sinking into the jellyfish soup under the wheel's ledge brings the hero back (a fall
+    // past the hooks toward the wheel is the way, not a mistake).
+    { top: JUNCTION_FLOOR - 30, bottom: BAY.bottom, fall: 0, deep: BAY.bottom - 60 },
   ],
 };

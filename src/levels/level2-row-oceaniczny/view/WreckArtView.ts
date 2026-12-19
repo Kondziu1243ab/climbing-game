@@ -287,7 +287,7 @@ export class WreckArtView {
   }
 
   private updateIsopod(it: { body: Sprite; ball: Sprite; ring: Sprite }, iso: NonNullable<GameplayRuntime['trench']>['isopods'][number], band: WorldBand): void {
-    const visible = inBand(band, iso.shape.y - 30, iso.shape.y + 30);
+    const visible = iso.state !== 'dead' && inBand(band, iso.shape.y - 30, iso.shape.y + 30);
     const crawl = iso.state === 'crawl';
     it.body.visible = visible && crawl;
     it.ball.visible = visible && !crawl;

@@ -74,6 +74,11 @@ export const TRENCH_CONSTANTS = {
   ISOPOD_CURL_S: 3,
   /** The last part of the curl: it twitches before it unrolls (telegraph). */
   ISOPOD_WAKE_S: 0.55,
+  /** A curled isopod hit hard enough rolls off (impact speed px/s), is pushed for a moment, then falls (max speed). */
+  ISOPOD_KICK_SPEED: 110,
+  ISOPOD_ROLL_SPEED: 90,
+  ISOPOD_ROLL_GRACE_S: 0.25,
+  ISOPOD_ROLL_MAX: 520,
 
   /** Lanternfish school scared by a flash: seconds it stays dark. */
   SCHOOL_DARK_S: 6,

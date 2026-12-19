@@ -54,6 +54,10 @@ export interface RuntimeEvents {
   curled?(isopod: Isopod): void;
   /** An ink flash chased an isopod away. */
   repelled?(isopod: Isopod): void;
+  /** A curled isopod was hit again and rolls away. */
+  rolled?(isopod: Isopod): void;
+  /** A rolling isopod ran into something and is gone. */
+  crushed?(isopod: Isopod): void;
   /** A floor of the wreck started to crack / gave way. */
   crumbleCracked?(floor: CrumbleFloor): void;
   crumbleFell?(floor: CrumbleFloor): void;
@@ -107,7 +111,7 @@ export interface RuntimeOptions {
   maxHp: number;
   inkRestoreMultiplier: number;
   hazardSpeedMultiplier: number;
-  /** Difficulty as a rank (0 easy, 1 normal, 2 hard; default normal): enemies with a `minDifficulty` above it are left out. */
+  /** Difficulty as a rank (0 easy, 1 normal, 2 hard; default normal): isopods with a `minDifficulty` above it are left out. */
   difficultyRank?: number;
   /** Chase speed (× base); default: derived from `hazardSpeedMultiplier` (`chaseDifficultyFactor`). */
   chaseSpeedMultiplier?: number;
@@ -327,6 +331,7 @@ export class GameplayRuntime {
     if (this.scriptedFlightX !== null) this.steerScriptedFlight();
     const result = this.physics.step(player.body, worldDt);
     for (const contact of result.contacts) {
+      this.trench?.kickIsopod(contact.collider, contact.normal, contact.impactSpeed);
       this.hitGlass(contact);
       // A bounce pad is an active launcher: every real bounce refills the ink.
       if (contact.collider.surface === 'BOUNCE_PAD') player.ink = C.INK_MAX;
@@ -444,6 +449,13 @@ export class GameplayRuntime {
         this.applyScript({ type: 'door', id: valve.def.door, open: true }, true);
       }
     } else this.latchedValves.clear();
+    // Back at a wheel's own checkpoint: what the wheel sets off (the lift) starts again.
+    for (const valve of this.valves) {
+      const cp = valve.def.checkpoint;
+      if (cp && this.latchedValves.has(valve.def.id) && cp.spawn.x === point.spawn.x && cp.spawn.y === point.spawn.y) {
+        this.script?.signal(`valve:${valve.def.id}`);
+      }
+    }
     this.attachedCollider = this.platformUnder(point.spawn);
     // The hold under the spawn (also static): a fall into the abyss brings the hero back to it.
     if (!this.attachedCollider) {
@@ -541,10 +553,8 @@ export class GameplayRuntime {
       }
     }
 
-    const rank = this.options.difficultyRank ?? 1;
     level.enemies.forEach((def, i) => {
-      if ((def.minDifficulty ?? 0) > rank) return;
-      const enemy = new PatrolEnemy(`enemy-${i}`, def.path, def.radius, def.look);
+      const enemy = new PatrolEnemy(`enemy-${i}`, def.path, def.radius);
       this.enemies.push(enemy);
       this.physics.addCollider(enemy.collider);
     });
@@ -591,7 +601,9 @@ export class GameplayRuntime {
         stunned: (target) => this.events.stunned?.(target),
         curled: (isopod) => this.events.curled?.(isopod),
         repelled: (isopod) => this.events.repelled?.(isopod),
-      });
+        rolled: (isopod) => this.events.rolled?.(isopod),
+        crushed: (isopod) => this.events.crushed?.(isopod),
+      }, this.options.difficultyRank ?? 1);
     }
     (level.hooks ?? []).forEach((def, i) => {
       const hook = new SwingHook(def.id ?? `hook-${i}`, def, speed);
@@ -1164,6 +1176,9 @@ export class GameplayRuntime {
     this.latchedValves.add(valve.def.id);
     this.events.valveOpened?.(valve);
     this.script?.signal(`valve:${valve.def.id}`);
+    // The way back up is open: dying from here on brings the hero back to the wheel, not above the hole.
+    const cp = valve.def.checkpoint;
+    if (cp) this.checkpoints.setCustom({ spawn: { ...cp.spawn }, spawnNormal: { ...cp.normal } });
   }
 
   /** After a restart above a hatch, its valve counts as turned and the hatch stays open. */

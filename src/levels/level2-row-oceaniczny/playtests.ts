@@ -9,6 +9,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-worms-hold-tip',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Robaki na suficie rzeki (zwijają się, toczą i giną), punkt kontrolny przy zaworze ładowni, podpowiedź o krewetkach',
+    startSection: 0,
+    startCheckpoint: 3,
+    startLabel: 'Półka u wejścia do podwodnej rzeki',
+    steps: [
+      'Przejdź rzekę do sufitu: po suficie chodzą robaki (na Łatwym 1, na Normalnym 2, na Trudnym 3). Wystrzel się od dołu prosto w plecy robaka: zwija się w kulkę, a Ty odbijasz się w dół.',
+      'Uderz drugi raz w tę kulkę: staczasz ją z sufitu, spada i znika, gdy w coś uderzy (półka, meduza, dno).',
+      'Pierwszy start poziomu (od początku): w ogrodzie meduz, tuż po pierwszym błysku, ma się pokazać podpowiedź o krewetkach (odnawiają atrament, a gdy atramentu zabraknie, spadasz).',
+      'W ładowni we wraku (punkt zaczepienia: rozwidlenie, schodzisz w dół po hakach): zejdź w dół po hakach do koła zaworu na dole. Spadnięcie obok półki z zaworem NIE ma Cię już cofać do góry — łapie Cię dopiero dno z meduzami pod półką.',
+      'Otwórz właz (koło zaworu), potem zgiń celowo (wpadnij w meduzy). Wracasz na półkę przy kole zaworu, a nie nad dziurę w pokładzie.',
+    ],
+    check: [
+      'Robak wraca na sufit po restarcie z punktu kontrolnego.',
+      'Czy podpowiedź o krewetkach pojawia się raz i nie zasłania podpowiedzi o błysku?',
+      'Po powrocie do półki przy zaworze winda (żuraw) znów rusza i da się nią wrócić na górę.',
+    ],
+    report: 'Czy toczenie robaka jest czytelne (dwa uderzenia)? Czy cokolwiek w ładowni nadal cofa Cię nieoczekiwanie do góry?',
+  },
+  {
     id: 'level2-river-left-edge',
     kind: 'feature',
     added: '2026-12-19',

@@ -56,6 +56,7 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
   isopod: 'level_tip_isopod',
   hook: 'level_tip_hook',
   skylight: 'level_tip_skylight',
+  shrimp: 'level_tip_shrimp',
   jelly: 'level_tip_jelly',
   shoal: 'level_tip_shoal',
   river: 'level_tip_river',
