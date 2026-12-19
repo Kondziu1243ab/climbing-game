@@ -20,6 +20,8 @@ import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
+import type { Anglerfish } from '../../game/enemies/Anglerfish';
+import type { Jellyfish } from '../../game/enemies/Jellyfish';
 import type { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
 import { DebugOverlay } from '../../devtools/DebugOverlay';
 import type { DoorArt } from '../../render/contracts/doorArt';
@@ -140,6 +142,7 @@ export abstract class GameplayScene extends Scene {
       events: {
         launch: (outcome) => this.feedback.handleLaunch(outcome),
         noInk: () => this.feedback.handleNoInk(),
+        stunned: (target) => this.onStunned(target),
         contact: (contact) => this.feedback.handleContact(contact),
         attached: (contact) => this.feedback.handleAttached(contact),
         hit: (collider) => this.feedback.handleHit(collider),
@@ -348,6 +351,9 @@ export abstract class GameplayScene extends Scene {
   }
 
   protected onLaunch(_outcome: LaunchOutcome): void {}
+
+  /** Level 2: ink stunned an anglerfish or slowed a jellyfish. */
+  protected onStunned(_target: Anglerfish | Jellyfish): void {}
 
   /** Whether entering the scene plays the level's intro cutscene. */
   protected introOnEnter(): boolean {

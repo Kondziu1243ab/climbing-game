@@ -1,4 +1,6 @@
 import { PatrolEnemy } from './enemies/PatrolEnemy';
+import type { Anglerfish } from './enemies/Anglerfish';
+import type { Jellyfish } from './enemies/Jellyfish';
 import { PulsingHazard } from './enemies/PulsingHazard';
 import { Player } from './entities/Player';
 import { BreakableGlass } from './hazards/BreakableGlass';
@@ -24,6 +26,8 @@ import { guardNoDownward, knockbackDirection } from './level/knockback';
 import type { LevelDef } from './level/LevelDef';
 import { LevelScript, type ScriptAction } from './script/LevelScript';
 import { StationState } from './script/StationState';
+import { TrenchSystems } from './trench/TrenchSystems';
+import { TRENCH_CONSTANTS as T } from './hazards/trenchConstants';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
@@ -34,6 +38,8 @@ export type FailReason = 'no-hp' | 'caught';
 export interface RuntimeEvents {
   launch?(outcome: LaunchOutcome): void;
   noInk?(): void;
+  /** Ink stunned an anglerfish or slowed a jellyfish (Level 2). */
+  stunned?(target: Anglerfish | Jellyfish): void;
   contact?(contact: ContactEvent): void;
   attached?(contact: ContactEvent): void;
   hit?(collider: Collider): void;
@@ -119,6 +125,10 @@ export class GameplayRuntime {
   /** Doors that open and close on their own (plan 05, U2). */
   public readonly cyclicDoors: { id: string; collider: Collider; timeline: CycleTimeline }[] = [];
   public readonly station = new StationState();
+  /** Level 2: jellyfish, anglers, rocks, ink flashes, darkness (null in levels without them). */
+  public trench: TrenchSystems | null = null;
+  /** Seconds of the jellyfish sting's slow-down left. */
+  private stingLeft = 0;
   public readonly script: LevelScript | null;
   /** Lab blackout state set by the script (the view reads it). */
   public blackout = false;
@@ -233,6 +243,8 @@ export class GameplayRuntime {
 
     const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
     for (const enemy of this.enemies) enemy.update(hazardDt);
+    this.trench?.update(worldDt, hazardDt, player.body.position);
+    this.updateSting(worldDt);
     for (const hazard of this.pulsing) hazard.update(worldDt);
     // Timeline-based hazards carry the difficulty multiplier themselves (keeps telegraphs readable).
     for (const jet of this.jets) jet.update(worldDt);
@@ -324,6 +336,8 @@ export class GameplayRuntime {
     for (const clamp of this.clamps) clamp.reset();
     for (const platform of this.platforms) platform.reset();
     for (const glass of this.breakables) glass.reset();
+    this.trench?.reset();
+    this.stingLeft = 0;
     for (const door of this.cyclicDoors) door.timeline.reset();
     this.attachedCollider = null;
     this.inkClouds.length = 0;
@@ -462,11 +476,25 @@ export class GameplayRuntime {
       this.physics.addCollider(glass.collider);
       this.physics.addForceZone(glass.zone);
     });
+    if (TrenchSystems.wanted(level)) this.trench = new TrenchSystems(level, speed, this.physics, { stunned: (target) => this.events.stunned?.(target) });
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
       this.platforms.push(platform);
       this.physics.addCollider(platform.collider);
     });
+  }
+
+  /** The jellyfish sting slows the hero: a lower top speed and weaker shots for a moment. */
+  private updateSting(dt: number): void {
+    const body = this.player.body;
+    if (this.stingLeft > 0) {
+      this.stingLeft = Math.max(0, this.stingLeft - dt);
+      body.speedMultiplier = T.JELLY_SLOW_MULT;
+      body.impulseMultiplier = T.JELLY_SLOW_MULT;
+    } else if (body.speedMultiplier !== 1 || body.impulseMultiplier !== 1) {
+      body.speedMultiplier = 1;
+      body.impulseMultiplier = 1;
+    }
   }
 
   /**
@@ -662,6 +690,12 @@ export class GameplayRuntime {
       case 'armChase':
         this.chase?.arm();
         break;
+      case 'darkness':
+        this.trench?.setDarkness(action.to, instant ? 0 : action.duration);
+        break;
+      case 'aura':
+        this.trench?.setAura(action.from, instant ? 0 : action.duration);
+        break;
       case 'beat':
         if (!instant) this.options.time.beat(action.scale, action.duration);
         break;
@@ -704,6 +738,7 @@ export class GameplayRuntime {
     const outcome = this.player.tryLaunch(pull, this.options.getMaxDrag());
     if (outcome.kind === 'launch') {
       this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
+      this.trench?.onLaunch(this.player.body.position);
       this.events.launch?.(outcome);
     } else if (outcome.kind === 'no-ink') {
       // Throttle the feedback when the player keeps tapping with an empty tank.
@@ -727,6 +762,8 @@ export class GameplayRuntime {
   private onHit(collider: Collider): void {
     this.options.time.triggerHitstop(C.HITSTOP_S);
     this.chase?.onPlayerHit();
+    // A jellyfish sting also slows the hero for a moment (weaker shots and a lower top speed).
+    if (collider.tag === 'sting') this.stingLeft = T.JELLY_SLOW_S;
     this.events.hit?.(collider);
   }
 

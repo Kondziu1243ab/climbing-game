@@ -11,7 +11,35 @@ export interface ChaseDef {
   startGap?: number;
   /** The chase only starts after the level script armed it (`arm()`); default: armed from the start. */
   requiresArm?: boolean;
+  /** Level 2 (the moray): what the chase looks like in the greybox. Default: the lab bulkheads. */
+  look?: 'bulkhead' | 'moray';
+  /** Optional overrides of the rubber band (default: the LAB_CONSTANTS). */
+  farGap?: number;
+  catchupPerPx?: number;
+  maxSpeed?: number;
+  hitSlowFactor?: number;
+  hitSlowS?: number;
+  /** Closer than this the chase eases off for `mercyS` (the player has little room left). */
+  mercyGap?: number;
+  mercyS?: number;
+  mercyFactor?: number;
+  /** A lunge now and then (the moray's bite): the cut-off line jumps up for a moment. */
+  lunge?: LungeDef;
 }
+
+export interface LungeDef {
+  telegraph: number;
+  active: number;
+  /** How far the line jumps up (px). */
+  reach: number;
+  /** Seconds between lunges. */
+  cooldown: number;
+  /** A lunge starts only while the gap is in this range (px). */
+  minGap: number;
+  maxGap: number;
+}
+
+export type LungePhase = 'none' | 'telegraph' | 'lunge' | 'back';
 
 /**
  * How much the difficulty's hazard speed changes the chase. Only half of it: the chase speed
@@ -36,6 +64,13 @@ export class BulkheadChase {
   /** Whether crossing `triggerY` starts the chase. */
   public armed: boolean;
   private slowTimer = 0;
+  /** Lunge state (Level 2): the line jumps up by `lungeOffset` px while it bites. */
+  public lungePhase: LungePhase = 'none';
+  public lungeProgress = 0;
+  public lungeOffset = 0;
+  private lungeTimer = 0;
+  private lungeCooldown = 0;
+  private mercyLeft = 0;
   private readonly baseSpeed: number;
   private readonly startGap: number;
 
@@ -74,8 +109,16 @@ export class BulkheadChase {
     this.slowTimer = 0;
   }
 
+  /** The line that kills: the cut-off line, lifted by a lunge in progress. */
+  public get killY(): number {
+    return this.lineY - this.lungeOffset;
+  }
+
   public stop(): void {
     if (this.state === 'running') this.state = 'stopped';
+    this.lungePhase = 'none';
+    this.lungeOffset = 0;
+    this.lungeProgress = 0;
   }
 
   public reset(): void {
@@ -84,11 +127,17 @@ export class BulkheadChase {
     this.speed = 0;
     this.slowTimer = 0;
     this.armed = !this.def.requiresArm;
+    this.lungePhase = 'none';
+    this.lungeProgress = 0;
+    this.lungeOffset = 0;
+    this.lungeTimer = 0;
+    this.lungeCooldown = this.def.lunge?.cooldown ?? 0;
+    this.mercyLeft = 0;
   }
 
   /** Brief slow-down so a hit player can still recover. */
   public onPlayerHit(): void {
-    this.slowTimer = L.CHASE_HIT_SLOW_S;
+    this.slowTimer = this.def.hitSlowS ?? L.CHASE_HIT_SLOW_S;
   }
 
   /**
@@ -109,16 +158,69 @@ export class BulkheadChase {
     }
 
     const gap = this.gap(playerY);
-    let speed = this.baseSpeed + Math.max(0, gap - L.CHASE_FAR_GAP) * L.CHASE_CATCHUP_PER_PX;
-    speed = Math.min(speed, L.CHASE_MAX_SPEED);
+    const def = this.def;
+    let speed = this.baseSpeed + Math.max(0, gap - (def.farGap ?? L.CHASE_FAR_GAP)) * (def.catchupPerPx ?? L.CHASE_CATCHUP_PER_PX);
+    speed = Math.min(speed, def.maxSpeed ?? L.CHASE_MAX_SPEED);
+    // The player has hardly any room left: the chase eases off for a moment (level 2).
+    if (def.mercyGap !== undefined && gap < def.mercyGap) this.mercyLeft = def.mercyS ?? 2;
+    if (this.mercyLeft > 0) {
+      this.mercyLeft = Math.max(0, this.mercyLeft - realDt);
+      speed *= def.mercyFactor ?? L.CHASE_HIT_SLOW_FACTOR;
+    }
     if (this.slowTimer > 0) {
       this.slowTimer = Math.max(0, this.slowTimer - realDt);
-      speed *= L.CHASE_HIT_SLOW_FACTOR;
+      speed *= def.hitSlowFactor ?? L.CHASE_HIT_SLOW_FACTOR;
     }
     this.speed = speed;
     this.lineY -= speed * realDt;
+    this.updateLunge(realDt, this.gap(playerY));
 
-    if (playerY > this.lineY - C.PLAYER_HURTBOX_R) return 'caught';
+    if (playerY > this.killY - C.PLAYER_HURTBOX_R) return 'caught';
     return null;
+  }
+
+  /** The lunge: telegraph (jaws flare), a quick jump of the line, then it settles back. */
+  private updateLunge(dt: number, gap: number): void {
+    const lunge = this.def.lunge;
+    if (!lunge) return;
+    switch (this.lungePhase) {
+      case 'none':
+        this.lungeCooldown = Math.max(0, this.lungeCooldown - dt);
+        if (this.lungeCooldown <= 0 && gap >= lunge.minGap && gap <= lunge.maxGap) {
+          this.lungePhase = 'telegraph';
+          this.lungeTimer = lunge.telegraph;
+        }
+        break;
+      case 'telegraph':
+        this.lungeTimer -= dt;
+        this.lungeProgress = Math.min(1, 1 - Math.max(0, this.lungeTimer) / lunge.telegraph);
+        if (this.lungeTimer <= 0) {
+          this.lungePhase = 'lunge';
+          this.lungeTimer = lunge.active;
+          this.lungeProgress = 0;
+        }
+        break;
+      case 'lunge': {
+        this.lungeTimer -= dt;
+        this.lungeProgress = Math.min(1, 1 - Math.max(0, this.lungeTimer) / lunge.active);
+        // Fast out (ease-out), so the bite snaps.
+        this.lungeOffset = lunge.reach * (1 - Math.pow(1 - this.lungeProgress, 3));
+        if (this.lungeTimer <= 0) {
+          this.lungePhase = 'back';
+          this.lungeTimer = 0.5;
+        }
+        break;
+      }
+      case 'back':
+        this.lungeTimer -= dt;
+        this.lungeOffset = lunge.reach * Math.max(0, this.lungeTimer / 0.5);
+        if (this.lungeTimer <= 0) {
+          this.lungeOffset = 0;
+          this.lungePhase = 'none';
+          this.lungeProgress = 0;
+          this.lungeCooldown = lunge.cooldown;
+        }
+        break;
+    }
   }
 }

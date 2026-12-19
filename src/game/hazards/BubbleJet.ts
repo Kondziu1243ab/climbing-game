@@ -10,6 +10,8 @@ export interface BubbleJetDef {
   length: number;
   halfWidth?: number;
   strength?: number;
+  /** Pull toward the stream axis (1/s²); default: the lab's value. */
+  centering?: number;
   /** Pulsed jet: `true` for the standard rhythm or a custom timing. Omit for a continuous jet. */
   pulse?: boolean | CycleTiming;
   /** Start offset of a pulsed jet (s). */
@@ -36,7 +38,7 @@ export class BubbleJet {
       length: def.length,
       halfWidth: def.halfWidth ?? L.JET_HALF_WIDTH,
       strength: def.strength ?? L.JET_STRENGTH,
-      centering: L.JET_CENTERING,
+      centering: def.centering ?? L.JET_CENTERING,
       enabled: true,
     };
     if (def.pulse) {

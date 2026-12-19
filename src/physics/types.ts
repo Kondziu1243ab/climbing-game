@@ -43,10 +43,12 @@ export type KnockbackRule =
   | { kind: 'normal' }
   | { kind: 'toward-center' }
   | { kind: 'up-inward' }
-  | { kind: 'fixed'; dir: Vec2 };
+  | { kind: 'fixed'; dir: Vec2 }
+  /** Falling rock: thrown sideways away from the axis it falls along (a little up), never down. */
+  | { kind: 'sideways' };
 
 /** Feedback category of a hazard hit (views pick the effect). */
-export type HazardTag = 'generic' | 'electric' | 'net' | 'clamp';
+export type HazardTag = 'generic' | 'electric' | 'net' | 'clamp' | 'sting' | 'bite' | 'rock';
 
 /**
  * Anything the player can touch. HAZARD colliders are not solid: they only deal damage

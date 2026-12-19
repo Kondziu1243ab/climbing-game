@@ -50,6 +50,10 @@ export type ScriptAction =
   /** Starts a lift (moving platform of kind `lift`) by id; a restart past it puts the lift at its end. */
   | { type: 'platform'; id: string }
   | { type: 'armChase' }
+  /** Level 2: eases the darkness to `to` × its normal opacity (0 = clear water); lasting. */
+  | { type: 'darkness'; to: number; duration: number }
+  /** Level 2: the hero's light grows from `from` to 1 × its size (the eyes adapting); lasting. */
+  | { type: 'aura'; from: number; duration: number }
   | { type: 'controls'; locked: boolean }
   /** Camera shake (screen px). */
   | { type: 'shake'; amount: number }
@@ -59,7 +63,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' | 'liftCall'; target: Vec2 }
+  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
    * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).

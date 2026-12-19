@@ -11,6 +11,10 @@ import type { SideClampDef } from '../hazards/SideClamp';
 import type { PulseTiming } from '../enemies/PulsingHazard';
 import type { RectShape, Shape, SurfaceType, Vec2 } from '../../physics/types';
 import type { ScriptTrigger } from '../script/LevelScript';
+import type { JellyfishDef } from '../enemies/Jellyfish';
+import type { AnglerDef } from '../enemies/Anglerfish';
+import type { FallingRockDef } from '../hazards/FallingRock';
+import type { DarknessStop, LightDef } from '../light/LightField';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -30,6 +34,7 @@ export interface SolidDef {
   conveyor?: number;
 }
 
+export type { AnglerDef, DarknessStop, FallingRockDef, JellyfishDef, LightDef };
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
@@ -130,4 +135,15 @@ export interface LevelDef {
   doors?: DoorDef[];
   /** Scripted events (station mood, scientists, blackout, cutscenes). */
   script?: ScriptTrigger[];
+
+  // --- Level 2 mechanics (Ocean Trench, all optional) ---
+  /** Glowing jellyfish: slow stingers that also light the water. */
+  jellyfish?: JellyfishDef[];
+  anglers?: AnglerDef[];
+  /** Falling rocks and wreck scrap. */
+  rocks?: FallingRockDef[];
+  /** Static lights (wreck lamps, crystals, embers); with `darkness`, the level is dark. */
+  lights?: LightDef[];
+  /** Darkness by height (bottom → top); a level without it has no darkness. */
+  darkness?: DarknessStop[];
 }
