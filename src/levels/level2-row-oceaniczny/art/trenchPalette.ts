@@ -1,0 +1,98 @@
+import { lerpColor } from '../../../art/palette';
+import { LEVEL2_ZONES, type ZoneDef, type ZoneId } from '../data/level2Look';
+
+/**
+ * Colour tokens of Level 2 (plan 10, §1 and §3; design `opis-srodowiska-grafiki.md` §2, §4). They
+ * live with the level; global tokens (hero, UI, generic surfaces) stay in `art/palette.ts`. Views
+ * never hard-code colours: Level 2 is dark, so every colour here is about *light*, not paint.
+ */
+
+/** What the water and the far layers look like in one zone. */
+export interface ZoneLook {
+  /** Water gradient behind everything (top, bottom of the screen). */
+  bgTop: number;
+  bgBottom: number;
+  /** Silhouette layers (far / mid / near): tinted white pieces. */
+  far: number;
+  mid: number;
+  near: number;
+  /** The zone's signature light (plan 10 §3: "podpis światła"). */
+  accent: number;
+  /** Faint rim along the edges of the grippable surfaces (§1: never a black screen). */
+  rim: number;
+  /** How far the background lights go in this zone, 0..1 (lonely and gloomy, see §3.11). */
+  life: number;
+}
+
+export const ZONE_LOOKS: Record<ZoneId, ZoneLook> = {
+  start: { bgTop: 0x040812, bgBottom: 0x071020, far: 0x0b1626, mid: 0x0e1c30, near: 0x162030, accent: 0x2ce8f5, rim: 0x2c435e, life: 0.35 },
+  garden: { bgTop: 0x040812, bgBottom: 0x071020, far: 0x0a1424, mid: 0x0d1a2e, near: 0x162030, accent: 0xa86bff, rim: 0x2c435e, life: 0.7 },
+  shoal: { bgTop: 0x02040a, bgBottom: 0x050914, far: 0x080e1a, mid: 0x0b1322, near: 0x121926, accent: 0xffba42, rim: 0x25374d, life: 0.5 },
+  chimney: { bgTop: 0x080912, bgBottom: 0x121322, far: 0x14111c, mid: 0x1a1624, near: 0x1e1b24, accent: 0xff6b35, rim: 0x4a3b2c, life: 0.25 },
+  river: { bgTop: 0x030812, bgBottom: 0x0a1a26, far: 0x0a1a26, mid: 0x10232f, near: 0x1a2d3d, accent: 0x9fe8d8, rim: 0x3b5a66, life: 0.45 },
+  ladder: { bgTop: 0x02040a, bgBottom: 0x040710, far: 0x070b16, mid: 0x0a101c, near: 0x121926, accent: 0xbfe4ff, rim: 0x2c435e, life: 0.3 },
+  wreck: { bgTop: 0x040710, bgBottom: 0x09111e, far: 0x10141c, mid: 0x161a22, near: 0x2d2624, accent: 0xe8b84b, rim: 0x3b4d54, life: 0.1 },
+  deck: { bgTop: 0x050914, bgBottom: 0x0b1626, far: 0x0a111e, mid: 0x101a2a, near: 0x1a2436, accent: 0x38ffb3, rim: 0x325275, life: 0.2 },
+};
+
+/** Light codes (plan 10 §1): the same colour always means the same thing. */
+export const LIGHT_CODE = {
+  safe: 0x2ce8f5,
+  jelly: 0xa86bff,
+  sting: 0xff4d8d,
+  lure: 0xffba42,
+  goal: 0xe8b84b,
+  alarm: 0xff3864,
+  moray: 0x38ffb3,
+  /** The explorer of the depths (a distant probe): a cold white that matches nothing in the game. */
+  probe: 0xdff3ff,
+} as const;
+
+/** World px over which one zone's look fades into the next. */
+export const ZONE_BLEND_PX = 500;
+
+const lookKeys = Object.keys(ZONE_LOOKS.start) as (keyof ZoneLook)[];
+
+function mix(a: ZoneLook, b: ZoneLook, t: number): ZoneLook {
+  const out = { ...a } as Record<keyof ZoneLook, number>;
+  for (const key of lookKeys) {
+    out[key] = key === 'life' ? a.life + (b.life - a.life) * t : lerpColor(a[key], b[key], t);
+  }
+  return out as unknown as ZoneLook;
+}
+
+/** The zone at world `y` (the last one past the ends). */
+export function zoneAt(y: number, zones: readonly ZoneDef[] = LEVEL2_ZONES): ZoneDef {
+  for (const zone of zones) if (y <= zone.bottom && y > zone.top) return zone;
+  return y > zones[0].bottom ? zones[0] : zones[zones.length - 1];
+}
+
+/**
+ * Look at world `y`, blended over `ZONE_BLEND_PX` around every border (centred on it), so colours
+ * never jump when the camera crosses one.
+ */
+export function zoneLookAt(y: number, zones: readonly ZoneDef[] = LEVEL2_ZONES, looks: Record<string, ZoneLook> = ZONE_LOOKS): ZoneLook {
+  const zone = zoneAt(y, zones);
+  const i = zones.indexOf(zone);
+  const half = ZONE_BLEND_PX / 2;
+  const own = looks[zone.id];
+  const above = zones[i + 1];
+  const below = zones[i - 1];
+  if (above && y - zone.top < half) return mix(own, looks[above.id], 0.5 * (1 - (y - zone.top) / half));
+  if (below && zone.bottom - y < half) return mix(own, looks[below.id], 0.5 * (1 - (zone.bottom - y) / half));
+  return own;
+}
+
+/**
+ * The faint contour along the edges of solids that stays over the darkness (plan 10 §1: a corridor
+ * is never entirely black). Colour per surface; the sticky ones take the zone's own `rim`.
+ */
+export const SURFACE_RIM = {
+  /** Obsidian and slick plating: a sharper, colder glint (design §4.2). */
+  slick: { color: 0x6ec6e8, alpha: 0.2 },
+  /** Hazard edges: a warm warning outline. */
+  hazard: { color: 0xff5a36, alpha: 0.3 },
+  /** Sticky surfaces: alpha only, colour from the zone. */
+  stickyAlpha: 0.15,
+  width: 1.4,
+} as const;

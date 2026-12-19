@@ -154,6 +154,7 @@ export const GROUP_LABELS: Readonly<Record<string, string>> = {
   tank: 'Zbiornik',
   finale: 'Finał',
   light: 'Światło',
+  trench: 'Rów: tło i światła w tle',
   vfx: 'Cząsteczki',
   ui: 'UI',
   fx: 'Efekty ekranu',

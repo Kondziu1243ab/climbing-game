@@ -294,10 +294,10 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 
 ### Etap A — Fundament
 - [ ] **A1** Pomiar bazowy wydajności Poziomu 2 (scenariusz w `npm run perf`).
-- [ ] **A2** `trenchPalette.ts` + test kontrastów; tokeny z §3.
-- [ ] **A3** Kontrakt `WorldArt` w `render/contracts/`, montaż w `ArtHost`, rejestracja greyboxów Poziomu 2 w `ViewSlots`.
-- [ ] **A4** `preload.ts`, `studio.ts` (szkielet), wpis w `index.ts`; grupy tekstur w `studioKit` (`GROUP_LABELS`).
-- [ ] **A5** Warstwa świecenia nad ciemnością + `EdgeContourView` (kontur „nigdy czarny ekran”) + ślad po błysku na tych samych pasach.
+- [x] **A2** `trenchPalette.ts` + test (strefy pokrywają trasę, ciemne tło, płynne przejścia); tokeny z §3, kod świateł, kontur krawędzi. Strefy trasy w `data/level2Look.ts`.
+- [ ] **A3** *(przesunięte do D1, pierwszego widoku, który go potrzebuje)* Kontrakt `WorldArt` w `render/contracts/`, montaż w `ArtHost`, rejestracja greyboxów Poziomu 2 w `ViewSlots`.
+- [x] **A4** `preload.ts`, `studio.ts` (kadry stref, animacja „Eksplorator głębin”, paleta), wpis w `index.ts`; grupa `trench` w `studioKit`.
+- [x] **A5** `EdgeContourView` (kontur „nigdy czarny ekran”, statyczna geometria nad ciemnością, śliskie chłodniejsze) i warstwa świateł w tle nad ciemnością. *Ślad po błysku na tych samych pasach: później (E–H).*
 
 ### Etap B — Powierzchnie
 - [ ] **B1** Bazalt (`SAFE_STICKY`) i obsydian (`NON_STICKY`), moduły rozbijające ściany.
@@ -306,9 +306,9 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [ ] **B4** Iglice ławicy, występy komina, półki rzeki (charakterystyczne bryły).
 
 ### Etap C — Tła i atmosfera
-- [ ] **C1** Gradient wody per odcinek (płynne przejścia po Y).
-- [ ] **C2** Paralaksa 3 warstwy per odcinek (sylwetki skał, dalekie wraki, światełka ryb, sylwetka stacji na starcie).
-- [ ] **C3** Śnieg morski i prąd rzeki (ParticleContainer); paralaksa i cząsteczki poprawne po obrocie.
+- [x] **C1** Gradient wody per odcinek (płynne przejścia po Y).
+- [x] **C2** Paralaksa 3 warstwy per odcinek (sylwetki skał, iglic, dalekich wraków, żeber, łańcuchów) + światła w tle (§3.11: dalekie meduzy, ryby, plankton, eksplorator, limit 3). *Sylwetka stacji na starcie: później.*
+- [x] **C3** Śnieg morski (zimny, w każdej strefie; widać go tylko w świetle); poprawny po obrocie rzeki. *Prąd rzeki: z Etapem E.*
 
 ### Etap D — Otchłań: żywe platformy
 - [ ] **D1** Wielka i mała meduza (kapelusz, czułki `MeshRope`, świecenie), też bokiem.
@@ -376,6 +376,17 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 3. **Kolejność:** od Otchłani (Etapy D–E przed F). *Nie padło w odpowiedzi, przyjęta rekomendacja.*
 4. **Rysunki SVG:** od razu w każdym etapie (§4a), bez osobnego pilota na koniec.
 5. **HUD w rzece na zablokowanym telefonie:** *nie padło w odpowiedzi, przyjęta rekomendacja* — obracamy tylko licznik głębokości i serca do rogu, który po obrocie jest „górą”. Do zmiany, jeśli wolisz zostawić.
+
+---
+
+## 9a. Uwagi z implementacji
+
+### Etapy A i C (2026-12-19)
+- **Kod tła jest czysty i przetestowany** (`view/backdropLooks.ts`): rozmieszczenie sylwetek per strefa, rozmieszczenie dalekich świateł, zegar i tory eksploratora. Testy pilnują, że tło jest rzadkie (maks. 3 światła naraz, sylwetki co najmniej ~300 px od siebie na ekranie), że światła znikają we wraku i że przelot nie „skacze”.
+- **Eksplorator:** przelot trwa 18 s, przerwa 38–70 s (pierwszy po 14–24 s), 4 ręczne tory na przemian w obie strony, reflektor omiata. Pojawia się w ogrodzie, na ławicy, w rzece i na drabinie; we wraku nigdy. Przy „mniej ruchu” nie pojawia się wcale.
+- **Śnieg morski** jest zawsze zimnoszary: kolorowy pyłek wyglądałby jak wabik albo meduza.
+- **Rysunki SVG:** tło i sylwetki są jeszcze z kodu (zapas z klucza `trench/...`). Rysujemy je wraz z elementami, które sylwetki zastępują (§4a), czyli od Etapu D.
+- **Wydajność:** nie mierzona (A1 czeka): kontur to statyczna geometria, sylwetek jest ok. 25, cząsteczek 52 + 3 światła.
 
 ---
 

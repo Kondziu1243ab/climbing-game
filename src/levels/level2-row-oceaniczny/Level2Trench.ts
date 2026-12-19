@@ -23,6 +23,8 @@ import { DecalsView } from '../../render/world/DecalsView';
 import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
+import { EdgeContourView } from './view/EdgeContourView';
+import { TrenchBackdropView } from './view/TrenchBackdropView';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
 import type { CrumbleFloor } from '../../game/wreck/CrumbleFloor';
 import type { Isopod } from '../../game/wreck/Isopod';
@@ -79,6 +81,10 @@ export class Level2Trench extends GameplayScene {
   private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
   private readonly rotatePrompt = new RotatePhonePrompt();
+  /** The art look of the backdrop (plan 10): water, silhouettes, snow and the far lights. */
+  private readonly backdrop: TrenchBackdropView;
+  /** Faint contour of the solids over the darkness (plan 10 §1). */
+  private readonly contour: EdgeContourView;
   private outroTween: gsap.core.Tween | null = null;
   private readonly slide = { y: 0 };
   private readonly lightBuf: LightSource[] = [];
@@ -114,6 +120,8 @@ export class Level2Trench extends GameplayScene {
     this.wreck = new WreckGreyboxView(this.runtime);
     this.abyss = new AbyssGreyboxView(this.runtime);
     this.decals = new DecalsView(LEVEL2.decals ?? []);
+    this.backdrop = new TrenchBackdropView(engine.textures);
+    this.contour = new EdgeContourView(LEVEL2);
     this.flashMemory = new FlashMemoryView(this.runtime);
     this.failOverlay = new FailOverlay(
       () => this.retry(),
@@ -133,6 +141,11 @@ export class Level2Trench extends GameplayScene {
   }
 
   public override onEnter(ctx: SceneContext): void {
+    this.worldBack.addChild(this.backdrop.container);
+    // The far lights and the contour sit over the darkness; both are art only (the greybox stays plain).
+    this.worldOverDark.addChild(this.backdrop.lights, this.contour.container);
+    this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights);
+    this.views.register('lighting', 'art', this.contour.container);
     this.worldDecor.addChild(this.decals.container);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container);
@@ -148,6 +161,8 @@ export class Level2Trench extends GameplayScene {
     this.wreck.destroy();
     this.abyss.destroy();
     this.decals.destroy();
+    this.backdrop.destroy();
+    this.contour.destroy();
     this.flashMemory.destroy();
     this.moray.destroy();
     this.failBlur.destroy();
@@ -325,6 +340,7 @@ export class Level2Trench extends GameplayScene {
   }
 
   protected override onScriptReset(): void {
+    this.backdrop.reset();
     this.outroTween?.kill();
     this.outroTween = null;
     this.slide.y = 0;
@@ -379,6 +395,9 @@ export class Level2Trench extends GameplayScene {
     this.wreck.update(dt, band);
     this.abyss.update(dt, band);
     this.flashMemory.update(band);
+    if (this.views.shown('backdrop') === 'art') {
+      this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, prefersReducedMotion());
+    }
     this.moray.update(dt);
     // The river (plan 10): gravity sideways on a portrait screen — ask to turn the phone.
     this.rotatePrompt.update(dt, r.viewTurned && !r.isFailing && this.viewWidth <= this.viewHeight);

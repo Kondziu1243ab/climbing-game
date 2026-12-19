@@ -9,6 +9,30 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-backdrop',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: kontur krawędzi, dalekie sylwetki i światła w tle (Etapy A i C planu 10)',
+    startSection: 0,
+    startCheckpoint: 1,
+    startLabel: 'Skała w ogrodzie meduz, przed ławicą',
+    steps: [
+      'Wybierz grafikę Docelową (klawisz V przełącza z Basic). Ciemność zostaje taka jak w grze.',
+      'Rozejrzyj się: półki i ściany mają ledwie widoczny, zimny kontur, więc korytarz da się wyczuć nawet tam, gdzie nic nie świeci.',
+      'Wspinaj się wyżej i poczekaj pół minuty w spokojnym miejscu. W oddali raz na jakiś czas przepłynie mała sonda z jednym białym reflektorem. Ma być ledwie widoczna.',
+      'Zwróć uwagę na pojedyncze, słabe światełka w tle: fioletowe plamy dalekich meduz, żółte punkciki dalekich ryb, cyjanowe iskierki. Strzel atramentem: w świetle błysku zobaczysz też „śnieg morski” i sylwetki skał.',
+      'Przejdź kolejne odcinki (ławica, komin, rzeka, wrak) — każdy ma inną barwę tła i inne sylwetki. Klawisz L wyłącza ciemność, żeby obejrzeć tło w całości.',
+    ],
+    check: [
+      'Czy nadal jest ponuro i pusto, a światła w tle są tylko subtelnym dodatkiem?',
+      'Czy dalekie żółte punkciki nigdy nie wyglądają jak prawdziwe wabiki ryb (czy nie sprawiają, że się ich boisz bez powodu)?',
+      'Czy sonda jest dobrym „małym świecącym obiektem w tle”, czy za rzadko / za często / za jasno?',
+      'Czy kontur krawędzi pomaga, czy za bardzo rozjaśnia ekran?',
+      'Czy w rzece (świat obrócony) tło i światła wyglądają dobrze?',
+    ],
+    report: 'Co było za jasne, co za ciemne? Czy czegoś brakuje w tle? Czy po wyłączeniu ciemności (L) tło wygląda dobrze?',
+  },
+  {
     id: 'level2-full-run',
     kind: 'stage',
     added: '2026-12-19',
