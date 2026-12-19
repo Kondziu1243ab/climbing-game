@@ -1,4 +1,4 @@
-import { ABYSS_START, CHIMNEY, KEEL_Y, MAIN_DECK, RIVER } from './level2Map';
+import { ABYSS_START, CHIMNEY, GARDEN_ROCK, KEEL_Y, MAIN_DECK, RIVER } from './level2Map';
 
 /**
  * Looks of Level 2's route (plan 10 §3): which part of the route is which "zone" of the picture.
@@ -16,8 +16,8 @@ export interface ZoneDef {
 
 export const LEVEL2_ZONES: readonly ZoneDef[] = [
   { id: 'start', label: 'Wyjście ze stacji', bottom: ABYSS_START + 400, top: ABYSS_START - 600 },
-  { id: 'garden', label: 'Ogród meduz', bottom: ABYSS_START - 600, top: 2200 },
-  { id: 'shoal', label: 'Ławica ryb', bottom: 2200, top: CHIMNEY.floor + 100 },
+  { id: 'garden', label: 'Ogród meduz', bottom: ABYSS_START - 600, top: GARDEN_ROCK.y },
+  { id: 'shoal', label: 'Ławica ryb', bottom: GARDEN_ROCK.y, top: CHIMNEY.floor + 100 },
   { id: 'chimney', label: 'Komin', bottom: CHIMNEY.floor + 100, top: RIVER.bottom + 80 },
   { id: 'river', label: 'Podwodna rzeka', bottom: RIVER.bottom + 80, top: RIVER.top },
   { id: 'ladder', label: 'Żywa drabina', bottom: RIVER.top, top: KEEL_Y },

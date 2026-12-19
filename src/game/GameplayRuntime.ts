@@ -1199,8 +1199,9 @@ export class GameplayRuntime {
 
   private onAttached(contact: ContactEvent): void {
     this.attachedCollider = contact.collider;
-    // A giant jellyfish's bell refills the ink; a node of the living ladder lights it up.
-    if (this.giantJellies.some((j) => j.cap === contact.collider)) this.player.ink = C.INK_MAX;
+    // A giant jellyfish's bell refills the ink (the river's do not: landing there is no rest);
+    // a node of the living ladder lights it up.
+    if (this.giantJellies.some((j) => j.cap === contact.collider && !j.def.side)) this.player.ink = C.INK_MAX;
     for (const s of this.siphonophores) s.touch(contact.collider);
     this.player.onAttached();
     this.events.attached?.(contact);
