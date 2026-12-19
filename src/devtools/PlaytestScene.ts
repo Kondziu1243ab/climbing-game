@@ -121,7 +121,7 @@ export class PlaytestScene extends Scene {
     const back = () => engine.setScene(new PlaytestScene(engine, onBack, { level, openId: test.id }));
     // Feature tests always run in the Basic graphics; stage tests in the mode picked on the card.
     const mode: ViewMode = test.kind === 'feature' ? 'greybox' : engine.getViewMode();
-    engine.setScene(createLevel(engine, level, { onBack: back, startSection: test.startSection, viewMode: mode }));
+    engine.setScene(createLevel(engine, level, { onBack: back, startSection: test.startSection, startCheckpoint: test.startCheckpoint, viewMode: mode }));
   }
 
   private openPolygon(level: LevelId, polygon: NonNullable<LevelModule['polygon']>): void {

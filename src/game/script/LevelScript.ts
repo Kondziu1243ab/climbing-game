@@ -26,8 +26,11 @@ export type ScriptCondition =
   /** A gameplay signal from the runtime. */
   | { kind: 'signal'; name: ScriptSignal };
 
-/** `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink. */
-export type ScriptSignal = 'finish' | `sensor:${string}`;
+/**
+ * `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink;
+ * `glass:<id>`: that breakable glass broke; `valve:<id>`: that valve wheel opened its hatch.
+ */
+export type ScriptSignal = 'finish' | `sensor:${string}` | `glass:${string}` | `valve:${string}`;
 
 export type ScientistReaction =
   | 'idle'
@@ -54,6 +57,11 @@ export type ScriptAction =
   | { type: 'darkness'; to: number; duration: number }
   /** Level 2: the hero's light grows from `from` to 1 × its size (the eyes adapting); lasting. */
   | { type: 'aura'; from: number; duration: number }
+  /**
+   * Level 2: a countdown (the wreck sliding away). When it runs out the run fails (`timeout`);
+   * `seconds: 0` stops it. Real time; Easy gets more of it. Not replayed after a restart.
+   */
+  | { type: 'timer'; seconds: number }
   | { type: 'controls'; locked: boolean }
   /** Camera shake (screen px). */
   | { type: 'shake'; amount: number }
@@ -63,7 +71,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler'; target: Vec2 }
+  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
    * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).
@@ -109,6 +117,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'outro',
   'complete',
   'sfx',
+  'timer',
 ]);
 
 interface PendingStep {

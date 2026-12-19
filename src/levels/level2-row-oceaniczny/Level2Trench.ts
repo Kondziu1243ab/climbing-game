@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { BlurFilter } from 'pixi.js';
+import { BlurFilter, Container, Text } from 'pixi.js';
 import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
@@ -17,6 +17,11 @@ import { FailOverlay } from '../../ui/FailOverlay';
 import { ShotHintView } from '../../ui/ShotHintView';
 import { DarknessView } from '../../render/world/DarknessView';
 import { TrenchGreyboxView } from '../../render/world/TrenchGreyboxView';
+import { WreckGreyboxView } from '../../render/world/WreckGreyboxView';
+import { UI_FONT } from '../../app/fonts';
+import { UI_PALETTE as P } from '../../art/palette';
+import type { Isopod } from '../../game/wreck/Isopod';
+import type { ValveWheel } from '../../game/wreck/ValveWheel';
 import type { SoundId } from '../../audio/types';
 import type { LevelLaunch, LevelMetadata } from '../types';
 import { LEVEL2 } from './data/level2Script';
@@ -24,15 +29,28 @@ import { LEVEL2 } from './data/level2Script';
 /** The failure screen comes up once the hero has sunk (~1 s fail animation). */
 const FAIL_SCREEN_DELAY_S = 0.8;
 
-let flashTipShown = false;
-let anglerTipShown = false;
+/** How far the wreck slides down past the camera in the outro (world px). */
+const OUTRO_SLIDE_PX = 1800;
+
+/** Tips are shown once per app session (not again after a restart). */
+const tipsShown = new Set<string>();
+const TIPS: Partial<Record<string, TranslationKey>> = {
+  inkFlash: 'level_tip_inkFlash',
+  angler: 'level_tip_angler',
+  valve: 'level_tip_valve',
+  isopod: 'level_tip_isopod',
+  hook: 'level_tip_hook',
+  skylight: 'level_tip_skylight',
+};
 
 /**
  * Act I — Stage 2: Ocean Trench (2000 m → 1000 m). Theme: Fear vs. Curiosity.
  *
- * Greybox build following `implementation-plans/07-poziom2-row-oceaniczny.md`: shared gameplay
- * runtime, five sections with darkness, ink flashes, jellyfish, anglerfish, rockslides, vents, the
- * hanging plate and the moray chase. Darkness works in both graphics modes (key `L` toggles it).
+ * Rebuilt after `implementation-plans/08-poziom2-przebudowa-trzy-sekcje.md`. For now only section 1
+ * exists: the wreck of the ABYSS convoy (2000 → 1700 m) — five rooms in darkness (valve wheels on
+ * the hatches, isopods, swinging cargo hooks, tilted cabins) and the bridge collapse, a countdown
+ * that ends with the escape through the skylight while the wreck slides into the abyss. Sections 2
+ * and 3 come later. Darkness works in both graphics modes (key `L` toggles it).
  */
 export class Level2Trench extends GameplayScene {
   public static readonly metadata: LevelMetadata = {
@@ -45,6 +63,13 @@ export class Level2Trench extends GameplayScene {
 
   private readonly darkness: DarknessView;
   private readonly creatures: TrenchGreyboxView;
+  private readonly wreck: WreckGreyboxView;
+  /** The collapse countdown (screen space, top centre). */
+  private readonly timerBox = new Container();
+  private readonly timerLabel = new Text({ text: '', style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '800', fill: P.danger, letterSpacing: 2, align: 'center' } });
+  private readonly timerText = new Text({ text: '', style: { fontFamily: UI_FONT, fontSize: 30, fontWeight: '900', fill: P.text, align: 'center' } });
+  private outroTween: gsap.core.Tween | null = null;
+  private readonly slide = { y: 0 };
   private readonly lightBuf: LightSource[] = [];
   private readonly overlay: LevelCompleteOverlay;
   private readonly failOverlay: FailOverlay;
@@ -54,6 +79,7 @@ export class Level2Trench extends GameplayScene {
   private readonly shotHintView = new ShotHintView();
   private readonly onBack: () => void;
   private readonly startSection: number;
+  private readonly startCheckpoint: number;
   /** Previous creature states, to play each warning sound once. */
   private rockWarn: boolean[] = [];
   private rockFall: boolean[] = [];
@@ -71,8 +97,15 @@ export class Level2Trench extends GameplayScene {
     });
     this.onBack = onBack;
     this.startSection = launch.startSection ?? 0;
+    this.startCheckpoint = launch.startCheckpoint ?? 0;
     this.darkness = new DarknessView(engine.app.renderer);
     this.creatures = new TrenchGreyboxView(this.runtime);
+    this.wreck = new WreckGreyboxView(this.runtime);
+    this.timerLabel.anchor.set(0.5, 0);
+    this.timerText.anchor.set(0.5, 0);
+    this.timerText.y = 14;
+    this.timerBox.addChild(this.timerLabel, this.timerText);
+    this.timerBox.visible = false;
     this.failOverlay = new FailOverlay(
       () => this.retry(),
       () => this.handleBack(),
@@ -92,14 +125,17 @@ export class Level2Trench extends GameplayScene {
 
   public override onEnter(ctx: SceneContext): void {
     this.worldDark.addChild(this.darkness.container);
-    this.worldOverDark.addChild(this.creatures.container);
-    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay);
+    this.worldOverDark.addChild(this.wreck.container, this.creatures.container);
+    this.ui.addChild(this.timerBox, this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
-    if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
+    if (this.startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(this.startCheckpoint, this.level.checkpoints.length - 1));
+    else if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
   }
 
   public override destroy(): void {
     this.closeFailScreen();
+    this.outroTween?.kill();
+    this.wreck.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
     this.darkness.destroy();
@@ -108,7 +144,7 @@ export class Level2Trench extends GameplayScene {
   }
 
   protected override introOnEnter(): boolean {
-    return this.startSection === 0;
+    return this.startSection === 0 && this.startCheckpoint === 0;
   }
 
   protected sectionName(index: number): string {
@@ -140,7 +176,7 @@ export class Level2Trench extends GameplayScene {
       this.world.filters = [this.failBlur];
       this.failOverlay.show(
         {
-          title: t(reason === 'caught' ? 'level2_fail_caught' : 'fail_title_hp'),
+          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'timeout' ? 'level2_fail_timeout' : 'fail_title_hp'),
           depth: r.depthMeters,
           section: this.sectionName(r.sectionIndex),
           stageBottom: stops[0].meters,
@@ -193,25 +229,56 @@ export class Level2Trench extends GameplayScene {
   protected override onScriptAction(action: ScriptAction, instant: boolean): void {
     switch (action.type) {
       case 'hint':
-        if (!instant && this.startSection === 0 && !this.shotHint && !flashTipShown) {
+        if (!instant && this.introOnEnter() && !this.shotHint && !tipsShown.has('inkFlash')) {
           this.shotHint = true;
           this.shotHintView.show(prefersReducedMotion());
           this.refreshTexts();
         }
         break;
       case 'tip':
-        if (instant) break;
-        if (action.id === 'inkFlash' && !flashTipShown) {
-          flashTipShown = true;
-          this.showTip(t('level_tip_inkFlash'), action.target, 'sensor');
-        } else if (action.id === 'angler' && !anglerTipShown) {
-          anglerTipShown = true;
-          this.showTip(t('level_tip_angler'), action.target, 'sensor');
+        if (instant || tipsShown.has(action.id)) break;
+        {
+          const key = TIPS[action.id];
+          if (!key) break;
+          tipsShown.add(action.id);
+          this.showTip(t(key), action.target, null);
         }
         break;
       default:
         break;
     }
+  }
+
+  protected override onIsopodCurled(_isopod: Isopod): void {
+    this.engine.audio.playSfx('clamp_close' as SoundId);
+  }
+
+  protected override onValveOpened(_valve: ValveWheel): void {
+    this.engine.audio.playSfx('valve_open' as SoundId);
+    this.shake(3);
+  }
+
+  /** The outro: the wreck slides down into the abyss below the hero (its scenery layers move). */
+  protected override playOutro(duration: number): boolean {
+    const layers = this.sceneryLayers();
+    this.outroTween?.kill();
+    this.slide.y = 0;
+    this.outroTween = this.worldClock.to(this.slide, {
+      y: OUTRO_SLIDE_PX,
+      duration,
+      ease: 'power2.in',
+      onUpdate: () => {
+        for (const layer of layers) layer.y = this.slide.y;
+      },
+    });
+    return true;
+  }
+
+  protected override onScriptReset(): void {
+    this.outroTween?.kill();
+    this.outroTween = null;
+    this.slide.y = 0;
+    for (const layer of this.sceneryLayers()) layer.y = 0;
   }
 
   protected override onComplete(): void {
@@ -237,7 +304,7 @@ export class Level2Trench extends GameplayScene {
       if (trench) trench.darknessOff = !trench.darknessOff;
       return true;
     }
-    // 5: restart at the last checkpoint (the grotto before the moray chase).
+    // 5: restart at the last checkpoint (the bridge, before the collapse).
     if (key === '5') {
       this.runtime.restartAtCheckpoint(this.level.checkpoints.length - 1);
       return true;
@@ -246,6 +313,7 @@ export class Level2Trench extends GameplayScene {
   }
 
   protected override layoutExtra(width: number, height: number): void {
+    this.timerBox.position.set(width / 2, 64);
     this.failOverlay.layout(width, height);
     this.overlay.layout(width, height);
   }
@@ -255,6 +323,8 @@ export class Level2Trench extends GameplayScene {
     const trench = r.trench;
     const band = this.band;
     this.creatures.update(dt, band);
+    this.wreck.update(dt, band);
+    this.updateTimer();
     if (trench) {
       const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
       this.darkness.update(this.world, this.viewWidth, this.viewHeight, lights, trench.darknessOpacity(r.player.body.position.y));
@@ -264,6 +334,19 @@ export class Level2Trench extends GameplayScene {
       const p = this.world.toGlobal(r.player.body.position);
       this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);
     }
+  }
+
+  private updateTimer(): void {
+    const timer = this.runtime.timer;
+    this.timerBox.visible = timer !== null && !this.runtime.isFailing;
+    if (!timer) return;
+    const left = Math.max(0, timer.left);
+    this.timerLabel.text = t('level2_timer');
+    this.timerText.text = left.toFixed(1);
+    // The last five seconds pulse red.
+    const urgent = left < 5;
+    this.timerText.style.fill = urgent ? P.danger : P.text;
+    this.timerText.scale.set(urgent ? 1 + 0.08 * Math.abs(Math.sin(left * Math.PI * 2)) : 1);
   }
 
   private playCreatureSounds(trench: NonNullable<GameplayScene['runtime']['trench']>): void {

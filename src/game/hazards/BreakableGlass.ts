@@ -7,6 +7,8 @@ import type { Collider, DirectionalForceZone, RectShape, Vec2 } from '../../phys
  * route bots treat it as intact glass, and every stretch has a sticky route without it.
  */
 export interface BreakableGlassDef {
+  /** Script id: breaking it raises the signal `glass:<id>`. */
+  id?: string;
   shape: RectShape;
   /** Hard hits needed to break it (default 2). */
   hits?: number;

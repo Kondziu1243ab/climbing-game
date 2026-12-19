@@ -50,6 +50,22 @@ export const TRENCH_CONSTANTS = {
   // --- Bounce pads (sponges, buoys) ---
   SPONGE_SPEED: 780,
 
+  // --- Wreck of the ABYSS convoy (plan 08, Section 1) ---
+  /** Hook on a crane chain: the hero rides its swing; a shot keeps this share of the hook's speed. */
+  HOOK_R: 13,
+  HOOK_CARRY: 0.9,
+  /** Hatch valve wheel: seconds of holding on to turn it fully (the hatch above opens). */
+  VALVE_R: 17,
+  VALVE_HOLD_S: 0.7,
+  /** Giant isopods: crawl along walls and ceilings, curl up in an ink flash. */
+  ISOPOD_R: 15,
+  ISOPOD_CURLED_R: 13,
+  ISOPOD_SPEED: 38,
+  ISOPOD_SCARE_R: 135,
+  ISOPOD_CURL_S: 2.4,
+  /** The last part of the curl: it twitches before it unrolls (telegraph). */
+  ISOPOD_WAKE_S: 0.55,
+
   // --- Moray chase (§6) ---
   MORAY_BASE_SPEED: 165,
   MORAY_MAX_SPEED: 330,

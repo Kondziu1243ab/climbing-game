@@ -15,6 +15,9 @@ import type { JellyfishDef } from '../enemies/Jellyfish';
 import type { AnglerDef } from '../enemies/Anglerfish';
 import type { FallingRockDef } from '../hazards/FallingRock';
 import type { DarknessStop, LightDef } from '../light/LightField';
+import type { SwingHookDef } from '../wreck/SwingHook';
+import type { ValveWheelDef } from '../wreck/ValveWheel';
+import type { IsopodDef } from '../wreck/Isopod';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -34,7 +37,7 @@ export interface SolidDef {
   conveyor?: number;
 }
 
-export type { AnglerDef, DarknessStop, FallingRockDef, JellyfishDef, LightDef };
+export type { AnglerDef, DarknessStop, FallingRockDef, IsopodDef, JellyfishDef, LightDef, SwingHookDef, ValveWheelDef };
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
@@ -146,4 +149,10 @@ export interface LevelDef {
   lights?: LightDef[];
   /** Darkness by height (bottom → top); a level without it has no darkness. */
   darkness?: DarknessStop[];
+  /** Level 2, the wreck (plan 08): crane hooks on chains the hero rides. */
+  hooks?: SwingHookDef[];
+  /** Level 2, the wreck: valve wheels that open hatch doors while the hero holds on. */
+  valves?: ValveWheelDef[];
+  /** Level 2, the wreck: giant isopods crawling on walls and ceilings (afraid of ink flashes). */
+  isopods?: IsopodDef[];
 }

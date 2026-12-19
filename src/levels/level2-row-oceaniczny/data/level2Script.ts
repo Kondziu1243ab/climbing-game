@@ -1,16 +1,26 @@
 import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { LevelDef } from '../../../game/level/LevelDef';
-import { LEVEL2_MAP, CHASE_TRIGGER_Y, GROTTO_FLOOR_Y } from './level2Map';
+import {
+  BRIDGE_FLOOR,
+  CABINS_FLOOR,
+  COLLAPSE_Y,
+  DECK_STERN,
+  ENGINE_TOP,
+  ESCAPE_Y,
+  FLASH_TIP_AT,
+  HOLD_FLOOR,
+  LEVEL2_MAP,
+  SKYLIGHT,
+} from './level2Map';
 
 /**
- * Level 2 script (`opis-eventow-mechanik.md` §3): the exit from the station, light and darkness
- * milestones, the grotto, the moray waking and the rim. Triggers are listed bottom → top.
+ * Level 2 script (plan 08): the exit from the station's outflow pipe into the wreck, the rooms'
+ * small moments, the collapse on the bridge and the escape through the skylight. Triggers are
+ * listed bottom → top.
  */
 
-/** The hero reaches the first unlit ledge of the corridor: a hint about the ink flash. */
-const FLASH_TIP_Y = -560;
-const FLASH_TIP_AT = { x: 330, y: -520 };
-const ANGLER_TIP_Y = -7950;
+/** Seconds from the wreck's lurch on the bridge to it sinking with the hero inside (Normal). */
+export const COLLAPSE_S = 20;
 
 export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // The exit: the station's valve slams shut below, the glow dies, the eyes adapt to the dark.
@@ -30,49 +40,87 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // The valve stays closed after a restart anywhere above.
   { id: 'valve-shut', when: { kind: 'above', y: -60 }, steps: [{ type: 'door', id: 'abyss-valve', open: false }] },
-  { id: 's1-flash-tip', when: { kind: 'above', y: FLASH_TIP_Y }, steps: [{ type: 'tip', id: 'inkFlash', target: FLASH_TIP_AT }] },
 
-  // Wreck graveyard: the first dust from above, the lamp of the old bathyscaphe.
-  { id: 's2-enter', when: { kind: 'above', y: -3050 }, steps: [{ type: 'shake', amount: 2 }, { type: 'sfx', sound: 'section_sting' }] },
+  // Room 1: the first dark ledge — a shot lights the way; the first valve wheel.
+  { id: 'flash-tip', when: { kind: 'above', y: -170 }, steps: [{ type: 'tip', id: 'inkFlash', target: FLASH_TIP_AT }] },
+  { id: 'valve-tip', when: { kind: 'above', y: -760 }, steps: [{ type: 'tip', id: 'valve', target: { x: 393, y: -900 } }] },
+  { id: 'stern-hatch', when: { kind: 'signal', name: 'valve:stern' }, steps: [{ type: 'sfx', sound: 'airlock_door' }, { type: 'shake', amount: 2 }] },
 
-  // Zone of false lights: the blackest water; the first anglerfish is explained once.
-  { id: 's3-enter', when: { kind: 'above', y: -7650 }, steps: [{ type: 'shake', amount: 2 }, { type: 'sfx', sound: 'section_sting' }] },
-  { id: 's3-angler-tip', when: { kind: 'above', y: ANGLER_TIP_Y }, steps: [{ type: 'beat', scale: 0.3, duration: 0.9, push: true }, { type: 'tip', id: 'angler', target: { x: 60, y: -8150 } }] },
-
-  // Vents: the water grows warm.
-  { id: 's4-enter', when: { kind: 'above', y: -12250 }, steps: [{ type: 'shake', amount: 2 }, { type: 'sfx', sound: 'section_sting' }] },
-  // The grotto: a breath of calm, far-off rumble (a beat with the camera pushing in).
-  { id: 's4-grotto', when: { kind: 'above', y: GROTTO_FLOOR_Y - 20 }, steps: [{ type: 'beat', scale: 0.3, duration: 1.3, push: true }, { type: 'sfx', sound: 'power_down', at: 0.4 }] },
-
-  // The moray wakes: a roar, the rubble seals the grotto below, the chase begins.
+  // Room 2: the engine room groans; the first isopod on the engine.
   {
-    id: 's5-wake',
-    when: { kind: 'above', y: CHASE_TRIGGER_Y },
+    id: 'engine-enter',
+    when: { kind: 'above', y: DECK_STERN - 60 },
     steps: [
-      { type: 'shake', amount: 7 },
-      { type: 'sfx', sound: 'siren', at: 0.1 },
-      { type: 'door', id: 'grotto-rubble', open: false, at: 0.3 },
-      { type: 'sfx', sound: 'bulkhead_slam', at: 0.3 },
-      { type: 'shake', amount: 5, at: 0.3 },
-      { type: 'armChase', at: 0.9 },
+      { type: 'shake', amount: 3 },
+      { type: 'sfx', sound: 'hall_down' },
+    ],
+  },
+  { id: 'isopod-tip', when: { kind: 'above', y: ENGINE_TOP + 60 }, steps: [{ type: 'beat', scale: 0.3, duration: 0.9, push: true }, { type: 'tip', id: 'isopod', target: { x: 215, y: ENGINE_TOP - 15 } }] },
+
+  // Room 3: the cargo hold opens up — the camera pulls back a little to show the hooks.
+  {
+    id: 'hold-enter',
+    when: { kind: 'above', y: HOLD_FLOOR - 40 },
+    steps: [
+      { type: 'zoom', to: 0.88, duration: 1.2 },
+      { type: 'sfx', sound: 'section_sting' },
+    ],
+  },
+  { id: 'hook-tip', when: { kind: 'above', y: -3000 }, steps: [{ type: 'tip', id: 'hook', target: { x: 190, y: -3200 } }] },
+  { id: 'hold-hatch', when: { kind: 'signal', name: 'valve:hold' }, steps: [{ type: 'sfx', sound: 'airlock_door' }, { type: 'shake', amount: 2 }] },
+
+  // Room 4: the ship lists — a lurch and a creak as the hero enters the cabins.
+  {
+    id: 'cabins-enter',
+    when: { kind: 'above', y: CABINS_FLOOR - 40 },
+    steps: [
+      { type: 'zoom', to: 1, duration: 1 },
+      { type: 'shake', amount: 5 },
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'flicker', at: 0.2 },
     ],
   },
 
-  // The rim: the current throws the hero out; the water clears, the moray gives up and sinks back.
+  // Room 5: the bridge. The wreck lurches and starts to slide: a countdown to break out.
   {
-    id: 'finale',
-    when: { kind: 'signal', name: 'finish' },
+    id: 'collapse',
+    when: { kind: 'above', y: COLLAPSE_Y },
     steps: [
+      { type: 'shake', amount: 8 },
+      { type: 'sfx', sound: 'siren' },
+      { type: 'flicker', at: 0.1 },
+      { type: 'timer', seconds: COLLAPSE_S, at: 0.3 },
+      { type: 'tip', id: 'skylight', target: { x: SKYLIGHT.x + SKYLIGHT.w / 2, y: SKYLIGHT.y + SKYLIGHT.h }, at: 0.5 },
+      { type: 'shake', amount: 4, at: 4 },
+      { type: 'sfx', sound: 'hall_down', at: 4 },
+      { type: 'shake', amount: 5, at: 9 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 9 },
+      { type: 'shake', amount: 6, at: 14 },
+      { type: 'flicker', at: 14.1 },
+    ],
+  },
+  { id: 'skylight-cracked', when: { kind: 'signal', name: 'glass:skylight' }, steps: [{ type: 'shake', amount: 4 }] },
+
+  // Out through the skylight: the wreck slides into the abyss below; the walls are gone.
+  {
+    id: 'escape',
+    when: { kind: 'above', y: ESCAPE_Y },
+    steps: [
+      { type: 'timer', seconds: 0 },
       { type: 'controls', locked: true },
-      { type: 'darkness', to: 0, duration: 1.4, at: 0.1 },
-      { type: 'launchPlayer', speed: 950, towardX: 225, at: 0.3 },
-      { type: 'zoom', to: 0.92, duration: 1.2, at: 0.5 },
-      { type: 'sfx', sound: 'valve_open', at: 0.5 },
-      { type: 'outro', duration: 2.6, at: 1.4 },
+      { type: 'launchPlayer', speed: 520, towardX: 225 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 0.2 },
+      { type: 'shake', amount: 7, at: 0.2 },
+      { type: 'zoom', to: 0.75, duration: 2.2, at: 0.3 },
+      { type: 'outro', duration: 3.2, at: 0.3 },
+      { type: 'darkness', to: 1.1, duration: 2.5, at: 0.6 },
       { type: 'complete', at: 4.2 },
     ],
   },
 ];
+
+/** The bridge floor (the checkpoint before the collapse), exported for tests and tools. */
+export const BRIDGE_CHECKPOINT_Y = BRIDGE_FLOOR;
 
 /** Level 2 as played: the map with its script. */
 export const LEVEL2: LevelDef = { ...LEVEL2_MAP, script: LEVEL2_SCRIPT };

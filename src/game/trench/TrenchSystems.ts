@@ -1,6 +1,7 @@
 import { Anglerfish } from '../enemies/Anglerfish';
 import { Jellyfish } from '../enemies/Jellyfish';
 import { FallingRock } from '../hazards/FallingRock';
+import { Isopod } from '../wreck/Isopod';
 import { TRENCH_CONSTANTS as T } from '../hazards/trenchConstants';
 import { darknessAt, flashRadius, flashStrength, type LightSource } from '../light/LightField';
 import type { LevelDef } from '../level/LevelDef';
@@ -17,10 +18,12 @@ export interface InkFlash {
 export interface TrenchEvents {
   /** Ink stunned (or slowed) a creature near the shot. */
   stunned?(target: Anglerfish | Jellyfish): void;
+  /** Ink light made an isopod curl up. */
+  curled?(isopod: Isopod): void;
 }
 
 /**
- * The Ocean Trench's creatures and light (plan 07 §3.12): jellyfish, anglerfish, falling rocks,
+ * The Ocean Trench's creatures and light (plan 07 §3.12, plan 08): jellyfish, anglerfish, falling rocks, isopods,
  * the ink flash and the darkness setting. Pure logic, owned by `GameplayRuntime` when the level
  * defines any of them (it only forwards `update`, `onLaunch` and `reset`).
  */
@@ -28,6 +31,7 @@ export class TrenchSystems {
   public readonly jellyfish: Jellyfish[] = [];
   public readonly anglers: Anglerfish[] = [];
   public readonly rocks: FallingRock[] = [];
+  public readonly isopods: Isopod[] = [];
   public readonly flashes: InkFlash[] = [];
   /** Script-driven scale of the darkness (1 = as authored, 0 = clear water). */
   public darknessScale = 1;
@@ -62,11 +66,16 @@ export class TrenchSystems {
       this.rocks.push(r);
       physics.addCollider(r.collider);
     });
+    (level.isopods ?? []).forEach((def, i) => {
+      const iso = new Isopod(`isopod-${i}`, def, speedMultiplier);
+      this.isopods.push(iso);
+      physics.addCollider(iso.collider);
+    });
   }
 
   /** Whether the level has anything for this system to run. */
   public static wanted(level: LevelDef): boolean {
-    return !!(level.jellyfish?.length || level.anglers?.length || level.rocks?.length || level.lights?.length || level.darkness?.length);
+    return !!(level.jellyfish?.length || level.anglers?.length || level.rocks?.length || level.isopods?.length || level.lights?.length || level.darkness?.length);
   }
 
   /** `worldDt` runs rocks and anglers (they carry the difficulty themselves), `hazardDt` the jellyfish. */
@@ -75,6 +84,7 @@ export class TrenchSystems {
     for (const j of this.jellyfish) j.update(hazardDt);
     for (const a of this.anglers) a.update(worldDt, player);
     for (const r of this.rocks) r.update(worldDt);
+    for (const iso of this.isopods) iso.update(worldDt);
     for (const f of this.flashes) f.age += worldDt;
     for (let i = this.flashes.length - 1; i >= 0; i--) if (this.flashes[i].age >= T.INK_FLASH_S) this.flashes.splice(i, 1);
     if (this.darknessRate !== 0) {
@@ -101,12 +111,20 @@ export class TrenchSystems {
       j.slow(T.INK_STUN_S);
       this.events.stunned?.(j);
     }
+    // Isopods are afraid of light: they react a little farther than the stun reaches.
+    const s2 = T.ISOPOD_SCARE_R * T.ISOPOD_SCARE_R;
+    for (const iso of this.isopods) {
+      const p = iso.position;
+      if ((p.x - origin.x) ** 2 + (p.y - origin.y) ** 2 > s2) continue;
+      if (iso.scare()) this.events.curled?.(iso);
+    }
   }
 
   public reset(): void {
     for (const j of this.jellyfish) j.reset();
     for (const a of this.anglers) a.reset();
     for (const r of this.rocks) r.reset();
+    for (const iso of this.isopods) iso.reset();
     this.flashes.length = 0;
     this.darknessScale = 1;
     this.darknessTarget = 1;

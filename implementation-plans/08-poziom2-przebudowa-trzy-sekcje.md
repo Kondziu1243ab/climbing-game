@@ -82,6 +82,14 @@ Krewetki: ok. 7 (kilka w kątach pokojów jako nagroda za zwiedzanie, kilka na t
 
 ---
 
+### 2.9. Stan wdrożenia (2026-12-19) — sekcja 1 zrobiona w greyboxie
+
+- **Poziom 2 ma tymczasowo tylko sekcję „wreck”** (0 → -7000 px, 2000 → 1700 m). Stare 5 sekcji z planu 07 usunięte; sekcje 2 i 3 dojdą później i zastąpią obecny finał (wyskok przez świetlik → `complete`).
+- **Logika** (`game/wreck/`): `SwingHook` (wahadło, przyczepny okrąg, niesie bohatera `delta`, rozpęd `HOOK_CARRY` dodaje się do strzału i do podglądu celowania), `ValveWheel` (trzymanie `VALVE_HOLD_S` otwiera właz-drzwi, postęp zostaje między podejściami, sygnał `valve:<id>`; restart powyżej włazu otwiera go od razu), `Isopod` (pełza a↔b i rani; strzał w promieniu `ISOPOD_SCARE_R` zwija go w śliską kulkę na `ISOPOD_CURL_S`, drganie przed rozwinięciem). Skrypt: akcja `timer` (odliczanie, `timeout` = porażka; na Łatwym dłużej), sygnał `glass:<id>` po rozbiciu szyby.
+- **Mapa** (`level2Map.ts`): rufa (zawór → właz), maszynownia (śliski silnik, przejście pod ramą, równonogi na silniku i ścianie), ładownia (regały, zawalony odcinek ze **śliskimi ścianami** — przejście tylko po 3 hakach; bot sprawdzał trasę z hakami jako stałymi uchwytami), przechylone kajuty (5 ukośnych pokładów-kapsuł, równonogi, meduza), mostek (zawalenie: odliczanie 20 s, świetlik do rozbicia 2 uderzeniami, złom). Punkty kontrolne: start, ładownia, kajuty, mostek.
+- **Widoki**: `render/world/WreckGreyboxView` (haki z łańcuchem, koła z postępem, równonogi) nad ciemnością + ich światła w `collectLights`; odliczanie w UI `Level2Trench`; finał przesuwa warstwy scenografii w dół (`GameplayScene.sceneryLayers()`).
+- **Dla użytkownika (poza zakresem):** boty przejezdności nie znają haków ani zaworów (`level2Map.route.slow.test.ts` ich nie przejdzie), smoke `scripts/smoke/level2.mjs` dalej otwiera stare sekcje `#level2-s1..s5`. Oprawa docelowa wraku jeszcze nie istnieje (tryb Docelowa pokazuje greybox wraku pod ciemnością).
+
 ## 3. Sekcja 2 — Toń Otchłani (`1700 → 1300 m`)
 
 ### 3.1. Tematyka i fabuła

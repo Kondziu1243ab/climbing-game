@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { findPlayableRoute } from '../../../../game/bots/routeReplay';
-import { checkSectionRoute } from '../../../../game/bots/reachability';
 import { LEVEL2 as MAP } from '../level2Script';
 
-/** Slow route bots of Level 2: `npm run test:slow`. */
+/**
+ * Slow route bots of Level 2: `npm run test:slow`. The wreck (plan 08) adds hatches opened by valve
+ * wheels, swinging hooks and isopods, which the bots do not know yet (the user adapts them).
+ */
 describe('level 2 map: route bots (slow)', () => {
   MAP.sections.forEach((s, i) => {
     it(`section ${i + 1} (${s.id}) can be climbed without shrimps, with creatures running`, () => {
@@ -14,11 +16,4 @@ describe('level 2 map: route bots (slow)', () => {
       expect(Math.max(...run.waits)).toBeLessThan(4);
     }, 180_000);
   });
-
-  it('the hanging plate is required in the wrecks', () => {
-    const index = MAP.sections.findIndex((s) => s.id === 'wrecks');
-    const without = { ...MAP, platforms: (MAP.platforms ?? []).filter((p) => p.id !== 'wreck-plate') };
-    expect(checkSectionRoute(without, index).passable).toBe(false);
-    expect(checkSectionRoute(MAP, index).passable).toBe(true);
-  }, 120_000);
 });

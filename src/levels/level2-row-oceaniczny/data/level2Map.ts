@@ -1,384 +1,328 @@
-import { TRENCH_CONSTANTS as T } from '../../../game/hazards/trenchConstants';
 import type {
-  AnglerDef,
-  BubbleJetDef,
   CheckpointDef,
   DarknessStop,
   DepthStop,
   DoorDef,
   FallingRockDef,
+  IsopodDef,
   JellyfishDef,
   LevelDef,
   LightDef,
-  MovingPlatformDef,
   SectionDef,
   SolidDef,
+  SwingHookDef,
+  ValveWheelDef,
 } from '../../../game/level/LevelDef';
 import type { BreakableGlassDef } from '../../../game/hazards/BreakableGlass';
+import { TRENCH_CONSTANTS as T } from '../../../game/hazards/trenchConstants';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
-import type { RectShape, Vec2 } from '../../../physics/types';
+import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
 
 /**
- * Level 2 — Ocean Trench (2000 m → 1000 m), greybox data.
- * Route from `designs/level2-row-oceaniczny/struktura-trasy-pacing-ekonomia.md`, built by plan 07.
+ * Level 2 — Ocean Trench, rebuilt in three sections (plan 08). Greybox data.
  *
- * World X: 0..450, Y grows downward, the climb goes toward negative Y. Authored directly in final
- * coordinates. Every section starts on a landing ledge 40 px above its bottom (the previous section
- * ends there). Rules kept (checked by the tests): no dead ends (a bot that only shoots from sticky
- * surfaces, without shrimps, gets through), spawns away from hazards, 26 shrimps.
+ * Section 1 — the Wreck of the ABYSS convoy (2000 → 1700 m): the station's supply ship stuck
+ * upright in the trench, stern down. The climb goes room by room through its inside:
+ *   1. Stern breach — the outflow pipe spits the hero into the torn stern; the first valve wheel.
+ *   2. Engine room — a crawlspace under the engine (ceilings!), the first isopod, an open hatch.
+ *   3. Cargo hold — racks on the left, ABYSS containers, crane hooks swinging on chains.
+ *   4. Tilted cabins — the ship lists: slanted decks in switchbacks, isopods on the ceilings,
+ *      a jellyfish drifting in through a hole in the hull.
+ *   5. Bridge — the wreck starts to slide; break the skylight and get out before it sinks.
+ * Sections 2 (the open abyss) and 3 (the moray's lair) come next (plan 08 §3–4).
+ *
+ * World X: 0..450, Y grows downward, the climb goes toward negative Y. Decks between rooms are
+ * horizontal slabs with a hatch (an opening, sometimes closed by a door a valve wheel opens).
  */
 
 const W = C.WORLD_WIDTH;
 const R = C.PLAYER_PHYSICS_R;
 const UP: Vec2 = { x: 0, y: -1 };
 
-export type Level2SectionId = 'threshold' | 'wrecks' | 'lures' | 'vents' | 'canyon';
+export type Level2SectionId = 'wreck';
 
-interface SectionSpec {
-  id: Level2SectionId;
-  height: number;
-  /** Depth (m) at the top of the section. */
-  depthTop: number;
-}
+/** Inner faces of the hull walls. */
+export const HULL_L = 40;
+export const HULL_R = 410;
+/** Deck slab thickness. */
+const DECK = 24;
 
-const SECTION_SPECS: SectionSpec[] = [
-  { id: 'threshold', height: 3000, depthTop: 1850 },
-  { id: 'wrecks', height: 4600, depthTop: 1600 },
-  { id: 'lures', height: 4600, depthTop: 1350 },
-  { id: 'vents', height: 3400, depthTop: 1200 },
-  { id: 'canyon', height: 5200, depthTop: 1000 },
+/** Bottom faces (ceilings of the room below) of the decks between the rooms, bottom → top. */
+export const DECK_STERN = -1000;
+export const DECK_ENGINE = -2400;
+export const DECK_HOLD = -4200;
+export const DECK_CABINS = -5800;
+/** The bridge's ceiling with the skylight (the way out). */
+export const DECK_BRIDGE = -6560;
+/** Top of the section (the open water above the wreck). */
+const WRECK_TOP = -7000;
+
+const sections: SectionDef[] = [{ id: 'wreck', bottom: 0, top: WRECK_TOP, spawn: { x: W / 2, y: -R }, spawnNormal: UP }];
+const depth: DepthStop[] = [
+  { y: 0, meters: 2000 },
+  { y: WRECK_TOP, meters: 1700 },
 ];
-
-const LANDING_Y_OFFSET = 40;
 
 // --- Helpers ----------------------------------------------------------------------
 
 const rect = (x: number, y: number, w: number, h: number): RectShape => ({ kind: 'rect', x, y, w, h });
-/** Basalt and wreck hulls with barnacles: SAFE_STICKY. */
+/** Hull plate with barnacles: SAFE_STICKY. */
 const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'SAFE_STICKY' });
-/** Slick wreck plate and obsidian: NON_STICKY. */
+/** Oily machinery, slick containers: NON_STICKY. */
 const G = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'NON_STICKY' });
-/** Sponge or buoy (BOUNCE_PAD), optionally angled. */
-const P = (x: number, y: number, w: number, h: number, dir?: Vec2): SolidDef => ({
-  shape: rect(x, y, w, h),
-  surface: 'BOUNCE_PAD',
-  bounceSpeed: T.SPONGE_SPEED,
-  bounceDirection: dir && { x: dir.x / Math.hypot(dir.x, dir.y), y: dir.y / Math.hypot(dir.x, dir.y) },
-});
+/** Torn, jagged hull edges: HAZARD. */
+const H = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'HAZARD' });
+/** A slanted deck (the ship lists): a sticky capsule from a to b. */
+const capsule = (ax: number, ay: number, bx: number, by: number, r = 11): CapsuleShape => ({ kind: 'capsule', ax, ay, bx, by, r });
 
-const leftWall = (top: number, bottom: number, edge: number, slick = false): SolidDef => (slick ? G : S)(-40, top, 40 + edge, bottom - top);
-const rightWall = (top: number, bottom: number, edge: number, slick = false): SolidDef => (slick ? G : S)(edge, top, W + 40 - edge, bottom - top);
-const onTop = (x: number, ledgeTop: number): Vec2 => ({ x, y: ledgeTop - R });
+const solids: SolidDef[] = [];
+const doors: DoorDef[] = [];
+const shrimps: Vec2[] = [];
+const lights: LightDef[] = [];
+const rocks: FallingRockDef[] = [];
+const isopods: IsopodDef[] = [];
+const jellyfish: JellyfishDef[] = [];
+const hooks: SwingHookDef[] = [];
+const valves: ValveWheelDef[] = [];
+const breakables: BreakableGlassDef[] = [];
 
-// --- Sections and depth -----------------------------------------------------------
-
-const sections: SectionDef[] = [];
-const depth: DepthStop[] = [{ y: 0, meters: 2000 }];
-{
-  let bottom = 0;
-  for (const spec of SECTION_SPECS) {
-    const top = bottom - spec.height;
-    const spawn = bottom === 0 ? onTop(W / 2, 0) : onTop(W / 2, bottom - LANDING_Y_OFFSET);
-    sections.push({ id: spec.id, bottom, top, spawn, spawnNormal: UP });
-    depth.push({ y: top, meters: spec.depthTop });
-    bottom = top;
-  }
+/** Hull walls from `top` to `bottom`. */
+function hull(top: number, bottom: number): void {
+  solids.push(S(-40, top, 40 + HULL_L, bottom - top), S(HULL_R, top, W + 40 - HULL_R, bottom - top));
 }
-const sec = (id: Level2SectionId): SectionDef => sections.find((s) => s.id === id)!;
-const TOP_Y = sections[sections.length - 1].top;
-const landing = (s: SectionDef): SolidDef => S(150, s.bottom - LANDING_Y_OFFSET, 150, 20);
 
-/** The canyon's walls (a tighter channel than the rest of the level). */
-export const CANYON_LEFT = 85;
-export const CANYON_RIGHT = 365;
+/**
+ * A deck between two rooms: a slab whose bottom face is `bottom`, with a hatch opening from
+ * `hatchX` to `hatchX + hatchW`. With `door`, the hatch is closed by that door (a valve opens it).
+ */
+function deck(bottom: number, hatchX: number, hatchW: number, door?: string): void {
+  const y = bottom - DECK;
+  if (hatchX > HULL_L) solids.push(S(HULL_L, y, hatchX - HULL_L, DECK));
+  if (hatchX + hatchW < HULL_R) solids.push(S(hatchX + hatchW, y, HULL_R - hatchX - hatchW, DECK));
+  if (door) doors.push({ id: door, shape: rect(hatchX, y, hatchW, DECK), surface: 'SAFE_STICKY', open: false, style: 'slide' });
+  // An emergency lamp just under every hatch: the way out of a room is always lit.
+  lights.push({ x: hatchX + hatchW / 2, y: bottom + 14, r: 70, strength: 0.75, blink: !!door });
+}
 
-/** The grotto before the canyon: the checkpoint at its floor, the moray wakes above it. */
-export const GROTTO_FLOOR_Y = -15120;
-/** The moray starts hunting once the hero climbs above this Y. */
-export const CHASE_TRIGGER_Y = -15750;
-const CHASE_STOP_Y = TOP_Y + 200;
-/** The ledge on the canyon's rim: reaching it ends the level. */
-export const FINISH = rect(150, TOP_Y + 50, 150, 24);
+/** A ledge on the left wall / the right wall (top face at `y`). */
+const ledgeL = (y: number, w = 110): void => void solids.push(S(HULL_L, y, w, 18));
+const ledgeR = (y: number, w = 110): void => void solids.push(S(HULL_R - w, y, w, 18));
+/** A sticky beam or pipe in the room (centre x, top y). */
+const beam = (cx: number, y: number, w = 100, h = 18): void => void solids.push(S(cx - w / 2, y, w, h));
+
+/** A point `dist` px off a capsule, on its lower (`below`) or upper side, at `u` along it. */
+function offCapsule(c: CapsuleShape, u: number, dist: number, below: boolean): Vec2 {
+  const dx = c.bx - c.ax;
+  const dy = c.by - c.ay;
+  const len = Math.hypot(dx, dy);
+  let nx = -dy / len;
+  let ny = dx / len;
+  if ((ny > 0) !== below) {
+    nx = -nx;
+    ny = -ny;
+  }
+  return { x: c.ax + dx * u + nx * (c.r + dist), y: c.ay + dy * u + ny * (c.r + dist) };
+}
+
+/** An isopod crawling along a part (`u0`..`u1`) of a slanted deck, under it or on top. */
+function isopodOn(c: CapsuleShape, u0: number, u1: number, below: boolean, phase = 0): void {
+  const a = offCapsule(c, u0, T.ISOPOD_R, below);
+  const b = offCapsule(c, u1, T.ISOPOD_R, below);
+  const n = { x: (a.x - (c.ax + (c.bx - c.ax) * u0)) / (c.r + T.ISOPOD_R), y: (a.y - (c.ay + (c.by - c.ay) * u0)) / (c.r + T.ISOPOD_R) };
+  isopods.push({ a, b, phase, up: { x: Math.round(n.x * 1000) / 1000, y: Math.round(n.y * 1000) / 1000 } });
+}
+
+// --- Room 1: Stern breach (0 → -1000) -----------------------------------------------------
+// The ABYSS outflow pipe ends in a rip in the stern. Dark: the first ledges lie outside the hero's
+// light (a shot lights them). Jagged edges of the rip on the right. The first valve wheel opens
+// the hatch to the engine room.
 
 /** The ABYSS exhaust valve under the start ledge (the intro slams it shut). */
 export const ABYSS_VALVE = rect(165, 0, 120, 16);
-/** The rubble that seals the grotto behind the hero when the moray wakes. */
-export const GROTTO_RUBBLE = rect(CANYON_LEFT, -15580, CANYON_RIGHT - CANYON_LEFT, 24);
-
-const solids: SolidDef[] = [];
-const shrimps: Vec2[] = [];
-const jellyfish: JellyfishDef[] = [];
-const anglers: AnglerDef[] = [];
-const rocks: FallingRockDef[] = [];
-const jets: BubbleJetDef[] = [];
-const platforms: MovingPlatformDef[] = [];
-const breakables: BreakableGlassDef[] = [];
-const lights: LightDef[] = [];
-
-/** A sticky ledge with a glowing barnacle at its tip (orientation in the dark). */
-function ledge(x: number, y: number, w = 110, glow = true): void {
-  solids.push(S(x, y, w, 18));
-  if (glow) lights.push({ x: x < W / 2 ? x + w : x, y: y - 6, r: 34, strength: 0.5 });
-}
-
-/** A ledge hugging the left wall edge / the right wall edge. */
-const ledgeL = (edge: number, y: number, w = 110, glow = true): void => ledge(edge, y, w, glow);
-const ledgeR = (edge: number, y: number, w = 110, glow = true): void => ledge(edge - w, y, w, glow);
-
-/** A small sticky island (centre x, top y). */
-function island(cx: number, y: number, w = 100, glow = false): void {
-  solids.push(S(cx - w / 2, y, w, 20));
-  if (glow) lights.push({ x: cx, y: y - 6, r: 34, strength: 0.45 });
-}
-
-// --- Section 1: Threshold of the Abyss (0 → -3000) --------------------------------------
-// The dome with the valve, a basalt channel with ledges, the first sponge, two jellyfish.
-
-const S1_L = 65;
-const S1_R = 385;
-{
-  solids.push(S(-40, 0, W + 80, 80), leftWall(-3000, 0, S1_L), rightWall(-3000, 0, S1_R));
-  // A. Out of the dome: the first ledges lie beyond the hero's light (a shot lights them).
-  ledgeL(S1_L, -300, 120);
-  ledgeR(S1_R, -520, 120);
-  // B. Basalt corridor: alternating ledges 190–230 px apart; two shrimps just outside the light.
-  ledgeL(S1_L, -720);
-  ledgeR(S1_R, -930);
-  ledgeL(S1_L, -1130);
-  // First sponge on the left wall, in the open, above a safe ledge.
-  solids.push(P(S1_L, -1300, 22, 60, { x: 0.75, y: -0.65 }));
-  ledgeR(S1_R, -1400);
-  ledgeL(S1_L, -1590);
-  shrimps.push({ x: 235, y: -640 }, { x: 150, y: -1010 });
-  // C. First jellyfish: two in the middle of the channel, ledges both sides (≥ 100 px between tips).
-  ledgeR(S1_R, -1790);
-  ledgeL(S1_L, -1990);
-  jellyfish.push({ x: 225, y: -1700, amp: 60, speed: 32 }, { x: 225, y: -2060, amp: 55, speed: 30, phase: 0.5 });
-  shrimps.push({ x: 232, y: -1880 });
-  // D. Dark crossing: a basalt island in the middle, visible only after a flash.
-  ledgeR(S1_R, -2200);
-  island(225, -2400, 110, true);
-  ledgeL(S1_L, -2580);
-  ledgeR(S1_R, -2780);
-  shrimps.push({ x: 330, y: -2500 });
-}
-
-// --- Section 2: Wreck Graveyard (-3000 → -7600) -----------------------------------------
-// A bathyscaphe on the wall, a belt of falling rocks, a hanging plate on a chain, a fork.
-
-const S2_L = 45;
-const S2_R = 405;
-{
-  const s = sec('wrecks');
-  // The walls are sticky except for the slick stretch of the hanging plate (-5460..-6420).
-  solids.push(landing(s), leftWall(-5460, s.bottom, S2_L), rightWall(-5460, s.bottom, S2_R));
-  solids.push(leftWall(s.top, -6420, S2_L), rightWall(s.top, -6420, S2_R));
-  // A. The bathyscaphe (-3000..-4100): a slick sphere in the left wall, a buoy under it that throws
-  // the hero toward the sound hull on the right. The right side is a calmer path without the buoy.
-  ledgeR(S2_R, -3240, 120);
-  ledgeL(S2_L, -3450, 110);
-  solids.push(G(S2_L, -3880, 100, 110));
-  lights.push({ x: 150, y: -3820, r: 120, strength: 0.8, blink: true });
-  solids.push(P(S2_L, -3340, 22, 70, { x: 0.65, y: -0.75 }));
-  ledgeR(S2_R, -3660, 120);
-  ledgeL(S2_L, -4010, 110);
-  ledgeR(S2_R, -4100, 110);
-  shrimps.push({ x: 300, y: -3560 });
-  // B. Rockslide belt (-4100..-5500): three emitters over the middle lane, ledges on the sides
-  // (a lane of ≥ 140 px stays clear), a shrimp in a side niche.
-  ledgeL(S2_L, -4300, 120);
-  ledgeR(S2_R, -4510, 120);
-  ledgeL(S2_L, -4720, 120);
-  ledgeR(S2_R, -4930, 120);
-  ledgeL(S2_L, -5140, 120);
-  ledgeR(S2_R, -5350, 120);
-  rocks.push({ x: 225, y: -4620, fall: 800 }, { x: 225, y: -5000, fall: 800, offset: 1.4, kind: 'scrap' }, { x: 225, y: -5330, fall: 780, offset: 2.4 });
-  shrimps.push({ x: 90, y: -4600 }, { x: 360, y: -5230 });
-  // C. The hanging plate (-5500..-6400): slick plates for walls, so the only way up is the plate
-  // riding a chain between two ledges. A rusty bulkhead covers a niche with a shrimp.
-  solids.push(leftWall(-6420, -5460, S2_L, true), rightWall(-6420, -5460, S2_R, true));
-  ledgeL(S2_L, -5480, 130);
-  ledgeR(S2_R, -5480, 130);
-  platforms.push({ id: 'wreck-plate', kind: 'shuttle', from: { x: 185, y: -5400 }, to: { x: 185, y: -6340 }, w: 80, h: 20, travel: 6, dwell: 1.2 });
-  breakables.push({ shape: rect(345, -5950, 60, 110), hits: 2 });
-  shrimps.push({ x: 392, y: -5895 });
-  ledgeL(S2_L, -6420, 130);
-  ledgeR(S2_R, -6420, 130);
-  // D. The wreck fork (-6400..-7600): left through the hull (a 140 px lane, roofed), right through
-  // the open rift (rocks, two buoys, two shrimps). Both end on the landing of the next section.
-  solids.push(S(185, -7500, 40, 1060));
-  solids.push(G(S2_L, -6990, 140, 18));
-  ledgeL(S2_L, -6700, 90, false);
-  ledgeL(S2_L, -7250, 90, false);
-  shrimps.push({ x: 120, y: -7100 });
-  solids.push(P(225, -6900, 20, 70, { x: 0.6, y: -0.8 }), P(225, -7300, 20, 70, { x: 0.6, y: -0.8 }));
-  ledgeR(S2_R, -6600, 110);
-  ledgeR(S2_R, -7050, 110);
-  rocks.push({ x: 315, y: -6800, fall: 800, offset: 0.6 }, { x: 315, y: -7200, fall: 800, offset: 2.0, kind: 'scrap' });
-  shrimps.push({ x: 330, y: -6950 }, { x: 330, y: -7400 });
-}
-
-// --- Section 3: Zone of False Lights (-7600 → -12200) ----------------------------------
-// The darkest water: slick walls, sticky islands, jellyfish lanterns and anglerfish in the niches.
-
-const S3_L = 35;
-const S3_R = 415;
-{
-  const s = sec('lures');
-  solids.push(landing(s), leftWall(s.top, s.bottom, S3_L, true), rightWall(s.top, s.bottom, S3_R, true));
-  // The chain of islands (centre x, top y): ≤ 230 px between neighbours.
-  const chain: Array<[number, number]> = [
-    [110, -7850], [330, -8060], [200, -8270], [350, -8480], [120, -8690],
-    [330, -8900], [150, -9110], [310, -9320], [120, -9530], [300, -9740], [160, -9950], [320, -10160],
-    [225, -10390], [110, -10600], [330, -10800], [225, -11000], [110, -11200], [330, -11420], [190, -11630], [340, -11840], [225, -12040],
-  ];
-  for (const [x, y] of chain) island(x, y, 100);
-  // A. First anglerfish, 150 px from the safe wall; a golden lure next to a real shrimp.
-  anglers.push({ x: 40, y: -8150, facing: 1 });
-  shrimps.push({ x: 330, y: -7960 }, { x: 200, y: -8180 });
-  // B. Jellyfish gallery: a pair in counter-phase, two anglers in the side niches guarding shrimps.
-  jellyfish.push({ x: 70, y: -9300, amp: 50, speed: 34 }, { x: 380, y: -9060, amp: 50, speed: 34, phase: 0.5 }, { x: 90, y: -9800, amp: 45, speed: 30, phase: 0.25 });
-  anglers.push({ x: 45, y: -9760, facing: 1 }, { x: 410, y: -10020, facing: -1 });
-  shrimps.push({ x: 95, y: -9700 }, { x: 395, y: -9950 });
-  // C. Dark crossing: a slick obsidian island beside the chain, an angler under one island.
-  solids.push(G(285, -11230, 90, 20));
-  anglers.push({ x: 410, y: -10600, facing: -1 });
-  jellyfish.push({ x: 340, y: -10480, amp: 50, speed: 32, phase: 0.5 });
-  // D. The false lantern: a lure in a niche, the real shrimp on the safe island above.
-  anglers.push({ x: 40, y: -11960, facing: 1 });
-  shrimps.push({ x: 335, y: -12010 }, { x: 225, y: -11500 });
-}
-
-// --- Section 4: Hydrothermal Vents (-12200 → -15600) ----------------------------------
-// Warm currents lift the hero (optional boosts beside sticky walls), pulsed vents, a rock under
-// an overhang and the grotto before the canyon.
-
-const S4_L = 60;
-const S4_R = 390;
-{
-  const s = sec('vents');
-  solids.push(landing(s), leftWall(s.top, s.bottom, S4_L), rightWall(s.top, s.bottom, S4_R));
-  // A. First vents (-12200..-13500): the first stream is harmless, the second carries the hero
-  // next to a rock lane (correct the flight with a shot).
-  ledgeL(S4_L, -12430, 120);
-  ledgeR(S4_R, -12640, 120);
-  solids.push(S(85, -12880, 60, 20));
-  jets.push({ origin: { x: 115, y: -12880 }, length: 330, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING });
-  ledgeL(S4_L, -13200, 140);
-  ledgeR(S4_R, -13050, 120);
-  solids.push(S(305, -13300, 60, 20));
-  jets.push({ origin: { x: 335, y: -13300 }, length: 330, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING });
-  rocks.push({ x: 300, y: -13700, fall: 700, offset: 0.9 });
-  ledgeL(S4_L, -13500, 120);
-  lights.push({ x: 115, y: -12900, r: 70, strength: 0.6 }, { x: 335, y: -13320, r: 70, strength: 0.6 });
-  shrimps.push({ x: 120, y: -13100 }, { x: 330, y: -13820 });
-  // B. Cascade (-13500..-14600): two pulsed vents in turn, a buoy, an anglerfish at the exit.
-  ledgeR(S4_R, -13760, 120);
-  ledgeL(S4_L, -13960, 120);
-  solids.push(S(85, -14100, 60, 20));
-  jets.push({ origin: { x: 115, y: -14100 }, length: 320, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING, pulse: T.VENT_PULSE });
-  ledgeR(S4_R, -14180, 120);
-  solids.push(S(305, -14420, 60, 20));
-  jets.push({ origin: { x: 335, y: -14420 }, length: 320, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING, pulse: { ...T.VENT_PULSE, offset: 2.0 } });
-  solids.push(P(S4_L, -14300, 22, 60, { x: 0.75, y: -0.65 }));
-  ledgeL(S4_L, -14520, 120);
-  anglers.push({ x: 350, y: -14560, facing: -1 });
-  lights.push({ x: 115, y: -14120, r: 70, strength: 0.5 }, { x: 335, y: -14440, r: 70, strength: 0.5 });
-  shrimps.push({ x: 120, y: -14330 }, { x: 200, y: -14700 });
-  // C. A vent under an overhang (-14600..-15100): leave the stream sideways before the rock falls.
-  ledgeR(S4_R, -14780, 120);
-  solids.push(S(225 - 25, -14960, 50, 20));
-  jets.push({ origin: { x: 225, y: -14960 }, length: 330, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING });
-  rocks.push({ x: 225, y: -15330, fall: 700, offset: 1.6 });
-  solids.push(S(S4_L, -15220, 120, 24));
-  lights.push({ x: 225, y: -14980, r: 70, strength: 0.6 });
-  // D. The grotto: a floor ledge (checkpoint), sticky walls, warm crystals, two shrimps.
-  solids.push(S(150, GROTTO_FLOOR_Y, 150, 20));
-  ledgeL(S4_L, -15300, 110, false);
-  ledgeR(S4_R, -15430, 110, false);
-  lights.push({ x: 110, y: -15250, r: 110, strength: 0.7 }, { x: 340, y: -15380, r: 110, strength: 0.7 }, { x: 225, y: -15500, r: 90, strength: 0.5 });
-  shrimps.push({ x: 120, y: -15330 }, { x: 330, y: -15450 });
-}
-
-// --- Section 5: Moray Canyon (-15600 → -20800) ----------------------------------------
-// A narrow sticky canyon, the moray chasing from below; sponges and currents every ~450 px.
+/** The first ledge the hero cannot see from the start: the ink-flash tip points at it. */
+export const FLASH_TIP_AT: Vec2 = { x: 330, y: -460 };
 
 {
-  const s = sec('canyon');
-  solids.push(landing(s), leftWall(s.top, s.bottom, CANYON_LEFT), rightWall(s.top, s.bottom, CANYON_RIGHT));
-  // Sponges alternate with vents; a few ledges on the way; jellyfish at the edges, two rockslides.
-  const pad = (side: 'L' | 'R', y: number) =>
-    solids.push(side === 'L' ? P(CANYON_LEFT, y, 22, 70, { x: 0.75, y: -0.65 }) : P(CANYON_RIGHT - 22, y, 22, 70, { x: -0.75, y: -0.65 }));
-  const vent = (x: number, y: number) => {
-    solids.push(S(x - 25, y, 50, 20));
-    jets.push({ origin: { x, y }, length: 340, halfWidth: T.VENT_HALF_WIDTH, strength: T.VENT_STRENGTH, centering: T.VENT_CENTERING });
-    lights.push({ x, y: y - 20, r: 70, strength: 0.6 });
-  };
-  ledgeR(CANYON_RIGHT, -15900, 100, false);
-  pad('L', -16120);
-  ledgeR(CANYON_RIGHT, -16380, 100, false);
-  vent(150, -16620);
-  ledgeL(CANYON_LEFT, -17000, 100, false);
-  pad('R', -17240);
-  jellyfish.push({ x: 140, y: -17450, amp: 55, speed: 30 });
-  ledgeR(CANYON_RIGHT, -17600, 100, false);
-  vent(300, -17840);
-  ledgeL(CANYON_LEFT, -18200, 100, false);
-  rocks.push({ x: 225, y: -18700, fall: 800, offset: 0.5 });
-  pad('L', -18400);
-  jellyfish.push({ x: 310, y: -18760, amp: 55, speed: 30, phase: 0.5 });
-  ledgeR(CANYON_RIGHT, -18900, 100, false);
-  vent(160, -19160);
-  ledgeL(CANYON_LEFT, -19500, 100, false);
-  rocks.push({ x: 225, y: -19950, fall: 800, offset: 1.8, kind: 'scrap' });
-  pad('R', -19700);
-  ledgeR(CANYON_RIGHT, -20100, 100, false);
-  vent(290, -20350);
-  // The rim: a mighty current and a last sponge throw the hero onto the edge.
-  pad('L', -20560);
-  solids.push(FINISH ? { shape: FINISH, surface: 'SAFE_STICKY' } : S(0, 0, 0, 0));
-  shrimps.push(
-    { x: 240, y: -16000 },
-    { x: 140, y: -16700 },
-    { x: 300, y: -17300 },
-    { x: 150, y: -18100 },
-    { x: 300, y: -19200 },
-    { x: 200, y: -20150 },
+  solids.push(S(-40, 0, W + 80, 80));
+  hull(DECK_STERN, 0);
+  ledgeL(-240, 120);
+  ledgeR(-450, 120);
+  // The rip in the hull: jagged edges, and the water of the trench glimmering outside.
+  solids.push(H(HULL_R - 18, -700, 18, 150));
+  lights.push({ x: HULL_R - 4, y: -625, r: 60, strength: 0.5 });
+  ledgeL(-660, 130);
+  beam(225, -830, 110);
+  deck(DECK_STERN, 290, 90, 'hatch-stern');
+  valves.push({ id: 'stern', x: HULL_R - T.VALVE_R, y: -900, door: 'hatch-stern' });
+  shrimps.push({ x: 300, y: -330 }, { x: 150, y: -770 });
+}
+
+// --- Room 2: Engine room (-1024 → -2400) --------------------------------------------------
+// The hatch comes up on the right. The engine block fills the middle: its sides are oily
+// (slick), but its frame underneath is plate — the way on is a crawlspace under the engine,
+// along the ceiling, to the left side. An isopod crawls on top of the engine.
+
+export const ENGINE_TOP = -1500;
+{
+  hull(DECK_ENGINE, DECK_STERN - DECK);
+  // The engine on its frame: slick block, sticky frame under it and a grating on top.
+  solids.push(G(130, ENGINE_TOP + 20, 170, -1190 - (ENGINE_TOP + 20)));
+  solids.push(S(130, -1190, 170, 20));
+  solids.push(S(130, ENGINE_TOP, 170, 20));
+  // A pipe bundle over the right corridor: no way straight up on the right.
+  solids.push(S(300, -1330, HULL_R - 300, 26));
+  // Left corridor: ledges on the left wall.
+  ledgeL(-1300, 50);
+  ledgeL(-1460, 50);
+  isopods.push({ a: { x: 150, y: ENGINE_TOP - T.ISOPOD_R }, b: { x: 280, y: ENGINE_TOP - T.ISOPOD_R }, phase: 0.2 });
+  // Upper engine room: pipes and ledges up to the open hatch on the left.
+  ledgeR(-1700, 120);
+  ledgeL(-1900, 120);
+  isopods.push({ a: { x: HULL_R - T.ISOPOD_R, y: -2250 }, b: { x: HULL_R - T.ISOPOD_R, y: -1940 }, phase: 0.5, up: { x: -1, y: 0 } });
+  beam(240, -2110, 100);
+  ledgeL(-2270, 90);
+  deck(DECK_ENGINE, 100, 90);
+  lights.push({ x: 215, y: -1120, r: 60, strength: 0.6, blink: true }, { x: 350, y: -1690, r: 70, strength: 0.6 });
+  shrimps.push({ x: 215, y: -1100 }, { x: 330, y: -1880 });
+}
+
+// --- Room 3: Cargo hold (-2424 → -4200) ---------------------------------------------------
+// A tall hold. Left: racks (sticky shelves) — until the rack has collapsed halfway up.
+// Right: stacked ABYSS containers (slick sides, a sticky roof). The middle: crane hooks swinging
+// on chains — the way across the collapsed stretch. Scrap falls from the crane rail. A valve
+// wheel by the hatch to the cabins.
+
+export const HOLD_FLOOR = DECK_ENGINE - DECK;
+{
+  // The hull: rusted, oily plating along the hooks' stretch (slick) — no climbing the walls past
+  // the collapse, the hooks are the way across. Grippy below the racks' top and by the hatch.
+  const slickL = { bottom: -3070, top: -4062 };
+  const slickR = { bottom: -2820, top: -3862 };
+  solids.push(
+    S(-40, slickL.bottom, 40 + HULL_L, HOLD_FLOOR - slickL.bottom),
+    G(-40, slickL.top, 40 + HULL_L, slickL.bottom - slickL.top),
+    S(-40, DECK_HOLD, 40 + HULL_L, slickL.top - DECK_HOLD),
+    S(HULL_R, slickR.bottom, W + 40 - HULL_R, HOLD_FLOOR - slickR.bottom),
+    G(HULL_R, slickR.top, W + 40 - HULL_R, slickR.bottom - slickR.top),
+    S(HULL_R, DECK_HOLD, W + 40 - HULL_R, slickR.top - DECK_HOLD),
   );
-  lights.push({ x: 225, y: -20700, r: 200, strength: 0.9 });
+  // Containers on the right: two stacked, slick sides, the roof is grippy.
+  solids.push(G(290, -2800, HULL_R - 290, HOLD_FLOOR - -2800));
+  solids.push(S(290, -2820, HULL_R - 290, 20));
+  // Racks on the left wall, up to the collapse.
+  ledgeL(-2650, 110);
+  ledgeL(-2860, 110);
+  ledgeL(-3070, 120);
+  // The collapsed rack: twisted, slick shelving.
+  solids.push(G(HULL_L, -3400, 60, 18), G(HULL_L, -3560, 40, 18));
+  // Crane hooks: a diagonal chain, each a long but easy shot from the one before.
+  hooks.push({ id: 'hook-a', pivot: { x: 190, y: -3380 }, length: 180, amp: 34, period: 3.1, phase: 0 });
+  hooks.push({ id: 'hook-b', pivot: { x: 295, y: -3600 }, length: 200, amp: 24, period: 3.4, phase: 0.35 });
+  hooks.push({ id: 'hook-c', pivot: { x: 175, y: -3850 }, length: 200, amp: 30, period: 3.0, phase: 0.7 });
+  // After the hooks: shelves on the right wall and the left one by the hatch.
+  ledgeR(-3880, 120);
+  ledgeL(-4080, 120);
+  deck(DECK_HOLD, 60, 90, 'hatch-hold');
+  valves.push({ id: 'hold', x: HULL_L + T.VALVE_R, y: -4140, door: 'hatch-hold' });
+  // Scrap from the crane rail (never over the shelves you rest on).
+  rocks.push({ x: 230, y: -3140, fall: 300, kind: 'scrap', offset: 0.4 });
+  rocks.push({ x: 240, y: -3990, fall: 330, kind: 'scrap', offset: 1.6 });
+  lights.push(
+    { x: 190, y: -3380, r: 70, strength: 0.6 },
+    { x: 295, y: -3600, r: 70, strength: 0.6, blink: true },
+    { x: 175, y: -3850, r: 70, strength: 0.6 },
+    { x: 350, y: -2830, r: 60, strength: 0.5 },
+  );
+  shrimps.push({ x: 340, y: -2470 }, { x: 245, y: -3310 }, { x: 240, y: -3540 }, { x: 235, y: -3790 });
 }
 
-// --- Doors, checkpoints, darkness, level -------------------------------------------------
+// --- Room 4: Tilted cabins (-4224 → -5800) ------------------------------------------------
+// The ship lists here: the cabin decks are slanted and run in switchbacks. Each slanted deck
+// leaves a gap at one end; the way up goes along the wedge between two decks (on the lower one or
+// under the upper one) to the next gap. Isopods crawl on the ceilings; a jellyfish has drifted in
+// through a hole in the hull.
 
-const doors: DoorDef[] = [
-  { id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' },
-  { id: 'grotto-rubble', shape: GROTTO_RUBBLE, surface: 'SAFE_STICKY', open: true, style: 'slide' },
+export const CABINS_FLOOR = DECK_HOLD - DECK;
+/** The slanted decks, bottom → top (gaps alternate: right, left, right, left, right). */
+export const TILTED: CapsuleShape[] = [
+  capsule(HULL_L, -4420, 315, -4535),
+  capsule(135, -4810, HULL_R, -4695),
+  capsule(HULL_L, -4960, 315, -5075),
+  capsule(135, -5340, HULL_R, -5225),
+  capsule(HULL_L, -5490, 315, -5605),
 ];
+{
+  hull(DECK_CABINS, CABINS_FLOOR);
+  for (const c of TILTED) solids.push({ shape: c, surface: 'SAFE_STICKY' });
+  // Isopods on the ceilings (under the 2nd and 4th decks) and one on top of the 3rd.
+  isopodOn(TILTED[1], 0.25, 0.75, true, 0.1);
+  isopodOn(TILTED[2], 0.2, 0.7, false, 0.6);
+  isopodOn(TILTED[3], 0.3, 0.8, true, 0.4);
+  // The hole in the hull, and the jellyfish that drifted in through it.
+  solids.push(H(HULL_R - 14, -5420, 14, 70));
+  lights.push({ x: HULL_R - 6, y: -5385, r: 70, strength: 0.55 });
+  jellyfish.push({ x: 225, y: -5420, amp: 36, speed: 26 });
+  // A perch under the last hatch.
+  beam(245, -5680, 80);
+  deck(DECK_CABINS, 60, 90);
+  lights.push({ x: 380, y: -4600, r: 60, strength: 0.5, blink: true }, { x: 80, y: -5150, r: 60, strength: 0.5 });
+  shrimps.push({ x: 200, y: -4610 }, { x: 260, y: -5160 }, { x: 110, y: -5560 });
+}
+
+// --- Room 5: Bridge (-5824 → -6560) -------------------------------------------------------
+// The bridge, bow up: the windows face the open water above. When the hero comes in, the wreck
+// lurches and starts to slide — a countdown. Two hard hits break the skylight; out through it.
+
+export const BRIDGE_FLOOR = DECK_CABINS - DECK;
+/** The skylight in the bridge's ceiling (breakable, two hard hits from below). */
+export const SKYLIGHT = rect(160, DECK_BRIDGE - DECK, 130, DECK);
+/** Climbing above this starts the collapse (just inside the bridge). */
+export const COLLAPSE_Y = BRIDGE_FLOOR - 60;
+/** Flying above this (out through the broken skylight) ends the section. */
+export const ESCAPE_Y = DECK_BRIDGE - DECK - 30;
+{
+  hull(DECK_BRIDGE - DECK, BRIDGE_FLOOR);
+  // Consoles, a ledge, the chart table under the skylight.
+  solids.push(S(290, -6050, HULL_R - 290, 30));
+  ledgeL(-6230, 100);
+  beam(225, -6380, 110, 20);
+  // The ceiling around the skylight (the skylight itself is breakable glass).
+  solids.push(S(HULL_L, SKYLIGHT.y, SKYLIGHT.x - HULL_L, DECK), S(SKYLIGHT.x + SKYLIGHT.w, SKYLIGHT.y, HULL_R - SKYLIGHT.x - SKYLIGHT.w, DECK));
+  breakables.push({ id: 'skylight', shape: SKYLIGHT, hits: 2 });
+  // Loose scrap shaken off the ceiling, not over the chart table.
+  rocks.push({ x: 90, y: DECK_BRIDGE + 10, fall: 250, kind: 'scrap', offset: 0.8, rest: 1.8 });
+  rocks.push({ x: 360, y: DECK_BRIDGE + 10, fall: 420, kind: 'scrap', offset: 2.0, rest: 1.8 });
+  lights.push({ x: 225, y: DECK_BRIDGE + 20, r: 90, strength: 0.7, blink: true }, { x: 350, y: -6070, r: 60, strength: 0.6 });
+  shrimps.push({ x: 120, y: -6330 });
+}
+
+// --- Checkpoints, darkness, level ----------------------------------------------------------
+
+const onTop = (x: number, top: number): Vec2 => ({ x, y: top - R });
 
 const checkpoints: CheckpointDef[] = [
   { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: 0 },
-  { id: 'cp1-lures', spawn: sec('lures').spawn, spawnNormal: UP, activateY: sec('lures').bottom - LANDING_Y_OFFSET },
-  { id: 'cp2-vents', spawn: sec('vents').spawn, spawnNormal: UP, activateY: sec('vents').bottom - LANDING_Y_OFFSET },
-  { id: 'cp3-grotto', spawn: onTop(225, GROTTO_FLOOR_Y), spawnNormal: UP, activateY: GROTTO_FLOOR_Y },
+  { id: 'cp-hold', spawn: onTop(300, HOLD_FLOOR), spawnNormal: UP, activateY: HOLD_FLOOR },
+  { id: 'cp-cabins', spawn: onTop(260, CABINS_FLOOR), spawnNormal: UP, activateY: CABINS_FLOOR },
+  { id: 'cp-bridge', spawn: onTop(250, BRIDGE_FLOOR), spawnNormal: UP, activateY: BRIDGE_FLOOR },
 ];
 
-/** Darkness by height (bottom → top): thick in the wrecks, blackest in the lights' zone, clearing at the rim. */
+doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' });
+
+/** Darkness by height (bottom → top): the station's glow fades below, the wreck is dark inside. */
 const darkness: DarknessStop[] = [
-  { y: 0, opacity: 0.78 },
-  { y: -3000, opacity: 0.8 },
-  { y: -7600, opacity: 0.82 },
-  { y: -7900, opacity: 0.88 },
-  { y: -12100, opacity: 0.88 },
-  { y: -12500, opacity: 0.8 },
-  { y: -19900, opacity: 0.8 },
-  { y: -20700, opacity: 0.25 },
-  { y: TOP_Y, opacity: 0.25 },
+  { y: 0, opacity: 0.72 },
+  { y: -600, opacity: 0.8 },
+  { y: HOLD_FLOOR, opacity: 0.8 },
+  { y: -3000, opacity: 0.84 },
+  { y: CABINS_FLOOR, opacity: 0.84 },
+  { y: BRIDGE_FLOOR, opacity: 0.82 },
+  { y: WRECK_TOP, opacity: 0.88 },
 ];
 
 export const LEVEL2_MAP: LevelDef = {
   floorY: 60,
-  topY: TOP_Y,
-  finish: FINISH,
+  topY: WRECK_TOP,
   sections,
   checkpoints,
   depth,
@@ -389,30 +333,12 @@ export const LEVEL2_MAP: LevelDef = {
   enemies: [],
   pulsing: [],
   shrimps,
-  jets,
-  platforms,
   breakables,
   jellyfish,
-  anglers,
   rocks,
+  isopods,
+  hooks,
+  valves,
   lights,
   darkness,
-  chase: {
-    triggerY: CHASE_TRIGGER_Y,
-    stopY: CHASE_STOP_Y,
-    requiresArm: true,
-    look: 'moray',
-    baseSpeed: T.MORAY_BASE_SPEED,
-    startGap: T.MORAY_START_GAP,
-    farGap: T.MORAY_FAR_GAP,
-    catchupPerPx: T.MORAY_CATCHUP_PER_PX,
-    maxSpeed: T.MORAY_MAX_SPEED,
-    mercyGap: T.MORAY_MERCY_GAP,
-    mercyS: T.MORAY_MERCY_S,
-    mercyFactor: T.MORAY_MERCY_FACTOR,
-    hitSlowFactor: T.MORAY_MERCY_FACTOR,
-    hitSlowS: T.MORAY_MERCY_S,
-    lunge: { ...T.MORAY_LUNGE },
-  },
-  noDownwardKnockback: [{ top: TOP_Y, bottom: CHASE_TRIGGER_Y }],
 };

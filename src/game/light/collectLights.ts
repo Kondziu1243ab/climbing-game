@@ -8,7 +8,8 @@ export const MAX_LIGHTS = 28;
 
 /**
  * Every light of the Ocean Trench right now, as the darkness view draws it: the hero's own aura,
- * ink flashes, jellyfish, lamps, vents, shrimps, sponges, anglers' lures and the moray's glow.
+ * ink flashes, jellyfish, lamps, vents, shrimps, sponges, anglers' lures, the wreck's valves, hooks
+ * and isopods, and the moray's glow.
  * Lights outside the screen's vertical band (`top`..`bottom`, world Y) are skipped.
  */
 export function collectLights(runtime: GameplayRuntime, top: number, bottom: number, out: LightSource[]): LightSource[] {
@@ -45,6 +46,10 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
   for (const a of trench.anglers) {
     if (a.lureOn && visible(a.shape.y, T.ANGLER_LURE_R)) out.push({ x: a.shape.x + a.facing * 24, y: a.shape.y - 14, r: T.ANGLER_LURE_R, a: 0.9 });
   }
+  // The wreck: valve wheels carry a small work lamp, hooks catch a dim glint, isopods glow faintly.
+  for (const v of runtime.valves) if (visible(v.shape.y, 70)) out.push({ x: v.shape.x, y: v.shape.y, r: 70, a: v.opened ? 0.4 : 0.75 });
+  for (const h of runtime.hooks) if (visible(h.shape.y, 50)) out.push({ x: h.shape.x, y: h.shape.y, r: 50, a: 0.5 });
+  for (const iso of trench.isopods) if (visible(iso.shape.y, 45)) out.push({ x: iso.shape.x, y: iso.shape.y, r: 45, a: 0.45 });
   const chase = runtime.chase;
   if (chase && chase.state === 'running' && chase.def.look === 'moray') {
     const y = chase.killY + 60;

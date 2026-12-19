@@ -28,6 +28,8 @@ export interface Playtest {
   title: string;
   /** Where the test starts: a section of its level (0 = the very start, with the prologue). */
   startSection: number;
+  /** Optional: start at this checkpoint of the level instead (index in `LevelDef.checkpoints`). */
+  startCheckpoint?: number;
   /** Short name of the start point shown on the list. */
   startLabel: string;
   /** What to do, step by step. */
@@ -58,6 +60,8 @@ export interface LevelLaunch {
   onBack: () => void;
   /** Debug start (0-based section index). */
   startSection?: number;
+  /** Debug start at a checkpoint (index); levels that support it use it instead of `startSection`. */
+  startCheckpoint?: number;
   viewMode?: ViewMode;
   /** Where "Next" on the summary leads (the registry fills in the next level). */
   onNext?: () => void;

@@ -28,11 +28,14 @@ import { LevelScript, type ScriptAction } from './script/LevelScript';
 import { StationState } from './script/StationState';
 import { TrenchSystems } from './trench/TrenchSystems';
 import { TRENCH_CONSTANTS as T } from './hazards/trenchConstants';
+import { SwingHook } from './wreck/SwingHook';
+import { ValveWheel } from './wreck/ValveWheel';
+import type { Isopod } from './wreck/Isopod';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught';
+export type FailReason = 'no-hp' | 'caught' | 'timeout';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -40,6 +43,10 @@ export interface RuntimeEvents {
   noInk?(): void;
   /** Ink stunned an anglerfish or slowed a jellyfish (Level 2). */
   stunned?(target: Anglerfish | Jellyfish): void;
+  /** Ink light made an isopod curl into a ball (Level 2, the wreck). */
+  curled?(isopod: Isopod): void;
+  /** The hero turned a valve wheel all the way: its hatch opened. */
+  valveOpened?(valve: ValveWheel): void;
   contact?(contact: ContactEvent): void;
   attached?(contact: ContactEvent): void;
   hit?(collider: Collider): void;
@@ -112,8 +119,19 @@ export class GameplayRuntime {
   public readonly clamps: SideClamp[] = [];
   public readonly platforms: MovingPlatform[] = [];
   public readonly breakables: BreakableGlass[] = [];
+  /** Crane hooks on chains (Level 2, the wreck): the attached hero rides the swing. */
+  public readonly hooks: SwingHook[] = [];
+  /** Hatch valve wheels (Level 2, the wreck). */
+  public readonly valves: ValveWheel[] = [];
+  /** Script countdown (the wreck sliding away): seconds left and the total, null when off. */
+  public timer: { left: number; total: number } | null = null;
   /** The solid the player is attached to (a moving platform carries the player along). */
   private attachedCollider: Collider | null = null;
+
+  /** The solid the player hangs on right now (null in flight). */
+  public get attachedTo(): Collider | null {
+    return this.player.body.state === 'ATTACHED' ? this.attachedCollider : null;
+  }
   public readonly inkClouds: InkCloud[] = [];
   public readonly chase: BulkheadChase | null;
   public readonly checkpoints: CheckpointTracker;
@@ -199,6 +217,10 @@ export class GameplayRuntime {
       infiniteInk: this.player.infiniteInk,
     });
     if (outcome.kind === 'cancelled') return null;
+    const carry = this.hookCarry();
+    if (carry && outcome.kind === 'launch') {
+      return { outcome: { ...outcome, velocity: { x: outcome.velocity.x + carry.x, y: outcome.velocity.y + carry.y } }, pull };
+    }
     return { outcome, pull };
   }
 
@@ -270,6 +292,7 @@ export class GameplayRuntime {
       this.events.contact?.(contact);
     }
     if (result.attached) this.onAttached(result.attached);
+    this.updateValves(worldDt);
 
     // Damage uses the small hurtbox (§7.1); hazards are not solid.
     if (player.invulnerabilityTimer <= 0) {
@@ -291,6 +314,7 @@ export class GameplayRuntime {
 
     this.updateSection();
     if (this.updateChase(dt)) return;
+    if (this.updateTimer(dt)) return;
     const activated = this.checkpoints.update(player.body.position.y, player.state === 'ATTACHED');
     if (activated !== null) this.events.checkpoint?.(activated);
 
@@ -336,6 +360,9 @@ export class GameplayRuntime {
     for (const clamp of this.clamps) clamp.reset();
     for (const platform of this.platforms) platform.reset();
     for (const glass of this.breakables) glass.reset();
+    for (const hook of this.hooks) hook.reset();
+    for (const valve of this.valves) valve.reset();
+    this.timer = null;
     this.trench?.reset();
     this.stingLeft = 0;
     for (const door of this.cyclicDoors) door.timeline.reset();
@@ -343,6 +370,7 @@ export class GameplayRuntime {
     this.inkClouds.length = 0;
     this.chase?.reset();
     this.resetScript(point.spawn.y, options.intro ?? false);
+    this.reopenPassedHatches(point.spawn.y);
     this.attachedCollider = this.platformUnder(point.spawn);
     this.updateSection(true);
     this.events.respawn?.(point);
@@ -476,7 +504,22 @@ export class GameplayRuntime {
       this.physics.addCollider(glass.collider);
       this.physics.addForceZone(glass.zone);
     });
-    if (TrenchSystems.wanted(level)) this.trench = new TrenchSystems(level, speed, this.physics, { stunned: (target) => this.events.stunned?.(target) });
+    if (TrenchSystems.wanted(level)) {
+      this.trench = new TrenchSystems(level, speed, this.physics, {
+        stunned: (target) => this.events.stunned?.(target),
+        curled: (isopod) => this.events.curled?.(isopod),
+      });
+    }
+    (level.hooks ?? []).forEach((def, i) => {
+      const hook = new SwingHook(def.id ?? `hook-${i}`, def, speed);
+      this.hooks.push(hook);
+      this.physics.addCollider(hook.collider);
+    });
+    for (const def of level.valves ?? []) {
+      const valve = new ValveWheel(def);
+      this.valves.push(valve);
+      this.physics.addCollider(valve.collider);
+    }
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
       this.platforms.push(platform);
@@ -511,6 +554,13 @@ export class GameplayRuntime {
         body.position.y += platform.delta.y;
       }
     }
+    for (const hook of this.hooks) {
+      hook.update(dt);
+      if (this.attachedCollider === hook.collider) {
+        body.position.x += hook.delta.x;
+        body.position.y += hook.delta.y;
+      }
+    }
     this.updateConveyor(dt);
   }
 
@@ -542,7 +592,10 @@ export class GameplayRuntime {
     if (!glass) return;
     const before = glass.hits;
     const broke = glass.registerHit(contact.impactSpeed);
-    if (broke) this.events.glassBroken?.(glass);
+    if (broke) {
+      this.events.glassBroken?.(glass);
+      if (glass.def.id) this.script?.signal(`glass:${glass.def.id}`);
+    }
     else if (glass.hits > before) this.events.glassCracked?.(glass);
   }
 
@@ -655,6 +708,7 @@ export class GameplayRuntime {
   private resetScript(spawnY: number, intro: boolean): void {
     this.controlsLocked = false;
     this.scriptedFlightX = null;
+    this.timer = null;
     this.blackout = false;
     this.station.reset();
     for (const door of this.level.doors ?? []) this.doors.get(door.id)!.enabled = !door.open;
@@ -696,6 +750,14 @@ export class GameplayRuntime {
       case 'aura':
         this.trench?.setAura(action.from, instant ? 0 : action.duration);
         break;
+      case 'timer':
+        if (instant || action.seconds <= 0) this.timer = null;
+        else {
+          // Easy (slower hazards) gets more time, Hard less.
+          const total = action.seconds / Math.max(0.5, this.options.hazardSpeedMultiplier);
+          this.timer = { left: total, total };
+        }
+        break;
       case 'beat':
         if (!instant) this.options.time.beat(action.scale, action.duration);
         break;
@@ -730,13 +792,58 @@ export class GameplayRuntime {
     body.velocity.x = (this.scriptedFlightX! - body.position.x) * 4;
   }
 
+  /** The share of a swinging hook's speed a shot from it keeps (null when not on a hook). */
+  private hookCarry(): Vec2 | null {
+    if (this.player.body.state !== 'ATTACHED' || !this.attachedCollider) return null;
+    const hook = this.hooks.find((h) => h.collider === this.attachedCollider);
+    if (!hook) return null;
+    return { x: hook.velocity.x * T.HOOK_CARRY, y: hook.velocity.y * T.HOOK_CARRY };
+  }
+
+  /** The hero holding on to a valve wheel turns it; a fully turned wheel opens its hatch. */
+  private updateValves(dt: number): void {
+    const body = this.player.body;
+    if (body.state !== 'ATTACHED') return;
+    const valve = this.valves.find((v) => v.collider === this.attachedCollider);
+    if (!valve || !valve.turn(dt)) return;
+    this.applyScript({ type: 'door', id: valve.def.door, open: true }, false);
+    this.events.valveOpened?.(valve);
+    this.script?.signal(`valve:${valve.def.id}`);
+  }
+
+  /** After a restart above a hatch, its valve counts as turned and the hatch stays open. */
+  private reopenPassedHatches(spawnY: number): void {
+    for (const valve of this.valves) {
+      const door = (this.level.doors ?? []).find((d) => d.id === valve.def.door);
+      if (!door || door.shape.y <= spawnY) continue;
+      valve.open();
+      this.applyScript({ type: 'door', id: valve.def.door, open: true }, true);
+    }
+  }
+
+  /** The script countdown runs in real time; when it runs out the run fails. */
+  private updateTimer(realDt: number): boolean {
+    const timer = this.timer;
+    if (!timer || this.finished) return false;
+    timer.left -= realDt;
+    if (timer.left > 0) return false;
+    this.timer = null;
+    this.fail('timeout');
+    return true;
+  }
+
   private inNoDownwardZone(y: number): boolean {
     return (this.level.noDownwardKnockback ?? []).some((z) => y <= z.bottom && y >= z.top);
   }
 
   private applyRelease(pull: Vec2): void {
+    const carry = this.hookCarry();
     const outcome = this.player.tryLaunch(pull, this.options.getMaxDrag());
     if (outcome.kind === 'launch') {
+      if (carry) {
+        this.player.body.velocity.x += carry.x;
+        this.player.body.velocity.y += carry.y;
+      }
       this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
       this.trench?.onLaunch(this.player.body.position);
       this.events.launch?.(outcome);

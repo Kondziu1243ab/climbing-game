@@ -22,6 +22,8 @@ import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
 import type { Anglerfish } from '../../game/enemies/Anglerfish';
 import type { Jellyfish } from '../../game/enemies/Jellyfish';
+import type { Isopod } from '../../game/wreck/Isopod';
+import type { ValveWheel } from '../../game/wreck/ValveWheel';
 import type { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
 import { DebugOverlay } from '../../devtools/DebugOverlay';
 import type { DoorArt } from '../../render/contracts/doorArt';
@@ -147,6 +149,8 @@ export abstract class GameplayScene extends Scene {
         launch: (outcome) => this.feedback.handleLaunch(outcome),
         noInk: () => this.feedback.handleNoInk(),
         stunned: (target) => this.onStunned(target),
+        curled: (isopod) => this.onIsopodCurled(isopod),
+        valveOpened: (valve) => this.onValveOpened(valve),
         contact: (contact) => this.feedback.handleContact(contact),
         attached: (contact) => this.feedback.handleAttached(contact),
         hit: (collider) => this.feedback.handleHit(collider),
@@ -359,6 +363,12 @@ export abstract class GameplayScene extends Scene {
   /** Level 2: ink stunned an anglerfish or slowed a jellyfish. */
   protected onStunned(_target: Anglerfish | Jellyfish): void {}
 
+  /** Level 2 (the wreck): a shot near an isopod made it curl up. */
+  protected onIsopodCurled(_isopod: Isopod): void {}
+
+  /** Level 2 (the wreck): the hero turned a valve wheel all the way (its hatch opens). */
+  protected onValveOpened(_valve: ValveWheel): void {}
+
   /** Whether entering the scene plays the level's intro cutscene. */
   protected introOnEnter(): boolean {
     return false;
@@ -370,6 +380,17 @@ export abstract class GameplayScene extends Scene {
   /** Plays the level's outro cutscene; `false` (the default) falls back to a fade to black. */
   protected playOutro(_duration: number): boolean {
     return false;
+  }
+
+  /**
+   * The level's static scenery (geometry, doors, decor, hazards; greybox and art), for outros that
+   * move the whole set at once (Level 2: the wreck sliding into the abyss). The hero, effects and
+   * creatures are not in it.
+   */
+  protected sceneryLayers(): Container[] {
+    const { worldView, hazards, doors } = this.greybox;
+    const art = this.art;
+    return [worldView, art.surfacesLayer, doors, art.doorLayer, this.worldDecor, hazards.unlit, art.hazardsUnlit, worldView.lit, hazards.lit, art.hazardsLit];
   }
 
   /** A restart is about to replay the script: return script-driven views to the initial look. */
