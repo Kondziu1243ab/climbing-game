@@ -13,6 +13,9 @@ import { inBand, type WorldBand } from '../looks/worldBand';
 // Flat greybox colours (greybox views are exempt from the palette rule).
 const JELLY = 0xc4b5fd;
 const JELLY_RIM = 0xede9fe;
+/** The river's slick jellies: teal, so they read as another animal in the greybox too. */
+const SLICK = 0x5eead4;
+const SLICK_RIM = 0xccfbf1;
 const STING = 0xff4d8d;
 const CRATE = 0xf59e0b;
 const CRATE_EDGE = 0x78350f;
@@ -88,13 +91,14 @@ export class AbyssGreyboxView {
     g.moveTo(...p(-w / 2, 16))
       .bezierCurveTo(...p(-w / 2, -26), ...p(w / 2, -26), ...p(w / 2, 16))
       .closePath()
-      .fill({ color: JELLY, alpha: 0.35 })
-      .stroke({ width: 2, color: JELLY_RIM });
-    g.moveTo(...p(-w / 2 + 6, 1)).lineTo(...p(w / 2 - 6, 1)).stroke({ width: 3, color: JELLY_RIM, alpha: 0.9 });
-    // Stinging tentacles (the hazard box under the bell).
-    const tw = w * 0.6;
-    for (let i = 0; i < 6; i++) {
-      const ta = -tw / 2 + (tw * (i + 0.5)) / 6;
+      .fill({ color: side ? SLICK : JELLY, alpha: 0.35 })
+      .stroke({ width: 2, color: side ? SLICK_RIM : JELLY_RIM });
+    g.moveTo(...p(-w / 2 + 6, 1)).lineTo(...p(w / 2 - 6, 1)).stroke({ width: 3, color: side ? SLICK_RIM : JELLY_RIM, alpha: 0.9 });
+    // Stinging tentacles (the hazard box under the bell; a river jelly stings across its whole width).
+    const tw = side ? w - 10 : w * 0.6;
+    const strands = side ? 9 : 6;
+    for (let i = 0; i < strands; i++) {
+      const ta = -tw / 2 + (tw * (i + 0.5)) / strands;
       g.moveTo(...p(ta, 16));
       for (let k = 1; k <= 4; k++) g.lineTo(...p(ta + Math.sin(this.elapsed * 2 + i + k) * 4, 16 + (GIANT_JELLY_TENTACLES * k) / 4));
     }

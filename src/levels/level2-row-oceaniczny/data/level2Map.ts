@@ -759,7 +759,15 @@ export const LEVEL2_MAP: LevelDef = {
     { top: CHIMNEY.floor + 100, bottom: ABYSS_START + 400, fall: 420 },
     { top: ABYSS_TOP, bottom: RIVER.bottom, fall: 320 },
     // The river (sideways): sinking toward its floor brings you back to the last hold.
-    { top: RIVER.top, bottom: RIVER.bottom + 40, fall: 0, side: true, deep: RIVER.floorX - 35 },
+    // Sinking to the floor puts the hero back at the START of the river (on its landing shelf).
+    {
+      top: RIVER.top,
+      bottom: RIVER.bottom + 40,
+      fall: 0,
+      side: true,
+      deep: RIVER.floorX - 35,
+      restartAt: { x: RIVER_START_SHELF.x - R, y: RIVER_START_SHELF.y + 70, normal: { x: -1, y: 0 } },
+    },
     { top: JUNCTION_FLOOR - 30, bottom: BAY.bottom, fall: 320 },
   ],
 };

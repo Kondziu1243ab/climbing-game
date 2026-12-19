@@ -10,6 +10,12 @@ import { ABYSS_ART, SURFACE_ART } from './trenchPalette';
 export interface AbyssTextures {
   /** Jelly bell, 120 wide: top line of the grippy cap at y = 0, dome above, skirt below. */
   bell: Texture;
+  /**
+   * The river's jelly bell, 120 wide (plan 10 follow-up): a taller glassy dome with a bright
+   * specular streak and slime drips at the flanks, barbs along the whole underside. Same anchor
+   * as `bell` (the top line of the cap at y = 0).
+   */
+  slickBell: Texture;
   /** One stinging strand hanging down from y = 0, 64 long. */
   strand: Texture;
   /** Cargo container 90×46 with ABYSS convoy marking (own colours). */
@@ -44,6 +50,28 @@ function bell(): Graphics {
   for (let i = -3; i <= 3; i++) g.moveTo(i * 14, 12).quadraticCurveTo(i * 14 + 6, -8, i * 10, -16).stroke({ width: 1, color: W, alpha: 0.35 });
   g.roundRect(-52, -1.5, 104, 3, 1.5).fill({ color: W, alpha: 0.95 });
   for (let i = 0; i < 9; i++) g.circle(-56 + i * 14, 14, 3.6).fill({ color: W, alpha: 0.6 });
+  return g;
+}
+
+function slickBell(): Graphics {
+  const g = new Graphics();
+  // Tall glassy dome, inner dome, outline.
+  g.moveTo(-60, 14).bezierCurveTo(-64, -40, 64, -40, 60, 14).closePath().fill({ color: W, alpha: 0.5 });
+  g.moveTo(-46, 12).bezierCurveTo(-48, -26, 48, -26, 46, 12).closePath().fill({ color: W, alpha: 0.28 });
+  g.moveTo(-60, 14).bezierCurveTo(-64, -40, 64, -40, 60, 14).stroke({ width: 2, color: W, alpha: 0.95 });
+  // The wet shine: a bright streak and a spot on the upper left.
+  g.moveTo(-40, -6).bezierCurveTo(-42, -22, -26, -30, -10, -30).stroke({ width: 4, color: W, alpha: 1 });
+  g.circle(-2, -29, 2.4).fill({ color: W });
+  // Slime drips at the flanks.
+  for (const dx of [-57, 55, 34, -30]) {
+    g.moveTo(dx, 12).lineTo(dx, 22).stroke({ width: 2, color: W, alpha: 0.7 });
+    g.circle(dx, 26, 3.2).fill({ color: W, alpha: 0.85 });
+  }
+  // Barbs all along the underside (the whole underside stings).
+  for (let x = -54; x <= 54; x += 9) g.poly([x - 4.5, 13, x + 4.5, 13, x, 25]).fill({ color: W, alpha: 0.9 });
+  // The cap line: a thin glossy rim, broken in the middle by the shine.
+  g.roundRect(-52, -1.2, 40, 2.4, 1.2).fill({ color: W, alpha: 0.8 });
+  g.roundRect(12, -1.2, 40, 2.4, 1.2).fill({ color: W, alpha: 0.8 });
   return g;
 }
 
@@ -158,6 +186,7 @@ function scrapShape(): Graphics {
 export function abyssTextures(factory: TextureFactory): AbyssTextures {
   const t = factory.atlas('abyss', [
     { key: 'abyss/bell', build: bell, frame: new Rectangle(-64, -28, 128, 52) },
+    { key: 'abyss/slickBell', build: slickBell, frame: new Rectangle(-64, -44, 128, 76) },
     { key: 'abyss/strand', build: strand, frame: new Rectangle(-6, 0, 12, 66) },
     { key: 'abyss/crate', build: crate, frame: new Rectangle(0, 0, 90, 46) },
     { key: 'abyss/lamp', build: lamp, frame: new Rectangle(-6, -6, 12, 12) },
@@ -173,6 +202,7 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
   const get = (k: string) => t.get(`abyss/${k}`)!;
   return {
     bell: get('bell'),
+    slickBell: get('slickBell'),
     strand: get('strand'),
     crate: get('crate'),
     lamp: get('lamp'),
