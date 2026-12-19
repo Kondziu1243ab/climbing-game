@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -150,18 +150,30 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(body.position.y).toBeGreaterThan(RIVER_LEDGE.y - 40);
     expect(r.sideways).toBe(false);
     r.script!.signal('viewTurned');
+    steps(r, 0.3);
+    expect(on('door-river-shelf')).toBe(true);
+    expect(r.sideways).toBe(false);
     steps(r, 0.4);
     expect(r.sideways).toBe(true);
     expect(on('door-river-seal')).toBe(true);
-    steps(r, 1);
-    expect(r.controlsLocked).toBe(false);
+    // The hero lets go and falls onto the shelf that is now beneath them (they do not hang on its side).
+    expect(body.state).toBe('SWIMMING');
+    steps(r, 3);
     expect(body.state).toBe('ATTACHED');
+    expect(body.surfaceNormal.x).toBeCloseTo(-1, 3);
+    expect(body.position.x).toBeCloseTo(RIVER_START_SHELF.x - C.PLAYER_PHYSICS_R, 0);
+    expect(on('door-river-gate-0')).toBe(false);
+    expect(on('door-river-gate-1')).toBe(false);
+    expect(r.controlsLocked).toBe(false);
     // Restarts keep it: the wall stays fallen, the world on its side; before the river it all resets.
     r.restartAtCheckpoint(cp('cp-river'));
     expect(r.sideways).toBe(true);
     expect(r.viewTurned).toBe(true);
     expect(r.controlsLocked).toBe(false);
     expect(on('river-gate-wall')).toBe(false);
+    steps(r, 0.3);
+    expect(r.player.body.state).toBe('ATTACHED');
+    expect(r.player.body.position.x).toBeCloseTo(RIVER_START_SHELF.x - C.PLAYER_PHYSICS_R, 0);
     r.restartAtCheckpoint(cp('cp-wreck'));
     expect(r.sideways).toBe(false);
     expect(r.viewTurned).toBe(false);
@@ -185,7 +197,7 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(body.position.y).toBeGreaterThan(RIVER_GATE_WALL.y + RIVER_GATE_WALL.h - 1);
   });
 
-  it('the river exit: walled off until the world turns back; then the way back closes and the wall breaks', () => {
+  it('the river exit: walled off until the world turns back; the hero falls onto the plate that grows beneath them, then the wall breaks', () => {
     const r = makeRuntime();
     r.respawn();
     r.restartAtCheckpoint(cp('cp-river'));
@@ -193,21 +205,27 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(on('river-cap')).toBe(true);
     expect(on('river-exit-seal')).toBe(false);
     const body = r.player.body;
-    // Holding the exit shelf starts the scene; the plate in front stays shut during the turn.
+    // Holding the exit shelf starts the scene; the wall in front stays shut.
     body.state = 'ATTACHED';
     body.surfaceNormal.x = -1;
     body.surfaceNormal.y = 0;
     body.position.x = RIVER_EXIT_SHELF.x - C.PLAYER_PHYSICS_R;
     body.position.y = RIVER_EXIT_SHELF.y + 60;
-    steps(r, 1);
+    steps(r, 0.3);
     expect(r.controlsLocked).toBe(true);
-    expect(r.viewTurned).toBe(false);
-    expect(on('river-cap')).toBe(true);
-    // Upright again: the plate behind grows first, then the one in front breaks; only then the controls return.
-    steps(r, 1.4);
+    steps(r, 0.3);
     expect(on('river-exit-seal')).toBe(true);
     expect(on('river-cap')).toBe(true);
-    steps(r, 0.4);
+    // Gravity is down again, the hero let go and lands on the plate (it is beneath them, not beside).
+    steps(r, 1.2);
+    expect(r.sideways).toBe(false);
+    expect(r.viewTurned).toBe(false);
+    expect(body.state).toBe('ATTACHED');
+    expect(body.surfaceNormal.y).toBeCloseTo(-1, 3);
+    expect(body.position.y).toBeCloseTo(RIVER_EXIT_SEAL.y - C.PLAYER_PHYSICS_R, 0);
+    expect(on('river-cap')).toBe(true);
+    // The wall in front breaks, then the controls return.
+    steps(r, 0.3);
     expect(on('river-cap')).toBe(false);
     expect(r.controlsLocked).toBe(true);
     steps(r, 0.6);

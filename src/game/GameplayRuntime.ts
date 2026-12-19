@@ -1036,7 +1036,16 @@ export class GameplayRuntime {
       case 'gravity': {
         if (action.side) this.physics.setGravityDir(1, 0);
         else this.physics.setGravityDir(0, 1);
-        // The hero holds on to a shelf while gravity turns (the script waits for that), so nothing moves.
+        // Without `drop` the hero holds on to their shelf while gravity turns, so nothing moves; with it
+        // they let go and fall onto the shelf that is now under them.
+        const body = this.player.body;
+        if (action.drop && !instant && body.state === 'ATTACHED') {
+          body.state = 'SWIMMING';
+          body.velocity.x = 0;
+          body.velocity.y = 0;
+          this.player.reattachCooldown = 0;
+          this.attachedCollider = null;
+        }
         break;
       }
       case 'catch': {

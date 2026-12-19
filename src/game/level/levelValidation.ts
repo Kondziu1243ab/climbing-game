@@ -53,6 +53,17 @@ function dropOnto(world: PhysicsWorld, spawn: Vec2, normal: Vec2): string | null
   return null;
 }
 
+/** The static world plus every door that starts open and that the script closes at some point. */
+function closedDoorsWorld(level: LevelDef, base: PhysicsWorld): PhysicsWorld {
+  const closes = new Set<string>();
+  for (const trigger of level.script ?? []) for (const step of trigger.steps) if (step.type === 'door' && !step.open) closes.add(step.id);
+  const doors = (level.doors ?? []).filter((d) => d.open && closes.has(d.id));
+  if (doors.length === 0) return base;
+  const world = staticWorldFor(level);
+  doors.forEach((d, i) => world.addCollider({ id: `d${i}`, shape: d.shape, surface: d.surface, enabled: true }));
+  return world;
+}
+
 /**
  * Structural checks for level data. Returns human-readable problems (empty when valid).
  * Level-specific design rules (e.g. clamp gaps, blackout fairness) live in each level's tests.
@@ -79,7 +90,8 @@ export function validateLevel(level: LevelDef): string[] {
     const prev = level.checkpoints[i - 1];
     if (prev && !(cp.activateY < prev.activateY)) problems.push(`checkpoint ${cp.id}: must activate above the previous one`);
     if (cp.spawn.y > cp.activateY) problems.push(`checkpoint ${cp.id}: spawn below its activation line`);
-    const rest = spawnRests(world, cp.spawn, cp.spawnNormal);
+    // A checkpoint may rest on a door the script has closed by then (Level 2's landing shelf).
+    const rest = spawnRests(closedDoorsWorld(level, world), cp.spawn, cp.spawnNormal);
     if (rest) problems.push(`checkpoint ${cp.id}: spawn ${rest}`);
   });
 

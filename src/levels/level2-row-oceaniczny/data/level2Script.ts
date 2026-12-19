@@ -11,6 +11,7 @@ import {
   RIVER_EXIT_SHELF,
   RIVER_GATE_WALL,
   RIVER_LEDGE,
+  RIVER_START_SHELF,
   SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
@@ -77,10 +78,11 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
   { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
-  // D. The river. The way in: a rotten wall across the whole way above a ledge. Jump up and cling
-  // to it: it crumbles, the hero falls back onto the ledge and the world turns while they fall
-  // (a portrait phone is asked to turn). Gravity changes only after the turn is done AND the hero
-  // holds on to the ledge, so nothing ever catches them in mid-air.
+  // D. The river. The way in: a rotten wall over a ledge. Jump up and cling to it: it crumbles, the
+  // hero falls back onto the ledge and the world turns while they fall (a portrait phone is asked to
+  // turn). Once the turn is done and the hero is on the ledge, a shelf grows beside it, gravity turns
+  // sideways and the hero lets go and falls onto it: after the turn it is beneath them, so they stand
+  // on it. Nothing ever catches them in mid-air.
   {
     id: 'river-wall',
     when: { kind: 'signal', name: 'crumble:river-gate-wall' },
@@ -88,7 +90,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'controls', locked: true },
       { type: 'sfx', sound: 'hall_down' },
       { type: 'shake', amount: 6 },
-      { type: 'bubbles', pos: { x: 225, y: RIVER_GATE_WALL.y + 60 } },
+      { type: 'bubbles', pos: { x: 175, y: RIVER_GATE_WALL.y + 60 } },
       { type: 'flicker', at: 0.2 },
       { type: 'turnView', on: true, at: 0.3 },
     ],
@@ -103,14 +105,28 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     id: 'river-turned',
     when: { kind: 'signal', name: 'viewTurned', after: 'river-gate' },
     steps: [
-      { type: 'gravity', side: true },
+      { type: 'door', id: 'river-shelf', open: false },
       { type: 'door', id: 'river-seal', open: false },
       { type: 'sfx', sound: 'bulkhead_slam' },
-      { type: 'shake', amount: 7 },
-      { type: 'controls', locked: false, at: 0.9 },
-      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.1 },
+      { type: 'shake', amount: 6 },
+      { type: 'gravity', side: true, drop: true, at: 0.5 },
+      { type: 'door', id: 'river-gate-0', open: true, at: 1.2 },
+      { type: 'door', id: 'river-gate-1', open: true, at: 1.2 },
+      { type: 'shake', amount: 5, at: 1.2 },
+      // Safety: the shelf is a short fall away, but never leave the controls locked.
+      { type: 'controls', locked: false, at: 4 },
     ],
   },
+  {
+    id: 'river-landed',
+    when: { kind: 'perched', after: 'river-turned', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 40, y: RIVER_START_SHELF.y - 10, w: 50, h: RIVER_START_SHELF.h + 20 } },
+    steps: [
+      { type: 'controls', locked: false, at: 0.3 },
+      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 0.6 },
+    ],
+  },
+  // The way out: the hero holds the far shelf, the world turns back, and they let go and fall onto
+  // the plate that grows beneath them; then the wall in front breaks apart.
   {
     id: 'river-exit',
     when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_EXIT_SHELF.x - 40, y: RIVER_EXIT_SHELF.y - 10, w: RIVER_EXIT_SHELF.w + 80, h: RIVER_EXIT_SHELF.h + 20 } },
@@ -119,16 +135,14 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'sfx', sound: 'section_sting' },
       { type: 'shake', amount: 4 },
       { type: 'bubbles', pos: { x: RIVER_EXIT_SHELF.x - 20, y: RIVER_EXIT_SHELF.y + 90 } },
-      { type: 'gravity', side: false, at: 0.5 },
-      { type: 'turnView', on: false, at: 0.7 },
-      // The world is upright again (the turn takes 1.2 s): the way back grows shut behind the
-      // hero, then the plate in front of them breaks apart — only now can they go on.
-      { type: 'door', id: 'river-exit-seal', open: false, at: 2.0 },
-      { type: 'shake', amount: 7, at: 2.0 },
-      { type: 'door', id: 'river-cap', open: true, at: 2.5 },
-      { type: 'shake', amount: 5, at: 2.5 },
-      { type: 'bubbles', pos: { x: 225, y: RIVER_EXIT_SHELF.y - 30 }, at: 2.5 },
-      { type: 'controls', locked: false, at: 2.9 },
+      { type: 'door', id: 'river-exit-seal', open: false, at: 0.4 },
+      { type: 'gravity', side: false, drop: true, at: 0.5 },
+      { type: 'turnView', on: false, at: 0.5 },
+      { type: 'shake', amount: 6, at: 1.4 },
+      { type: 'door', id: 'river-cap', open: true, at: 2.0 },
+      { type: 'shake', amount: 5, at: 2.0 },
+      { type: 'bubbles', pos: { x: 225, y: RIVER_EXIT_SHELF.y - 30 }, at: 2.0 },
+      { type: 'controls', locked: false, at: 2.5 },
     ],
   },
   // E. Silence: every light around goes out for a moment. Something big is near.
