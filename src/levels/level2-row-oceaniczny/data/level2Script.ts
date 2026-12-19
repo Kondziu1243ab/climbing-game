@@ -37,7 +37,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
 
   // Zone of false lights: the blackest water; the first anglerfish is explained once.
   { id: 's3-enter', when: { kind: 'above', y: -7650 }, steps: [{ type: 'shake', amount: 2 }, { type: 'sfx', sound: 'section_sting' }] },
-  { id: 's3-angler-tip', when: { kind: 'above', y: ANGLER_TIP_Y }, steps: [{ type: 'beat', scale: 0.3, duration: 0.9, push: true }, { type: 'tip', id: 'angler', target: { x: 75, y: -8000 } }] },
+  { id: 's3-angler-tip', when: { kind: 'above', y: ANGLER_TIP_Y }, steps: [{ type: 'beat', scale: 0.3, duration: 0.9, push: true }, { type: 'tip', id: 'angler', target: { x: 60, y: -8150 } }] },
 
   // Vents: the water grows warm.
   { id: 's4-enter', when: { kind: 'above', y: -12250 }, steps: [{ type: 'shake', amount: 2 }, { type: 'sfx', sound: 'section_sting' }] },

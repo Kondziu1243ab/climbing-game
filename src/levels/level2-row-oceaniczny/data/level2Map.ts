@@ -170,7 +170,9 @@ const S2_L = 45;
 const S2_R = 405;
 {
   const s = sec('wrecks');
-  solids.push(landing(s), leftWall(s.top, s.bottom, S2_L), rightWall(s.top, s.bottom, S2_R));
+  // The walls are sticky except for the slick stretch of the hanging plate (-5460..-6420).
+  solids.push(landing(s), leftWall(-5460, s.bottom, S2_L), rightWall(-5460, s.bottom, S2_R));
+  solids.push(leftWall(s.top, -6420, S2_L), rightWall(s.top, -6420, S2_R));
   // A. The bathyscaphe (-3000..-4100): a slick sphere in the left wall, a buoy under it that throws
   // the hero toward the sound hull on the right. The right side is a calmer path without the buoy.
   ledgeR(S2_R, -3240, 120);
@@ -197,7 +199,7 @@ const S2_R = 405;
   solids.push(leftWall(-6420, -5460, S2_L, true), rightWall(-6420, -5460, S2_R, true));
   ledgeL(S2_L, -5480, 130);
   ledgeR(S2_R, -5480, 130);
-  platforms.push({ id: 'wreck-plate', kind: 'shuttle', from: { x: 185, y: -5500 }, to: { x: 185, y: -6340 }, w: 80, h: 20, travel: 6, dwell: 1.2 });
+  platforms.push({ id: 'wreck-plate', kind: 'shuttle', from: { x: 185, y: -5400 }, to: { x: 185, y: -6340 }, w: 80, h: 20, travel: 6, dwell: 1.2 });
   breakables.push({ shape: rect(345, -5950, 60, 110), hits: 2 });
   shrimps.push({ x: 392, y: -5895 });
   ledgeL(S2_L, -6420, 130);
@@ -232,16 +234,16 @@ const S3_R = 415;
   ];
   for (const [x, y] of chain) island(x, y, 100);
   // A. First anglerfish, 150 px from the safe wall; a golden lure next to a real shrimp.
-  anglers.push({ x: 75, y: -8000, facing: 1 });
+  anglers.push({ x: 40, y: -8150, facing: 1 });
   shrimps.push({ x: 330, y: -7960 }, { x: 200, y: -8180 });
   // B. Jellyfish gallery: a pair in counter-phase, two anglers in the side niches guarding shrimps.
-  jellyfish.push({ x: 190, y: -9230, amp: 70, speed: 34 }, { x: 260, y: -9230, amp: 70, speed: 34, phase: 0.5 }, { x: 225, y: -9840, amp: 60, speed: 30, phase: 0.25 });
+  jellyfish.push({ x: 70, y: -9300, amp: 50, speed: 34 }, { x: 380, y: -9060, amp: 50, speed: 34, phase: 0.5 }, { x: 90, y: -9800, amp: 45, speed: 30, phase: 0.25 });
   anglers.push({ x: 45, y: -9760, facing: 1 }, { x: 410, y: -10020, facing: -1 });
   shrimps.push({ x: 95, y: -9700 }, { x: 395, y: -9950 });
   // C. Dark crossing: a slick obsidian island beside the chain, an angler under one island.
   solids.push(G(285, -11230, 90, 20));
-  anglers.push({ x: 300, y: -10770, facing: 1 });
-  jellyfish.push({ x: 225, y: -10350, amp: 55, speed: 32, phase: 0.5 });
+  anglers.push({ x: 410, y: -10600, facing: -1 });
+  jellyfish.push({ x: 340, y: -10480, amp: 50, speed: 32, phase: 0.5 });
   // D. The false lantern: a lure in a niche, the real shrimp on the safe island above.
   anglers.push({ x: 40, y: -11960, facing: 1 });
   shrimps.push({ x: 335, y: -12010 }, { x: 225, y: -11500 });

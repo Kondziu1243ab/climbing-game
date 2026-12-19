@@ -1,6 +1,7 @@
 import type { Engine } from '../engine/Engine';
 import type { Scene } from '../engine/Scene';
 import { LEVEL1_MODULE } from './level1-laboratorium';
+import { LEVEL2_MODULE } from './level2-row-oceaniczny';
 import { PlaceholderLevel } from './PlaceholderLevel';
 import type { LevelId, LevelLaunch, LevelMetadata, LevelModule } from './types';
 
@@ -14,7 +15,7 @@ const placeholder = (metadata: LevelMetadata): LevelModule => ({
 /** Every level of the 3000 m → 0 m climb, in play order. Add a new level here. */
 export const LEVELS: readonly LevelModule[] = [
   LEVEL1_MODULE,
-  placeholder({ id: 'level2-row-oceaniczny', name: 'Rów Oceaniczny', startDepthMeters: 2000, endDepthMeters: 1000, musicTrack: 'level2_trench' }),
+  LEVEL2_MODULE,
   placeholder({ id: 'level3-rafa', name: 'Rafa Koralowa', startDepthMeters: 1000, endDepthMeters: 200, musicTrack: 'level3_reef' }),
   placeholder({ id: 'level4-statki', name: 'Strefa Fal i Statków', startDepthMeters: 200, endDepthMeters: 0, musicTrack: 'level4_surface' }),
 ];
