@@ -1,0 +1,350 @@
+# Plan 10 — Poziom 2: oprawa graficzna, assety i animacje
+
+> **Status:** do akceptacji (2026-12-19). Pytania w §9.
+> **Poprzednie plany:** [`03`](03-poziom1-oprawa-graficzna-animacje-audio.md) (oprawa Poziomu 1 — wzorzec architektury), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG), [`09`](09-poziom2-otchlan-wrak-murena.md) (mechanika Otchłani i Wraku, §12 — nowa Otchłań).
+> **Design:** [`designs/level2-row-oceaniczny/opis-srodowiska-grafiki.md`](../designs/level2-row-oceaniczny/opis-srodowiska-grafiki.md) i [`opis-animacji.md`](../designs/level2-row-oceaniczny/opis-animacji.md). Opisują jeszcze starą trasę z 5 sekcjami (plan 07). Z designu bierzemy **paletę, język powierzchni, warstwy i zasady czytelności**, a sceny mapujemy na nową trasę (§3). Liczby ciemności i poświaty zostają z planu 09 (gra je wymaga), nie z designu.
+> **Zakres:** sekcje 1 (Otchłań) i 2 (Wrak) w trybie **Docelowa** plus scenki mureny i maszt. Sekcja 3 (Legowisko mureny) dostaje oprawę razem ze swoją mechaniką; tu przygotowujemy tylko rig mureny, który ona przejmie. Dźwięk jest poza zakresem (§10).
+> **Zasady bez zmian:** tryb Basic (greybox) się nie zmienia i zawsze jest grywalny. Każdy widok rejestruje się w `ViewSlots`. Kolory pochodzą z palet. Tekstury są pieczone przez `TextureFactory` pod kluczami `grupa/...`, a origin rysunku to kotwica. Animacje świata idą na `worldClock`.
+
+---
+
+## 0. Stan wyjściowy
+
+| Co jest | Gdzie | Stan |
+| :-- | :-- | :-- |
+| Ciemność (maska RT, światła, błysk atramentu) | `render/world/DarknessView`, `game/light/collectLights` | Działa w obu trybach, obraca się ze światem |
+| Ślad po błysku (żarzące się krawędzie) | `render/world/FlashMemoryView` | Działa w obu trybach |
+| Otchłań: meduzy (też bokiem), kontenery, drabina, ławice, ryby z lampkami, kładki, maszt, prąd rzeki, pył | `render/world/AbyssGreyboxView` (`Graphics` co klatkę) | Tylko greybox |
+| Wrak: haki, koła, równonogi, dziennik | `render/world/WreckGreyboxView` | Tylko greybox |
+| Meduzy małe, żabnice, spadające kamienie | `render/world/TrenchGreyboxView` | Tylko greybox |
+| Napisy pokładów, wręgi, bulaje, rury | `render/world/DecalsView` | Proste kształty, pod ciemnością |
+| Scenki mureny (oko, przelot, owinięcie, obrót) | `render/world/MorayCutsceneView` | Greybox |
+| Ściany, półki, drzwi, szkło | `GreyboxWorld` (wspólny) | Greybox; w trybie Docelowa Poziom 2 nie ma własnej oprawy |
+| Bohater, HUD, nakładki, monit obrotu | wspólne | Gotowe (oprawa z Poziomu 1) |
+| Moduł poziomu | `levels/level2-row-oceaniczny/` | Brak `art/`, `view/`, `studio.ts`, `preload.ts` |
+
+**Skutek:** dziś tryb Docelowa Poziomu 2 wygląda jak Basic. Pod każdym elementem jest działająca logika, więc oprawa to „tylko” widoki i tekstury, które czytają stan z `GameplayRuntime`.
+
+---
+
+## 1. Kierunek: oprawa, którą widać w ciemności
+
+Poziom 2 gra się przy kryciu ciemności 0,95–0,97. Klasyczna oprawa (ładne ściany i tła) byłaby w większości niewidoczna, więc zasady są inne niż w Poziomie 1.
+
+1. **Każdy obiekt ma dwie warstwy.**
+   - **Ciało** leży pod ciemnością. To rysunek widoczny w poświacie bohatera, w błysku atramentu i pod lampą.
+   - **Świecenie** leży nad ciemnością (`hazardsLit` / nowa warstwa `glow`, `blendMode: 'add'`). To bioluminescencja, lampy, oczy i wabiki: tylko to, co w świecie naprawdę świeci.
+   - Gra musi być czytelna z samego świecenia i poświaty. Ciało to nagroda za rozejrzenie się.
+2. **Nigdy czarny ekran** (design §1.1). Krawędzie powierzchni chwytnych mają słaby chłodny kontur (12–16% kontrastu), rysowany nad ciemnością jako osobna, bardzo słaba linia. Korytarz zawsze jest wyczuwalny, a szczegóły odsłania dopiero światło. Ślad po błysku (`FlashMemoryView`) staje się w oprawie jaśniejszą wersją tego samego konturu.
+3. **Kod kolorów świateł** (spójny z Poziomem 1):
+
+   | Kolor | Znaczenie |
+   | :-- | :-- |
+   | Turkus / cyjan | Bezpieczne: Oktuś, atrament, chwytne |
+   | Fiolet | Meduzy: kapelusz chwytny |
+   | Magenta / róż | Parzy: czułki, kolce |
+   | Złoto | Wabiki ryb: zwodnicze, rani |
+   | Bursztyn | Cel i wyjście: koło zaworu, lampy awaryjne przy wyjściu |
+   | Czerwień | Alarm: wstrząs, zamykająca się gródź |
+
+4. **Światło w rysunkach bez słońca.** Na tej głębokości nie ma kierunku słońca, a rzeka obraca świat o 90°. Rysunki cieniujemy miękko „od środka” (jaśniejszy rdzeń, ciemny brzeg) z chłodnym rantem dookoła, zamiast reguły „światło z lewej góry” z planu 06. Dzięki temu obiekt wygląda dobrze także po obrocie.
+5. **Skala i telefon** jak w planie 06: czytelna sylwetka, 2–3 tony, nic cieńszego niż ok. 1 px świata. Obiekty świecące: jasny rdzeń i miękka poświata (tekstura poświaty z `lightTextures`, nie filtr).
+6. **Różnorodność odcinków.** Każdy odcinek trasy ma własny „podpis światła” (§3), żeby gracz po samym kolorze wiedział, gdzie jest.
+
+---
+
+## 2. Architektura
+
+### 2.1. Pliki
+
+```
+levels/level2-row-oceaniczny/
+  art/
+    trenchPalette.ts        — kolory poziomu (tokeny per odcinek, §3) + test kontrastów
+    rockTextures.ts         — bazalt, iglice, występy komina, żyły minerałów, osad
+    hullTextures.ts         — blachy kadłuba, nity, pąkle, rdza, wręgi, bulaje, napisy
+    abyssTextures.ts        — meduza (kapelusz, czułek), kontener, węzły drabiny, ryby, wabik
+    wreckTextures.ts        — hak i łańcuch, koło zaworu, równonóg (segmenty, nogi), kładka, stół, maszt
+    morayTextures.ts        — segment ciała, głowa, szczęka, oko, płetwa
+    backdropTextures.ts     — tła i paralaksa per odcinek, śnieg morski, sylwetki
+    glowTextures.ts         — poświaty (miękkie koła, smugi), jeśli `lightTextures` nie wystarczy
+  view/
+    TrenchSurfacesView.ts   — SurfacesArt: materiał wg strefy (skała / kadłub) i typu powierzchni
+    EdgeContourView.ts      — słaby kontur krawędzi nad ciemnością (zasada „nigdy czarny ekran”)
+    TrenchBackdropView.ts   — gradient + 3 warstwy paralaksy per odcinek, obsługa obrotu
+    MarineSnowView.ts       — śnieg morski i prąd rzeki (ParticleContainer)
+    AbyssArtView.ts         — meduzy, kontenery, drabina, ławice, ryby z lampkami, kładki
+    WreckArtView.ts         — haki, koła, równonogi, kładki, stoły, okna mostka, dziennik, lampy
+    TrenchCreaturesView.ts  — małe meduzy, żabnice, spadający złom (dziś TrenchGreyboxView)
+    MorayRig.ts             — murena: MeshRope ciała + głowa (scenki teraz, sekcja 3 później)
+    MastArtView.ts          — maszt, olinowanie, przewracanie, zsunięcie wraku
+    TrenchDoorArt.ts        — DoorArt: grodzie wraku, zawór stacji, pieczęć rzeki
+    TrenchFx.ts             — pył przy wstrząsie, parzenie, ugryzienie, pęknięcia, bąbelki
+  studio.ts                 — LevelStudio: bakeAssets, sections (6 kadrów), backdrop, animations, palette
+  preload.ts                — krok preloadera pieczący tekstury poziomu
+```
+
+Widoki implementują istniejące kontrakty z `render/contracts/` (`SurfacesArt`, `HazardArt`, `DoorArt`). Nowe elementy (meduzy, kontenery, haki…) nie mają jeszcze kontraktu. Dodajemy jeden ogólny kontrakt **`WorldArt`** (`unlit`, `lit`, `update(dt, band)`, `reset()`, `destroy()`), który `ArtHost` montuje obok hazardów. Greybox tych elementów (`AbyssGreyboxView`, `WreckGreyboxView`, `TrenchGreyboxView`, `DecalsView`, `MorayCutsceneView`) rejestruje się w `ViewSlots` jako `greybox`, a nowe widoki jako `art`, więc `V` przełącza je razem.
+
+### 2.2. Kolejność warstw (design §3, dopasowana do sceny)
+
+| # | Warstwa | Zawartość | Obrót rzeki |
+| :-- | :-- | :-- | :-- |
+| 0 | `screenBack` | Gradient wody per odcinek | Gradient liczony w kierunku grawitacji |
+| 1–2 | Paralaksa (świat, ×0,1 / ×0,35 / ×0,7) | Sylwetki, śnieg morski, dalekie wraki | W kontenerze świata, obraca się z nim |
+| 3 | Powierzchnie (`surfacesLayer`) | Skała, kadłub | jw. |
+| 4 | Ciała (`hazardsUnlit` + `WorldArt.unlit`) | Meduzy, kontenery, równonogi, maszt, murena | jw. |
+| 5 | Ciemność (`worldDark`) | Maska RT | Już obsługuje obrót |
+| 6 | Świecenie (`worldOverDark`: `lit` + kontur + ślad po błysku) | Bioluminescencja, lampy, wabiki, ostrzeżenia | jw. |
+| 7 | `screenFront` | Winieta, drżenie, błysk trafienia | Ekranowa, bez obrotu |
+
+Paralaksa leży w kontenerze świata, a nie na ekranie. Dzięki temu obrót o 90° w rzece obraca też tło i nic nie trzeba liczyć osobno. Przesunięcie paralaksy liczymy wzdłuż osi postępu (−Y świata) niezależnie od obrotu.
+
+### 2.3. Animacje: kto czym rusza
+
+- **Ruch z logiki** (bujanie meduzy, tonięcie kontenera, wahadło haka, kroki równonoga, przechył masztu): widok co klatkę czyta stan z runtime. Nie dublujemy go tweenem, bo musi zgadzać się z kolizjami.
+- **Ruch wtórny** (falowanie czułków, puls świecenia, oddech kapelusza, drganie płetw): kod w `update(dt)` na sinusach z fazą per obiekt. Tani i deterministyczny.
+- **Jednorazowe zdarzenia** (pęknięcie kładki, zatrzaśnięcie grodzi, otwarcie koła, ogłuszenie równonoga, scenki mureny): GSAP na `worldClock`, wywoływane z `onWreckEvent` / `onScriptAction` / `RuntimeFeedback`.
+- **Długie ciała** (czułki, łodyga drabiny, łańcuch haka, olinowanie, murena): `MeshRope` z punktami liczonymi w `update`.
+- **Klatki** (`klucz@1..n`, plan 06 Etap 7): tylko tam, gdzie kod nie wystarczy (np. pękająca blacha). Domyślnie ich nie potrzebujemy.
+- **Mniej ruchu** (`prefersReducedMotion`): bez drgań ekranu i bez mrugania lamp, krótsze tweeny. Ruch z logiki zostaje.
+
+---
+
+## 3. Specyfikacja oprawy — odcinek po odcinku
+
+Tokeny palety (`trenchPalette.ts`) wychodzą z designu §2. Kolumna „podpis” to światło, po którym gracz rozpozna odcinek.
+
+| Odcinek | Tło (gradient) | Ściany | Podpis światła |
+| :-- | :-- | :-- | :-- |
+| **Wyjście ze stacji** (start) | `#040812` → `#071020` | Kopuła stacji ABYSS (stal), dalej bazalt `#162030` / rant `#2C435E` | Gasnący cyjan stacji w dole |
+| **Ogród meduz** | `#040812` → `#071020` | Bazalt, białe koralowce głębinowe | Fiolet `#A86BFF` meduz, cyjan ławic rybek |
+| **Ławica ryb** | `#02040A` → `#050914` | Czarne iglice `#121926`, porowate szczyty `#25374D` | Złote wabiki `#FFBA42`, nic więcej |
+| **Komin** | `#080912` → `#121322` | Bazalt wulkaniczny `#1E1B24`, żyły minerałów | Słaby żar żył `#FF6B35` |
+| **Podwodna rzeka** | `#030812` → `#0A1A26` | Brzeg solankowy, osad `#1A2D3D` | Srebrno-zielona tafla solanki, smugi prądu |
+| **Żywa drabina i cisza** | `#02040A` → `#040710` | Brak ścian | Biało-niebieska fala światła syfonofora |
+| **Wrak** (zęzy → mostek) | `#040710` → `#09111E` | Rdzawa stal `#2D2624`, pąkle `#3B4D54`, śliskie płyty `#1A2D3D` | Bursztyn lamp awaryjnych `#E8B84B`, czerwone alarmy |
+| **Pokład i maszt** | `#050914` → `#0B1626` | Pokład, reling, skała kanionu | Zielono-cyjanowe oczy mureny `#38FFB3` |
+
+### 3.1. Powierzchnie
+
+- **Skała `SAFE_STICKY`** (Otchłań, komin, kanion):
+  - Porowaty bazalt: 9-slice z nierównym, ząbkowanym brzegiem i drobnymi pąklami. Wzór tylko w narożnikach.
+  - Długie ściany dzielimy modułami (szczeliny, narośla), jak `surface/seam` w Poziomie 1.
+  - Iglice ławicy i występy komina mają osobne tekstury z charakterem, bo jest ich mało i są kluczowe.
+- **Skała `NON_STICKY`:** gładki obsydian z ostrym ukośnym refleksem `#6EC6E8` (design §4.2). Refleks świeci słabo nad ciemnością, więc śliskość widać zawsze.
+- **Kadłub wraku:** blachy z nitami, zacieki rdzy, pąkle przy krawędziach. Materiał wybieramy po strefie Y (jak `worldBand`). `DecalsView` przechodzi na tekstury (wręgi, bulaje z grubym szkłem, rury, napisy szablonowe), nadal pod ciemnością: odkrywanie napisów to część zabawy.
+- **Kontur krawędzi** (`EdgeContourView`): jedna linia na zewnętrznych krawędziach brył, pieczona do tekstur pasów (nie `Graphics` co klatkę), krycie ok. 0,14. Ślad po błysku przechodzi na te same pasy, tylko jaśniejsze.
+- **Kontakt:** turkusowy błysk przy przyssawkach po przyczepieniu (design §4.1). Efekt bohatera, wspólny dla poziomów.
+
+### 3.2. Otchłań — żywe platformy
+
+| Element | Ciało (pod ciemnością) | Świecenie (nad) | Animacja |
+| :-- | :-- | :-- | :-- |
+| Wielka meduza | Półprzezroczysty kapelusz (2 warstwy: skórka + wnętrze) | Fioletowy brzeg kapelusza, magentowe czułki | Oddech kapelusza z bujaniem (skala 1,04 / 0,96), czułki `MeshRope` falują z przesunięciem faz, na stojącym bohaterze kapelusz ugina się lekko. Bokiem w rzece ta sama tekstura obrócona |
+| Mała meduza | Kapelusz | Fiolet / róż | Skurcz co 1,2 s (design §2.1), czułki |
+| Kontener | Rdzawy kontener z napisem konwoju ABYSS, wgniecenia | Mała lampka pozycyjna, gaśnie gdy tonie | Przechył przy lądowaniu, bąbelki spod spodu przy tonięciu, osad wzbijany przy dnie |
+| Ławica rybek | — | Cyjanowe kropki (ParticleContainer) | Krążenie, rozprysk i gaśnięcie po błysku |
+| Ryba z lampką | Ciemne ciało, zęby (widoczne tylko w świetle własnej lampki i aury) | Złoty wabik na łodyżce, puls | Płynie w kierunku `heading`, wabik się kołysze. Po błysku: szarpnięcie, smuga, wabik gaśnie na 3,2 s i powoli się zapala |
+| Żywa drabina (syfonofor) | Przezroczysta łodyga | Biało-niebieskie węzły | Łodyga `MeshRope` faluje, fala światła biegnie w górę po dotyku (stan z logiki) |
+| Kładki pękające | Cienka płyta skalna / blacha | Rysy jarzą się przed rozpadem | Rysy rosną z timerem logiki, potem odłamki opadają wzdłuż grawitacji (też w rzece) |
+
+### 3.3. Ławica ryb
+
+- **Iglice:** wysokie, czarne, smukłe. Szczyty są porowate i jaśniejsze, bo to jedyne miejsce do lądowania.
+- **Tło:** dalekie, rozmyte światełka innych ryb (paralaksa ×0,35). Sugeruje ogrom, ale nie myli z prawdziwymi wabikami: są mniejsze, nie pulsują i mają kolor bardziej żółty niż złoty.
+- **Odcinek bez światła poza wabikami.** Rozbłysk atramentu po raz pierwszy pokazuje, że ryby wokół są ogromne. Ciała ryb rysujemy z zębami w obu stanach.
+
+### 3.4. Komin
+
+- **Ściany:** bazalt z poziomymi żyłami minerałów, które żarzą się słabo na pomarańczowo. Żyły co ok. 120 px wysokości dają skalę wysokości i pokazują, jak daleko się spadło.
+- **Występy:** kanciaste, każdy trochę inny (3–4 warianty).
+- **Pył:** drobiny lecące w dół komina wzmacniają poczucie głębokości upadku.
+
+### 3.5. Podwodna rzeka (świat bokiem)
+
+- **Dno rzeki:** długi brzeg z osadu oraz **tafla solanki** wzdłuż niego, czyli lustro gęstej wody z falującym srebrno-zielonym połyskiem (pas tekstury przesuwany w `update`, lekko świecący). Tafla jest też wizualną granicą ratunku: wpadnięcie w nią wraca na chwyt.
+- **Prąd:** smugi i drobiny w ParticleContainer (zastępuje `drawCurrent`), płynące wzdłuż +X świata, czyli „w dół” na obróconym ekranie. Szybsze przy wejściu, spokojniejsze w środku.
+- **Scenka wejścia:**
+  - Gdy bohater stoi na półce, prąd zbiera się w wir bąbelków.
+  - Na czas obrotu kamery prąd przyspiesza i rysuje łuk, a winieta się przyciemnia.
+  - Po obrocie prąd uspokaja się i pada uderzenie.
+  - **Pieczęć rzeki** to osuwisko skał, które zsuwa się za bohaterem (`DoorArt`, styl `slide`: bryły skalne zamiast płyty).
+- **Wyjście:** prąd słabnie i rozprasza się, a obrót kamery wraca do pionu.
+
+### 3.6. Drabina i cisza
+
+- **Cisza:** wszystkie światła gasną, a w oddali, na warstwie paralaksy ×0,35, przesuwa się **sylwetka mureny** z jednym zielonym błyskiem oka. To zapowiedź finału, bez napisu.
+
+### 3.7. Wrak
+
+| Element | Oprawa | Animacja |
+| :-- | :-- | :-- |
+| Pokłady, ściany, schody | Kadłub (§3.1), napisy szablonowe pokładów, drabinki | — |
+| Lampy awaryjne | Klosz z kratką, bursztyn / czerwień (lampy z `LevelDef.lights`) | Nieregularne mruganie (design §3, wyłączane przy mniej ruchu), przy wstrząsie migają wszystkie |
+| Hak dźwigu | Hak + łańcuch `MeshRope` | Wahadło z logiki, łańcuch napina się i luzuje |
+| Koło zaworu | Koło z ośmioma szprychami, bursztynowa lampka-cel | Obrót przy trzymaniu, rura od koła do drzwi rozjaśnia się falą przy otwarciu |
+| Grodzie (zwykłe i na cyklu) | `TrenchDoorArt`: gruba gródź z kołem, lampa ostrzegawcza | Lampa świeci na żółto w `telegraph` i na czerwono w `active`, z hukiem i pyłem przy zatrzaśnięciu |
+| Równonóg | Segmentowany pancerz (7 segmentów), nogi, czułki | Fala kroków nóg, zwinięcie w kulkę po nadepnięciu (ogłuszenie) i rozwinięcie, ucieczka po błysku |
+| Kładki pękające | Deski / blacha | Jak w §3.2 |
+| Stoły mesy | Stoły i ławy | Zsuwanie przy wstrząsie (stan z logiki) |
+| Okna mostka | `BreakableGlass` w kadłubie | Pęknięcia po 1. uderzeniu, rozprysk po 2. |
+| Dziennik kapitana | Książka na biurku, słaby złoty blask | Unoszenie się kartek przy znalezieniu i napis sekretu |
+| Wstrząs (murena) | Pył i drobiny rdzy z sufitu | Ostrzeżenie: sypie się pył (już w logice), potem uderzenie, drgania, migające lampy |
+| Spadający złom | Fragment blachy, kamień | Obrót podczas spadku, ostrzeżenie nad ciemnością (design §2.3) |
+
+### 3.8. Murena i maszt
+
+- **`MorayRig`:**
+  - Ciało to `MeshRope` (ok. 24 punkty) z teksturą segmentu: ciemnozielona skóra, cętki, a wzdłuż grzbietu linia bioluminescencji, po której przebiega fala światła.
+  - Głowa i szczęka to osobne sprite'y (zęby świecą w otwartej paszczy). Oko to świecący sprite z mrugnięciem.
+  - Rig przyjmuje tor (punkty) i fazę fali, więc posłuży scenkom i sekcji 3.
+- **Scenki** (`MorayCutsceneView` → art):
+  - **oko** za bulajem: źrenica śledzi bohatera;
+  - **przelot**: cielsko przesuwa się za kadłubem, widoczne w szparach;
+  - **owinięcie** wokół podstawy masztu;
+  - **obrót** w stronę bohatera po finale.
+- **Maszt:** drąg, poprzeczki, olinowanie (`MeshRope`, luzuje się przy przechyle), bandera w strzępach.
+  - Przechył i uderzenie idą z logiki. Przy uderzeniu: pył, odłamki skały, zgięcie relingu.
+  - **Outro:** wrak zsuwa się w dół (jest w logice); dodajemy smugę osadu i gasnące lampy wraku.
+
+### 3.9. Efekty (`TrenchFx`, pula cząsteczek `WorldVfx`)
+
+- **Atrament:**
+  - Błysk ma w Poziomie 2 promień 220 px (z gry), a rozszerzenie trwa 0,15 s.
+  - Na krawędzi błysku biegnie turkusowy pierścień.
+  - Zostaje świecący kleks, który gaśnie przez 2,5 s.
+- **Parzenie** (meduza): magentowe iskierki na bohaterze (0,25 s).
+- **Ugryzienie** (ryba, murena): krótki błysk zębów i bąbelki.
+- **Pęknięcia, pył, odłamki** wzdłuż kierunku grawitacji.
+- **Bąbelki otoczenia**, w Otchłani rzadkie.
+- **Śnieg morski** na całym poziomie, w rzece porwany przez prąd.
+
+### 3.10. UI
+
+- **HUD:** bez zmian. Ramka pigułki dostaje subtelny turkusowy rant (design §7).
+- **Kropki trajektorii:** dostają poświatę, żeby były widoczne w najciemniejszych miejscach.
+- **Monit „Obróć telefon”:** zostaje; dopieszczamy tylko ikonę.
+- **Leżący HUD:** na telefonie z blokadą obrotu HUD leży bokiem. Rozwiązanie w pytaniach (§9).
+
+---
+
+## 4. Wydajność (S20 FE, 60 fps)
+
+- **Budżet świateł:** maks. 34 (`MAX_LIGHTS`), jak dziś. Świecenie ciał to sprite'y z addytywnym blendem w jednej warstwie i jednym atlasie, więc nie psuje batchowania.
+- **Bez `Graphics` co klatkę w trybie Docelowa.** Rysunek istnieje tylko w greyboxie, wszystko inne to sprite'y i `MeshRope`.
+- **Culling pasmowy** (`worldBand`) dla każdego widoku. Obiekty poza pasmem mają `visible = false`.
+- **Cząsteczki:** śnieg ≤ 120, prąd ≤ 80, ławice ≤ 60, efekty z puli `WorldVfx`.
+- **Atlas:** jeden atlas Poziomu 2 (pieczony w `preload.ts`), tła osobno. Tekstury Poziomu 1 zwalniane przy wejściu (`releaseAll`).
+- **Pomiar:** `npm run perf` dostaje scenariusz Poziomu 2 (Otchłań, rzeka z obrotem, wstrząsy we wraku). Mierzymy pomiar bazowy greyboxu przed oprawą (Etap A) i po każdym etapie.
+
+---
+
+## 5. Studio, Playground, testy
+
+- **`studio.ts`:**
+  - **Kadry tła:** Ogród, Ławica, Komin, Rzeka (obrócona), Wrak, Pokład.
+  - **Animacje:** meduza (też bokiem), ryby po błysku, fala drabiny, kontener tonie, kładka pęka, równonóg (chód, zwinięcie), koło i gródź, wstrząs, scenki mureny, maszt, wejście do rzeki z obrotem.
+  - **Paleta:** z `trenchPalette`.
+- **Rysunki SVG (plan 06):** każdy nowy klucz działa od razu z pipeline’em `assets/drawn/`. Pilot rysunków w Etapie I.
+- **Playtesty:** po każdym etapie jeden wpis `stage` (oba tryby) na liście Poziomu 2: co oglądać i co zgłosić, prostym językiem.
+- **Testy jednostkowe:** kontrasty palety (jak `labPalette.test`), czyste funkcje widoków (np. punkty `MeshRope`, wybór materiału per strefa, paralaksa z obrotem).
+
+---
+
+## 6. Etapy
+
+Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchłań). Po każdym etapie: typecheck, testy, smoke Studia, wpis na liście testów, merge.
+
+### Etap A — Fundament
+- [ ] **A1** Pomiar bazowy wydajności Poziomu 2 (scenariusz w `npm run perf`).
+- [ ] **A2** `trenchPalette.ts` + test kontrastów; tokeny z §3.
+- [ ] **A3** Kontrakt `WorldArt` w `render/contracts/`, montaż w `ArtHost`, rejestracja greyboxów Poziomu 2 w `ViewSlots`.
+- [ ] **A4** `preload.ts`, `studio.ts` (szkielet), wpis w `index.ts`; grupy tekstur w `studioKit` (`GROUP_LABELS`).
+- [ ] **A5** Warstwa świecenia nad ciemnością + `EdgeContourView` (kontur „nigdy czarny ekran”) + ślad po błysku na tych samych pasach.
+
+### Etap B — Powierzchnie
+- [ ] **B1** Bazalt (`SAFE_STICKY`) i obsydian (`NON_STICKY`), moduły rozbijające ściany.
+- [ ] **B2** Kadłub wraku: blachy, nity, pąkle; materiał per strefa.
+- [ ] **B3** Napisy, wręgi, bulaje, rury jako tekstury (`DecalsView` → art).
+- [ ] **B4** Iglice ławicy, występy komina, półki rzeki (charakterystyczne bryły).
+
+### Etap C — Tła i atmosfera
+- [ ] **C1** Gradient wody per odcinek (płynne przejścia po Y).
+- [ ] **C2** Paralaksa 3 warstwy per odcinek (sylwetki skał, dalekie wraki, światełka ryb, sylwetka stacji na starcie).
+- [ ] **C3** Śnieg morski i prąd rzeki (ParticleContainer); paralaksa i cząsteczki poprawne po obrocie.
+
+### Etap D — Otchłań: żywe platformy
+- [ ] **D1** Wielka i mała meduza (kapelusz, czułki `MeshRope`, świecenie), też bokiem.
+- [ ] **D2** Kontenery, ławice rybek.
+- [ ] **D3** Ryby z lampkami (ciało, zęby, wabik, reakcja na błysk).
+- [ ] **D4** Żywa drabina (łodyga, węzły, fala światła).
+- [ ] **D5** Kładki pękające (rysy, odłamki wzdłuż grawitacji).
+
+### Etap E — Komin i rzeka
+- [ ] **E1** Żyły minerałów w kominie, pył spadający.
+- [ ] **E2** Tafla solanki, brzeg rzeki.
+- [ ] **E3** Scenka wejścia (wir, prąd w czasie obrotu, osuwisko-pieczęć) i wyjścia.
+- [ ] **E4** Sylwetka mureny w ciszy.
+
+### Etap F — Wrak
+- [ ] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs).
+- [ ] **F2** Haki z łańcuchem, koło zaworu z rurą-podpowiedzią, grodzie (`TrenchDoorArt`).
+- [ ] **F3** Równonogi (chód, zwinięcie, ucieczka).
+- [ ] **F4** Mesa, schody, kładki, okna mostka, dziennik kapitana.
+- [ ] **F5** Wstrząsy: pył, drobiny, migające lampy; spadający złom.
+
+### Etap G — Murena i maszt
+- [ ] **G1** `MorayRig` (ciało, głowa, szczęka, oko, fala światła).
+- [ ] **G2** Scenki: oko, przelot, owinięcie, obrót.
+- [ ] **G3** Maszt z olinowaniem, uderzenie w skałę, outro wraku.
+
+### Etap H — Efekty i dopieszczenie
+- [ ] **H1** Atrament w Poziomie 2 (pierścień, kleks), parzenie, ugryzienie.
+- [ ] **H2** HUD: rant pigułki, poświata trajektorii.
+- [ ] **H3** Mniej ruchu, przegląd wszystkich animacji w Studio.
+
+### Etap I — Rysunki SVG (pipeline z planu 06)
+- [ ] **I1** Pilot: kapelusz meduzy, kontener, ryba z lampką, blacha kadłuba, bazalt. Ocena na telefonie.
+- [ ] **I2** Po zatwierdzeniu stylu: reszta kluczy według listy ze Studia.
+
+### Etap J — Wydajność i playtest
+- [ ] **J1** Pomiar po oprawie vs bazowy (A1), optymalizacje.
+- [ ] **J2** Playtest `stage` całego poziomu na telefonie (oba tryby), poprawki.
+
+---
+
+## 7. Ryzyka
+
+| Ryzyko | Co robimy |
+| :-- | :-- |
+| Ciemność zjada oprawę („po co rysować, skoro nic nie widać”) | Zasada dwóch warstw (§1.1): świecenie i kontur widać zawsze, ciało w świetle. Ewentualnie lekkie rozjaśnienie w trybie Docelowa (pytanie 2) |
+| Obrót w rzece psuje tła i efekty | Paralaksa i cząsteczki w kontenerze świata, ruch liczony wzdłuż grawitacji; kadr „Rzeka obrócona” w Studio |
+| Wydajność: maska ciemności + addytywne świecenie + cząsteczki | Jeden atlas, bez `Graphics` w trybie Docelowa, limity cząsteczek, pomiar po każdym etapie |
+| Murena jako `MeshRope` wygląda „gumowo” | Segmenty z teksturą o wyraźnych cętkach, fala opóźniona od głowy do ogona; ocena w Studio przed scenkami |
+| Design opisuje starą trasę | Mapowanie w §3; design zaktualizujemy po akceptacji planu |
+
+---
+
+## 8. Kolejność względem reszty
+
+- **Sekcja 3** (Legowisko mureny) czeka. Gdy powstanie jej mechanika, oprawa dostanie `MorayRig` i podpis światła z designu (kanion, prześwit błękitu u góry).
+- **Rysunki Poziomu 1** (plan 06, pilot P6) idą niezależnie. Styl zatwierdzony tam przenosimy tutaj w Etapie I.
+
+---
+
+## 9. Pytania do akceptacji
+
+1. **Klimat Otchłani:** ma być **piękna** (dużo kolorowej bioluminescencji, meduzy jak lampiony) czy **straszna** (prawie nic, światła rzadkie)? *Rekomendacja:* piękna w Otchłani, straszna we Wraku, bo kontrast między odcinkami.
+2. **Ile widać w trybie Docelowa:** zostawiamy ciemność jak w grze (0,95–0,97) i pokazujemy oprawę tylko w świetle i konturach, czy w trybie Docelowa ciemność jest odrobinę lżejsza (ok. 0,9), żeby było widać więcej rysunku? *Rekomendacja:* zostawić, ale z konturem krawędzi i świecącym tłem.
+3. **Kolejność:** od Otchłani (D–E), czy najpierw Wrak (F)? *Rekomendacja:* Otchłań — gracz widzi ją pierwszą.
+4. **Rysunki SVG:** najpierw cała oprawa w kodzie, a rysunki dopiero na koniec (jak w Poziomie 1), czy pilot rysunków wcześniej, zaraz po meduzach (po Etapie D)? *Rekomendacja:* pilot po Etapie D.
+5. **HUD na zablokowanym telefonie w rzece:** HUD leży bokiem. Obracamy też HUD na czas rzeki, czy zostawiamy (rzeka jest krótka)? *Rekomendacja:* obrócić tylko licznik głębokości i serca do rogu, który po obrocie jest „górą”.
+
+---
+
+## 10. Poza zakresem
+
+- Dźwięk i muzyka Poziomu 2 (osobny plan, wzorem planu 03 §3.8).
+- Mechanika sekcji 3 (Legowisko mureny).
+- Przejście Etap 2 → Etap 3 (design animacji §4) — razem z sekcją 3.
