@@ -72,6 +72,8 @@ export type ScriptAction =
   | { type: 'quakes'; on: boolean; now?: boolean }
   /** Level 2: the mast starts to lean (the finale of the wreck). */
   | { type: 'mast' }
+  /** Level 2: the probe of the depths comes for the hero on the ledge and carries them away (finale). */
+  | { type: 'rescue' }
   /**
    * Level 2's river (plan 10): gravity turns sideways (+X) or back down; replayed on restarts. With
    * `drop` the hero lets go of what they hold and falls to the shelf now beneath them (not on a restart).
@@ -147,6 +149,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'timer',
   'cameraPan',
   'moray',
+  'rescue',
 ]);
 
 interface PendingStep {

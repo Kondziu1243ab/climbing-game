@@ -51,9 +51,9 @@ describe('Quakes', () => {
 });
 
 describe('FallingMast', () => {
-  const def = { id: 'm', base: { x: 330, y: 0 }, length: 900, leanDeg: -17, yards: [{ at: 500, half: 60 }], leanS: 4, slideS: 2, slide: 1000 };
+  const def = { id: 'm', base: { x: 330, y: 0 }, length: 900, leanDeg: -17, yards: [{ at: 500, half: 60 }], leanS: 4 };
 
-  it('stands until started, leans toward the wall, strikes, slides away', () => {
+  it('stands until started, leans toward the wall, strikes it and stays there', () => {
     const m = new FallingMast(def);
     expect(m.update(1)).toBeNull();
     expect(m.tip.x).toBeCloseTo(330);
@@ -61,10 +61,12 @@ describe('FallingMast', () => {
     let event: string | null = null;
     for (let t = 0; t < 4.05 && !event; t += 0.05) event = m.update(0.05);
     expect(event).toBe('strike');
+    expect(m.state).toBe('down');
     expect(m.tip.x).toBeLessThan(330 - 250);
-    for (let t = 0; t < 2.1 && event !== 'gone'; t += 0.05) event = m.update(0.05);
-    expect(event).toBe('gone');
-    expect(m.colliders.every((c) => !c.enabled)).toBe(true);
+    const tip = { ...m.tip };
+    for (let t = 0; t < 5; t += 0.05) expect(m.update(0.05)).toBeNull();
+    expect(m.tip).toEqual(tip);
+    expect(m.colliders.every((c) => c.enabled)).toBe(true);
   });
 
   it('carries a point on it along the lean', () => {

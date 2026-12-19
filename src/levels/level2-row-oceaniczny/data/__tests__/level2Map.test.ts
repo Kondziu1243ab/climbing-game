@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { depthAtY } from '../../../../game/level/depthMapping';
 import { validateLevel } from '../../../../game/level/levelValidation';
-import { ABYSS_START, BAY, BRIDGE_WINDOWS, CHIMNEY, RIVER, CANYON_LEDGE, ESCAPE_Y, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
+import { ABYSS_START, BAY, BRIDGE_WINDOWS, CHIMNEY, RIVER, CANYON_LEDGE, LEDGE_PERCH, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
 import { LEVEL2 as MAP } from '../level2Script';
 
 describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
@@ -91,8 +91,11 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     expect(BRIDGE_WINDOWS.y).toBeGreaterThan(MAIN_DECK - 1);
     expect(MAP.mast?.base).toEqual(MAST_BASE);
     expect(MAST_FALL_Y).toBeLessThan(MAIN_DECK);
-    expect(MAP.mast!.safeY).toBeLessThan(MAST_FALL_Y);
-    expect(ESCAPE_Y).toBeLessThan(CANYON_LEDGE.y);
+    // The perch rect covers the ledge and the wall above it, but not the leaned mast's tip below.
+    expect(LEDGE_PERCH.y).toBeLessThan(CANYON_LEDGE.y);
+    expect(LEDGE_PERCH.y + LEDGE_PERCH.h).toBeGreaterThan(CANYON_LEDGE.y + CANYON_LEDGE.h);
+    expect(LEDGE_PERCH.y + LEDGE_PERCH.h).toBeLessThan(MAIN_DECK - MAP.mast!.length * 0.9);
+    expect(MAP.rescue?.hover.y).toBeGreaterThan(CANYON_LEDGE.y);
     const ids = (MAP.script ?? []).map((s) => s.id);
     expect(ids).toEqual(expect.arrayContaining(['intro', 'moray-eye', 'mast-fall', 'escape']));
     // No countdown timer any more: the quakes replace it.

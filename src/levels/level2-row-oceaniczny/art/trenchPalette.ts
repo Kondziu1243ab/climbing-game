@@ -48,6 +48,19 @@ export const LIGHT_CODE = {
   probe: 0xdff3ff,
 } as const;
 
+/** The finale (probe and reef): the colours of the first warmth after the long dark. */
+export const RESCUE_ART = {
+  /** Hull of the probe (tinted white piece), thruster glow, its lamp and beam. */
+  body: 0x8fa8bc,
+  thruster: 0x7fe8ff,
+  lamp: 0xdff3ff,
+  /** Reef: sunlit haze behind it, the rock, and the corals (the last one a deep violet). */
+  haze: 0x7ff0e0,
+  rock: 0x0f3f4d,
+  rockLit: 0x1c7a86,
+  corals: [0xff7a8a, 0xffa24a, 0xffd36b, 0x38e0c8, 0xc58bff] as readonly number[],
+} as const;
+
 /** World px over which one zone's look fades into the next. */
 export const ZONE_BLEND_PX = 500;
 

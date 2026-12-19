@@ -22,6 +22,8 @@ export interface TrenchBackdropTextures {
   chain: Texture;
   /** The explorer of the depths: a small probe with a lamp, lamp at the right end. */
   probe: Texture;
+  /** The same probe, large, for the finale: it carries the hero away (lamp at the right end). */
+  rescue: Texture;
   /** A far, tiny fish. */
   fish: Texture;
   /** Soft glow, for far lights and snow. */
@@ -98,6 +100,21 @@ function probe(): Graphics {
   return g;
 }
 
+function rescueProbe(): Graphics {
+  // A fat rounded body with a flat back to sit on, a lamp dome at the right end, a fin, two thrusters.
+  const g = new Graphics();
+  g.roundRect(-62, -22, 124, 44, 20).fill({ color: W, alpha: 0.9 });
+  g.roundRect(-58, 4, 116, 14, 7).fill({ color: W, alpha: 0.35 });
+  g.rect(-44, -26, 66, 6).fill({ color: W, alpha: 0.7 });
+  g.rect(-12, -22, 6, 44).fill({ color: W, alpha: 0.45 });
+  g.poly([-56, -22, -74, -40, -40, -22]).fill({ color: W, alpha: 0.75 });
+  g.rect(-76, -14, 14, 9).fill({ color: W, alpha: 0.6 });
+  g.rect(-76, 5, 14, 9).fill({ color: W, alpha: 0.6 });
+  g.circle(46, -2, 15).fill({ color: W, alpha: 0.55 });
+  g.circle(54, 0, 8).fill({ color: W });
+  return g;
+}
+
 function fish(): Graphics {
   const g = new Graphics();
   g.poly([-5, 0, 0, -2.5, 5, 0, 0, 2.5]).fill({ color: W });
@@ -120,6 +137,7 @@ export function trenchBackdropTextures(factory: TextureFactory): TrenchBackdropT
     { key: 'trench/rib', build: ribs, frame: new Rectangle(-122, -44, 244, 168) },
     { key: 'trench/chain', build: chain, frame: new Rectangle(-4, -131, 8, 266) },
     { key: 'trench/probe', build: probe, frame: new Rectangle(-16, -6, 32, 12) },
+    { key: 'trench/rescue', build: rescueProbe, frame: new Rectangle(-80, -42, 160, 84) },
     { key: 'trench/fish', build: fish, frame: new Rectangle(-10, -4, 20, 8) },
     { key: 'trench/soft', build: soft, frame: new Rectangle(-33, -33, 66, 66) },
   ]);
@@ -132,6 +150,7 @@ export function trenchBackdropTextures(factory: TextureFactory): TrenchBackdropT
     rib: get('rib'),
     chain: get('chain'),
     probe: get('probe'),
+    rescue: get('rescue'),
     fish: get('fish'),
     soft: get('soft'),
   };

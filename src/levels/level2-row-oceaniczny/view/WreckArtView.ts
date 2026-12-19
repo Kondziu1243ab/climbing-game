@@ -218,7 +218,7 @@ export class WreckArtView {
     if (!m || !parts) return;
     const base = m.point(0);
     const tip = m.tip;
-    const visible = m.state !== 'gone' && inBand(band, Math.min(base.y, tip.y) - 60, Math.max(base.y, tip.y) + 60);
+    const visible = inBand(band, Math.min(base.y, tip.y) - 60, Math.max(base.y, tip.y) + 60);
     parts.pole.visible = visible;
     parts.yards.forEach((y) => (y.visible = visible));
     parts.rig.forEach((r) => (r.visible = visible));

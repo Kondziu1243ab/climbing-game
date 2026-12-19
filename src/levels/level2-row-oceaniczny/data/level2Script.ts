@@ -20,10 +20,10 @@ import {
   CREW_FLOOR,
   DECK_BILGE,
   ENGINE_TOP,
-  ESCAPE_Y,
   FLASH_TIP_AT,
   JUNCTION_FLOOR,
   KEEL_Y,
+  LEDGE_PERCH,
   LEVEL2_MAP,
   MAIN_DECK,
   MAST_BASE,
@@ -31,6 +31,9 @@ import {
   MESS_FLOOR,
   MORAY_EYE_Y,
   PORTHOLE_ROW,
+  RESCUE,
+  RESCUE_START_AT,
+  RESCUE_TOTAL_S,
   SILENCE_Y,
   STAIRS_FLOOR,
 } from './level2Map';
@@ -40,8 +43,9 @@ import {
  * shoal, the chimney and the river, where the current turns the world on its side — up to the keel
  * of the wreck, through the ship deck by deck; past the bulkhead door the
  * moray shows itself in the portholes and starts striking the hull (quakes, no timer). On the
- * main deck it coils round the mast — no warning, the hero has to notice and run. Triggers are
- * listed bottom → top.
+ * main deck it coils round the mast — no warning: the mast leans against the canyon wall and the
+ * hero jumps from its tip to a small ledge, where the probe of the depths comes for them. Triggers
+ * are listed bottom → top.
  */
 
 export const LEVEL2_SCRIPT: ScriptTrigger[] = [
@@ -228,6 +232,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   { id: 'bridge-windows', when: { kind: 'signal', name: 'glass:bridge-windows' }, steps: [{ type: 'shake', amount: 4 }, { type: 'sfx', sound: 'section_sting' }] },
 
   // The main deck: open water. Halfway up the mast the moray coils round its foot — no words.
+  // The mast leans against the canyon wall and stays: from its tip, jump to the small ledge.
   { id: 'deck-enter', when: { kind: 'above', y: MAIN_DECK - 60 }, steps: [{ type: 'zoom', to: 0.85, duration: 1.5 }] },
   {
     id: 'mast-fall',
@@ -244,17 +249,26 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   { id: 'mast-strike', when: { kind: 'signal', name: 'mastStrike' }, steps: [{ type: 'shake', amount: 9 }, { type: 'sfx', sound: 'bulkhead_slam' }, { type: 'flicker' }] },
 
-  // On the canyon ledge: the wreck is gone; the moray turns toward the hero (section 3 next).
+  // On the ledge: the probe of the depths — the little light seen far away all along — glides in, the
+  // hero hops onto its back, the camera pulls back to show the wreck in the crevice and the probe rises
+  // with its lamp lit; far above, the coral reef glows. Then the level is complete.
   {
     id: 'escape',
-    when: { kind: 'above', y: ESCAPE_Y },
+    when: { kind: 'perched', rect: LEDGE_PERCH },
     steps: [
       { type: 'controls', locked: true },
-      { type: 'moray', look: 'turn', at0: { x: 260, y: ESCAPE_Y + 380 }, duration: 3 },
-      { type: 'zoom', to: 0.75, duration: 2.2, at: 0.3 },
-      { type: 'outro', duration: 3.2, at: 0.3 },
-      { type: 'darkness', to: 1.1, duration: 2.5, at: 1.2 },
-      { type: 'complete', at: 4.2 },
+      { type: 'zoom', to: 0.6, duration: 3, at: 0.2 },
+      { type: 'darkness', to: 0.75, duration: 3, at: 0.8 },
+      { type: 'rescue', at: RESCUE_START_AT },
+      { type: 'sfx', sound: 'section_sting', at: RESCUE_START_AT },
+      { type: 'sfx', sound: 'platform_start', at: RESCUE_START_AT + 1.6 },
+      // The hop onto its back, then the wide shot: the wreck far below, the probe climbing.
+      { type: 'sfx', sound: 'attach_suction', at: RESCUE_START_AT + 3.9 },
+      { type: 'zoom', to: 0.26, duration: 2.6, at: RESCUE_START_AT + 3.9 },
+      { type: 'cameraPan', target: { x: 225, y: RESCUE.hover.y + 700 }, duration: 2.6, hold: 9, at: RESCUE_START_AT + 3.9 },
+      { type: 'darkness', to: 0.4, duration: 5, at: RESCUE_START_AT + 3.9 },
+      { type: 'fade', duration: 1.6, at: RESCUE_START_AT + RESCUE_TOTAL_S - 1.8 },
+      { type: 'complete', at: RESCUE_START_AT + RESCUE_TOTAL_S + 0.1 },
     ],
   },
 ];

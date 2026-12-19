@@ -20,6 +20,7 @@ import type { ValveWheelDef } from '../wreck/ValveWheel';
 import type { IsopodDef } from '../wreck/Isopod';
 import type { CrumbleFloorDef } from '../wreck/CrumbleFloor';
 import type { FallingMastDef } from '../wreck/FallingMast';
+import type { RescueDef } from '../wreck/RescueRide';
 import type { QuakeDef } from '../wreck/Quakes';
 import type { GiantJellyDef } from '../abyss/GiantJelly';
 import type { SinkingCrateDef } from '../abyss/SinkingCrate';
@@ -45,7 +46,7 @@ export interface SolidDef {
 }
 
 export type { GiantJellyDef, LureShoalDef, SinkingCrateDef, SiphonophoreDef };
-export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
+export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, RescueDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
 
 /** A hidden collectible (plan 09: the captain's log): counted on the level summary and saved. */
 export interface SecretDef {
@@ -204,11 +205,10 @@ export interface LevelDef {
   crumbles?: CrumbleFloorDef[];
   /** Level 2, the wreck: rhythm of the moray's strikes (started and stopped by the script). */
   quake?: QuakeDef;
-  /** Level 2, the finale of the wreck: the mast that leans to the canyon wall and slides away. */
-  mast?: FallingMastDef & {
-    /** Whoever is below this Y (still on the wreck) when the slide ends is lost. */
-    safeY: number;
-  };
+  /** Level 2, the finale of the wreck: the mast that leans against the canyon wall (a bridge to the ledge). */
+  mast?: FallingMastDef;
+  /** Level 2, the finale: the probe that carries the hero away from the ledge (plan 10 §3.11). */
+  rescue?: RescueDef;
   /** Hidden collectibles (the captain's log). */
   secrets?: SecretDef[];
   /** Decoration: labels, ribs, portholes, pipes. */

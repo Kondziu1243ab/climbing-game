@@ -22,6 +22,7 @@ import type {
 } from '../../../game/level/LevelDef';
 import type { BreakableGlassDef } from '../../../game/hazards/BreakableGlass';
 import type { MovingPlatformDef } from '../../../game/hazards/MovingPlatform';
+import type { RescueDef } from '../../../game/wreck/RescueRide';
 import { TRENCH_CONSTANTS as T } from '../../../game/hazards/trenchConstants';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
@@ -44,7 +45,9 @@ import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
  *   A: crew decks — the moray's eye in the portholes, then its strikes (quakes): the mess with
  *      sliding tables, the stairwell whose stairs collapse (the way round goes through a window and
  *      a cabin), a corridor of bulkheads closing in rhythm, tilted cabins, the bridge windows;
- *   the main deck and the mast: it leans to the canyon wall and the wreck slides into the abyss.
+ *   the main deck and the mast: it leans against the canyon wall; from its tip the hero jumps to a
+ *   small ledge in the rock (a miss is a fall into the abyss), where the probe of the depths comes
+ *   for them and carries them up toward the reef.
  *
  * World X: 0..450, Y grows downward, the climb goes toward negative Y.
  */
@@ -642,16 +645,34 @@ export const BRIDGE_WINDOWS = rect(160, DECK_BRIDGE_ROOF - DECK, 130, DECK);
 
 // --- The main deck and the mast (MAIN_DECK → LEVEL_TOP) -----------------------------------------
 // Open water above, smooth canyon rock on both sides. The only way up is the mast. Halfway up the
-// moray coils round its foot: it leans toward the canyon wall, strikes it, and the wreck slides
-// away into the abyss. Ride the lean and jump to the ledge on the wall before the slide ends.
+// moray coils round its foot: the mast leans toward the canyon wall and strikes it, and stays there.
+// Climb to its tip and jump to the small ledge on the wall: a miss means a long fall (the run is lost).
 
 export const MAST_BASE: Vec2 = { x: 380, y: MAIN_DECK };
-/** The ledge on the canyon wall: out of reach from the standing mast, in reach once it leans. */
+/** The small ledge on the canyon wall: out of reach from the standing mast, in reach once it leans. */
 export const CANYON_LEDGE = rect(0, -13100, 70, 24);
 /** Climbing above this (yard 2) starts the mast's fall. */
 export const MAST_FALL_Y = MAIN_DECK - 500;
-/** Above the ledge: the wreck is gone, the section ends. */
-export const ESCAPE_Y = CANYON_LEDGE.y - 30;
+/** Holding on anywhere here (the ledge, or the wall above it) calls the probe: the section ends. */
+export const LEDGE_PERCH = rect(CANYON_LEDGE.x - 20, LEVEL_TOP - 300, CANYON_LEDGE.w + 60, CANYON_LEDGE.y + CANYON_LEDGE.h + 44 - (LEVEL_TOP - 300));
+/**
+ * The probe of the depths (the explorer seen in the far background of the whole level): it glides in
+ * from the right to the ledge, the hero hops onto its back and it carries them up toward the reef.
+ */
+export const RESCUE: RescueDef = {
+  start: { x: 660, y: CANYON_LEDGE.y - 90 },
+  hover: { x: 165, y: CANYON_LEDGE.y + 18 },
+  rise: 1900,
+  driftX: 235,
+  approachS: 3,
+  hopS: 0.9,
+  rideS: 8.5,
+};
+/** Seconds of the whole rescue ride (approach, hop, ride up) and when it starts in the script. */
+export const RESCUE_START_AT = 0.6;
+export const RESCUE_TOTAL_S = (RESCUE.approachS ?? 3) + (RESCUE.hopS ?? 0.9) + (RESCUE.rideS ?? 8.5);
+/** The coral reef far above the end of the ride (it glows in the distance while the probe rises). */
+export const REEF_Y = LEVEL_TOP - 2300;
 /** Hatch over the broken bridge windows: it caves in when the mast starts to fall (no way back). */
 const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 {
@@ -780,10 +801,9 @@ export const LEVEL2_MAP: LevelDef = {
       { at: 930, half: 40 },
     ],
     leanS: 4.6,
-    slideS: 2,
-    slide: 1600,
-    safeY: CANYON_LEDGE.y - 2,
+    failFall: 360,
   },
+  rescue: RESCUE,
   secrets: [{ id: 'captain-log', x: CAPTAIN_LOG.x, y: CAPTAIN_LOG.y }],
   abyss: [
     // Open water: the garden and the shoal; the ladder under the wreck (from the river's exit).

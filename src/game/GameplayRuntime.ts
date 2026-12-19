@@ -33,6 +33,7 @@ import { ValveWheel } from './wreck/ValveWheel';
 import type { Isopod } from './wreck/Isopod';
 import { CrumbleFloor } from './wreck/CrumbleFloor';
 import { FallingMast } from './wreck/FallingMast';
+import { RescueRide } from './wreck/RescueRide';
 import { DEFAULT_QUAKE, Quakes } from './wreck/Quakes';
 import { GiantJelly } from './abyss/GiantJelly';
 import { SinkingCrate } from './abyss/SinkingCrate';
@@ -42,7 +43,7 @@ import { LureShoal } from './abyss/LureShoal';
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed';
+export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'fell';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -63,7 +64,7 @@ export interface RuntimeEvents {
   crumbleFell?(floor: CrumbleFloor): void;
   /** The moray struck the wreck (a quake). */
   quake?(): void;
-  /** The mast struck the canyon wall (the wreck starts to slide away). */
+  /** The mast struck the canyon wall and stays leaning against it. */
   mastStrike?(): void;
   /** A secret was found. */
   secret?(id: string): void;
@@ -157,6 +158,10 @@ export class GameplayRuntime {
   public readonly crumbles: CrumbleFloor[] = [];
   public readonly quakes: Quakes | null = null;
   public readonly mast: FallingMast | null = null;
+  /** The finale: the probe carries the hero away (null while it is not running or in other levels). */
+  public readonly rescue: RescueRide | null = null;
+  /** Height of the last hold while the mast leans (a fall far below it loses the run). */
+  private mastHoldY: number | null = null;
   /** Level 2, the Abyss: living platforms. */
   public readonly giantJellies: GiantJelly[] = [];
   public readonly crates: SinkingCrate[] = [];
@@ -304,6 +309,12 @@ export class GameplayRuntime {
     // The script runs on real time (cutscenes are not slowed by aim slow-motion or hitstop).
     this.script?.update(dt, player.body.position, player.body.state === 'ATTACHED');
 
+    // The finale ride: the hero is carried by the scene, nothing else is simulated.
+    if (this.rescue?.active) {
+      this.updateRescue(dt);
+      return;
+    }
+
     if (worldDt <= 0) return;
     if (!this.finished && !this.controlsLocked) this.runTime += worldDt;
 
@@ -432,6 +443,8 @@ export class GameplayRuntime {
     this.lastHold = null;
     this.quakes?.reset();
     this.mast?.reset();
+    this.rescue?.reset();
+    this.mastHoldY = null;
     this.timer = null;
     this.trench?.reset();
     this.stingLeft = 0;
@@ -647,6 +660,7 @@ export class GameplayRuntime {
       (this as { mast: FallingMast | null }).mast = mast;
       for (const c of mast.colliders) this.physics.addCollider(c);
     }
+    if (level.rescue) (this as { rescue: RescueRide | null }).rescue = new RescueRide(level.rescue, C.PLAYER_PHYSICS_R);
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
       this.platforms.push(platform);
@@ -810,7 +824,7 @@ export class GameplayRuntime {
     return true;
   }
 
-  /** The mast leans and slides; a hero hanging on it rides along (turned with it). */
+  /** The mast leans and settles against the canyon wall; a hero hanging on it rides along (turned with it). */
   private updateMast(dt: number): void {
     const mast = this.mast;
     if (!mast) return;
@@ -832,7 +846,39 @@ export class GameplayRuntime {
       this.events.mastStrike?.();
       this.script?.signal('mastStrike');
     }
-    if (event === 'gone' && body.position.y > (this.level.mast?.safeY ?? Infinity)) this.fail('crushed');
+    // Once it leans there is no way back down: a fall far below the last hold (a missed jump to
+    // the ledge) loses the run.
+    if (mast.state === 'standing') {
+      this.mastHoldY = null;
+    } else if (body.state === 'ATTACHED') {
+      this.mastHoldY = body.position.y;
+    } else if (this.mastHoldY !== null && body.position.y - this.mastHoldY > (mast.def.failFall ?? 360)) {
+      this.fail('fell');
+    }
+  }
+
+  /** The probe's ride (script `rescue`): the hero follows it, hopping on first. */
+  private updateRescue(dt: number): void {
+    const ride = this.rescue!;
+    const body = this.player.body;
+    ride.update(dt);
+    // The world goes on (the darkness eases, the lights breathe) while the probe carries the hero.
+    this.trench?.update(dt, dt, body.position);
+    if (ride.phase === 'approach') return;
+    body.position.x = ride.hero.x;
+    body.position.y = ride.hero.y;
+    body.velocity.x = ride.heroVelocity.x;
+    body.velocity.y = ride.heroVelocity.y;
+    body.canAttach = false;
+    this.attachedCollider = null;
+    if (ride.phase === 'hop') {
+      body.state = 'SWIMMING';
+    } else {
+      // Sitting on its back, like on a floor.
+      body.state = 'ATTACHED';
+      body.surfaceNormal.x = ride.heroNormal.x;
+      body.surfaceNormal.y = ride.heroNormal.y;
+    }
   }
 
   /** Cracking floors (standing on one, or a quake) and the moray's strikes. */
@@ -1115,6 +1161,10 @@ export class GameplayRuntime {
         break;
       case 'mast':
         if (!instant) this.mast?.start();
+        break;
+      case 'rescue':
+        // The ride is a finale (never replayed): it starts from where the hero stands.
+        if (!instant) this.rescue?.begin(this.player.body.position);
         break;
       case 'timer':
         if (instant || action.seconds <= 0) this.timer = null;
