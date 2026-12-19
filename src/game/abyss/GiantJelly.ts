@@ -23,6 +23,11 @@ export interface GiantJellyDef {
    * faces −X, the tentacles trail toward +X, and it bobs along X ("up and down" on screen).
    */
   side?: boolean;
+  /**
+   * River jellies (side only): the bell is domed, so a hero clinging on top slowly slides off
+   * toward the nearer end of the bell (px/s at the very rim; half of it at the middle). Default 0.
+   */
+  slide?: number;
 }
 
 export const GIANT_JELLY_TENTACLES = 64;
@@ -42,7 +47,7 @@ export class GiantJelly {
     this.omega = ((Math.PI * 2) / (def.period ?? 6)) * Math.min(1.2, Math.max(0.8, speedMultiplier));
     this.capShape = def.side ? { kind: 'rect', x: 0, y: 0, w: 16, h: this.w } : { kind: 'rect', x: 0, y: 0, w: this.w, h: 16 };
     this.tentShape = def.side
-      ? { kind: 'rect', x: 0, y: 0, w: GIANT_JELLY_TENTACLES, h: this.w * 0.6 }
+      ? { kind: 'rect', x: 0, y: 0, w: GIANT_JELLY_TENTACLES + 10, h: this.w }
       : { kind: 'rect', x: 0, y: 0, w: this.w * 0.6, h: GIANT_JELLY_TENTACLES };
     this.cap = { id: `${id}-cap`, shape: this.capShape, surface: 'SAFE_STICKY', enabled: true };
     this.tentacles = { id: `${id}-tentacles`, shape: this.tentShape, surface: 'HAZARD', enabled: true, tag: 'sting', knockback: { kind: 'sideways' } };
@@ -78,7 +83,8 @@ export class GiantJelly {
       const by = this.def.y + (this.def.sway ?? 0) * Math.sin(a * 0.5);
       this.capShape.x = bx;
       this.capShape.y = by - this.w / 2;
-      this.tentShape.x = bx + 26;
+      // The whole underside stings (not just the tentacles): from the bell's flank to their tips.
+      this.tentShape.x = bx + 16;
       this.tentShape.y = by - this.tentShape.h / 2;
       return;
     }

@@ -686,7 +686,25 @@ export class GameplayRuntime {
     };
     for (const j of this.giantJellies) {
       j.update(dt);
-      if (this.attachedCollider === j.cap) carry(j.delta);
+      if (this.attachedCollider !== j.cap) continue;
+      carry(j.delta);
+      // A domed bell (the river's): the hero slides off toward the nearer end of the bell.
+      const slide = j.def.slide ?? 0;
+      if (slide > 0 && j.def.side && body.state === 'ATTACHED') {
+        const half = j.w / 2;
+        const off = body.position.y - (j.cap.shape.kind === 'rect' ? j.cap.shape.y + half : body.position.y);
+        const dir = off >= 0 ? 1 : -1;
+        const v = slide * (0.5 + 0.5 * Math.min(1, Math.abs(off) / half));
+        body.position.y += dir * v * dt;
+        if (Math.abs(off) > half) {
+          // Off the rim: let go and fall (with a little of the slide's speed), no instant re-grab.
+          body.state = 'SWIMMING';
+          body.velocity.x = 0;
+          body.velocity.y = dir * v;
+          this.player.reattachCooldown = 0.25;
+          this.attachedCollider = null;
+        }
+      }
     }
     for (const c of this.crates) {
       c.update(dt, this.attachedCollider === c.collider);

@@ -240,6 +240,38 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(on('river-exit-seal')).toBe(false);
   });
 
+  it('the river jellies: a hero on top slides off toward the nearer end; the whole underside stings', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-river'));
+    const jelly = r.giantJellies.find((j) => j.def.side)!;
+    expect(jelly.def.slide).toBeGreaterThan(0);
+    // The sting covers the bell's whole width (not just the middle of the tentacles).
+    const tent = jelly.tentacles.shape as { y: number; h: number };
+    expect(tent.h).toBeCloseTo(jelly.w, 5);
+    for (const side of [-1, 1]) {
+      r.restartAtCheckpoint(cp('cp-river'));
+      const body = r.player.body;
+      const cap = jelly.cap.shape as { x: number; y: number; h: number };
+      body.state = 'ATTACHED';
+      body.canAttach = true;
+      body.surfaceNormal.x = -1;
+      body.surfaceNormal.y = 0;
+      body.position.x = cap.x - C.PLAYER_PHYSICS_R;
+      body.position.y = cap.y + cap.h / 2 + side * 20;
+      // Hand the collider to the runtime the way a landing would.
+      (r as unknown as { attachedCollider: unknown }).attachedCollider = jelly.cap;
+      const start = body.position.y - (cap.y + cap.h / 2);
+      steps(r, 0.3);
+      const moved = body.position.y - (jelly.cap.shape as { y: number }).y - cap.h / 2;
+      expect(Math.sign(moved)).toBe(side);
+      expect(Math.abs(moved)).toBeGreaterThan(Math.abs(start));
+      // Past the rim it lets go.
+      steps(r, 3);
+      expect(body.state).not.toBe('ATTACHED');
+    }
+  });
+
   it('the river: sinking toward its floor puts the hero back on the last hold', () => {
     const r = makeRuntime();
     r.respawn();
