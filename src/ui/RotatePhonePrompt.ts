@@ -7,7 +7,7 @@ import { t } from '../i18n';
 const BIG_S = 6;
 
 /**
- * "Turn your phone" (plan 10): while Level 2's river turns gravity sideways and the screen is
+ * "Turn your phone" (plan 10; and back upright after the river): while Level 2's river turns gravity sideways and the screen is
  * still portrait, a phone icon rocks toward landscape with a line of text; after a few seconds it
  * shrinks into a small badge in the corner (some phones keep a locked portrait page even when
  * turned — the river still plays, just sideways). Screen-space, no input.
@@ -20,6 +20,7 @@ export class RotatePhonePrompt extends Container {
   });
   private readonly panel = new Graphics();
   private shownFor = 0;
+  private mode: 'landscape' | 'portrait' | null = null;
   private elapsed = 0;
   private width_ = 1;
   private height_ = 1;
@@ -37,8 +38,15 @@ export class RotatePhonePrompt extends Container {
     this.height_ = height;
   }
 
-  /** Per frame: `wanted` = sideways gravity on a portrait screen. */
-  public update(dt: number, wanted: boolean): void {
+  /**
+   * Per frame: `wanted` = which way to turn the phone — 'landscape' (sideways gravity on a portrait
+   * screen), 'portrait' (the river is over but the screen is still wide) — or null for no prompt.
+   */
+  public update(dt: number, wanted: 'landscape' | 'portrait' | null): void {
+    if (wanted !== this.mode) {
+      this.mode = wanted;
+      this.shownFor = 0;
+    }
     if (!wanted) {
       this.visible = false;
       this.shownFor = 0;
@@ -55,12 +63,12 @@ export class RotatePhonePrompt extends Container {
     this.icon.roundRect(-18, -30, 36, 60, 7).fill({ color: P.panel }).stroke({ width: 3, color: P.accent });
     this.icon.rect(-12, -22, 24, 40).fill({ color: P.accent, alpha: 0.25 });
     this.icon.circle(0, 24, 2.5).fill({ color: P.accent });
-    this.icon.rotation = (rock * Math.PI) / 2;
+    this.icon.rotation = ((wanted === 'landscape' ? rock : 1 - rock) * Math.PI) / 2;
     this.icon.scale.set(s);
     this.panel.clear();
     if (big) {
       this.caption.visible = true;
-      this.caption.text = t('level2_rotate_phone');
+      this.caption.text = t(wanted === 'landscape' ? 'level2_rotate_phone' : 'level2_rotate_back');
       this.icon.position.set(this.width_ / 2, this.height_ * 0.34);
       this.caption.position.set(this.width_ / 2, this.height_ * 0.34 + 46);
       const w = Math.max(this.caption.width, 80) + 40;

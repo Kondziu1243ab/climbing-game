@@ -74,6 +74,27 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     report: 'Które stworzenie wygląda najsłabiej? Czy coś zlewa się z tłem albo jest za jasne?',
   },
   {
+    id: 'level2-river-hard',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Rzeka: trudniejsza (szybkie meduzy, kolczasty spód, zsuwanie z kapelusza) i komunikat po wyjściu',
+    startSection: 0,
+    startCheckpoint: 3,
+    startLabel: 'Półka u wejścia do podwodnej rzeki',
+    steps: [
+      'Przejdź rzekę na boku. Meduz i pękających półek jest teraz więcej, a meduzy pływają szybciej.',
+      'Spróbuj uderzyć w wielką meduzę od spodu (od strony macek, w dowolnym miejscu pod kapeluszem) — za każdym razem tracisz serce.',
+      'Wyląduj na kapeluszu: Oktuś powoli zsuwa się w stronę bliższego brzegu kapelusza (w lewo albo w prawo na ekranie) i spada, jeśli nie skoczysz dalej. Im bliżej brzegu wylądujesz, tym szybciej się zsuwa.',
+      'Na końcu rzeki złap wysoką półkę. Na telefonie trzymanym poziomo po obrocie świata ma się pojawić napis „Rzeka za Tobą — obróć telefon z powrotem pionowo”, a po kilku sekundach zmaleć do ikonki w rogu. Na telefonie trzymanym pionowo napisu nie ma.',
+    ],
+    check: [
+      'Czy rzeka jest teraz wyraźnie trudniejsza i dłuższa w graniu, ale nadal uczciwa (da się przejść bez frustracji)?',
+      'Czy zsuwanie z kapelusza jest czytelne i daje czas na kolejny skok?',
+      'Czy napis o obróceniu telefonu pojawia się po wyjściu z rzeki i jest zrozumiały?',
+    ],
+    report: 'Który skok był nie do wykonania lub niesprawiedliwy? Czy meduzy są za szybkie, a zsuwanie za szybkie lub za wolne?',
+  },
+  {
     id: 'level2-river-exit-wall',
     kind: 'feature',
     added: '2026-12-19',

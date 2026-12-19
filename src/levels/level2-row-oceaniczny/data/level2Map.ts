@@ -292,16 +292,23 @@ export const SILENCE_Y = -2700;
   solids.push({ shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
   // The way in: a rotten wall across the whole way, above the ledge. Jump up, cling to it and it gives way; the hero drops back onto the ledge.
   crumbles.push({ id: 'river-gate-wall', shape: RIVER_GATE_WALL, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
-  const sideJelly = (x: number, y: number, amp: number, phase: number): void =>
-    void giantJellies.push({ x, y, amp, period: 5.5, phase, w: 110, side: true });
-  sideJelly(230, -790, 80, 0);
-  sideJelly(200, -1020, 90, 0.5);
-  crumbles.push({ id: 'river-shelf-1', shape: rect(250, -1230, 14, 100), holdS: 0.7, backS: 4 });
-  crumbles.push({ id: 'river-shelf-2', shape: rect(210, -1420, 14, 100), holdS: 0.7, backS: 4 });
-  sideJelly(220, -1610, 90, 0.25);
-  crumbles.push({ id: 'river-shelf-3', shape: rect(240, -1850, 14, 100), holdS: 0.6, backS: 4 });
-  sideJelly(200, -2010, 80, 0.7);
-  shrimps.push({ x: 150, y: -900 }, { x: 160, y: -1520 }, { x: 140, y: -2120 });
+  // Hard river (plan 10 follow-up): the footholds are close together but fast. Every bell is domed —
+  // a hero on top slides off toward the nearer end — and the whole underside stings.
+  const sideJelly = (x: number, y: number, amp: number, period: number, phase: number): void =>
+    void giantJellies.push({ x, y, amp, period, phase, w: 110, side: true, slide: 70 });
+  const shelf = (id: number, x: number, y: number, holdS: number): void =>
+    void crumbles.push({ id: `river-shelf-${id}`, shape: rect(x, y, 14, 100), holdS, backS: 4 });
+  // (keep everything below the exit chamber: the hero falls there once the world is upright again)
+  sideJelly(230, -640, 70, 3.8, 0); // the first one, a little gentler
+  sideJelly(190, -810, 95, 3.4, 0.5);
+  shelf(1, 270, -1030, 0.6);
+  sideJelly(230, -1150, 100, 3.2, 0.25);
+  sideJelly(170, -1320, 105, 3.0, 0.75);
+  shelf(2, 220, -1540, 0.6);
+  sideJelly(250, -1660, 105, 2.9, 0);
+  sideJelly(180, -1830, 110, 2.8, 0.4);
+  shelf(3, 260, -2040, 0.5);
+  shrimps.push({ x: 120, y: -740 }, { x: 330, y: -1100 }, { x: 120, y: -1580 }, { x: 330, y: -1900 }, { x: 140, y: -2160 });
 
   // --- E. Out of the river: the living ladder up to the keel, small jellyfish on both sides. ---
   siphonophores.push({ x: 225, bottom: -2330, top: -2760, gap: 108, amp: 40, period: 5 });
