@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite). Szczegółowe plany: `implementation-plans/` (ostatni: `05-poziom1-dluzsze-sekcje-przejscia-platformy.md`).
+Minimalne wytyczne dla agentów pracujących nad projektem **Ucieczka z Głębin** (TypeScript + Vite). Szczegółowe plany: `implementation-plans/` (ostatni: `06-poziom1-rysowana-oprawa.md`).
 
 ## Stos technologiczny i skille
 
 - **Gra i rendering:** PixiJS v8 (`pixi.js`) — przed pisaniem lub zmianą kodu PixiJS zapoznaj się ze skillem [pixijs](.claude/skills/pixijs/SKILL.md).
 - **Animacje:** GSAP (`gsap`) — przed użyciem zapoznaj się ze skillem [gsap-core](.claude/skills/gsap-core/SKILL.md) (w razie potrzeby z pozostałymi `gsap-*`). Animacje **świata** idą na `GameplayScene.worldClock` (`AnimClock` — staje przy pauzie, podpowiedzi i debug), animacje **UI** na globalnej osi GSAP. Pluginy GSAP rejestruje tylko `anim/gsapSetup.ts`.
-- **Grafika:** proceduralny wektor rysowany kodem i wypiekany do tekstur przez `TextureFactory` (każdy element pod kluczem `grupa/element/...`, origin rysunku = kotwica, żeby dało się go później podmienić). Rysowane assety to następna duża wersja (plan 03, Etap Q): ich miejsce to `art/drawnAssets.ts` (manifest `klucz → plik`, na razie pusty), a Studio pokazuje je jako placeholder „brak rysunku”.
+- **Grafika:** proceduralny wektor rysowany kodem i wypiekany do tekstur przez `TextureFactory` (każdy element pod kluczem `grupa/element/...`, origin rysunku = kotwica, żeby dało się go później podmienić). Rysowana oprawa (plan 06, w toku): plik `assets/drawn/<klucz>.svg` podmienia teksturę o tym kluczu (`art/drawnAssets.ts`, manifest budowany z plików); wersja z kodu zostaje zapasowa. Przełącznik „Rysunki” w Playground → Ustawienia (przeładowuje stronę).
 - **Dwa tryby grafiki:** **Basic** (greybox do testów mechaniki) i **Docelowa** (oprawa) — ustawienie gracza (`engine/viewMode`, Playground → Ustawienia → Grafika), w scenie klawisz `V`. Każdy nowy widok świata rejestruje się w `ViewSlots` jako `greybox` albo `art`; greybox zawsze musi być grywalny.
 - **Kolory:** globalne tokeny w `art/palette.ts` (UI, bohater, generyczne powierzchnie i przeszkody), kolory poziomu w jego `art/*Palette.ts` (Poziom 1: `labPalette.ts`). Nie wpisuj kolorów „na sztywno” w widokach oprawy. Wyjątki: widoki greybox i debug (płaskie kolory testowe), kolory skórek bohatera (`game/entities/skins.ts`) oraz `StationState` (kolory paneli stacji).
 - **Urządzenie docelowe (minimum):** Samsung Galaxy S20 FE (412×915 CSS px, DPR 2,625 obcinane do 2, ekran 120 Hz).
@@ -52,6 +52,7 @@ Mapa Poziomu 1 jest zapisana w pierwotnych współrzędnych, a `level1Gaps.ts` m
 - Każda tekstura wypiekana przez `TextureFactory` pod kluczem `grupa/...`; widoki pokazują ją spritami (bez rysowania `Graphics` co klatkę poza greyboxem). Nowa grupa dostaje nazwę w `devtools/studio/studioKit.ts` (`GROUP_LABELS`).
 - Tekstury należą do fabryki: **nigdy `destroy(true)`** na spritach pokazujących teksturę ze wspólnego atlasu; widoki niszcz przez `destroy({ children: true })`, a tekstury zwalniaj `release` / `releaseAll(prefiks)`.
 - Origin rysunku = kotwica tekstury (`anchorFor`), więc podmiana na rysunek nie przesuwa elementu.
+- **Rysunki SVG** (`assets/drawn/`): `viewBox` = ramka tekstury z kodu (te same wymiary i punkt (0, 0)), `width`/`height` ok. ×8 ramki (max 4096). Styl z pilota: światło z lewej góry, 3 tony + jasny rant, ciemna dolna/prawa krawędź, nic cieńszego niż ~1 px świata. Elementy barwione w widoku (tło, ekrany, lampki) rysuj w bieli i szarościach. W 9-slice wzór tylko w narożnikach, środek i krawędzie jednolite. Kolory z palet.
 
 ## Aktualizacja tego pliku
 
