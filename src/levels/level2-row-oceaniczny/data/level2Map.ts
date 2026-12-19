@@ -95,7 +95,13 @@ const LEVEL_TOP = -13600;
 /** Section boundary: the Abyss ends just under the keel. */
 const ABYSS_TOP = KEEL_Y + 50;
 /** The bottom of the Abyss (the station's outflow valve): the level starts here (plan 10). */
-export const ABYSS_START = 3650;
+/**
+ * Extra length of the river (plan 10 follow-up): everything of the lower part of the route (the
+ * start, the garden, the shoal, the chimney and the river's entrance) sits this many px lower than
+ * it used to, which stretches the river between its entrance and the (unmoved) wreck.
+ */
+export const RIVER_EXTRA = 1800;
+export const ABYSS_START = 3650 + RIVER_EXTRA;
 
 const sections: SectionDef[] = [
   { id: 'abyss', bottom: ABYSS_START, top: ABYSS_TOP, spawn: { x: W / 2, y: ABYSS_START - R }, spawnNormal: UP },
@@ -209,21 +215,23 @@ export const FLASH_TIP_AT: Vec2 = { x: 295, y: ABYSS_START - 230 };
 /** The first giant jellyfish (its tip). */
 export const FIRST_JELLY: Vec2 = { x: 290, y: ABYSS_START - 650 };
 /** The rock at the end of the garden (checkpoint), and where the shoal starts. */
-const GARDEN_ROCK = rect(260, 2200, 120, 28);
-export const SHOAL_TIP_AT: Vec2 = { x: 225, y: 1930 };
+export const GARDEN_ROCK = rect(260, 2200 + RIVER_EXTRA, 120, 28);
+export const SHOAL_TIP_AT: Vec2 = { x: 225, y: 1930 + RIVER_EXTRA };
 /** Where the moray's collar glints far away in the dark (a foreshadowing, no interaction). */
-export const COLLAR_GLINT: Vec2 = { x: 390, y: 1650 };
+export const COLLAR_GLINT: Vec2 = { x: 390, y: 1650 + RIVER_EXTRA };
 /** The rock chimney: inner walls, its floor (checkpoint) and where it ends. */
-export const CHIMNEY = { x0: 110, x1: 340, floor: 1000, top: -300 };
+export const CHIMNEY = { x0: 110, x1: 340, floor: 1000 + RIVER_EXTRA, top: -300 + RIVER_EXTRA };
+/** The chimney's first tip points at the knob at this height. */
+export const CHIMNEY_TIP_Y = 840 + RIVER_EXTRA;
 /** The ledge above the chimney where the river grabs the hero. */
-export const RIVER_LEDGE = rect(110, -380, 130, 24);
+export const RIVER_LEDGE = rect(110, -380 + RIVER_EXTRA, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
-export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
-export const RIVER_GATE_WALL = rect(125, -620, 100, 24);
+export const RIVER = { bottom: -380 + RIVER_EXTRA, top: -2300, floorX: 430 };
+export const RIVER_GATE_WALL = rect(125, RIVER.bottom - 240, 100, 24);
 /** The rest of the ceiling over the ledge: solid and slick, so the hero can only cling above the ledge. */
-export const RIVER_GATE_SIDES = [rect(-40, -620, 165, 24), rect(225, -620, 225, 24)];
+export const RIVER_GATE_SIDES = [rect(-40, RIVER.bottom - 240, 165, 24), rect(225, RIVER.bottom - 240, 225, 24)];
 /** The shelf that grows beside the ledge once the world has turned: the hero falls onto it (it is then beneath them). */
-export const RIVER_START_SHELF = rect(300, -470, 40, 140);
+export const RIVER_START_SHELF = rect(300, RIVER.bottom - 90, 40, 140);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;
@@ -248,20 +256,21 @@ export const SILENCE_Y = -2700;
   // The rock at the garden's end (checkpoint): a slick spire under a grippy top.
   solids.push({ shape: GARDEN_ROCK, surface: 'SAFE_STICKY' }, G(GARDEN_ROCK.x + 30, GARDEN_ROCK.y + GARDEN_ROCK.h, 60, 220));
 
+  const D = RIVER_EXTRA;
   // --- B. The shoal: rock spires in open water, little lights circling between them — every
   // light is a fish's lure, and every fish bites. A flash scatters them dark. ---
   const spire = (x: number, y: number, w: number): void =>
     void solids.push(S(x, y, w, 24), G(x + w / 2 - 12, y + 24, 24, 130));
-  spire(130, 2010, 80);
-  spire(280, 1830, 90);
-  spire(120, 1650, 80);
-  spire(270, 1470, 90);
-  spire(150, 1310, 80);
-  spire(30, 1170, 80);
-  shoals.push({ x: 225, y: 1930, rx: 150, ry: 70, count: 7, period: 8, seed: 1 });
-  shoals.push({ x: 220, y: 1560, rx: 160, ry: 80, count: 8, period: 7, seed: 2 });
-  shoals.push({ x: 200, y: 1270, rx: 140, ry: 60, count: 7, period: 6.5, seed: 3 });
-  shrimps.push({ x: 225, y: 1740 }, { x: 330, y: 1380 });
+  spire(130, 2010 + D, 80);
+  spire(280, 1830 + D, 90);
+  spire(120, 1650 + D, 80);
+  spire(270, 1470 + D, 90);
+  spire(150, 1310 + D, 80);
+  spire(30, 1170 + D, 80);
+  shoals.push({ x: 225, y: 1930 + D, rx: 150, ry: 70, count: 7, period: 8, seed: 1 });
+  shoals.push({ x: 220, y: 1560 + D, rx: 160, ry: 80, count: 8, period: 7, seed: 2 });
+  shoals.push({ x: 200, y: 1270 + D, rx: 140, ry: 60, count: 7, period: 6.5, seed: 3 });
+  shrimps.push({ x: 225, y: 1740 + D }, { x: 330, y: 1380 + D });
 
   // --- C. The rock chimney: slick walls, small grippy knobs; one bad jump and it is all the way
   // down to its floor. You come in through a gap low on the left. ---
@@ -271,17 +280,17 @@ export const SILENCE_Y = -2700;
   solids.push(G(x1, top, W + 40 - x1, floor + 30 - top));
   const knobL = (y: number): void => void solids.push(S(x0, y, 34, 16));
   const knobR = (y: number): void => void solids.push(S(x1 - 34, y, 34, 16));
-  knobR(840);
-  knobL(680);
-  knobR(520);
-  solids.push(S(205, 370, 40, 16));
-  knobL(220);
-  knobR(60);
-  knobL(-100);
-  knobR(-260);
-  jellyfish.push({ x: 225, y: 600, amp: 70, speed: 22 }, { x: 225, y: 120, amp: 70, speed: 26 }, { x: 225, y: -180, amp: 60, speed: 24 });
-  shrimps.push({ x: 225, y: 450 }, { x: 225, y: -20 });
-  lights.push({ x: x0 + 17, y: 222, r: 40, strength: 0.5 }, { x: x1 - 17, y: -258, r: 40, strength: 0.5 });
+  knobR(840 + D);
+  knobL(680 + D);
+  knobR(520 + D);
+  solids.push(S(205, 370 + D, 40, 16));
+  knobL(220 + D);
+  knobR(60 + D);
+  knobL(-100 + D);
+  knobR(-260 + D);
+  jellyfish.push({ x: 225, y: 600 + D, amp: 70, speed: 22 }, { x: 225, y: 120 + D, amp: 70, speed: 26 }, { x: 225, y: -180 + D, amp: 60, speed: 24 });
+  shrimps.push({ x: 225, y: 450 + D }, { x: 225, y: -20 + D });
+  lights.push({ x: x0 + 17, y: 222 + D, r: 40, strength: 0.5 }, { x: x1 - 17, y: -258 + D, r: 40, strength: 0.5 });
 
   // --- D. The river: above the chimney a heavy, salty current flows along the bottom of the
   // canyon and pulls everything sideways (+X). Seen turned: progress to the right, jellyfish
@@ -292,23 +301,35 @@ export const SILENCE_Y = -2700;
   solids.push({ shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
   // The way in: a rotten wall across the whole way, above the ledge. Jump up, cling to it and it gives way; the hero drops back onto the ledge.
   crumbles.push({ id: 'river-gate-wall', shape: RIVER_GATE_WALL, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
-  // Hard river (plan 10 follow-up): the footholds are close together but fast. Every bell is domed —
-  // a hero on top slides off toward the nearer end — and the whole underside stings.
+  // A long, hard river (plan 10 follow-up): a foothold every ~170 px from the landing shelf to the
+  // exit chamber — jellies (domed bells that shed the hero, a sting on the whole underside, no ink
+  // refill) and cracking shelves in a 2-1 rhythm. They get faster and wider the higher you go.
+  // (Keep everything below the exit chamber: the hero falls there once the world is upright again.)
   const sideJelly = (x: number, y: number, amp: number, period: number, phase: number): void =>
     void giantJellies.push({ x, y, amp, period, phase, w: 110, side: true, slide: 70 });
   const shelf = (id: number, x: number, y: number, holdS: number): void =>
     void crumbles.push({ id: `river-shelf-${id}`, shape: rect(x, y, 14, 100), holdS, backS: 4 });
-  // (keep everything below the exit chamber: the hero falls there once the world is upright again)
-  sideJelly(230, -640, 70, 3.8, 0); // the first one, a little gentler
-  sideJelly(190, -810, 95, 3.4, 0.5);
-  shelf(1, 270, -1030, 0.6);
-  sideJelly(230, -1150, 100, 3.2, 0.25);
-  sideJelly(170, -1320, 105, 3.0, 0.75);
-  shelf(2, 220, -1540, 0.6);
-  sideJelly(250, -1660, 105, 2.9, 0);
-  sideJelly(180, -1830, 110, 2.8, 0.4);
-  shelf(3, 260, -2040, 0.5);
-  shrimps.push({ x: 120, y: -740 }, { x: 330, y: -1100 }, { x: 120, y: -1580 }, { x: 330, y: -1900 }, { x: 140, y: -2160 });
+  const first = RIVER_START_SHELF.y - 150;
+  const last = -1985;
+  const count = Math.round((first - last) / 170) + 1;
+  const pitch = (first - last) / (count - 1);
+  const jellyX = [230, 190, 215, 170];
+  const shelfX = [270, 220, 260];
+  let shelves = 0;
+  let jellies = 0;
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const y = first - pitch * i;
+    if (i % 3 === 2) {
+      shelf(++shelves, shelfX[shelves % shelfX.length], y - 50, 0.7 - 0.2 * t);
+      if (shelves % 2 === 0) shrimps.push({ x: shelves % 4 === 0 ? 120 : 330, y: y - 20 });
+    } else {
+      // The first jelly is a little gentler.
+      const k = i === 0 ? 0 : t;
+      sideJelly(jellyX[jellies % jellyX.length], y, 70 + 40 * k, 3.9 - 1.3 * k, (jellies * 0.37) % 1);
+      jellies++;
+    }
+  }
 
   // --- E. Out of the river: the living ladder up to the keel, small jellyfish on both sides. ---
   siphonophores.push({ x: 225, bottom: -2330, top: -2760, gap: 108, amp: 40, period: 5 });

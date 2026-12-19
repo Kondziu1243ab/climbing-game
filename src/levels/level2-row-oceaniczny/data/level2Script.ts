@@ -7,6 +7,8 @@ import {
   ABYSS_START,
   BRIDGE_WINDOWS,
   CHIMNEY,
+  CHIMNEY_TIP_Y,
+  RIVER,
   FIRST_JELLY,
   RIVER_EXIT_SHELF,
   RIVER_GATE_WALL,
@@ -77,7 +79,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
-  { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
+  { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: CHIMNEY_TIP_Y } }] },
   // D. The river. The way in: a rotten wall over a ledge. Jump up and cling to it: it crumbles, the
   // hero falls back onto the ledge and the world turns while they fall (a portrait phone is asked to
   // turn). Once the turn is done and the hero is on the ledge, a shelf grows beside it, gravity turns
@@ -122,7 +124,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     when: { kind: 'perched', after: 'river-turned', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 40, y: RIVER_START_SHELF.y - 10, w: 50, h: RIVER_START_SHELF.h + 20 } },
     steps: [
       { type: 'controls', locked: false, at: 0.3 },
-      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 0.6 },
+      { type: 'tip', id: 'river', target: { x: 230, y: RIVER.bottom - 410 }, at: 0.6 },
     ],
   },
   // The way out: the hero holds the far shelf, the world turns back, and they let go and fall onto
