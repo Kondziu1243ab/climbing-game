@@ -14,6 +14,8 @@ export interface CrumbleFloorDef {
   quake?: boolean;
   /** Seconds after falling until a new plank is back (default: only after a restart). */
   backS?: number;
+  /** A restart at a spawn at or above this Y finds it already fallen (a passage the hero has been through). */
+  goneAbove?: number;
 }
 
 export type CrumbleState = 'whole' | 'cracking' | 'fallen';
@@ -71,6 +73,15 @@ export class CrumbleFloor {
     this.collider.enabled = false;
     this.fallenFor = 0;
     return true;
+  }
+
+  /** Already fallen (a restart past it). */
+  public collapse(): void {
+    this.state = 'fallen';
+    this.progress = 1;
+    this.fallenFor = CRUMBLE_FALL_S + 1;
+    this.fuse = 0;
+    this.collider.enabled = false;
   }
 
   public reset(): void {

@@ -24,7 +24,7 @@ export type ScriptCondition =
   /** `delay` seconds after another trigger fired (list it after that trigger). */
   | { kind: 'after'; trigger: string; delay: number }
   /** The player's centre is inside the rectangle while holding on to a surface (a safe spot). */
-  | { kind: 'perched'; rect: RectShape }
+  | { kind: 'perched'; rect: RectShape; after?: string }
   /**
    * A gameplay signal from the runtime; with `after` only once that trigger has fired (and a
    * restart past it counts it as passed, so a two-part cutscene replays whole).
@@ -32,10 +32,11 @@ export type ScriptCondition =
   | { kind: 'signal'; name: ScriptSignal; after?: string };
 
 /**
+ * `crumble:<id>`: that crumbling floor or wall gave way;
  * `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink;
  * `glass:<id>`: that breakable glass broke; `valve:<id>`: that valve wheel opened its hatch.
  */
-export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | `sensor:${string}` | `glass:${string}` | `valve:${string}`;
+export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | `sensor:${string}` | `glass:${string}` | `valve:${string}` | `crumble:${string}`;
 
 export type ScientistReaction =
   | 'idle'
@@ -172,6 +173,9 @@ export class LevelScript {
       if (trigger.when.kind === 'signal' && trigger.when.after !== undefined && !ids.has(trigger.when.after)) {
         throw new Error(`Script trigger ${trigger.id} must come after ${trigger.when.after}`);
       }
+      if (trigger.when.kind === 'perched' && trigger.when.after !== undefined && !ids.has(trigger.when.after)) {
+        throw new Error(`Script trigger ${trigger.id} must come after ${trigger.when.after}`);
+      }
       if (trigger.when.kind === 'after' && !ids.has(trigger.when.trigger)) {
         throw new Error(`Script trigger ${trigger.id} must come after ${trigger.when.trigger}`);
       }
@@ -252,6 +256,7 @@ export class LevelScript {
       }
       case 'perched': {
         const r = when.rect;
+        if (when.after !== undefined && !this.fired.has(when.after)) return false;
         return attached && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
       }
       case 'after': {

@@ -9,8 +9,7 @@ import {
   CHIMNEY,
   FIRST_JELLY,
   RIVER_EXIT_SHELF,
-  RIVER_HOLD,
-  RIVER_START_SHELF,
+  RIVER_LEDGE,
   SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
@@ -77,17 +76,27 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
   { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
-  // D. The river. Safe in both directions: the cutscene starts only while the hero holds on to the
-  // shelf, the camera turns first (waiting for a portrait phone to be turned), and only then does
-  // gravity change — the hero never moves.
+  // D. The river. The way in: a rotten wall above a ledge. Cling to it and it crumbles; the hero
+  // drops onto the ledge, only then do the controls lock, the camera turns (waiting for a portrait
+  // phone to be turned) and gravity changes — the hero never moves in the air. A closed plate above
+  // keeps the wall from being flown around; it breaks once the world is on its side.
+  {
+    id: 'river-wall',
+    when: { kind: 'signal', name: 'crumble:river-gate-wall' },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 5 },
+    ],
+  },
   {
     id: 'river-gate',
-    when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 38, y: RIVER_START_SHELF.y - 20, w: RIVER_START_SHELF.w + 78, h: RIVER_START_SHELF.h - 20 } },
+    when: { kind: 'perched', after: 'river-wall', rect: { kind: 'rect', x: RIVER_LEDGE.x - 10, y: RIVER_LEDGE.y - 50, w: RIVER_LEDGE.w + 20, h: 70 } },
     steps: [
       { type: 'controls', locked: true },
       { type: 'sfx', sound: 'hall_down' },
       { type: 'shake', amount: 4 },
-      { type: 'bubbles', pos: { x: RIVER_START_SHELF.x - 20, y: RIVER_START_SHELF.y + 100 } },
+      { type: 'bubbles', pos: { x: RIVER_LEDGE.x + 100, y: RIVER_LEDGE.y - 40 } },
       { type: 'flicker', at: 0.3 },
       { type: 'turnView', on: true, at: 0.6 },
     ],
@@ -100,18 +109,10 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'door', id: 'river-seal', open: false },
       { type: 'sfx', sound: 'bulkhead_slam' },
       { type: 'shake', amount: 7 },
-      { type: 'controls', locked: false, at: 0.9 },
-      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.1 },
-    ],
-  },
-  // Safety net: skipped the shelf (jumped past it) — put the hero back on it, the gate then runs.
-  {
-    id: 'river-skip',
-    when: { kind: 'above', y: RIVER_START_SHELF.y - 90 },
-    steps: [
-      { type: 'sfx', sound: 'hall_down' },
-      { type: 'shake', amount: 3 },
-      { type: 'catch', pos: RIVER_HOLD, normal: { x: -1, y: 0 } },
+      { type: 'door', id: 'river-entry-cap', open: true, at: 0.6 },
+      { type: 'shake', amount: 5, at: 0.6 },
+      { type: 'controls', locked: false, at: 1.1 },
+      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.3 },
     ],
   },
   {
