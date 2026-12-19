@@ -684,6 +684,10 @@ export const RIVER_SEAL = rect(RIVER_LEFT, RIVER.bottom + 6, 490 - RIVER_LEFT, 2
 // The way in is shut by rock plates over the ledge (the middle one crumbles); they break once the world is
 // on its side. The landing shelf grows beside the ledge at that moment.
 RIVER_GATE_SIDES.forEach((shape, i) => doors.push({ id: `river-gate-${i}`, shape, surface: 'NON_STICKY', style: 'slide' }));
+// Until the world turns, the left edge of the channel is shut here too: the hero must not drift out of the
+// screen to the left of the ledge (nothing there would catch them). It opens with the plates above the ledge.
+export const RIVER_GATE_EDGE = rect(-40, RIVER.bottom - 240, 40, 240 + 80);
+doors.push({ id: 'river-gate-edge', shape: RIVER_GATE_EDGE, surface: 'NON_STICKY', style: 'slide' });
 doors.push({ id: 'river-shelf', shape: RIVER_START_SHELF, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
 // The river's far end is walled off (a rock plate) until the world has turned back upright, so the
