@@ -87,6 +87,46 @@ export function seams(r: RectShape): Seam[] {
   return out;
 }
 
+/** Inset of the wall shading from the solid's edge, so the lit rubber rim stays readable. */
+export const SHADE_INSET = 3;
+
+export interface WallShade {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The side that turns away from the light (the channel and the lamps): it gets the dark. */
+  dark: 'left' | 'right' | 'bottom';
+}
+
+/**
+ * Shading across a thick steel solid (plan 06, etap 2): walls are lit from the channel and fall
+ * into shadow toward the screen edge; thick floors and ceilings are lit from above. Thin shelves
+ * and posts get none.
+ */
+export function wallShade(r: RectShape, worldWidth: number): WallShade | null {
+  const across = horizontal(r) ? r.h : r.w;
+  if (across < PLATE_MIN_THICKNESS) return null;
+  const rect = { x: r.x + SHADE_INSET, y: r.y + SHADE_INSET, width: r.w - SHADE_INSET * 2, height: r.h - SHADE_INSET * 2 };
+  if (horizontal(r)) return { ...rect, dark: 'bottom' };
+  return { ...rect, dark: r.x + r.w / 2 < worldWidth / 2 ? 'left' : 'right' };
+}
+
+/**
+ * Panels between seams, every other one a shade darker, so a long wall reads as separate bolted
+ * plates (start and end along the solid's long axis, world px).
+ */
+export function darkPanels(r: RectShape): { from: number; to: number }[] {
+  const cuts = seams(r).map((s) => (horizontal(r) ? s.x : s.y));
+  if (!cuts.length) return [];
+  const start = horizontal(r) ? r.x : r.y;
+  const end = horizontal(r) ? r.x + r.w : r.y + r.h;
+  const bounds = [start, ...cuts, end];
+  const out: { from: number; to: number }[] = [];
+  for (let i = 1; i < bounds.length - 1; i += 2) out.push({ from: bounds[i], to: bounds[i + 1] });
+  return out;
+}
+
 /** Which module goes in a plate's place: every `HATCH_EVERY`-th (from the second) is a hatch. */
 export function plateVariant(index: number): 'plate' | 'hatch' {
   return index % HATCH_EVERY === 1 ? 'hatch' : 'plate';

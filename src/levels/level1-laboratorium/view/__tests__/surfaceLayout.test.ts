@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkOf, glints, padArrow, padSize, plateVariant, plates, rivets, seams, shelfShadow, spread } from '../surfaceLayout';
+import { chunkOf, darkPanels, glints, padArrow, padSize, plateVariant, plates, rivets, seams, SHADE_INSET, shelfShadow, spread, wallShade } from '../surfaceLayout';
 
 describe('surfaceLayout', () => {
   it('spreads evenly inside the margins', () => {
@@ -79,5 +79,28 @@ describe('wall modules (plan 06, P2)', () => {
   it('casts a shadow only under shelves', () => {
     expect(shelfShadow({ kind: 'rect', x: 10, y: 100, w: 100, h: 14 })).toEqual({ x: 60, y: 114, width: 112 });
     expect(shelfShadow({ kind: 'rect', x: 0, y: 0, w: 48, h: 800 })).toBeNull();
+  });
+});
+
+describe('wall shading (plan 06, etap 2)', () => {
+  it('darkens the side of a wall that faces the screen edge', () => {
+    expect(wallShade({ kind: 'rect', x: 0, y: 0, w: 48, h: 800 }, 450)?.dark).toBe('left');
+    expect(wallShade({ kind: 'rect', x: 402, y: 0, w: 48, h: 800 }, 450)?.dark).toBe('right');
+    expect(wallShade({ kind: 'rect', x: 0, y: 0, w: 450, h: 60 }, 450)?.dark).toBe('bottom');
+  });
+
+  it('leaves thin shelves unshaded and keeps the rim free', () => {
+    expect(wallShade({ kind: 'rect', x: 0, y: 0, w: 120, h: 14 }, 450)).toBeNull();
+    const s = wallShade({ kind: 'rect', x: 0, y: 0, w: 48, h: 800 }, 450)!;
+    expect(s.x).toBe(SHADE_INSET);
+    expect(s.width).toBe(48 - SHADE_INSET * 2);
+  });
+
+  it('darkens every other panel between the seams', () => {
+    const wall = { kind: 'rect', x: 0, y: 0, w: 48, h: 1200 } as const;
+    const cuts = seams(wall).map((p) => p.y);
+    const panels = darkPanels(wall);
+    expect(panels.length).toBe(Math.floor(cuts.length / 2) + (cuts.length % 2));
+    expect(panels[0].from).toBe(cuts[0]);
   });
 });

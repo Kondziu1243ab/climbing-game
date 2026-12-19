@@ -12,12 +12,31 @@ import {
   type BackdropTextures,
 } from '../art/backdropTextures';
 import { sectionPaletteAt } from '../art/labPalette';
+import { atmosphereTextures, RAY_LENGTH, WATER_GLOW_RADIUS, type AtmosphereTextures } from '../art/atmosphereTextures';
+import { RAYS, rayLook, seeded, SNOW_PLANES, snowY } from './atmosphereLooks';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/level/LevelDef';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { itemWorldY, layerOffset, PARALLAX_FACTOR, type ParallaxItem, type ParallaxLayerId } from '../data/level1Parallax';
 
 const FLANGE_SPACING = 260;
+/** Marine-snow flecks per depth plane (the `low` quality preset keeps the near plane only). */
+const SNOW_PER_PLANE = 22;
+/** Overall brightness of the light shafts. */
+const RAY_STRENGTH = 0.55;
+/** Deep glows in the water behind the far layer. */
+const GLOWS = [
+  { u: 0.3, v: 0.35, radius: 260, alpha: 0.55, phase: 0 },
+  { u: 0.75, v: 0.72, radius: 200, alpha: 0.4, phase: 2.1 },
+] as const;
+
+interface Fleck {
+  sprite: Sprite;
+  plane: number;
+  u: number;
+  seed: number;
+  phase: number;
+}
 const MULLION_PX = 8;
 
 interface ItemView {
@@ -52,6 +71,15 @@ export class LabParallaxView {
     near: new Container({ label: 'near' }),
   };
   private readonly signs = new Container({ label: 'signs' });
+  /** Water atmosphere (plan 06): deep glows, light shafts, marine snow in two depth planes. */
+  private readonly glows = new Container({ label: 'water-glow' });
+  private readonly rays = new Container({ label: 'light-rays' });
+  private readonly snow = [new Container({ label: 'snow-far' }), new Container({ label: 'snow-near' })];
+  private readonly flecks: Fleck[] = [];
+  private readonly atmo: AtmosphereTextures;
+  /** Clips the shafts to the channel (at the hall's zoom-out the side frames show beside it). */
+  private readonly raysMask = new Sprite(Texture.WHITE);
+  private reducedMotion = false;
   private readonly items: ItemView[] = [];
   private readonly tex: BackdropTextures;
   private time = 0;
@@ -70,10 +98,29 @@ export class LabParallaxView {
     this.layers.mid.alpha = 0.55;
     this.layers.near.alpha = 0.8;
     for (const item of items) this.items.push(this.build(item, textures));
-    this.container.addChild(this.waterBase, this.waterTop, this.layers.far, this.layers.mid, this.layers.near, this.signs);
+    this.atmo = atmosphereTextures(textures);
+    this.buildAtmosphere();
+    this.container.addChild(
+      this.waterBase,
+      this.waterTop,
+      this.glows,
+      this.layers.far,
+      this.rays,
+      this.raysMask,
+      this.snow[0],
+      this.layers.mid,
+      this.layers.near,
+      this.snow[1],
+      this.signs,
+    );
   }
 
   /** `dt` is world time; `parallaxLayers` comes from the quality preset (3 = all, 2 = no mid layer). */
+  /** Reduced motion: the shafts hold still and the snow stops drifting. */
+  public setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+  }
+
   public update(dt: number, band: WorldBand, parallaxLayers: number): void {
     if (!Number.isFinite(band.top) || !Number.isFinite(band.bottom)) return;
     this.time += dt;
@@ -93,6 +140,8 @@ export class LabParallaxView {
     this.layers.mid.visible = parallaxLayers >= 3;
     for (const id of ['far', 'mid', 'near'] as const) this.layers[id].y = layerOffset(cameraY, PARALLAX_FACTOR[id]);
     this.signs.y = this.layers.near.y;
+
+    this.updateAtmosphere(band, cameraY, palette.accent, parallaxLayers);
 
     for (const v of this.items) {
       const y = itemWorldY(v.item, cameraY);
@@ -114,6 +163,55 @@ export class LabParallaxView {
   public destroy(): void {
     // Textures belong to the factory (atlas and signs): destroy only the display objects.
     this.container.destroy({ children: true });
+  }
+
+  private buildAtmosphere(): void {
+    for (const g of GLOWS) {
+      const sprite = new Sprite({ texture: this.atmo.waterGlow, anchor: 0.5, alpha: g.alpha });
+      sprite.scale.set(g.radius / WATER_GLOW_RADIUS);
+      this.glows.addChild(sprite);
+    }
+    for (let i = 0; i < RAYS.length; i++) {
+      // Additive light; all the shafts sit together, so the blend mode never alternates.
+      this.rays.addChild(new Sprite({ texture: this.atmo.ray, blendMode: 'add' }));
+    }
+    this.rays.mask = this.raysMask;
+    SNOW_PLANES.forEach((plane, p) => {
+      for (let i = 0; i < SNOW_PER_PLANE; i++) {
+        const sprite = new Sprite({ texture: this.atmo.snow, anchor: 0.5, alpha: plane.alpha * (0.6 + 0.4 * seeded(i, p + 7)) });
+        sprite.scale.set(plane.scale * (0.7 + 0.6 * seeded(i, p + 3)));
+        this.snow[p].addChild(sprite);
+        this.flecks.push({ sprite, plane: p, u: seeded(i, p + 1), seed: seeded(i, p + 2), phase: seeded(i, p + 5) * Math.PI * 2 });
+      }
+    });
+  }
+
+  /** Places the glows, shafts and snow over the band on screen, tinted with the section's light. */
+  private updateAtmosphere(band: WorldBand, cameraY: number, light: number, parallaxLayers: number): void {
+    const height = band.bottom - band.top;
+    const t = this.reducedMotion ? 0 : this.time;
+    this.glows.tint = light;
+    this.rays.tint = light;
+    this.glows.children.forEach((sprite, i) => {
+      const g = GLOWS[i];
+      sprite.position.set(g.u * this.worldWidth + Math.sin(t * 0.07 + g.phase) * 30, band.top + g.v * height);
+    });
+    this.rays.children.forEach((sprite, i) => {
+      const look = rayLook(i, this.worldWidth, this.time, this.reducedMotion);
+      sprite.position.set(look.x, band.top - 30);
+      sprite.rotation = look.rotation;
+      // Kept faint: the route and the hero must stay the brightest things on screen.
+      sprite.alpha = look.alpha * RAY_STRENGTH;
+      sprite.scale.set(look.widthScale, (height * 1.1) / RAY_LENGTH);
+    });
+    this.raysMask.position.set(0, band.top);
+    this.raysMask.setSize(this.worldWidth, height);
+    this.snow[0].visible = parallaxLayers >= 3;
+    for (const f of this.flecks) {
+      const plane = SNOW_PLANES[f.plane];
+      const y = snowY(f.seed, height, cameraY, plane.factor, t, plane.fall);
+      f.sprite.position.set(f.u * this.worldWidth + Math.sin(t * 0.5 + f.phase) * 5, band.top + y);
+    }
   }
 
   private build(item: ParallaxItem, textures: TextureFactory): ItemView {

@@ -1,12 +1,13 @@
-import { Container, NineSliceSprite, Sprite, TilingSprite } from 'pixi.js';
+import { Container, NineSliceSprite, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { SURFACE_SLICE, surfaceTextures, type SurfaceTextures } from '../art/surfaceTextures';
+import { SURFACE_PALETTE } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape, Shape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
-import { chunkOf, glints, padArrow, padSize, plateVariant, plates, rivets, seams, shelfShadow, spread } from './surfaceLayout';
+import { chunkOf, darkPanels, glints, padArrow, padSize, plateVariant, plates, rivets, seams, shelfShadow, spread, SHADE_INSET, wallShade, type WallShade } from './surfaceLayout';
 
 /** World px of Y per detail chunk (rivets, plates, glints): one visibility switch per chunk. */
 const CHUNK_PX = 512;
@@ -153,6 +154,7 @@ export class LabSurfacesView implements SurfacesArt {
     }
 
     if (solid.surface === 'SAFE_STICKY') {
+      this.addShading(r);
       for (const p of seams(r)) this.detail(this.tex.seam, p.x, p.y, p.rotation, 1, 1, p.length / SEAM_TEXTURE_LENGTH);
       plates(r).forEach((p, i) => this.detail(plateVariant(i) === 'hatch' ? this.tex.hatch : this.tex.plate, p.x, p.y, p.rotation));
       for (const p of rivets(r)) this.detail(this.tex.rivet, p.x, p.y);
@@ -167,6 +169,48 @@ export class LabSurfacesView implements SurfacesArt {
         this.detail(this.tex.droplet, horizontal ? r.x + s : r.x + c, horizontal ? r.y + c : r.y + s, 0, 1, 0.8);
       });
     }
+  }
+
+  /** Every other panel a shade darker, then the shading across the wall (plan 06, etap 2). */
+  private addShading(r: RectShape): void {
+    const horizontal = r.w >= r.h;
+    const dark = SURFACE_PALETTE.SAFE_STICKY.dark;
+    // Over the body, under the details; one visibility switch with the wall (it may span chunks).
+    const group = new Container();
+    for (const p of darkPanels(r)) {
+      const s = new Sprite({ texture: Texture.WHITE, tint: dark, alpha: 0.22 });
+      if (horizontal) {
+        s.position.set(p.from, r.y + SHADE_INSET);
+        s.setSize(p.to - p.from, r.h - SHADE_INSET * 2);
+      } else {
+        s.position.set(r.x + SHADE_INSET, p.from);
+        s.setSize(r.w - SHADE_INSET * 2, p.to - p.from);
+      }
+      group.addChild(s);
+    }
+    const shade = wallShade(r, this.worldWidth);
+    if (shade) group.addChild(this.shadeSprite(shade));
+    if (!group.children.length) return;
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y, bottom: r.y + r.h });
+  }
+
+  private shadeSprite(shade: WallShade): Sprite {
+    const s = new Sprite({ texture: this.tex.wallShade });
+    if (shade.dark === 'bottom') {
+      // Rotated a quarter turn: the texture's dark right edge lands at the bottom.
+      s.rotation = Math.PI / 2;
+      s.position.set(shade.x + shade.width, shade.y);
+      s.setSize(shade.height, shade.width);
+    } else {
+      s.setSize(shade.width, shade.height);
+      s.position.set(shade.x, shade.y);
+      if (shade.dark === 'left') {
+        s.scale.x *= -1;
+        s.x = shade.x + shade.width;
+      }
+    }
+    return s;
   }
 
   private addPad(solid: SolidDef, r: RectShape): void {

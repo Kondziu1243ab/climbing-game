@@ -1,4 +1,4 @@
-import { Graphics, Rectangle, type Texture } from 'pixi.js';
+import { FillGradient, Graphics, Rectangle, type Texture } from 'pixi.js';
 import type { SurfaceType } from '../../../physics/types';
 import { HERO_FX, HAZARD_PALETTE, SURFACE_PALETTE } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
@@ -12,7 +12,8 @@ import type { TextureFactory } from '../../../art/TextureFactory';
  *   `surface/droplet`, `surface/pad-arrow`; wall modules (plan 06, P2): `surface/seam` (a panel joint
  *   across the solid, 40 px long, scaled to its thickness), `surface/hatch` (access hatch, in place
  *   of every third ribbed plate), `surface/shadow` (soft contact shadow under a shelf, 40 px wide,
- *   origin at the middle of its top edge, scaled to the shelf); `surface/hazard-stripes` is a texture of its own
+ *   origin at the middle of its top edge, scaled to the shelf); `surface/wall-shade` (its own
+ *   texture: shading across a thick wall, lit on the channel side, plan 06 etap 2); `surface/hazard-stripes` is a texture of its own
  *   (tiled: `TilingSprite` switches its source to `repeat`, which must not touch the atlas).
  */
 export const SURFACE_TILE = 40;
@@ -29,7 +30,11 @@ export interface SurfaceTextures {
   seam: Texture;
   hatch: Texture;
   shadow: Texture;
+  /** Shading across a wall: clear on the left, dark on the right (stretched and flipped by the view). */
+  wallShade: Texture;
 }
+
+export const WALL_SHADE_W = 32;
 
 const T = SURFACE_TILE;
 const tile = new Rectangle(0, 0, T, T);
@@ -222,6 +227,31 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
     seam: get('surface/seam'),
     hatch: get('surface/hatch'),
     shadow: get('surface/shadow'),
+    // Own texture: stretched across whole walls, it must not sample a neighbour in the atlas.
+    wallShade: factory.bake(
+      'surface/wall-shade',
+      () => {
+        const g = new Graphics();
+        const dark = new FillGradient({
+          end: { x: 1, y: 0 },
+          colorStops: [
+            { offset: 0, color: '#04101400' },
+            { offset: 0.45, color: '#04101426' },
+            { offset: 1, color: '#041014a6' },
+          ],
+        });
+        // A faint cool sheen on the lit side, then the falloff into shadow.
+        const sheen = new FillGradient({
+          end: { x: 1, y: 0 },
+          colorStops: [
+            { offset: 0, color: '#5eead433' },
+            { offset: 1, color: '#5eead400' },
+          ],
+        });
+        return g.rect(0, 0, WALL_SHADE_W, 8).fill(dark).rect(0, 0, WALL_SHADE_W * 0.3, 8).fill(sheen);
+      },
+      new Rectangle(0, 0, WALL_SHADE_W, 8),
+    ),
     // Own texture, not in the atlas: `TilingSprite` switches its whole source to `repeat` sampling.
     stripes: factory.bake(
       'surface/hazard-stripes',

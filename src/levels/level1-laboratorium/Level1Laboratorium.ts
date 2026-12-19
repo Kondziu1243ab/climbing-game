@@ -433,6 +433,7 @@ export class Level1Laboratorium extends GameplayScene {
       musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
     );
     if (this.views.shown('backdrop') === 'art') {
+      this.parallax.setReducedMotion(prefersReducedMotion());
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
       this.frames.update(this.band, this.sideMarginWorld);
       this.ambient.update(dt, this.band, !this.runtime.isGroupOffline(HALL_GROUP));
