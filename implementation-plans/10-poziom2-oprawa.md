@@ -1,6 +1,6 @@
 # Plan 10 — Poziom 2: oprawa graficzna, assety i animacje
 
-> **Status:** do akceptacji (2026-12-19). Pytania w §9.
+> **Status:** zaakceptowany 2026-12-19, decyzje w §9. Kolejność: od Otchłani. Czeka na „działaj” do Etapu A.
 > **Poprzednie plany:** [`03`](03-poziom1-oprawa-graficzna-animacje-audio.md) (oprawa Poziomu 1 — wzorzec architektury), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG), [`09`](09-poziom2-otchlan-wrak-murena.md) (mechanika Otchłani i Wraku, §12 — nowa Otchłań).
 > **Design:** [`designs/level2-row-oceaniczny/opis-srodowiska-grafiki.md`](../designs/level2-row-oceaniczny/opis-srodowiska-grafiki.md) i [`opis-animacji.md`](../designs/level2-row-oceaniczny/opis-animacji.md). Opisują jeszcze starą trasę z 5 sekcjami (plan 07). Z designu bierzemy **paletę, język powierzchni, warstwy i zasady czytelności**, a sceny mapujemy na nową trasę (§3). Liczby ciemności i poświaty zostają z planu 09 (gra je wymaga), nie z designu.
 > **Zakres:** sekcje 1 (Otchłań) i 2 (Wrak) w trybie **Docelowa** plus scenki mureny i maszt. Sekcja 3 (Legowisko mureny) dostaje oprawę razem ze swoją mechaniką; tu przygotowujemy tylko rig mureny, który ona przejmie. Dźwięk jest poza zakresem (§10).
@@ -28,6 +28,8 @@
 ---
 
 ## 1. Kierunek: oprawa, którą widać w ciemności
+
+**Decyzja gracza (2026-12-19):** Otchłań jest **pusta i ponura**, z zachowaniem balansu, bo to mrok jest tu bohaterem. Ciemność zostaje taka jak w grze (0,95–0,97). Ładny obraz powstaje z **punktowego oświetlenia**: blasku meduz, ryb głębinowych i pojedynczych, subtelnych świateł w tle (§3.11). Światła są rzadkie i małe. Gdy się waha, wybieramy mniej światła, nie więcej.
 
 Poziom 2 gra się przy kryciu ciemności 0,95–0,97. Klasyczna oprawa (ładne ściany i tła) byłaby w większości niewidoczna, więc zasady są inne niż w Poziomie 1.
 
@@ -229,6 +231,26 @@ Tokeny palety (`trenchPalette.ts`) wychodzą z designu §2. Kolumna „podpis”
 
 ---
 
+### 3.11. Światła w tle: mrok z życiem
+
+Subtelne, rzadkie światełka, które pokazują, że głębiny żyją, bez rozjaśniania gry. Leżą na warstwach paralaksy (×0,1 i ×0,35), nigdy na warstwie gry, żeby nie myliły się z wabikami ani lampami.
+
+| Światło | Opis | Zachowanie |
+| :-- | :-- | :-- |
+| **Dalekie meduzy** | Bardzo słabe fioletowe plamy, rozmyte, bez kształtu | Dryfują powoli w górę i w dół, kilka na ekran, nie więcej |
+| **Eksplorator głębin** | Mały, jednostajnie świecący obiekt (sonda lub głębinowy dron z jednym białym reflektorem) daleko w tle | Raz na kilkadziesiąt sekund przepływa po tle po łagodnym torze, reflektor omiata ściany, po czym znika w mroku. Nie reaguje na bohatera i nigdy nie jest celem. W ciszy przed wrakiem i w rzece potrafi mignąć między skałami |
+| **Dalekie ryby** | Pojedyncze żółte punkciki, mniejsze od prawdziwych wabików, bez pulsu | Przesuwają się w tle w poziomie, nieregularnie |
+| **Planktonowy połysk** | Garść pojedynczych cyjanowych iskierek w wodzie | Mrugają i gasną, gdzie nie gdzie, zwłaszcza po błysku atramentu |
+| **Żar żył w kominie** | Bardzo słaby pomarańcz na ścianach | Stały, minimalny puls |
+
+Zasady:
+- **Maks. 3 światła w tle na kadrze** jednocześnie, razem z eksploratorem.
+- **Jasność tła maks. ok. 30% jasności prawdziwego światła** gry (lampy, wabiki, meduzy platformowe).
+- **Eksplorator nie powtarza się** w tym samym miejscu: tory losowane z kilku zapisanych tras, żeby nie dało się go „wyuczyć”.
+- W trybie „mniej ruchu” światła tła stoją w miejscu i nie omiatają.
+
+---
+
 ## 4. Wydajność (S20 FE, 60 fps)
 
 - **Budżet świateł:** maks. 34 (`MAX_LIGHTS`), jak dziś. Świecenie ciał to sprite'y z addytywnym blendem w jednej warstwie i jednym atlasie, więc nie psuje batchowania.
@@ -240,19 +262,33 @@ Tokeny palety (`trenchPalette.ts`) wychodzą z designu §2. Kolumna „podpis”
 
 ---
 
+## 4a. Rysunki od początku
+
+**Decyzja gracza (2026-12-19):** nie robimy pilota rysunków na koniec. Każdy element w każdym etapie powstaje od razu jako **rysunek SVG** w `assets/drawn/<klucz>.svg` (zasady planu 06: `viewBox` = ramka tekstury z kodu, `width`/`height` ok. ×8, kolory z palet, kotwica = punkt (0, 0)). Wersja z kodu (`TextureFactory`) powstaje obok jako prosty zapas i jako specyfikacja klucza, wymiarów i kotwicy, więc brak lub błąd rysunku nigdy nie psuje gry.
+
+Konsekwencje:
+- Każdy etap B–H kończy się tak: klucze + zapas z kodu, rysunki SVG, widoki, przegląd w Studio (Kod / Rysowane), wpis na liście testów.
+- **Styl rysunków (inny niż w Poziomie 1):** brak słońca, więc miękkie cieniowanie od środka, ciemny brzeg, chłodny rant i, tam gdzie obiekt świeci, **biały rdzeń w osobnym pliku** (`…/glow`), który kolorujemy w widoku. Świecenia rysujemy w bieli i szarościach (barwione w widoku, jak ekrany w planie 06), żeby kolor świecenia zmieniał się z palety i ze stanu (np. wabik gaśnie).
+- Elementy obracane w rzece (meduzy, kładki) rysujemy tak, żeby wyglądały dobrze po obrocie o 90°: bez cieni i refleksów zależnych od „góry”.
+- Rysunki powstają **po akceptacji sylwetki z kodu**: najpierw widok z zapasem (grywalny), potem SVG, żeby nie rysować czegoś, co się jeszcze zmieni.
+
+---
+
 ## 5. Studio, Playground, testy
 
 - **`studio.ts`:**
   - **Kadry tła:** Ogród, Ławica, Komin, Rzeka (obrócona), Wrak, Pokład.
   - **Animacje:** meduza (też bokiem), ryby po błysku, fala drabiny, kontener tonie, kładka pęka, równonóg (chód, zwinięcie), koło i gródź, wstrząs, scenki mureny, maszt, wejście do rzeki z obrotem.
   - **Paleta:** z `trenchPalette`.
-- **Rysunki SVG (plan 06):** każdy nowy klucz działa od razu z pipeline’em `assets/drawn/`. Pilot rysunków w Etapie I.
+- **Rysunki SVG (plan 06):** każdy nowy klucz działa od razu z pipeline’em `assets/drawn/` (§4a).
 - **Playtesty:** po każdym etapie jeden wpis `stage` (oba tryby) na liście Poziomu 2: co oglądać i co zgłosić, prostym językiem.
 - **Testy jednostkowe:** kontrasty palety (jak `labPalette.test`), czyste funkcje widoków (np. punkty `MeshRope`, wybór materiału per strefa, paralaksa z obrotem).
 
 ---
 
 ## 6. Etapy
+
+> Kolejność wykonania: A → C (tła i światła w tle) → B → D → E → F → G → H → I → J. Pierwsze efekty widać więc po Etapach A i C, a Otchłań (D–E) przed wrakiem (F).
 
 Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchłań). Po każdym etapie: typecheck, testy, smoke Studia, wpis na liście testów, merge.
 
@@ -304,9 +340,9 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [ ] **H2** HUD: rant pigułki, poświata trajektorii.
 - [ ] **H3** Mniej ruchu, przegląd wszystkich animacji w Studio.
 
-### Etap I — Rysunki SVG (pipeline z planu 06)
-- [ ] **I1** Pilot: kapelusz meduzy, kontener, ryba z lampką, blacha kadłuba, bazalt. Ocena na telefonie.
-- [ ] **I2** Po zatwierdzeniu stylu: reszta kluczy według listy ze Studia.
+### Etap I — Przegląd stylu rysunków
+- [ ] **I1** Zestawienie wszystkich rysunków Poziomu 2 obok wersji z kodu (Studio: Kod / Rysowane) na tle prawdziwego kadru; wyrównanie tonów i rantów między odcinkami.
+- [ ] **I2** Ocena na telefonie (wpis `stage`), poprawki.
 
 ### Etap J — Wydajność i playtest
 - [ ] **J1** Pomiar po oprawie vs bazowy (A1), optymalizacje.
@@ -333,13 +369,13 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 
 ---
 
-## 9. Pytania do akceptacji
+## 9. Decyzje (2026-12-19)
 
-1. **Klimat Otchłani:** ma być **piękna** (dużo kolorowej bioluminescencji, meduzy jak lampiony) czy **straszna** (prawie nic, światła rzadkie)? *Rekomendacja:* piękna w Otchłani, straszna we Wraku, bo kontrast między odcinkami.
-2. **Ile widać w trybie Docelowa:** zostawiamy ciemność jak w grze (0,95–0,97) i pokazujemy oprawę tylko w świetle i konturach, czy w trybie Docelowa ciemność jest odrobinę lżejsza (ok. 0,9), żeby było widać więcej rysunku? *Rekomendacja:* zostawić, ale z konturem krawędzi i świecącym tłem.
-3. **Kolejność:** od Otchłani (D–E), czy najpierw Wrak (F)? *Rekomendacja:* Otchłań — gracz widzi ją pierwszą.
-4. **Rysunki SVG:** najpierw cała oprawa w kodzie, a rysunki dopiero na koniec (jak w Poziomie 1), czy pilot rysunków wcześniej, zaraz po meduzach (po Etapie D)? *Rekomendacja:* pilot po Etapie D.
-5. **HUD na zablokowanym telefonie w rzece:** HUD leży bokiem. Obracamy też HUD na czas rzeki, czy zostawiamy (rzeka jest krótka)? *Rekomendacja:* obrócić tylko licznik głębokości i serca do rogu, który po obrocie jest „górą”.
+1. **Klimat Otchłani:** pusta i ponura, z zachowaniem balansu. Mrok jest bohaterem (§1, §3.11).
+2. **Ciemność w trybie Docelowa:** zostaje jak w grze. Efekty uzyskujemy punktowym światłem: blask meduz, ryb głębinowych, rzadkie subtelne światła w tle, m.in. mały eksplorator głębin (§3.11).
+3. **Kolejność:** od Otchłani (Etapy D–E przed F). *Nie padło w odpowiedzi, przyjęta rekomendacja.*
+4. **Rysunki SVG:** od razu w każdym etapie (§4a), bez osobnego pilota na koniec.
+5. **HUD w rzece na zablokowanym telefonie:** *nie padło w odpowiedzi, przyjęta rekomendacja* — obracamy tylko licznik głębokości i serca do rogu, który po obrocie jest „górą”. Do zmiany, jeśli wolisz zostawić.
 
 ---
 
