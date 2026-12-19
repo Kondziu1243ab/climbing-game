@@ -23,6 +23,7 @@ import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
+import { DIFFICULTY_ORDER } from '../../engine/difficulty';
 import type { Anglerfish } from '../../game/enemies/Anglerfish';
 import type { Jellyfish } from '../../game/enemies/Jellyfish';
 import type { Isopod } from '../../game/wreck/Isopod';
@@ -155,6 +156,7 @@ export abstract class GameplayScene extends Scene {
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
       abyssFallCostsHp: difficulty.id !== 'easy',
       hazardSpeedMultiplier: difficulty.hazardSpeedMultiplier,
+      difficultyRank: DIFFICULTY_ORDER.indexOf(difficulty.id),
       chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
       failDelayS: config.holdOnFail ? Number.POSITIVE_INFINITY : undefined,
       events: {

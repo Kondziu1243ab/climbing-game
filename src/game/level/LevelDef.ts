@@ -93,6 +93,10 @@ export type ZoneDef =
 export interface EnemyDef {
   path: PatrolPath;
   radius?: number;
+  /** Look: the default spiky ball, or a crawling worm (a chain of segments along its path). */
+  look?: 'ball' | 'worm';
+  /** Appears only from this difficulty up (0 = easy, 1 = normal, 2 = hard); default: on every difficulty. */
+  minDifficulty?: 0 | 1 | 2;
 }
 
 export interface PulsingDef {
