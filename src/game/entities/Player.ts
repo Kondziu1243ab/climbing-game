@@ -136,9 +136,10 @@ export class Player {
   }
 
   /** Called by the scene after the physics world attached the body to a SAFE_STICKY surface. */
-  public onAttached(): void {
+  public onAttached(noInkRefill = false): void {
     this.slowmoBudget = C.MAX_AIM_SLOWMO_S;
-    this.inkRefillRate = C.INK_MAX / C.ATTACH_INK_REFILL_S;
+    // Clinging refills the ink at once — except on a surface that gives no rest (the river's jellies).
+    this.inkRefillRate = noInkRefill ? 0 : C.INK_MAX / C.ATTACH_INK_REFILL_S;
   }
 
   /**

@@ -1203,7 +1203,7 @@ export class GameplayRuntime {
     // a node of the living ladder lights it up.
     if (this.giantJellies.some((j) => j.cap === contact.collider && !j.def.side)) this.player.ink = C.INK_MAX;
     for (const s of this.siphonophores) s.touch(contact.collider);
-    this.player.onAttached();
+    this.player.onAttached(this.giantJellies.some((j) => j.cap === contact.collider && j.def.side));
     this.events.attached?.(contact);
     if (contact.collider === this.finishCollider && !this.finished) {
       this.finished = true;
