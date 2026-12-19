@@ -9,6 +9,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-creatures',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: meduzy, kontenery, ryby z wabikiem, drabina i kładki (Etap D planu 10)',
+    startSection: 0,
+    startCheckpoint: 1,
+    startLabel: 'Skała w ogrodzie meduz',
+    steps: [
+      'Wybierz grafikę Docelową (V przełącza z Basic). Podejdź do wielkiej meduzy i wskocz na jej kapelusz: ma być widać świecący fiolet, a czułki różowo-czerwone pod spodem.',
+      'Wejdź na kontener i poczekaj, aż zacznie tonąć: obok lampki pojawią się bąbelki.',
+      'Przejdź do ławicy: ryby mają ciemne ciała z zębami i żółty, pulsujący wabik. Strzel atramentem obok nich: światełka gasną na chwilę.',
+      'Wejdź na żywą drabinę i dotknij węzła: jasna fala biegnie w górę.',
+      'W rzece (po obrocie świata) obejrzyj meduzy: kapelusz ma być po stronie przeciwnej do prądu.',
+    ],
+    check: [
+      'Czy meduza, kontener i drabina nadal czytają się jako „bezpieczne” (kapelusz, kontener, węzły) a czułki i ryby jako „groźne”?',
+      'Czy światła tych stworzeń nie są za jasne na tle całej ciemności?',
+      'Czy przełączenie V między Basic a Docelową nie zostawia podwójnych rysunków?',
+    ],
+    report: 'Które stworzenie wygląda najsłabiej? Czy coś zlewa się z tłem albo jest za jasne?',
+  },
+  {
     id: 'level2-art-backdrop',
     kind: 'stage',
     added: '2026-12-19',

@@ -1,0 +1,133 @@
+import { Graphics, Rectangle, type Texture } from 'pixi.js';
+import type { TextureFactory } from '../../../art/TextureFactory';
+import { ABYSS_ART } from './trenchPalette';
+
+/**
+ * Textures of the Abyss's living platforms (plan 10 §3.2, Etap D), atlas `abyss`, keys `abyss/...`.
+ * Pieces tinted by the view are drawn in white; each key can be replaced by `assets/drawn/abyss/*.svg`
+ * with the same frame (origin = anchor). Nothing here depends on "up": the river turns the world.
+ */
+export interface AbyssTextures {
+  /** Jelly bell, 120 wide: top line of the grippy cap at y = 0, dome above, skirt below. */
+  bell: Texture;
+  /** One stinging strand hanging down from y = 0, 64 long. */
+  strand: Texture;
+  /** Cargo container 90×46 with ABYSS convoy marking (own colours). */
+  crate: Texture;
+  /** Position lamp of a crate (white, tinted). */
+  lamp: Texture;
+  /** Node of the living ladder, white-blue core (white, tinted). */
+  node: Texture;
+  /** Lure fish facing +X: dark body, teeth; the lure is a separate glow. */
+  fish: Texture;
+  /** Wooden shelf tile 48×16 (stretched to the shelf). */
+  plank: Texture;
+  /** Cracks of a shelf, white lines on nothing (tinted orange, additive). */
+  crack: Texture;
+}
+
+const W = 0xffffff;
+
+function bell(): Graphics {
+  const g = new Graphics();
+  // Outer dome, inner dome, bright rim along the cap line, frilled skirt.
+  g.moveTo(-60, 14).bezierCurveTo(-62, -30, 62, -30, 60, 14).closePath().fill({ color: W, alpha: 0.42 });
+  g.moveTo(-44, 12).bezierCurveTo(-46, -18, 46, -18, 44, 12).closePath().fill({ color: W, alpha: 0.3 });
+  g.moveTo(-60, 14).bezierCurveTo(-62, -30, 62, -30, 60, 14).stroke({ width: 1.6, color: W, alpha: 0.9 });
+  for (let i = -3; i <= 3; i++) g.moveTo(i * 14, 12).quadraticCurveTo(i * 14 + 6, -8, i * 10, -16).stroke({ width: 1, color: W, alpha: 0.35 });
+  g.roundRect(-52, -1.5, 104, 3, 1.5).fill({ color: W, alpha: 0.95 });
+  for (let i = 0; i < 9; i++) g.circle(-56 + i * 14, 14, 3.6).fill({ color: W, alpha: 0.6 });
+  return g;
+}
+
+function strand(): Graphics {
+  const g = new Graphics();
+  g.moveTo(0, 0);
+  for (let k = 1; k <= 8; k++) g.lineTo(Math.sin(k * 1.3) * 2.2, k * 8);
+  g.stroke({ width: 1.8, color: W, alpha: 0.9 });
+  for (let k = 2; k <= 8; k += 2) g.circle(Math.sin(k * 1.3) * 2.2, k * 8, 1.5).fill({ color: W });
+  return g;
+}
+
+function crate(): Graphics {
+  const g = new Graphics();
+  g.roundRect(0, 0, 90, 46, 3).fill({ color: ABYSS_ART.crate }).stroke({ width: 2, color: ABYSS_ART.crateEdge });
+  for (let x = 10; x < 86; x += 10) g.moveTo(x, 3).lineTo(x, 43);
+  g.stroke({ width: 1.2, color: ABYSS_ART.crateEdge, alpha: 0.55 });
+  g.rect(4, 17, 82, 12).fill({ color: ABYSS_ART.crateStripe, alpha: 0.85 });
+  for (let i = 0; i < 6; i++) g.rect(10 + i * 14, 20, 7, 6).fill({ color: ABYSS_ART.crateEdge, alpha: 0.7 });
+  g.rect(0, 0, 90, 5).fill({ color: W, alpha: 0.16 });
+  g.rect(0, 41, 90, 5).fill({ color: 0x000000, alpha: 0.3 });
+  g.rect(5, 5, 6, 4).fill({ color: ABYSS_ART.crateEdge });
+  g.rect(79, 5, 6, 4).fill({ color: ABYSS_ART.crateEdge });
+  return g;
+}
+
+function lamp(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 3).fill({ color: W });
+  g.circle(0, 0, 5).stroke({ width: 1, color: W, alpha: 0.5 });
+  return g;
+}
+
+function node(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 11).fill({ color: W, alpha: 0.35 }).stroke({ width: 1.8, color: W, alpha: 0.9 });
+  g.circle(-2, -2, 4.5).fill({ color: W, alpha: 0.9 });
+  return g;
+}
+
+function fish(): Graphics {
+  const g = new Graphics();
+  g.poly([-4, 0, -12, -6, -12, 6]).fill({ color: ABYSS_ART.fishBody }).stroke({ width: 1, color: ABYSS_ART.fishEdge });
+  g.ellipse(0, 0, 11, 7).fill({ color: ABYSS_ART.fishBody }).stroke({ width: 1.4, color: ABYSS_ART.fishEdge });
+  g.moveTo(5, 2).lineTo(8, 5).lineTo(10, 1.5).lineTo(12, 4).stroke({ width: 1.2, color: ABYSS_ART.fishTooth });
+  g.circle(5, -2, 1.3).fill({ color: ABYSS_ART.fishTooth });
+  // The stalk of the lure arcs up and forward.
+  g.moveTo(3, -6).quadraticCurveTo(8, -13, 13, -9).stroke({ width: 1, color: ABYSS_ART.fishEdge });
+  return g;
+}
+
+function plank(): Graphics {
+  const g = new Graphics();
+  g.rect(0, 0, 48, 16).fill({ color: ABYSS_ART.plank });
+  for (let i = 1; i < 4; i++) g.moveTo(0, i * 4).lineTo(48, i * 4);
+  g.stroke({ width: 0.8, color: ABYSS_ART.plankDark, alpha: 0.7 });
+  g.rect(0, 0, 48, 2).fill({ color: W, alpha: 0.18 });
+  g.rect(0, 13, 48, 3).fill({ color: ABYSS_ART.plankDark, alpha: 0.7 });
+  for (const x of [4, 44]) g.circle(x, 6, 1).fill({ color: ABYSS_ART.plankDark });
+  return g;
+}
+
+function crack(): Graphics {
+  const g = new Graphics();
+  g.moveTo(10, 0).lineTo(14, 6).lineTo(9, 10).lineTo(12, 16);
+  g.moveTo(32, 0).lineTo(29, 5).lineTo(35, 11).lineTo(31, 16);
+  g.moveTo(14, 6).lineTo(24, 8).lineTo(29, 5);
+  g.stroke({ width: 1.2, color: W });
+  return g;
+}
+
+export function abyssTextures(factory: TextureFactory): AbyssTextures {
+  const t = factory.atlas('abyss', [
+    { key: 'abyss/bell', build: bell, frame: new Rectangle(-64, -28, 128, 52) },
+    { key: 'abyss/strand', build: strand, frame: new Rectangle(-6, 0, 12, 66) },
+    { key: 'abyss/crate', build: crate, frame: new Rectangle(0, 0, 90, 46) },
+    { key: 'abyss/lamp', build: lamp, frame: new Rectangle(-6, -6, 12, 12) },
+    { key: 'abyss/node', build: node, frame: new Rectangle(-13, -13, 26, 26) },
+    { key: 'abyss/fish', build: fish, frame: new Rectangle(-14, -16, 30, 26) },
+    { key: 'abyss/plank', build: plank, frame: new Rectangle(0, 0, 48, 16) },
+    { key: 'abyss/crack', build: crack, frame: new Rectangle(0, 0, 48, 16) },
+  ]);
+  const get = (k: string) => t.get(`abyss/${k}`)!;
+  return {
+    bell: get('bell'),
+    strand: get('strand'),
+    crate: get('crate'),
+    lamp: get('lamp'),
+    node: get('node'),
+    fish: get('fish'),
+    plank: get('plank'),
+    crack: get('crack'),
+  };
+}

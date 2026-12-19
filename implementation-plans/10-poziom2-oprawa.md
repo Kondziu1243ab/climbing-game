@@ -295,7 +295,7 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 ### Etap A — Fundament
 - [ ] **A1** Pomiar bazowy wydajności Poziomu 2 (scenariusz w `npm run perf`).
 - [x] **A2** `trenchPalette.ts` + test (strefy pokrywają trasę, ciemne tło, płynne przejścia); tokeny z §3, kod świateł, kontur krawędzi. Strefy trasy w `data/level2Look.ts`.
-- [ ] **A3** *(przesunięte do D1, pierwszego widoku, który go potrzebuje)* Kontrakt `WorldArt` w `render/contracts/`, montaż w `ArtHost`, rejestracja greyboxów Poziomu 2 w `ViewSlots`.
+- [x] **A3** *(zmiana)* Zamiast kontraktu `WorldArt`: nowy slot `creatures` w `ViewSlots`; `AbyssArtView` (w poziomie) rejestruje się jako `art`, a `AbyssGreyboxView.skipCreatures` wyłącza rysowanie stworzeń i kładek w greyboxie.
 - [x] **A4** `preload.ts`, `studio.ts` (kadry stref, animacja „Eksplorator głębin”, paleta), wpis w `index.ts`; grupa `trench` w `studioKit`.
 - [x] **A5** `EdgeContourView` (kontur „nigdy czarny ekran”, statyczna geometria nad ciemnością, śliskie chłodniejsze) i warstwa świateł w tle nad ciemnością. *Ślad po błysku na tych samych pasach: później (E–H).*
 
@@ -311,11 +311,11 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [x] **C3** Śnieg morski (zimny, w każdej strefie; widać go tylko w świetle); poprawny po obrocie rzeki. *Prąd rzeki: z Etapem E.*
 
 ### Etap D — Otchłań: żywe platformy
-- [ ] **D1** Wielka i mała meduza (kapelusz, czułki `MeshRope`, świecenie), też bokiem.
-- [ ] **D2** Kontenery, ławice rybek.
-- [ ] **D3** Ryby z lampkami (ciało, zęby, wabik, reakcja na błysk).
-- [ ] **D4** Żywa drabina (łodyga, węzły, fala światła).
-- [ ] **D5** Kładki pękające (rysy, odłamki wzdłuż grawitacji).
+- [x] **D1** Wielka meduza (kapelusz, czułki ze sprite'ów, świecenie), też bokiem. *Mała meduza (`TrenchGreyboxView`) czeka na Etap H.*
+- [x] **D2** Kontenery, ławice rybek.
+- [x] **D3** Ryby z lampkami (ciało, zęby, wabik, reakcja na błysk).
+- [x] **D4** Żywa drabina (łodyga, węzły, fala światła).
+- [x] **D5** Kładki pękające (rysy, odłamki wzdłuż grawitacji).
 
 ### Etap E — Komin i rzeka
 - [ ] **E1** Żyły minerałów w kominie, pył spadający.
@@ -395,3 +395,5 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Dźwięk i muzyka Poziomu 2 (osobny plan, wzorem planu 03 §3.8).
 - Mechanika sekcji 3 (Legowisko mureny).
 - Przejście Etap 2 → Etap 3 (design animacji §4) — razem z sekcją 3.
+
+- SVG z Etapu D: `assets/drawn/abyss/bell|crate|fish.svg`; pozostałe klucze `abyss/*` (czułek, węzeł, lampka, deska, rysy) na razie z kodu.

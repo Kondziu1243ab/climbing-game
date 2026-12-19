@@ -46,6 +46,8 @@ export class AbyssGreyboxView {
   public readonly container = new Container();
   private readonly g = new Graphics();
   private elapsed = 0;
+  /** The art look draws the Abyss creatures and the shelves: skip them here (mast, current and dust stay). */
+  public skipCreatures = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -55,13 +57,15 @@ export class AbyssGreyboxView {
     this.elapsed += dt;
     const g = this.g.clear();
     const r = this.runtime;
-    for (const j of r.giantJellies) if (inBand(band, j.top.y - 20, j.top.y + GIANT_JELLY_TENTACLES + 40)) this.drawJelly(g, j);
-    for (const c of r.crates) if (inBand(band, c.shape.y, c.shape.y + c.shape.h)) this.drawCrate(g, c);
-    for (const s of r.siphonophores) if (inBand(band, s.def.top - 20, s.def.bottom + 20)) this.drawSiphonophore(g, s);
-    for (const school of r.trench?.schools ?? []) if (inBand(band, school.y - school.r, school.y + school.r)) this.drawSchool(g, school);
-    for (const floor of r.crumbles) this.drawCrumble(g, floor, band);
+    if (!this.skipCreatures) {
+      for (const j of r.giantJellies) if (inBand(band, j.top.y - 20, j.top.y + GIANT_JELLY_TENTACLES + 40)) this.drawJelly(g, j);
+      for (const c of r.crates) if (inBand(band, c.shape.y, c.shape.y + c.shape.h)) this.drawCrate(g, c);
+      for (const s of r.siphonophores) if (inBand(band, s.def.top - 20, s.def.bottom + 20)) this.drawSiphonophore(g, s);
+      for (const school of r.trench?.schools ?? []) if (inBand(band, school.y - school.r, school.y + school.r)) this.drawSchool(g, school);
+      for (const floor of r.crumbles) this.drawCrumble(g, floor, band);
+    }
     if (r.mast) this.drawMast(g, r.mast, band);
-    for (const shoal of r.shoals) if (inBand(band, shoal.def.y - shoal.def.ry - 160, shoal.def.y + shoal.def.ry + 160)) this.drawShoal(g, shoal);
+    if (!this.skipCreatures) for (const shoal of r.shoals) if (inBand(band, shoal.def.y - shoal.def.ry - 160, shoal.def.y + shoal.def.ry + 160)) this.drawShoal(g, shoal);
     this.drawCurrent(g, band);
     this.drawDust(g, band);
   }
