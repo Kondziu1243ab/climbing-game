@@ -1,6 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import { ABYSS_ART } from './trenchPalette';
+import { ABYSS_ART, SURFACE_ART } from './trenchPalette';
 
 /**
  * Textures of the Abyss's living platforms (plan 10 §3.2, Etap D), atlas `abyss`, keys `abyss/...`.
@@ -24,6 +24,13 @@ export interface AbyssTextures {
   plank: Texture;
   /** Cracks of a shelf, white lines on nothing (tinted orange, additive). */
   crack: Texture;
+  /** Anglerfish facing +X, jaw closed, lure and stalk separate (frame centred on the body). */
+  angler: Texture;
+  /** The lower jaw with teeth, hinged at (0,0), pointing +X. */
+  jaw: Texture;
+  /** Falling rock and scrap plate, centred. */
+  rock: Texture;
+  scrap: Texture;
 }
 
 const W = 0xffffff;
@@ -108,6 +115,46 @@ function crack(): Graphics {
   return g;
 }
 
+function angler(): Graphics {
+  const g = new Graphics();
+  g.poly([-20, 0, -34, -12, -30, 0, -34, 12]).fill({ color: ABYSS_ART.fishBody }).stroke({ width: 1.4, color: ABYSS_ART.fishEdge });
+  g.ellipse(0, 0, 25, 17).fill({ color: ABYSS_ART.fishBody }).stroke({ width: 2, color: ABYSS_ART.fishEdge });
+  g.poly([8, -4, 22, -10, 30, -4, 30, 2, 14, 2]).fill({ color: 0x05080e });
+  for (let i = 0; i < 3; i++) g.poly([16 + i * 5, -2, 19 + i * 5, -2, 17.5 + i * 5, 3]).fill({ color: ABYSS_ART.fishTooth });
+  g.circle(8, -5, 3.5).fill({ color: W });
+  g.circle(8.5, -5, 1.4).fill({ color: 0x05080e });
+  g.moveTo(-6, -15).lineTo(-2, -22).lineTo(4, -15).stroke({ width: 1.2, color: ABYSS_ART.fishEdge });
+  return g;
+}
+
+function jaw(): Graphics {
+  const g = new Graphics();
+  g.poly([0, 0, 16, 3, 18, 9, 2, 8]).fill({ color: 0x05080e }).stroke({ width: 1, color: ABYSS_ART.fishEdge });
+  for (let i = 0; i < 3; i++) g.poly([4 + i * 5, 3, 7 + i * 5, 3, 5.5 + i * 5, -1]).fill({ color: ABYSS_ART.fishTooth });
+  return g;
+}
+
+function rockShape(w: number): Graphics {
+  const g = new Graphics();
+  const pts: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const r = w * (0.78 + 0.22 * ((i * 37) % 5) / 4);
+    pts.push(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.poly(pts).fill({ color: SURFACE_ART.rock.base }).stroke({ width: 2, color: SURFACE_ART.rock.rim });
+  g.poly([-w * 0.4, -w * 0.3, 0, -w * 0.55, w * 0.1, -w * 0.15]).fill({ color: SURFACE_ART.rock.light, alpha: 0.6 });
+  return g;
+}
+
+function scrapShape(): Graphics {
+  const g = new Graphics();
+  g.poly([-16, -8, 4, -14, 18, -2, 12, 12, -10, 10]).fill({ color: SURFACE_ART.hull.base }).stroke({ width: 2, color: ABYSS_ART.plankCrack });
+  g.circle(-6, -2, 1.6).fill({ color: SURFACE_ART.hull.rivet }).circle(8, 4, 1.6).fill({ color: SURFACE_ART.hull.rivet });
+  g.moveTo(-10, 10).lineTo(0, 2).lineTo(6, 8).stroke({ width: 1, color: SURFACE_ART.hull.dark });
+  return g;
+}
+
 export function abyssTextures(factory: TextureFactory): AbyssTextures {
   const t = factory.atlas('abyss', [
     { key: 'abyss/bell', build: bell, frame: new Rectangle(-64, -28, 128, 52) },
@@ -118,6 +165,10 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     { key: 'abyss/fish', build: fish, frame: new Rectangle(-14, -16, 30, 26) },
     { key: 'abyss/plank', build: plank, frame: new Rectangle(0, 0, 48, 16) },
     { key: 'abyss/crack', build: crack, frame: new Rectangle(0, 0, 48, 16) },
+    { key: 'abyss/angler', build: angler, frame: new Rectangle(-36, -24, 72, 48) },
+    { key: 'abyss/jaw', build: jaw, frame: new Rectangle(0, -2, 20, 12) },
+    { key: 'abyss/rock', build: () => rockShape(16), frame: new Rectangle(-20, -20, 40, 40) },
+    { key: 'abyss/scrap', build: scrapShape, frame: new Rectangle(-18, -16, 38, 30) },
   ]);
   const get = (k: string) => t.get(`abyss/${k}`)!;
   return {
@@ -129,5 +180,9 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     fish: get('fish'),
     plank: get('plank'),
     crack: get('crack'),
+    angler: get('angler'),
+    jaw: get('jaw'),
+    rock: get('rock'),
+    scrap: get('scrap'),
   };
 }

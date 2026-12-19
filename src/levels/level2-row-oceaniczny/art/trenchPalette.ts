@@ -147,3 +147,13 @@ export const SURFACE_ART = {
   hazard: { base: 0x4a1f18, light: 0x7a3022, dark: 0x1e0c09, rim: LIGHT_CODE.sting, spike: 0xff5a36 },
   barnacle: 0xcfd8dc,
 } as const;
+
+/** Colours of the wreck's decals in the art look: stencils, ribs, portholes, pipes (plan 10 §3.1, B3). */
+export const DECAL_ART = {
+  stencil: 0xd8c9a8,
+  rib: SURFACE_ART.hull.rim,
+  porthole: SURFACE_ART.hull.rivet,
+  glass: 0x0e2a3a,
+  pipe: SURFACE_ART.hull.rust,
+  detail: true,
+} as const;

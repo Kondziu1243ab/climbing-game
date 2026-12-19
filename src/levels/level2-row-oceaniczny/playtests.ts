@@ -9,6 +9,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-surfaces',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: skały, kadłub, grodzie, stoły, okna, kamienie i stworzenia (Etapy B, F)',
+    startSection: 0,
+    startCheckpoint: 1,
+    startLabel: 'Ogród meduz',
+    steps: [
+      'Wybierz grafikę Docelową. Przyjrzyj się skałom (w ogrodzie, kominie, rzece): bazalt, śliski obsydian z refleksem, każda strefa w nieco innym odcieniu. Klawisz L wyłącza ciemność, żeby obejrzeć je w całości.',
+      'We wraku obejrzyj ściany z blachy z nitami i zaciekami rdzy, grodzie z kółkiem i lampką (czerwona zamknięta, cyjanowa otwarta), bulaje i rury.',
+      'Wskocz na stół w mesie: ma się zsuwać po wstrząsie. Uderz mocno w okno mostka: pęka po pierwszym uderzeniu, pryska po drugim.',
+      'Znajdź małą meduzę, anglerfisha (uważaj na przerywaną linię ataku) i spadający kamień lub złom (ostrzeżenie: trójkąt i przerywana linia).',
+    ],
+    check: [
+      'Czy nadal czytasz, co jest chwytne (rant, blaszki), a co śliskie (obsydian)?',
+      'Czy ostrzeżenia (anglerfish, spadający kamień) widać w ciemności?',
+      'Czy przełączenie V między Basic a Docelową nie zostawia podwójnych rysunków?',
+    ],
+    report: 'Co wygląda najsłabiej lub zlewa się z tłem? Czego brakuje do poczucia „statku”?',
+  },
+  {
     id: 'level2-art-wreck',
     kind: 'stage',
     added: '2026-12-19',

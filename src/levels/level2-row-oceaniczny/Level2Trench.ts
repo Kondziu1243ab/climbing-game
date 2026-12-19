@@ -26,6 +26,9 @@ import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { EdgeContourView } from './view/EdgeContourView';
 import { TrenchDoorArt } from './view/TrenchDoorArt';
 import { TrenchSurfacesView } from './view/TrenchSurfacesView';
+import { DECAL_ART } from './art/trenchPalette';
+import { TrenchHazardArt } from './view/TrenchHazardArt';
+import { CreaturesArtView } from './view/CreaturesArtView';
 import { WreckArtView } from './view/WreckArtView';
 import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
@@ -83,6 +86,7 @@ export class Level2Trench extends GameplayScene {
   private readonly wreck: WreckGreyboxView;
   private readonly abyss: AbyssGreyboxView;
   private readonly decals: DecalsView;
+  private readonly decalsArt: DecalsView;
   private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
   private readonly rotatePrompt = new RotatePhonePrompt();
@@ -94,6 +98,8 @@ export class Level2Trench extends GameplayScene {
   private readonly zoneFx: ZoneFxView;
   /** Lamps, hooks, valves, isopods and the log of the wreck (plan 10, Etap F). */
   private readonly wreckArt: WreckArtView;
+  /** Small jellyfish, anglerfish and falling rocks (plan 10, Etap D/F). */
+  private readonly creaturesArt: CreaturesArtView;
   /** Faint contour of the solids over the darkness (plan 10 §1). */
   private readonly contour: EdgeContourView;
   private outroTween: gsap.core.Tween | null = null;
@@ -131,11 +137,14 @@ export class Level2Trench extends GameplayScene {
     this.wreck = new WreckGreyboxView(this.runtime);
     this.abyss = new AbyssGreyboxView(this.runtime);
     this.decals = new DecalsView(LEVEL2.decals ?? []);
+    this.decalsArt = new DecalsView(LEVEL2.decals ?? [], DECAL_ART);
     this.backdrop = new TrenchBackdropView(engine.textures);
     this.contour = new EdgeContourView(LEVEL2);
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
+    this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
+    this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
     this.useSurfacesArt(new TrenchSurfacesView(LEVEL2, engine.textures));
     for (const door of LEVEL2.doors ?? []) this.useDoorArt(new TrenchDoorArt(door, engine.textures, this.worldClock));
     this.flashMemory = new FlashMemoryView(this.runtime);
@@ -162,9 +171,11 @@ export class Level2Trench extends GameplayScene {
     this.worldOverDark.addChild(this.backdrop.lights, this.contour.container);
     this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights);
     this.views.register('lighting', 'art', this.contour.container);
-    this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container, this.wreckArt.container);
-    this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container, this.wreckArt.container);
-    this.worldDecor.addChild(this.decals.container);
+    this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
+    this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
+    this.worldDecor.addChild(this.decals.container, this.decalsArt.container);
+    this.views.register('surfaces', 'greybox', this.decals.container);
+    this.views.register('surfaces', 'art', this.decalsArt.container);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container);
     this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
@@ -179,11 +190,13 @@ export class Level2Trench extends GameplayScene {
     this.wreck.destroy();
     this.abyss.destroy();
     this.decals.destroy();
+    this.decalsArt.destroy();
     this.backdrop.destroy();
     this.contour.destroy();
     this.abyssArt.destroy();
     this.zoneFx.destroy();
     this.wreckArt.destroy();
+    this.creaturesArt.destroy();
     this.flashMemory.destroy();
     this.moray.destroy();
     this.failBlur.destroy();
@@ -365,6 +378,7 @@ export class Level2Trench extends GameplayScene {
     this.abyssArt.reset();
     this.zoneFx.reset();
     this.wreckArt.reset();
+    this.creaturesArt.reset();
     this.outroTween?.kill();
     this.outroTween = null;
     this.slide.y = 0;
@@ -415,7 +429,9 @@ export class Level2Trench extends GameplayScene {
     const r = this.runtime;
     const trench = r.trench;
     const band = this.band;
+    this.creatures.skip = this.views.shown('creatures') === 'art';
     this.creatures.update(dt, band);
+    if (this.creatures.skip) this.creaturesArt.update(dt, band);
     const wreckArt = this.views.shown('creatures') === 'art';
     this.wreck.skipParts = wreckArt;
     this.wreck.update(dt, band);
