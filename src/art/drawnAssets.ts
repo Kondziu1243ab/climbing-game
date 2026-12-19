@@ -19,6 +19,41 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
  */
 export const DRAWN_OVERSAMPLE = 4;
 
+/** Longest side of a texture in device px that every phone GPU takes (S20 FE and older). */
+export const GPU_TEXTURE_MAX = 4096;
+
+/**
+ * Oversample for baking a drawing of `frame` at `resolution`: `DRAWN_OVERSAMPLE`, lowered so the
+ * baked texture stays within `GPU_TEXTURE_MAX` device px (large drawings such as trusses or wall
+ * modules would not fit at ×4), never below 1.
+ */
+export function drawnOversample(frame: { width: number; height: number }, resolution: number): number {
+  const longest = Math.max(frame.width, frame.height, 1) * resolution;
+  return Math.max(1, Math.min(DRAWN_OVERSAMPLE, GPU_TEXTURE_MAX / longest));
+}
+
+const ENABLED_KEY = 'ucieczka_z_glebin_drawn_assets';
+
+/**
+ * Whether drawings are used (Playground → Ustawienia → Grafika, saved on the device). Off: every
+ * key keeps its code version, so the two looks can be compared on the phone. Default on.
+ */
+export function drawnAssetsEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(ENABLED_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setDrawnAssetsEnabled(on: boolean): void {
+  try {
+    window.localStorage.setItem(ENABLED_KEY, on ? 'on' : 'off');
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
+
 const RAW = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?raw', import: 'default', eager: true });
 const URLS = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?url', import: 'default', eager: true });
 
@@ -68,6 +103,7 @@ async function rasterize(url: string): Promise<Texture> {
  * key keeps the code version. Safe to call again: loaded drawings are not loaded twice.
  */
 export async function preloadDrawnAssets(): Promise<void> {
+  if (!drawnAssetsEnabled()) return;
   await Promise.all(
     Object.keys(URLS).map(async (path) => {
       const key = keyOfDrawnFile(path);

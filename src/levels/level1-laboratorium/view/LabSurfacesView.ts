@@ -6,11 +6,14 @@ import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape, Shape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
-import { chunkOf, glints, padArrow, padSize, plates, rivets, spread } from './surfaceLayout';
+import { chunkOf, glints, padArrow, padSize, plateVariant, plates, rivets, seams, shelfShadow, spread } from './surfaceLayout';
 
 /** World px of Y per detail chunk (rivets, plates, glints): one visibility switch per chunk. */
 const CHUNK_PX = 512;
 const GLINT_TEXTURE_LENGTH = 32;
+/** Lengths of the textures scaled to a solid (`surface/seam`, `surface/shadow`). */
+const SEAM_TEXTURE_LENGTH = 40;
+const SHADOW_TEXTURE_WIDTH = 40;
 
 interface Body {
   view: Container;
@@ -38,6 +41,7 @@ interface Pad {
  */
 export class LabSurfacesView implements SurfacesArt {
   public readonly container = new Container({ label: 'lab-surfaces' });
+  private readonly shadowsLayer = new Container({ label: 'shadows' });
   private readonly bodiesLayer = new Container({ label: 'bodies' });
   private readonly detailsLayer = new Container({ label: 'details' });
   private readonly padsLayer = new Container({ label: 'pads' });
@@ -60,7 +64,7 @@ export class LabSurfacesView implements SurfacesArt {
       else this.addSolid(solid, solid.shape);
     }
     this.detailsLayer.addChild(...[...this.chunks.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c));
-    this.container.addChild(this.bodiesLayer, this.detailsLayer, this.padsLayer);
+    this.container.addChild(this.shadowsLayer, this.bodiesLayer, this.detailsLayer, this.padsLayer);
   }
 
   public update(dt: number, band: WorldBand): void {
@@ -104,10 +108,12 @@ export class LabSurfacesView implements SurfacesArt {
     return c;
   }
 
-  private detail(texture: Sprite['texture'], x: number, y: number, rotation = 0, scaleY = 1, alpha = 1): void {
+  private detail(texture: Sprite['texture'], x: number, y: number, rotation = 0, scaleY = 1, alpha = 1, scaleX = 1): Sprite {
     const s = new Sprite({ texture, anchor: 0.5, x, y, rotation, alpha });
     if (scaleY !== 1) s.scale.y = scaleY;
+    if (scaleX !== 1) s.scale.x = scaleX;
     this.chunk(y).addChild(s);
+    return s;
   }
 
   private addSolid(solid: SolidDef, r: RectShape): void {
@@ -135,9 +141,21 @@ export class LabSurfacesView implements SurfacesArt {
     this.bodiesLayer.addChild(view);
     this.bodies.push({ view, top: r.y, bottom: r.y + r.h });
 
+    const shadow = shelfShadow(r);
+    if (shadow) {
+      const s = new Sprite({ texture: this.tex.shadow, x: shadow.x, y: shadow.y });
+      s.scale.x = shadow.width / SHADOW_TEXTURE_WIDTH;
+      // In the bodies' visibility switch: the shadow shows and hides with its shelf.
+      const group = new Container();
+      group.addChild(s);
+      this.shadowsLayer.addChild(group);
+      this.bodies.push({ view: group, top: r.y, bottom: r.y + r.h + 16 });
+    }
+
     if (solid.surface === 'SAFE_STICKY') {
+      for (const p of seams(r)) this.detail(this.tex.seam, p.x, p.y, p.rotation, 1, 1, p.length / SEAM_TEXTURE_LENGTH);
+      plates(r).forEach((p, i) => this.detail(plateVariant(i) === 'hatch' ? this.tex.hatch : this.tex.plate, p.x, p.y, p.rotation));
       for (const p of rivets(r)) this.detail(this.tex.rivet, p.x, p.y);
-      for (const p of plates(r)) this.detail(this.tex.plate, p.x, p.y, p.rotation);
     } else if (solid.surface === 'NON_STICKY') {
       for (const p of glints(r)) this.detail(this.tex.glint, p.x, p.y, p.rotation, p.length / GLINT_TEXTURE_LENGTH);
       // A few droplets, placed by a fixed pattern so the look is the same on every run.

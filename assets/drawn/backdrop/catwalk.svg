@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 32" width="384" height="256">
+  <!--
+    backdrop/catwalk — grated walkway with a railing, 9-sliced in width (CATWALK_SLICE = 6), white
+    and greys tinted by the view (plan 06, P5). Posts sit in the end slices (the middle is stretched,
+    so it holds only the rails and an even grating).
+  -->
+  <!-- railing: top rail, mid rail, posts -->
+  <rect x="0" y="4" width="48" height="3" fill="#e6e9ec"/>
+  <rect x="0" y="6.2" width="48" height="0.8" fill="#7d858d"/>
+  <rect x="0" y="12.6" width="48" height="1.4" fill="#b9c0c7"/>
+  <g fill="#c4cad0">
+    <rect x="1.2" y="4" width="3" height="18"/><rect x="43.8" y="4" width="3" height="18"/>
+  </g>
+  <g fill="#7d858d">
+    <rect x="3.4" y="4" width="0.8" height="18"/><rect x="46" y="4" width="0.8" height="18"/>
+  </g>
+  <!-- deck: a lit edge, grating slots, a dark underside -->
+  <rect x="0" y="22" width="48" height="8" fill="#d9dde2"/>
+  <rect x="0" y="22" width="48" height="1.2" fill="#ffffff"/>
+  <g fill="#8f979f">
+    <rect x="1" y="24.4" width="2" height="3.6"/><rect x="5" y="24.4" width="2" height="3.6"/><rect x="9" y="24.4" width="2" height="3.6"/>
+    <rect x="13" y="24.4" width="2" height="3.6"/><rect x="17" y="24.4" width="2" height="3.6"/><rect x="21" y="24.4" width="2" height="3.6"/>
+    <rect x="25" y="24.4" width="2" height="3.6"/><rect x="29" y="24.4" width="2" height="3.6"/><rect x="33" y="24.4" width="2" height="3.6"/>
+    <rect x="37" y="24.4" width="2" height="3.6"/><rect x="41" y="24.4" width="2" height="3.6"/><rect x="45" y="24.4" width="2" height="3.6"/>
+  </g>
+  <rect x="0" y="29" width="48" height="1.6" fill="#6b737b"/>
+</svg>

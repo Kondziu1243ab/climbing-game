@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -26 24 27" width="384" height="432">
+  <!-- scientist/scientist/torso — lab coat, drawn from the hips (plan 06, P4). Light from the upper left. -->
+  <path d="M -8 -25 H 8 L 10 0 H -10 Z" fill="#f1f5f9"/>
+  <path d="M 3.5 -25 H 8 L 10 0 H 5 Z" fill="#b6c2d0" opacity="0.55"/>
+  <path d="M -8 -25 H 8 L 10 0 H -10 Z" fill="none" stroke="#8c99a8" stroke-width="0.9"/>
+  <!-- shirt and collar -->
+  <path d="M -3.6 -25 L 0 -16 L 3.6 -25 Z" fill="#cbd5e1"/>
+  <path d="M -3.6 -25 L 0 -16 L 3.6 -25" fill="none" stroke="#8c99a8" stroke-width="0.9"/>
+  <path d="M -5 -25 L -1.5 -20 L -3.5 -18.5 Z M 5 -25 L 1.5 -20 L 3.5 -18.5 Z" fill="#e2e8f0" stroke="#8c99a8" stroke-width="0.5"/>
+  <!-- buttons, a breast pocket with a pen, coat hem -->
+  <circle cx="0.3" cy="-12" r="0.6" fill="#8c99a8"/>
+  <circle cx="0.4" cy="-6" r="0.6" fill="#8c99a8"/>
+  <rect x="3.2" y="-12" width="4.4" height="4" fill="none" stroke="#8c99a8" stroke-width="0.7"/>
+  <rect x="4" y="-14" width="0.9" height="3" rx="0.4" fill="#2563eb"/>
+  <path d="M -9.8 -2 H 9.8" stroke="#b6c2d0" stroke-width="0.8"/>
+  <path d="M -7.2 -24 L -9 -1" stroke="#ffffff" stroke-width="0.9" opacity="0.8"/>
+</svg>

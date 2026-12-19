@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 40 14" width="320" height="112">
+  <!-- surface/shadow — soft contact shadow under a shelf (plan 06, P2); origin at the middle of the top edge. -->
+  <defs>
+    <radialGradient id="s" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 0) scale(20 13)">
+      <stop offset="0" stop-color="#030b10" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#030b10" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#030b10" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="-20" y="0" width="40" height="14" fill="url(#s)"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="320" height="320">
+  <!--
+    surface/SAFE_STICKY — rubberised steel slab, a 9-slice body (plan 06, P2). Borders are 12 px
+    (SURFACE_SLICE): the corners keep the bolts, the edges are stretched along, the middle
+    (12..28) both ways, so everything in the middle and along the edges must be uniform.
+    Light from the upper left: lit rubber rim on top and left, dark lip at the bottom and right.
+  -->
+  <!-- body with its dark lower/right lip -->
+  <rect x="0" y="0" width="40" height="40" rx="5" fill="#0d262e"/>
+  <rect x="0" y="0" width="38.6" height="38" rx="5" fill="#1f4f55"/>
+  <!-- inset panel: groove dark on the top-left, lit on the bottom-right -->
+  <rect x="5" y="5" width="29" height="28" rx="2.5" fill="#245a60"/>
+  <path d="M 5 30.5 V 7.5 A 2.5 2.5 0 0 1 7.5 5 H 31.5" fill="none" stroke="#0f2c33" stroke-width="1.2"/>
+  <path d="M 34 7.5 V 30.5 A 2.5 2.5 0 0 1 31.5 33 H 7.5" fill="none" stroke="#3e8086" stroke-width="0.9"/>
+  <!-- rubber rim on the playable edge -->
+  <rect x="1" y="1" width="36.6" height="36" rx="4.2" fill="none" stroke="#2dd4bf" stroke-width="1.6" opacity="0.75"/>
+  <path d="M 5 1.4 H 33.6 M 1.4 5 V 33" fill="none" stroke="#a7f3e4" stroke-width="0.8" opacity="0.8"/>
+  <!-- corner bolts -->
+  <g>
+    <circle cx="7" cy="7" r="2.1" fill="#0f2c33"/><circle cx="6.7" cy="6.7" r="1.45" fill="#4a9095"/><circle cx="6.3" cy="6.3" r="0.5" fill="#d1faf3"/>
+    <circle cx="32" cy="7" r="2.1" fill="#0f2c33"/><circle cx="31.7" cy="6.7" r="1.45" fill="#4a9095"/><circle cx="31.3" cy="6.3" r="0.5" fill="#d1faf3"/>
+    <circle cx="7" cy="31" r="2.1" fill="#0f2c33"/><circle cx="6.7" cy="30.7" r="1.45" fill="#4a9095"/><circle cx="6.3" cy="30.3" r="0.5" fill="#d1faf3"/>
+    <circle cx="32" cy="31" r="2.1" fill="#0f2c33"/><circle cx="31.7" cy="30.7" r="1.45" fill="#4a9095"/><circle cx="31.3" cy="30.3" r="0.5" fill="#d1faf3"/>
+  </g>
+</svg>

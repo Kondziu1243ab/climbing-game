@@ -8,6 +8,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'drawn-pilot-quarantine',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Pilot rysowanej grafiki w Kwarantannie (ocena stylu)',
+    startSection: 0,
+    startLabel: 'Kwarantanna (początek poziomu)',
+    steps: [
+      'Zagraj w grafice Docelowej. Przejdź Kwarantannę spokojnie, zatrzymuj się i oglądaj kadr.',
+      'Przyjrzyj się Oktusiowi z bliska, ścianom po bokach, półkom, oknu z naukowcem (nocny strażnik przy konsoli) i kratownicom oraz rurom w tle.',
+      'Wróć do Playground → Ustawienia i przełącz „Rysunki” na WYŁ (strona się przeładuje). Przejdź ten sam kawałek jeszcze raz.',
+      'Na koniec przełącz „Rysunki” z powrotem na WŁ.',
+    ],
+    check: [
+      'Z rysunkami ściany składają się z paneli ze szwami, kratkami i włazami, a nie z jednej gładkiej płyty.',
+      'Oktuś ma głowę z cieniowaniem i połyskiem, a macki mają przyssawki; nadal jest najjaśniejszym punktem kadru.',
+      'Okno ma grubą chromowaną ramę, w środku słoiki na szafce, konsola z lampkami i monitor; naukowiec ma kitel z kieszenią i siwe włosy.',
+      'Nic nie jest rozmazane ani poszarpane i nic się nie przesunęło względem wersji bez rysunków.',
+    ],
+    report: 'Który wygląd wolisz: z rysunkami czy bez? Co z rysunków podoba Ci się najbardziej, a co najmniej? Czy styl pasuje do krewetki? Czy chcesz więcej szczegółów, czy prostszy, czystszy styl?',
+  },
+  {
     id: 'platform-art',
     kind: 'stage',
     added: '2026-12-19',

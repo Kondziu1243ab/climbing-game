@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkOf, glints, padArrow, padSize, plates, rivets, spread } from '../surfaceLayout';
+import { chunkOf, glints, padArrow, padSize, plateVariant, plates, rivets, seams, shelfShadow, spread } from '../surfaceLayout';
 
 describe('surfaceLayout', () => {
   it('spreads evenly inside the margins', () => {
@@ -55,5 +55,29 @@ describe('surfaceLayout', () => {
     expect(chunkOf(10, 512)).toBe(0);
     expect(chunkOf(-10, 512)).toBe(-1);
     expect(chunkOf(-512, 512)).toBe(-1);
+  });
+});
+
+describe('wall modules (plan 06, P2)', () => {
+  it('puts seams across long thick walls, between plates', () => {
+    const wall = { kind: 'rect', x: 0, y: 0, w: 48, h: 800 } as const;
+    const s = seams(wall);
+    expect(s.length).toBe(plates(wall).length - 1);
+    expect(s.every((p) => p.rotation === 0 && p.x === 24 && p.length === 42)).toBe(true);
+    const platesY = plates(wall).map((p) => p.y);
+    expect(s.every((p) => platesY.every((y) => Math.abs(y - p.y) > 14))).toBe(true);
+  });
+
+  it('leaves thin shelves without seams', () => {
+    expect(seams({ kind: 'rect', x: 0, y: 0, w: 300, h: 14 })).toEqual([]);
+  });
+
+  it('makes every third plate (from the second) a hatch', () => {
+    expect([0, 1, 2, 3, 4].map(plateVariant)).toEqual(['plate', 'hatch', 'plate', 'plate', 'hatch']);
+  });
+
+  it('casts a shadow only under shelves', () => {
+    expect(shelfShadow({ kind: 'rect', x: 10, y: 100, w: 100, h: 14 })).toEqual({ x: 60, y: 114, width: 112 });
+    expect(shelfShadow({ kind: 'rect', x: 0, y: 0, w: 48, h: 800 })).toBeNull();
   });
 });

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -2 7 16" width="112" height="256">
+  <!-- scientist/scientist/forearm — sleeve with a cuff and the hand, from the elbow (plan 06, P4); the hand is at y 11. -->
+  <rect x="-2.3" y="-1" width="4.6" height="9" rx="2" fill="#f1f5f9" stroke="#8c99a8" stroke-width="0.8"/>
+  <path d="M 0.9 0 V 7.5" stroke="#b6c2d0" stroke-width="1.4" opacity="0.6"/>
+  <rect x="-2.5" y="6.6" width="5" height="1.6" rx="0.6" fill="#cbd5e1"/>
+  <circle cx="0" cy="10.5" r="2.4" fill="#e8c4a8"/>
+  <path d="M 1.2 9 A 2.4 2.4 0 0 1 1.6 12" fill="none" stroke="#c99a7c" stroke-width="0.7"/>
+</svg>

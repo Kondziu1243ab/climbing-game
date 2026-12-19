@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -3 40 6" width="640" height="96">
+  <!-- surface/seam — joint between two wall panels (plan 06, P2), scaled in x to the wall's thickness. -->
+  <rect x="-20" y="-1.4" width="40" height="2.4" fill="#0b2228"/>
+  <rect x="-20" y="1" width="40" height="0.9" fill="#3e8086"/>
+  <rect x="-20" y="-2.1" width="40" height="0.7" fill="#173e44"/>
+</svg>

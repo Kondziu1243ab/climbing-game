@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -300 104 600" width="708" height="4084">
+  <!--
+    backdrop/truss — a lattice tower far behind the water (plan 06, P5). Drawn in white and greys
+    (the view tints it with the section colour): legs as box girders lit on the left, X-bracing,
+    gusset plates at the joints. Bays every 60 px, so the tower can sit at any height.
+  -->
+  <g>
+    <rect x="-50" y="-300" width="7" height="600" fill="#d9dde2"/>
+    <rect x="-46" y="-300" width="3" height="600" fill="#8f979f"/>
+    <rect x="-50" y="-300" width="1.2" height="600" fill="#ffffff"/>
+    <rect x="43" y="-300" width="7" height="600" fill="#d9dde2"/>
+    <rect x="47" y="-300" width="3" height="600" fill="#8f979f"/>
+    <rect x="43" y="-300" width="1.2" height="600" fill="#ffffff"/>
+    <path d="M -43 -296 L 43 -240 M 43 -296 L -43 -240" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 -297 L 43 -241 M 43 -297 L -43 -241" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="-300" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="-296.7" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -301 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="-298" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -301 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="-298" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="-268" r="3" fill="#c4cad0"/><circle cx="0" cy="-268" r="1.1" fill="#6b737b"/>
+    <path d="M -43 -236 L 43 -180 M 43 -236 L -43 -180" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 -237 L 43 -181 M 43 -237 L -43 -181" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="-240" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="-236.7" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -241 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="-238" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -241 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="-238" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="-208" r="3" fill="#c4cad0"/><circle cx="0" cy="-208" r="1.1" fill="#6b737b"/>
+    <path d="M -43 -176 L 43 -120 M 43 -176 L -43 -120" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 -177 L 43 -121 M 43 -177 L -43 -121" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="-180" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="-176.7" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -181 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="-178" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -181 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="-178" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="-148" r="3" fill="#c4cad0"/><circle cx="0" cy="-148" r="1.1" fill="#6b737b"/>
+    <path d="M -43 -116 L 43 -60 M 43 -116 L -43 -60" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 -117 L 43 -61 M 43 -117 L -43 -61" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="-120" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="-116.7" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -121 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="-118" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -121 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="-118" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="-88" r="3" fill="#c4cad0"/><circle cx="0" cy="-88" r="1.1" fill="#6b737b"/>
+    <path d="M -43 -56 L 43 0 M 43 -56 L -43 0" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 -57 L 43 -1 M 43 -57 L -43 -1" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="-60" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="-56.7" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -61 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="-58" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -61 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="-58" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="-28" r="3" fill="#c4cad0"/><circle cx="0" cy="-28" r="1.1" fill="#6b737b"/>
+    <path d="M -43 4 L 43 60 M 43 4 L -43 60" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 3 L 43 59 M 43 3 L -43 59" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="0" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="3.3" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 -1 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="2" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 -1 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="2" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="32" r="3" fill="#c4cad0"/><circle cx="0" cy="32" r="1.1" fill="#6b737b"/>
+    <path d="M -43 64 L 43 120 M 43 64 L -43 120" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 63 L 43 119 M 43 63 L -43 119" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="60" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="63.3" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 59 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="62" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 59 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="62" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="92" r="3" fill="#c4cad0"/><circle cx="0" cy="92" r="1.1" fill="#6b737b"/>
+    <path d="M -43 124 L 43 180 M 43 124 L -43 180" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 123 L 43 179 M 43 123 L -43 179" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="120" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="123.3" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 119 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="122" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 119 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="122" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="152" r="3" fill="#c4cad0"/><circle cx="0" cy="152" r="1.1" fill="#6b737b"/>
+    <path d="M -43 184 L 43 240 M 43 184 L -43 240" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 183 L 43 239 M 43 183 L -43 239" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="180" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="183.3" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 179 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="182" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 179 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="182" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="212" r="3" fill="#c4cad0"/><circle cx="0" cy="212" r="1.1" fill="#6b737b"/>
+    <path d="M -43 244 L 43 300 M 43 244 L -43 300" stroke="#b9c0c7" stroke-width="3"/>
+    <path d="M -43 243 L 43 299 M 43 243 L -43 299" stroke="#eef1f4" stroke-width="1"/>
+    <rect x="-50" y="240" width="100" height="4.5" fill="#e6e9ec"/>
+    <rect x="-50" y="243.3" width="100" height="1.2" fill="#7d858d"/>
+    <path d="M -51.5 239 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="-46.5" cy="242" r="1.1" fill="#6b737b"/>
+    <path d="M 41.5 239 h 10 l -2 9 h -6 Z" fill="#c4cad0"/>
+    <circle cx="46.5" cy="242" r="1.1" fill="#6b737b"/>
+    <circle cx="0" cy="272" r="3" fill="#c4cad0"/><circle cx="0" cy="272" r="1.1" fill="#6b737b"/>
+  </g>
+</svg>

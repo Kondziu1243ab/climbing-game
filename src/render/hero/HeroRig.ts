@@ -1,4 +1,4 @@
-import { Container, Graphics, MeshRope, Point } from 'pixi.js';
+import { Container, Graphics, MeshRope, Point, Rectangle, Sprite } from 'pixi.js';
 import { tentacleStrip } from '../../art/heroTextures';
 import type { TextureFactory } from '../../art/TextureFactory';
 import {
@@ -193,17 +193,27 @@ export class HeroRig extends Container {
     }
   }
 
-  private buildMantle(palette: OctopusPalette, shape: OctopusShape): Graphics {
+  /**
+   * The head (under-shadow, body, soft highlight), baked under `hero/mantle/<skin>` so a drawing can
+   * replace it (plan 06, P1). The origin is the rig's origin; the eyes, lids and spots stay in code
+   * (they are animated). A drawing keeps the ellipse `mantleRx × mantleRy` at `mantleY`.
+   */
+  private buildMantle(palette: OctopusPalette, shape: OctopusShape): Sprite {
     const { mantleRx: rx, mantleRy: ry, mantleY: y } = shape;
-
-    // Subtle under-shadow + head with a soft highlight
-    return new Graphics()
-      .ellipse(0, y + 3, rx + 2, ry + 2)
-      .fill({ color: palette.mantleShadow, alpha: 0.45 })
-      .ellipse(0, y, rx, ry)
-      .fill({ color: palette.mantle })
-      .ellipse(-rx * 0.24, y - ry * 0.3, rx * 0.44, ry * 0.3)
-      .fill({ color: palette.mantleHighlight, alpha: 0.5 });
+    const texture = this.textures.bake(
+      `hero/mantle/${this.skin.id}`,
+      () =>
+        new Graphics()
+          .ellipse(0, y + 3, rx + 2, ry + 2)
+          .fill({ color: palette.mantleShadow, alpha: 0.45 })
+          .ellipse(0, y, rx, ry)
+          .fill({ color: palette.mantle })
+          .ellipse(-rx * 0.24, y - ry * 0.3, rx * 0.44, ry * 0.3)
+          .fill({ color: palette.mantleHighlight, alpha: 0.5 }),
+      mantleFrame(shape),
+    );
+    // The texture belongs to the factory: the rig destroys this sprite without its texture.
+    return new Sprite(texture);
   }
 
   private buildSpots(palette: OctopusPalette, shape: OctopusShape): Graphics {
@@ -493,4 +503,10 @@ interface Tentacle {
   baseAngle: number;
   /** How far the tip glow sits back from the end. */
   tipBack: number;
+}
+
+/** Frame of the baked head: the ellipse with its under-shadow and 2 px to spare (plan 06, P1). */
+export function mantleFrame(shape: OctopusShape): Rectangle {
+  const { mantleRx: rx, mantleRy: ry, mantleY: y } = shape;
+  return new Rectangle(-rx - 4, y - ry - 4, rx * 2 + 8, ry * 2 + 9);
 }

@@ -9,7 +9,10 @@ import type { TextureFactory } from '../../../art/TextureFactory';
  * - `surface/<type>`: 9-slice body (`SURFACE_SLICE` px borders: rim, corner bolts, edge shading);
  *   the middle is plain, so stretching it never smears a pattern;
  * - `surface/rivet`, `surface/plate` (ribbed plate), `surface/glint` (glass streak),
- *   `surface/droplet`, `surface/pad-arrow`; `surface/hazard-stripes` is a texture of its own
+ *   `surface/droplet`, `surface/pad-arrow`; wall modules (plan 06, P2): `surface/seam` (a panel joint
+ *   across the solid, 40 px long, scaled to its thickness), `surface/hatch` (access hatch, in place
+ *   of every third ribbed plate), `surface/shadow` (soft contact shadow under a shelf, 40 px wide,
+ *   origin at the middle of its top edge, scaled to the shelf); `surface/hazard-stripes` is a texture of its own
  *   (tiled: `TilingSprite` switches its source to `repeat`, which must not touch the atlas).
  */
 export const SURFACE_TILE = 40;
@@ -23,6 +26,9 @@ export interface SurfaceTextures {
   droplet: Texture;
   padArrow: Texture;
   stripes: Texture;
+  seam: Texture;
+  hatch: Texture;
+  shadow: Texture;
 }
 
 const T = SURFACE_TILE;
@@ -163,6 +169,42 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
           .stroke({ width: 2.2, color: padP.dark, alpha: 0.85, cap: 'round', join: 'round' }),
       frame: new Rectangle(-8, -6.5, 16.5, 13),
     },
+    {
+      // A joint between two wall panels: a dark groove with a lit lip, bolted at both ends.
+      key: 'surface/seam',
+      build: () =>
+        new Graphics()
+          .rect(-20, -1.5, 40, 3)
+          .fill({ color: steelP.dark, alpha: 0.85 })
+          .rect(-20, 1.5, 40, 1)
+          .fill({ color: steelP.detail, alpha: 0.9 })
+          .circle(-16, 0, 1.6)
+          .circle(16, 0, 1.6)
+          .fill({ color: steelP.detail }),
+      frame: new Rectangle(-20, -3, 40, 6),
+    },
+    {
+      // Access hatch: a recessed square with a handle bar.
+      key: 'surface/hatch',
+      build: () =>
+        new Graphics()
+          .roundRect(-12, -9, 24, 18, 2.5)
+          .fill({ color: steelP.dark, alpha: 0.6 })
+          .roundRect(-12, -9, 24, 18, 2.5)
+          .stroke({ width: 1, color: steelP.detail, alpha: 0.9 })
+          .roundRect(-6, -1.5, 12, 3, 1.5)
+          .fill({ color: steelP.rim, alpha: 0.5 }),
+      frame: new Rectangle(-13, -10, 26, 20),
+    },
+    {
+      key: 'surface/shadow',
+      build: () => {
+        const g = new Graphics();
+        for (let i = 0; i < 5; i++) g.roundRect(-20 + i * 1.5, 0, 40 - i * 3, 12 - i * 2.2, 5).fill({ color: steelP.dark, alpha: 0.12 });
+        return g;
+      },
+      frame: new Rectangle(-20, 0, 40, 14),
+    },
   ]);
   const get = (k: string) => t.get(k)!;
   return {
@@ -177,6 +219,9 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
     glint: get('surface/glint'),
     droplet: get('surface/droplet'),
     padArrow: get('surface/pad-arrow'),
+    seam: get('surface/seam'),
+    hatch: get('surface/hatch'),
+    shadow: get('surface/shadow'),
     // Own texture, not in the atlas: `TilingSprite` switches its whole source to `repeat` sampling.
     stripes: factory.bake(
       'surface/hazard-stripes',

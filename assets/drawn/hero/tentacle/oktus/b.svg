@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -5.5 28 11" width="448" height="176">
+  <!--
+    hero/tentacle/oktus/b — a tentacle strip for MeshRope (plan 06, P1). x runs from the root (hidden
+    under the head) to the tip; the height is the thickness the rope draws. Upper side lit, underside
+    in shadow with a row of light suckers; the rope bends it, so nothing here may stick out of the strip.
+  -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="-4.5" x2="0" y2="4.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f48a78"/>
+      <stop offset="0.45" stop-color="#e06052"/>
+      <stop offset="1" stop-color="#b03e4c"/>
+    </linearGradient>
+  </defs>
+  <path d="M 0 -4.5 C 10 -4 19 -2.4 25.3 -1.35 A 1.35 1.35 0 0 1 25.3 1.35 C 19 2.6 10 4.3 0 4.5 Z" fill="url(#g)"/>
+  <path d="M 0 -3.6 C 9 -3.2 17 -2 23 -1" fill="none" stroke="#ffd0c4" stroke-width="0.7" stroke-linecap="round" opacity="0.7"/>
+  <g fill="#ffd9cf" opacity="0.75">
+    <ellipse cx="3.5" cy="2.9" rx="1.25" ry="0.9"/>
+    <ellipse cx="8" cy="2.6" rx="1.1" ry="0.8"/>
+    <ellipse cx="12.5" cy="2.25" rx="0.95" ry="0.7"/>
+    <ellipse cx="16.8" cy="1.85" rx="0.8" ry="0.6"/>
+    <ellipse cx="20.6" cy="1.4" rx="0.65" ry="0.5"/>
+  </g>
+  <g fill="#b03e4c" opacity="0.7">
+    <circle cx="3.5" cy="3" r="0.45"/>
+    <circle cx="8" cy="2.7" r="0.4"/>
+    <circle cx="12.5" cy="2.3" r="0.35"/>
+  </g>
+</svg>

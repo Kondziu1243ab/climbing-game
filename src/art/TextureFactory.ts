@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Texture, type Renderer } from 'pixi.js';
 import { packShelves } from './atlasPacking';
-import { DRAWN_OVERSAMPLE, drawnSource } from './drawnAssets';
+import { drawnOversample, drawnSource } from './drawnAssets';
 
 /** Which version of a piece: the code-drawn one or the hand-drawn replacement. */
 export type ArtVersion = 'code' | 'drawn';
@@ -93,7 +93,7 @@ export class TextureFactory {
     if (cached) return cached.texture;
     this.recipes.set(key, { build, frame });
     const drawn = drawnSource(key);
-    const baked = drawn ? this.render(drawn.build, frame ?? drawn.frame ?? undefined, DRAWN_OVERSAMPLE) : this.render(build, frame);
+    const baked = drawn ? this.renderDrawn(drawn.build, frame ?? drawn.frame ?? undefined) : this.render(build, frame);
     this.baked.set(key, baked);
     return baked.texture;
   }
@@ -113,10 +113,16 @@ export class TextureFactory {
     else {
       const drawn = drawnSource(key);
       if (!drawn) return null;
-      baked = this.render(drawn.build, recipe.frame ?? drawn.frame ?? undefined, DRAWN_OVERSAMPLE);
+      baked = this.renderDrawn(drawn.build, recipe.frame ?? drawn.frame ?? undefined);
     }
     this.previews.set(id, baked);
     return baked.texture;
+  }
+
+  /** A drawing, baked sharper than code art but within the GPU's texture size (`drawnOversample`). */
+  private renderDrawn(build: () => Container, frame: Rectangle | undefined): Baked {
+    const resolution = this.resolution ?? this.renderer.resolution;
+    return this.render(build, frame, frame ? drawnOversample(frame, resolution) : 1);
   }
 
   private render(build: () => Container, frame: Rectangle | undefined, oversample = 1): Baked {
@@ -152,7 +158,7 @@ export class TextureFactory {
     for (const entry of entries) {
       this.recipes.set(entry.key, { build: entry.build, frame: entry.frame });
       const drawn = drawnSource(entry.key);
-      if (drawn) oversampled.set(entry.key, this.render(drawn.build, entry.frame, DRAWN_OVERSAMPLE));
+      if (drawn) oversampled.set(entry.key, this.renderDrawn(drawn.build, entry.frame));
       else packable.push(entry);
     }
 

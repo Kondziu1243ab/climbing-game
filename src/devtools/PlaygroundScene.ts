@@ -10,13 +10,14 @@ import { allPlaytests, loadDoneTests } from './playtests';
 import { SandboxScene } from './SandboxScene';
 import { PillButton } from '../ui/PillButton';
 import { UI_FONT } from '../app/fonts';
+import { drawnAssetsEnabled, setDrawnAssetsEnabled } from '../art/drawnAssets';
 
 const FONT_FAMILY = UI_FONT;
 const MARGIN = 16;
 const MAX_CONTENT_WIDTH = 420;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
-const SETTING_ROWS = 5;
+const SETTING_ROWS = 6;
 
 /**
  * Test playground opened from the start screen (plan 04): a dropdown with settings and three
@@ -175,6 +176,11 @@ export class PlaygroundScene extends Scene {
       this.engine.input.toggleAimMode();
     } else if (index === 4) {
       this.engine.setViewMode(this.engine.getViewMode() === 'art' ? 'greybox' : 'art');
+    } else if (index === 5) {
+      // Drawings are baked into the textures at load: switching them needs a fresh page.
+      setDrawnAssetsEnabled(!drawnAssetsEnabled());
+      window.location.reload();
+      return;
     } else {
       toggleLanguage();
     }
@@ -212,6 +218,7 @@ export class PlaygroundScene extends Scene {
     this.settingRows[4].setLabel(
       `${t('settingGraphics')}: ${t(this.engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
     );
+    this.settingRows[5].setLabel(`${t('settingDrawings')}: ${drawnAssetsEnabled() ? t('soundOnShort') : t('soundOffShort')}`);
 
   }
 

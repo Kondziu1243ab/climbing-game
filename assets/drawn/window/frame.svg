@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="288" height="288">
+  <!--
+    window/frame — chrome frame of an observation window, 9-slice (WINDOW_FRAME_SLICE = 9) around the
+    pane (plan 06, P3). The middle stays empty: the room shows through. Light from the upper left.
+  -->
+  <!-- outer chrome band -->
+  <path fill-rule="evenodd" fill="#7b8a9e" d="M 7 0 H 29 A 7 7 0 0 1 36 7 V 29 A 7 7 0 0 1 29 36 H 7 A 7 7 0 0 1 0 29 V 7 A 7 7 0 0 1 7 0 Z M 9 6 H 27 A 3 3 0 0 1 30 9 V 27 A 3 3 0 0 1 27 30 H 9 A 3 3 0 0 1 6 27 V 9 A 3 3 0 0 1 9 6 Z"/>
+  <!-- lit top/left bevel, dark bottom/right bevel -->
+  <path d="M 1 29 V 7 A 6 6 0 0 1 7 1 H 29" fill="none" stroke="#e2e8f0" stroke-width="1.4"/>
+  <path d="M 35 7 V 29 A 6 6 0 0 1 29 35 H 7" fill="none" stroke="#334155" stroke-width="1.6"/>
+  <!-- inner rubber gasket around the glass -->
+  <path d="M 9 6 H 27 A 3 3 0 0 1 30 9 V 27 A 3 3 0 0 1 27 30 H 9 A 3 3 0 0 1 6 27 V 9 A 3 3 0 0 1 9 6 Z" fill="none" stroke="#1e293b" stroke-width="1.4"/>
+  <path d="M 6.8 27 V 9 A 2.2 2.2 0 0 1 9 6.8" fill="none" stroke="#475569" stroke-width="0.6"/>
+  <!-- bolts -->
+  <g>
+    <circle cx="3.4" cy="3.4" r="1.4" fill="#334155"/><circle cx="3.1" cy="3.1" r="0.55" fill="#f1f5f9"/>
+    <circle cx="32.6" cy="3.4" r="1.4" fill="#334155"/><circle cx="32.3" cy="3.1" r="0.55" fill="#f1f5f9"/>
+    <circle cx="3.4" cy="32.6" r="1.4" fill="#334155"/><circle cx="3.1" cy="32.3" r="0.55" fill="#f1f5f9"/>
+    <circle cx="32.6" cy="32.6" r="1.4" fill="#334155"/><circle cx="32.3" cy="32.3" r="0.55" fill="#f1f5f9"/>
+  </g>
+</svg>

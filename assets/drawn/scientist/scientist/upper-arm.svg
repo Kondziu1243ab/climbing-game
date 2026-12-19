@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -3 7 16" width="112" height="256">
+  <!-- scientist/scientist/upper-arm — coat sleeve from the shoulder (plan 06, P4); the elbow is at y 11. -->
+  <rect x="-2.6" y="-2" width="5.2" height="14" rx="2.4" fill="#f1f5f9" stroke="#8c99a8" stroke-width="0.8"/>
+  <path d="M 1 -1 V 11" stroke="#b6c2d0" stroke-width="1.6" opacity="0.6"/>
+</svg>
