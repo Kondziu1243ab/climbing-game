@@ -105,6 +105,24 @@ describe('level 2 in the runtime (plan 09)', () => {
 
   const cp = (id: string) => LEVEL2.checkpoints.findIndex((c) => c.id === id);
 
+  it('before the world turns, the hero cannot fly off to the left of the ledge (and out of the screen)', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-chimney'));
+    const body = r.player.body;
+    for (const y of [RIVER_LEDGE.y - 60, RIVER_LEDGE.y + 30, RIVER_LEDGE.y + 70]) {
+      body.state = 'SWIMMING';
+      body.canAttach = false;
+      body.position.x = 100;
+      body.position.y = y;
+      body.velocity.x = -700;
+      body.velocity.y = 0;
+      steps(r, 3);
+      expect(body.position.x, `y=${y}`).toBeGreaterThan(-C.PLAYER_PHYSICS_R);
+      expect(body.position.y, `y=${y}`).toBeLessThan(RIVER_LEDGE.y + 200);
+    }
+  });
+
   it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {
     const r = makeRuntime();
     r.respawn();

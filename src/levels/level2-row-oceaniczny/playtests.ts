@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-river-left-edge',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Wejście do rzeki: nie da się odlecieć w lewo poza ekran',
+    startSection: 0,
+    startCheckpoint: 2,
+    startLabel: 'Dno komina',
+    steps: [
+      'Wejdź na górę komina aż do półki, przy której ekran ma się obracać (nad nią jest zepsuta ściana).',
+      'Zanim cokolwiek się obróci, skacz i pływaj mocno w LEWO, nad szczytem komina i obok półki, w różnych wysokościach.',
+      'Dokończ wejście do rzeki (przyklej się do ściany nad półką, ekran się obróci) i sprawdź, że po obrocie nic się nie zmieniło: spadasz na półkę, a lewa krawędź nie przeszkadza w pływaniu w górę ekranu.',
+    ],
+    check: [
+      'Oktuś nie wylatuje poza lewą krawędź ekranu: zatrzymuje się na niewidocznej, śliskiej ścianie.',
+      'Kamera nigdy nie ucieka w dół w pustkę.',
+      'Jeśli uda Ci się gdzieś wylecieć poza ekran, napisz w którym miejscu (wysokość względem półki).',
+    ],
+  },
+  {
     id: 'level2-art-surfaces',
     kind: 'stage',
     added: '2026-12-19',
