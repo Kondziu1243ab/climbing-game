@@ -71,14 +71,27 @@ function hull(): Graphics {
   return g;
 }
 
+/**
+ * The ship's ribcage seen from inside: a keel along the bottom, curved frames rising from it and
+ * bending outwards, some broken off, one stringer still holding a few of them together.
+ */
 function ribs(): Graphics {
   const g = new Graphics();
-  for (let i = 0; i < 6; i++) {
-    const x = -112 + i * 44;
-    g.poly([x - 6, 120, x - 4, -20, x + 4, -20, x + 6, 120]).fill({ color: W });
-    g.arc(x + 22, -20, 22, Math.PI, 0).stroke({ width: 8, color: W });
+  // Keel, sagging a little.
+  g.moveTo(-120, 112).quadraticCurveTo(0, 122, 120, 108).stroke({ width: 9, color: W });
+  for (let i = 0; i < 7; i++) {
+    const x = -105 + i * 35;
+    const broken = rand(i, 17) < 0.35;
+    const h = broken ? 40 + rand(i, 18) * 50 : 150;
+    const bend = 26 + i * 2;
+    // A frame: thick at the keel, thinner up the curve.
+    const top = 112 - h;
+    const cx = x - bend * 0.15;
+    const ex = x - bend * (h / 150);
+    g.moveTo(x - 5, 112).quadraticCurveTo(cx - 5, 112 - h * 0.6, ex - 2, top).lineTo(ex + 3, top + (broken ? 6 : 0)).quadraticCurveTo(cx + 5, 112 - h * 0.6, x + 5, 112).fill({ color: W, alpha: broken ? 0.75 : 0.95 });
   }
-  g.rect(-120, 112, 240, 10).fill({ color: W, alpha: 0.8 });
+  // A stringer across the frames, snapped at one end.
+  g.moveTo(-116, 30).quadraticCurveTo(-30, 24, 60, 34).stroke({ width: 4, color: W, alpha: 0.8 });
   return g;
 }
 

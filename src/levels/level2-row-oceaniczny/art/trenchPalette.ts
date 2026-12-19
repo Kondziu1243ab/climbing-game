@@ -146,15 +146,53 @@ export const WRECK_ART = {
 export const SURFACE_ART = {
   rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c },
   obsidian: { base: 0x111b2b, light: 0x1d2c43, dark: 0x070c15, glint: 0x6ec6e8 },
-  hull: { base: 0x4a4038, light: 0x6a5d50, dark: 0x201b17, rim: 0x8a7a66, rust: 0x8a4a28, rivet: 0xb8a58c },
+  hull: { base: 0x2f3b38, light: 0x4a5a52, dark: 0x121816, rim: 0x6f8a7c, rust: 0x9a4a22, rivet: 0xa89478 },
   hazard: { base: 0x4a1f18, light: 0x7a3022, dark: 0x1e0c09, rim: LIGHT_CODE.sting, spike: 0xff5a36 },
   barnacle: 0xcfd8dc,
+} as const;
+
+/**
+ * The sunken ship's own materials (wreck redesign 2026-12-19: "a wreck, not a metal factory"):
+ * shell plating eaten by rust and covered with growth, a weathered wooden deck on rusted beams,
+ * rusticles, silt, the crew's things lying where they fell. Under the darkness: light reveals them.
+ */
+export const WRECK_SURF = {
+  plate: 0x2f3b38,
+  plateLight: 0x465650,
+  plateDark: 0x141b19,
+  seam: 0x0b100f,
+  rust: 0x9a4a22,
+  rustLight: 0xc8702e,
+  rustDark: 0x4a2412,
+  verdigris: 0x4f8a7a,
+  biofilm: 0x6f8f5a,
+  wood: 0x5e5446,
+  woodLight: 0x857660,
+  woodDark: 0x2a241c,
+  nail: 0x9a8a70,
+  silt: 0x6a6656,
+  siltLight: 0x8e8a76,
+  anemone: 0xeee6d6,
+  anemoneCore: 0xd88a6a,
+  sponge: 0xd8783a,
+  fan: 0xb8423a,
+  deepWater: 0x0e3a52,
+  barrel: 0x6a4a2c,
+  hoop: 0x3a2e26,
+  ring: 0xe8e0d0,
+  ringStripe: 0xc8402e,
+  glass: 0x3a7a5a,
+  cargo: 0x3e5a6a,
+  cargoStencil: 0xd8c9a8,
+  sail: 0xb8ad94,
+  sailDark: 0x6a6252,
+  kelp: 0x4a6a3a,
 } as const;
 
 /** Colours of the wreck's decals in the art look: stencils, ribs, portholes, pipes (plan 10 §3.1, B3). */
 export const DECAL_ART = {
   stencil: 0xd8c9a8,
-  rib: SURFACE_ART.hull.rim,
+  rib: WRECK_SURF.plateDark,
   porthole: SURFACE_ART.hull.rivet,
   glass: 0x0e2a3a,
   pipe: SURFACE_ART.hull.rust,

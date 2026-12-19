@@ -9,6 +9,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-wreck-ship',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: wrak ma wyglądać jak zatopiony statek, nie fabryka',
+    startSection: 0,
+    startCheckpoint: 4,
+    startLabel: 'Zęzy wraku',
+    steps: [
+      'Wybierz grafikę Docelową. Klawisz L wyłącza ciemność, żeby obejrzeć wrak w całości.',
+      'Ściany: zardzewiałe poszycie z pasami blach, zaciekami rdzy, dziurami na otwartą wodę i ukwiałami. Podłogi: drewniany pokład na zardzewiałej belce, z soplami rdzy pod spodem, mułem w rogach i rzeczami załogi (beczka, koło ratunkowe, butelki, skrzynia, krzesło).',
+      'W tle: przechylone żebra statku zamiast łuków.',
+      'Dojdź do pokładu głównego (punkt 9): maszt ma podarte żagle, zwisające liny i wodorosty. Wejdź na reje i zrzuć maszt.',
+    ],
+    check: [
+      'Czy wrak kojarzy się ze statkiem, a nie z fabryką?',
+      'Czy sople rdzy pod pokładami nie wyglądają jak kolce (groźne)? Czy rzeczy załogi nie wyglądają jak półki do chwytania?',
+      'Czy żagle nie zasłaniają ośmiornicy na rejach?',
+    ],
+    report: 'Co nadal wygląda „fabrycznie”? Czego brakuje do poczucia wraku?',
+  },
+  {
     id: 'level2-art-surfaces',
     kind: 'stage',
     added: '2026-12-19',

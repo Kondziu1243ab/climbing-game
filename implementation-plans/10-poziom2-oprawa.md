@@ -406,3 +406,12 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Powierzchnie i grodzie (B, F2) są z kodu, bez SVG; `DecalsView` (B3: napisy, bulaje, rury) i iglice/występy (B4) jeszcze nie przerobione.
 
 - Etap I (częściowo): SVG dla `abyss/bell|crate|fish|angler` i `wreck/isopod|wheel|book|lamp`; powierzchnie 9-slice, haki, tła i efekty zostają z kodu. Etapy H1, H2 (atrament, HUD), J (pomiar wydajności) nie zrobione.
+
+## Poprawka 2026-12-19: wrak jak statek, nie fabryka
+
+Uwaga gracza: wrak wyglądał jak metalowa hala. Zmiany w oprawie (logika bez zmian):
+- ściany wraku: kafel `wreck/plating` (pasy poszycia, nity w szwie, zacieki rdzy), dziury w burcie na otwartą wodę, ukwiały, gąbki i gorgonie na ścianach;
+- pokłady: kafel `wreck/planks` (drewno na zardzewiałej belce), poszarpane końce, krótkie sople rdzy, muł w rogach, rzeczy załogi (beczka, koło ratunkowe, butelki, skrzynia konwoju, krzesło), pochylone schody z desek;
+- tło: żebra statku (przechylone) zamiast łuków; paleta kadłuba zielonkawo-rdzawa (`WRECK_SURF`);
+- maszt: słoje drewna, podarte żagle pod rejami, zwisające liny, wodorosty;
+- klucz `trench/hull` powierzchni → `trench/hull-plate` (kolidował z sylwetką tła).
