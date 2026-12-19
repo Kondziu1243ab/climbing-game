@@ -1,6 +1,7 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
+import { rand } from '../view/backdropLooks';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import { WRECK_ART } from './trenchPalette';
+import { WRECK_ART, WRECK_SURF } from './trenchPalette';
 
 /**
  * Textures of the wreck's moving parts (plan 10 §3.7, Etap F), atlas `wreck`, keys `wreck/...`.
@@ -24,6 +25,10 @@ export interface WreckTextures {
   book: Texture;
   /** Mast / yard segment, 18 wide, 64 long, from (0,0) down along +Y (stretched to length). */
   mast: Texture;
+  /** A torn sail hanging from a yard: top edge on (0, 0), 80 wide, 72 long. */
+  sail: Texture;
+  /** A streamer of weed hanging from (0, 0), 40 long. */
+  kelp: Texture;
 }
 
 const W = 0xffffff;
@@ -92,14 +97,38 @@ function book(): Graphics {
   return g;
 }
 
+/** A section of the wooden mast (stretched along the pole): grain, iron bands, a green film. */
 function mast(): Graphics {
   const g = new Graphics();
   g.rect(-9, 0, 18, 64).fill({ color: WRECK_ART.mast });
-  g.rect(-9, 0, 4, 64).fill({ color: W, alpha: 0.16 });
-  g.rect(5, 0, 4, 64).fill({ color: WRECK_ART.steelDark, alpha: 0.55 });
-  for (const y of [10, 34, 56]) g.rect(-9, y, 18, 3).fill({ color: WRECK_ART.steelDark, alpha: 0.7 });
-  for (let y = 4; y < 64; y += 14) g.moveTo(-3, y).lineTo(-3, y + 8);
-  g.stroke({ width: 0.8, color: WRECK_ART.steelDark, alpha: 0.6 });
+  g.rect(-9, 0, 4, 64).fill({ color: W, alpha: 0.12 });
+  g.rect(4, 0, 5, 64).fill({ color: WRECK_SURF.woodDark, alpha: 0.6 });
+  for (const x of [-5, -1, 2]) g.moveTo(x, 0).lineTo(x + 0.6, 64);
+  g.stroke({ width: 0.7, color: WRECK_SURF.woodDark, alpha: 0.55 });
+  for (const y of [12, 46]) g.rect(-9.5, y, 19, 1.5).fill({ color: WRECK_SURF.rust, alpha: 0.35 });
+  g.ellipse(-3, 30, 4, 9).fill({ color: WRECK_SURF.biofilm, alpha: 0.3 });
+  return g;
+}
+
+/** What is left of a sail: grey cloth with rents and a ragged hem, hanging from its yard. */
+function sail(): Graphics {
+  const g = new Graphics();
+  const hem: number[] = [];
+  for (let i = 0; i <= 10; i++) hem.push(36 - i * 7.2, 40 + rand(i, 7) * 32);
+  g.poly([-40, 0, 40, 0, 38, 30, ...hem, -38, 26]).fill({ color: WRECK_SURF.sail, alpha: 0.85 });
+  // Folds and a darker, waterlogged lower part.
+  for (const x of [-24, -6, 14, 30]) g.poly([x - 1.5, 2, x + 1.5, 2, x + 3, 50, x - 2, 46]).fill({ color: WRECK_SURF.sailDark, alpha: 0.45 });
+  g.poly([-38, 26, 38, 30, ...hem]).fill({ color: WRECK_SURF.sailDark, alpha: 0.35 });
+  // Rents through which the dark shows.
+  for (const [x, y, w, h] of [[-20, 18, 8, 14], [10, 26, 10, 9], [24, 12, 5, 10]] as const) g.poly([x, y, x + w, y + h * 0.3, x + w * 0.6, y + h, x - w * 0.2, y + h * 0.6]).cut();
+  g.rect(-40, 0, 80, 3).fill({ color: WRECK_SURF.sailDark, alpha: 0.8 });
+  return g;
+}
+
+function kelp(): Graphics {
+  const g = new Graphics();
+  g.moveTo(0, 0).bezierCurveTo(4, 10, -4, 20, 1, 30).bezierCurveTo(3, 34, -1, 37, 0, 40).stroke({ width: 2.2, color: WRECK_SURF.kelp, alpha: 0.9, cap: 'round' });
+  for (const y of [8, 17, 26, 34]) g.ellipse(y % 2 ? 2.5 : -2.5, y, 3, 1.4).fill({ color: WRECK_SURF.biofilm, alpha: 0.8 });
   return g;
 }
 
@@ -113,7 +142,9 @@ export function wreckTextures(factory: TextureFactory): WreckTextures {
     { key: 'wreck/lamp', build: lamp, frame: new Rectangle(-10, -11, 20, 24) },
     { key: 'wreck/book', build: book, frame: new Rectangle(-15, -8, 30, 20) },
     { key: 'wreck/mast', build: mast, frame: new Rectangle(-10, 0, 20, 64) },
+    { key: 'wreck/sail', build: sail, frame: new Rectangle(-40, 0, 80, 73) },
+    { key: 'wreck/kelp', build: kelp, frame: new Rectangle(-6, -1, 12, 42) },
   ]);
   const get = (k: string) => t.get(`wreck/${k}`)!;
-  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), book: get('book'), mast: get('mast') };
+  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), book: get('book'), mast: get('mast'), sail: get('sail'), kelp: get('kelp') };
 }

@@ -71,7 +71,8 @@ export function layoutSilhouettes(zones: readonly ZoneDef[] = LEVEL2_ZONES): Sil
           x,
           flip: rand(n, 2) > 0.5,
           scale: 0.8 + 0.5 * rand(n, 4),
-          tilt: kind === 'hull' ? (rand(n, 5) - 0.5) * 0.9 : 0,
+          // Wrecks lie askew; inside the wreck the whole ribcage leans with the listing ship.
+          tilt: kind === 'hull' ? (rand(n, 5) - 0.5) * 0.9 : kind === 'rib' ? 0.16 + (rand(n, 5) - 0.5) * 0.12 : 0,
         });
         n++;
       }

@@ -1,0 +1,278 @@
+import { Graphics, Rectangle, type Texture } from 'pixi.js';
+import type { TextureFactory } from '../../../art/TextureFactory';
+import { rand } from '../view/backdropLooks';
+import { WRECK_SURF as C } from './trenchPalette';
+
+/**
+ * The sunken ship's surfaces (wreck redesign 2026-12-19: it must read as a wreck, not a factory).
+ *
+ * - Tiles (own textures, not in the atlas: `TilingSprite` switches its source to `repeat`):
+ *   `wreck/plating` (64×64): the shell's overlapping strakes, rivet lines, rust runs, growth;
+ *   `wreck/planks` (96×24): a weathered wooden deck (top 8 px) on a rusted steel beam.
+ * - Pieces (atlas `wreck-surfaces`): rusticles, anemones, sponges, sea fans, silt, a torn plate end,
+ *   a breach in the shell, and the crew's things (barrel, life ring, bottles, cargo, chair).
+ *
+ * Origin = the anchor of each piece (a growth stands on (0, 0), a rusticle hangs from it). A drawing
+ * in `assets/drawn/wreck/*.svg` with the same frame replaces any key.
+ */
+export const PLATING_TILE = 64;
+export const PLANK_TILE = { w: 96, h: 24 } as const;
+/** Height of the wooden planking on top of a deck tile. */
+export const PLANK_TOP = 8;
+
+export interface WreckSurfaceTextures {
+  plating: Texture;
+  planks: Texture;
+  rusticle: Texture;
+  anemone: Texture;
+  sponge: Texture;
+  fan: Texture;
+  silt: Texture;
+  tear: Texture;
+  breach: Texture;
+  barrel: Texture;
+  ring: Texture;
+  bottles: Texture;
+  cargo: Texture;
+  chair: Texture;
+}
+
+function plating(): Graphics {
+  const T = PLATING_TILE;
+  const g = new Graphics();
+  g.rect(0, 0, T, T).fill({ color: C.plate });
+  // One strake per tile, overlapping the one below: light lip under the seam, shadow above it, a
+  // rivet row along the seam. No butt joints in view (a wall shows only 40 px across): long plates.
+  g.rect(0, 2, T, 6).fill({ color: C.plateLight, alpha: 0.35 });
+  g.rect(0, T - 6, T, 5).fill({ color: C.plateDark, alpha: 0.7 });
+  g.rect(0, T - 1.2, T, 1.2).fill({ color: C.seam });
+  for (let x = 4; x < T; x += 10) g.circle(x, 6, 1.3).fill({ color: C.plateDark }).circle(x - 0.4, 5.6, 0.6).fill({ color: C.plateLight });
+  g.rect(0, T / 2 - 3, T, 6).fill({ color: C.plateLight, alpha: 0.06 });
+  // Corrosion: thin rust runs down from the rivet lines, a few blooms, a faint green film.
+  for (let i = 0; i < 6; i++) {
+    const x = 3 + rand(i, 41) * (T - 6);
+    const y = 7 + rand(i, 42) * 10;
+    const len = 14 + rand(i, 43) * 30;
+    g.poly([x - 1.4, y, x + 1.4, y, x + 0.5, y + len, x - 0.4, y + len * 0.8]).fill({ color: C.rust, alpha: 0.28 + rand(i, 44) * 0.2 });
+  }
+  for (let i = 0; i < 3; i++) g.ellipse(rand(i, 45) * T, rand(i, 46) * T, 3 + rand(i, 47) * 3, 2 + rand(i, 48) * 2).fill({ color: C.rust, alpha: 0.25 });
+  for (let i = 0; i < 4; i++) {
+    const x = rand(i, 51) * T;
+    const y = rand(i, 52) * T;
+    g.ellipse(x, y, 5 + rand(i, 53) * 6, 3 + rand(i, 54) * 3).fill({ color: C.verdigris, alpha: 0.12 });
+  }
+  for (let i = 0; i < 14; i++) g.circle(rand(i, 61) * T, rand(i, 62) * T, 0.7 + rand(i, 63) * 0.9).fill({ color: C.plateDark, alpha: 0.8 });
+  return g;
+}
+
+function planks(): Graphics {
+  const { w, h } = PLANK_TILE;
+  const g = new Graphics();
+  // The steel deck beam: rusted, with a flange line and pits.
+  g.rect(0, 0, w, h).fill({ color: C.plate });
+  g.rect(0, PLANK_TOP, w, 3).fill({ color: C.rustDark, alpha: 0.8 });
+  g.rect(0, h - 4, w, 4).fill({ color: C.plateDark, alpha: 0.85 });
+  for (let i = 0; i < 9; i++) {
+    const x = rand(i, 71) * w;
+    g.ellipse(x, PLANK_TOP + 4 + rand(i, 72) * 8, 3 + rand(i, 73) * 5, 2 + rand(i, 74) * 2).fill({ color: C.rust, alpha: 0.3 + rand(i, 75) * 0.35 });
+  }
+  for (let x = 6; x < w; x += 16) g.circle(x, PLANK_TOP + 6, 1.2).fill({ color: C.plateDark });
+  // The wooden planking on top: three planks, ends staggered, grain, nail heads, a worn top.
+  g.rect(0, 0, w, PLANK_TOP).fill({ color: C.wood });
+  g.rect(0, 0, w, 1.6).fill({ color: C.woodLight, alpha: 0.8 });
+  g.rect(0, PLANK_TOP - 1.4, w, 1.4).fill({ color: C.woodDark });
+  for (const [x, shade] of [[0, 0], [34, 0.18], [70, -0.12]] as const) {
+    g.rect(x, 0, 1.3, PLANK_TOP).fill({ color: C.woodDark });
+    if (shade > 0) g.rect(x + 1.3, 1.6, 30, PLANK_TOP - 3).fill({ color: C.woodLight, alpha: shade });
+    if (shade < 0) g.rect(x + 1.3, 1.6, 24, PLANK_TOP - 3).fill({ color: C.woodDark, alpha: -shade * 2 });
+    g.circle(x + 4, 4, 0.8).fill({ color: C.nail });
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = rand(i, 81) * w;
+    const y = 2.6 + rand(i, 82) * 3;
+    g.moveTo(x, y).lineTo(x + 8 + rand(i, 83) * 12, y + (rand(i, 84) - 0.5));
+  }
+  g.stroke({ width: 0.6, color: C.woodDark, alpha: 0.6 });
+  return g;
+}
+
+/** An iron rusticle hanging from (0, 0): 12 wide, 40 long; the view scales it. */
+function rusticle(): Graphics {
+  const g = new Graphics();
+  g.poly([-6, 0, 6, 0, 4, 10, 2.5, 22, 1, 38, -0.5, 26, -3, 14, -4.5, 6]).fill({ color: C.rust });
+  g.poly([-6, 0, -1, 0, -1.6, 14, -0.5, 30, -3, 14, -4.5, 6]).fill({ color: C.rustLight, alpha: 0.55 });
+  g.poly([2, 0, 6, 0, 4, 10, 2.5, 22, 1.4, 18]).fill({ color: C.rustDark, alpha: 0.7 });
+  g.ellipse(0, 1, 7, 2.2).fill({ color: C.rustDark, alpha: 0.6 });
+  return g;
+}
+
+/** A plumose anemone standing on (0, 0): a stalk and a white feathery crown. */
+function anemone(): Graphics {
+  const g = new Graphics();
+  g.poly([-2.5, 0, 2.5, 0, 2, -9, -2, -9]).fill({ color: C.anemone, alpha: 0.85 });
+  g.rect(-2, -9, 1.2, 9).fill({ color: C.anemoneCore, alpha: 0.4 });
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + (Math.PI * (i + 0.5)) / 9;
+    g.ellipse(Math.cos(a) * 4.5, -11 + Math.sin(a) * 4.5, 2.4, 1.3).fill({ color: C.anemone, alpha: 0.9 });
+  }
+  g.ellipse(0, -11, 3.5, 2).fill({ color: C.anemoneCore, alpha: 0.7 });
+  return g;
+}
+
+/** Orange tube sponges standing on (0, 0). */
+function sponge(): Graphics {
+  const g = new Graphics();
+  for (const [x, h, w] of [[-5, 10, 3.6], [0, 14, 4.2], [5, 8, 3.2]] as const) {
+    g.roundRect(x - w / 2, -h, w, h, 1.6).fill({ color: C.sponge });
+    g.ellipse(x, -h + 0.8, w / 2 - 0.5, 0.9).fill({ color: C.rustDark, alpha: 0.8 });
+    g.rect(x - w / 2, -h, 1, h).fill({ color: C.anemone, alpha: 0.25 });
+  }
+  return g;
+}
+
+/** A red sea fan (gorgonian) branching up from (0, 0). */
+function fan(): Graphics {
+  const g = new Graphics();
+  const branch = (x: number, y: number, a: number, len: number, depth: number): void => {
+    const ex = x + Math.cos(a) * len;
+    const ey = y + Math.sin(a) * len;
+    g.moveTo(x, y).lineTo(ex, ey);
+    if (depth > 0) {
+      branch(ex, ey, a - 0.45, len * 0.72, depth - 1);
+      branch(ex, ey, a + 0.4, len * 0.7, depth - 1);
+    }
+  };
+  branch(0, 0, -Math.PI / 2, 6, 3);
+  g.stroke({ width: 1.1, color: C.fan, alpha: 0.95, cap: 'round' });
+  return g;
+}
+
+/** A drift of silt lying on (0, 0): 60 wide, up to 8 high. */
+function silt(): Graphics {
+  const g = new Graphics();
+  g.poly([-30, 0, -22, -3, -10, -6, 4, -8, 16, -5, 30, 0]).fill({ color: C.silt });
+  g.poly([-18, -3.5, -8, -5.6, 4, -7.4, 12, -5.4, 2, -5.4]).fill({ color: C.siltLight, alpha: 0.6 });
+  for (let i = 0; i < 5; i++) g.circle(-20 + rand(i, 91) * 40, -1.5 - rand(i, 92) * 2.5, 0.8).fill({ color: C.plateDark, alpha: 0.6 });
+  return g;
+}
+
+/** A torn plate end: a jagged, rust-edged break 12 wide, 24 high, the free side on the right. */
+function tear(): Graphics {
+  const g = new Graphics();
+  g.poly([0, 0, 6, 0, 9, 4, 5, 8, 11, 12, 6, 16, 10, 20, 4, 24, 0, 24]).fill({ color: C.rustDark, alpha: 0.9 });
+  g.poly([0, 1, 4, 1, 6, 4, 3, 8, 8, 12, 4, 16, 7, 20, 2, 23, 0, 23]).fill({ color: C.rust, alpha: 0.7 });
+  return g;
+}
+
+/** A hole torn in the shell: bent plate edges around a glimpse of open water. 40×56, centred. */
+function breach(): Graphics {
+  const g = new Graphics();
+  const hole = [-14, -24, -2, -27, 10, -20, 16, -6, 12, 8, 15, 20, 2, 27, -10, 22, -16, 10, -12, -4, -17, -14];
+  g.poly(hole.map((v, i) => v * (i % 2 ? 1.04 : 1.18))).fill({ color: C.rustDark });
+  g.poly(hole).fill({ color: C.deepWater });
+  g.poly(hole.map((v) => v * 0.6)).fill({ color: C.deepWater, alpha: 0.6 });
+  // Plate tongues bent in at the rim.
+  g.poly([-14, -24, -6, -16, -2, -27]).fill({ color: C.plateLight });
+  g.poly([16, -6, 6, -2, 12, 8]).fill({ color: C.plate });
+  g.poly([-10, 22, -4, 13, 2, 27]).fill({ color: C.plateLight, alpha: 0.8 });
+  g.poly(hole).stroke({ width: 1.4, color: C.rust, alpha: 0.9 });
+  return g;
+}
+
+/** A barrel lying on its side on (0, 0): 26 long, 18 high. */
+function barrel(): Graphics {
+  const g = new Graphics();
+  g.roundRect(-13, -18, 26, 18, 6).fill({ color: C.barrel });
+  g.rect(-13, -15, 26, 4).fill({ color: C.woodLight, alpha: 0.25 });
+  for (const x of [-7, 7]) g.rect(x - 1.2, -18, 2.4, 18).fill({ color: C.hoop });
+  g.ellipse(-12.5, -9, 3, 8.5).fill({ color: C.woodDark });
+  g.ellipse(-12.5, -9, 1.8, 6.5).fill({ color: C.barrel, alpha: 0.7 });
+  g.ellipse(4, -2, 6, 1.6).fill({ color: C.rust, alpha: 0.5 });
+  return g;
+}
+
+/** A life ring leaning on (0, 0): white and red, the paint flaking. 20 across. */
+function ring(): Graphics {
+  const g = new Graphics();
+  g.circle(0, -10, 10).fill({ color: C.ring });
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + 0.3;
+    g.moveTo(0, -10).arc(0, -10, 10, a, a + 0.6).closePath().fill({ color: C.ringStripe });
+  }
+  g.circle(0, -10, 5).fill({ color: C.plateDark });
+  g.circle(0, -10, 5).stroke({ width: 1, color: C.woodDark, alpha: 0.6 });
+  g.circle(0, -10, 10).stroke({ width: 1, color: C.woodDark, alpha: 0.6 });
+  g.circle(4, -15, 1.5).fill({ color: C.silt }).circle(-6, -4, 1.2).fill({ color: C.silt });
+  return g;
+}
+
+/** Old bottles, one fallen over, on (0, 0). */
+function bottles(): Graphics {
+  const g = new Graphics();
+  g.roundRect(-8, -14, 6, 14, 2).fill({ color: C.glass, alpha: 0.9 });
+  g.rect(-6.4, -19, 2.8, 6).fill({ color: C.glass, alpha: 0.9 });
+  g.roundRect(-1, -10, 5, 10, 2).fill({ color: C.glass, alpha: 0.75 });
+  g.rect(0.4, -14, 2.2, 5).fill({ color: C.glass, alpha: 0.75 });
+  g.roundRect(4, -5, 12, 5, 2).fill({ color: C.glass, alpha: 0.85 });
+  g.rect(15, -4, 4, 2.4).fill({ color: C.glass, alpha: 0.85 });
+  g.rect(-7.4, -13, 1.2, 10).fill({ color: C.anemone, alpha: 0.4 });
+  return g;
+}
+
+/** A convoy cargo box on (0, 0), stencilled, half sunk in silt: 34×22. */
+function cargo(): Graphics {
+  const g = new Graphics();
+  g.rect(-17, -22, 34, 22).fill({ color: C.cargo });
+  g.rect(-17, -22, 34, 3).fill({ color: C.plateLight, alpha: 0.4 });
+  for (const x of [-17, 14]) g.rect(x, -22, 3, 22).fill({ color: C.plateDark, alpha: 0.6 });
+  g.rect(-9, -15, 18, 6).fill({ color: C.cargoStencil, alpha: 0.55 });
+  g.rect(-7, -13, 14, 2).fill({ color: C.cargo });
+  g.ellipse(6, -3, 9, 3).fill({ color: C.rust, alpha: 0.45 });
+  return g;
+}
+
+/** A broken chair tipped over on (0, 0). */
+function chair(): Graphics {
+  const g = new Graphics();
+  g.rect(-12, -9, 18, 3).fill({ color: C.wood });
+  g.poly([4, -9, 7, -9, 12, -24, 9, -24]).fill({ color: C.wood });
+  g.rect(-10, -6, 2, 6).fill({ color: C.woodDark });
+  g.poly([2, -6, 4, -6, 7, 0, 5, 0]).fill({ color: C.woodDark });
+  g.rect(-12, -9, 18, 1).fill({ color: C.woodLight, alpha: 0.6 });
+  return g;
+}
+
+export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextures {
+  const t = factory.atlas('wreck-surfaces', [
+    { key: 'wreck/rusticle', build: rusticle, frame: new Rectangle(-7, -1, 14, 40) },
+    { key: 'wreck/anemone', build: anemone, frame: new Rectangle(-8, -16, 16, 17) },
+    { key: 'wreck/sponge', build: sponge, frame: new Rectangle(-8, -15, 16, 16) },
+    { key: 'wreck/fan', build: fan, frame: new Rectangle(-12, -18, 24, 19) },
+    { key: 'wreck/silt', build: silt, frame: new Rectangle(-30, -9, 60, 10) },
+    { key: 'wreck/tear', build: tear, frame: new Rectangle(0, 0, 12, 24) },
+    { key: 'wreck/breach', build: breach, frame: new Rectangle(-22, -30, 44, 60) },
+    { key: 'wreck/barrel', build: barrel, frame: new Rectangle(-16, -19, 32, 20) },
+    { key: 'wreck/ring', build: ring, frame: new Rectangle(-11, -21, 22, 22) },
+    { key: 'wreck/bottles', build: bottles, frame: new Rectangle(-9, -20, 29, 21) },
+    { key: 'wreck/cargo', build: cargo, frame: new Rectangle(-18, -23, 36, 24) },
+    { key: 'wreck/chair', build: chair, frame: new Rectangle(-13, -25, 26, 26) },
+  ]);
+  const get = (k: string) => t.get(`wreck/${k}`)!;
+  return {
+    // Own textures: `TilingSprite` switches its whole source to `repeat` sampling.
+    plating: factory.bake('wreck/plating', plating, new Rectangle(0, 0, PLATING_TILE, PLATING_TILE)),
+    planks: factory.bake('wreck/planks', planks, new Rectangle(0, 0, PLANK_TILE.w, PLANK_TILE.h)),
+    rusticle: get('rusticle'),
+    anemone: get('anemone'),
+    sponge: get('sponge'),
+    fan: get('fan'),
+    silt: get('silt'),
+    tear: get('tear'),
+    breach: get('breach'),
+    barrel: get('barrel'),
+    ring: get('ring'),
+    bottles: get('bottles'),
+    cargo: get('cargo'),
+    chair: get('chair'),
+  };
+}

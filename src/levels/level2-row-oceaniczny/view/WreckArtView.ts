@@ -12,6 +12,9 @@ const ADD = 'add' as BLEND_MODES;
 const LINK_STEP = 11;
 const DUST_N = 40;
 const PIPE_STEP = 14;
+const ROPE_SEGMENTS = 7;
+/** Where weed hangs off the mast (fraction of the pole) and on which side. */
+const KELP_AT = [0.18, 0.43, 0.66, 0.88] as const;
 /** The light runs from the wheel to the door in this many seconds after the wheel opens. */
 const PIPE_WAVE_S = 2.2;
 /** Wreck lamps only: lights below the wreck's keel belong to the Abyss and have no fixture. */
@@ -45,7 +48,7 @@ export class WreckArtView {
   private readonly isopods: { body: Sprite; ball: Sprite; ring: Sprite }[] = [];
   private readonly books: { book: Sprite; glow: Sprite }[] = [];
   private readonly dust: Sprite[] = [];
-  private readonly mastParts: { pole: Sprite; yards: Sprite[]; rig: Sprite[] } | null;
+  private readonly mastParts: { pole: Sprite; yards: Sprite[]; rig: Sprite[][]; sails: Sprite[]; kelp: Sprite[] } | null;
   private readonly pipes: { pts: { x: number; y: number }[]; dots: Sprite[]; valve: number }[] = [];
   private elapsed = 0;
 
@@ -81,6 +84,8 @@ export class WreckArtView {
           pole: this.sprite(this.tex.mast),
           yards: r.mast.def.yards.map(() => this.sprite(this.tex.mast)),
           rig: r.mast.def.yards.flatMap(() => [this.rope(), this.rope()]),
+          sails: r.mast.def.yards.map(() => this.sprite(this.tex.sail)),
+          kelp: KELP_AT.map(() => this.sprite(this.tex.kelp)),
         }
       : null;
     this.buildPipes();
@@ -91,10 +96,13 @@ export class WreckArtView {
     }
   }
 
-  private rope(): Sprite {
-    const s = new Sprite({ texture: Texture.WHITE, tint: WRECK_ART.rigging, alpha: 0.7, visible: false });
-    this.container.addChild(s);
-    return s;
+  /** A slack rope: segments laid along a sagging curve. */
+  private rope(): Sprite[] {
+    return Array.from({ length: ROPE_SEGMENTS }, () => {
+      const s = new Sprite({ texture: Texture.WHITE, tint: WRECK_ART.rigging, alpha: 0.6, visible: false });
+      this.container.addChild(s);
+      return s;
+    });
   }
 
   /** The control pipe from a door to its valve wheel: glows along itself once the wheel is turned. */
@@ -160,7 +168,7 @@ export class WreckArtView {
       it.glow.alpha = 0.35 * level;
     });
     this.updateDust(band, rumble, anim(reduced));
-    this.updateMast(band);
+    this.updateMast(band, reduced);
     this.updatePipes(band, dt);
     r.hooks.forEach((h, i) => this.updateHook(this.hooks[i], h, band));
     r.valves.forEach((v, i) => this.updateValve(this.valves[i], v, band));
@@ -212,7 +220,7 @@ export class WreckArtView {
     });
   }
 
-  private updateMast(band: WorldBand): void {
+  private updateMast(band: WorldBand, reduced: boolean): void {
     const m = this.runtime.mast;
     const parts = this.mastParts;
     if (!m || !parts) return;
@@ -221,7 +229,9 @@ export class WreckArtView {
     const visible = m.state !== 'gone' && inBand(band, Math.min(base.y, tip.y) - 60, Math.max(base.y, tip.y) + 60);
     parts.pole.visible = visible;
     parts.yards.forEach((y) => (y.visible = visible));
-    parts.rig.forEach((r) => (r.visible = visible));
+    parts.rig.forEach((rope) => rope.forEach((r) => (r.visible = visible)));
+    parts.sails.forEach((sl) => (sl.visible = visible));
+    parts.kelp.forEach((k) => (k.visible = visible));
     if (!visible) return;
     const lay = (sprite: Sprite, a: { x: number; y: number }, b: { x: number; y: number }, width: number) => {
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -230,20 +240,47 @@ export class WreckArtView {
       sprite.scale.set(width / 18, len / 64);
     };
     lay(parts.pole, base, tip, 18);
+    // "Down along the pole" in the current pose: sails and weed hang that way.
+    const hang = Math.atan2(tip.y - base.y, tip.x - base.x) + Math.PI / 2;
+    const sway = reduced ? 0 : Math.sin(this.elapsed * 0.8);
     m.def.yards.forEach((yard, i) => {
       const a = m.point(yard.at, -yard.half);
       const b = m.point(yard.at, yard.half);
       lay(parts.yards[i], a, b, 16);
-      // Rigging from the yard ends to the deck by the foot.
+      // A torn sail under the yard, short enough to leave the climb readable.
+      const below = i === 0 ? yard.at : yard.at - m.def.yards[i - 1].at;
+      const sail = parts.sails[i];
+      const top = m.point(yard.at - 6, 0);
+      sail.position.set(top.x, top.y);
+      sail.rotation = hang;
+      sail.scale.set((yard.half * 1.7) / 80, (below * 0.42) / 72);
+      sail.skew.x = sway * 0.06;
+      sail.alpha = 0.5;
+      // Slack rigging from the yard ends to the deck by the foot.
       const l = parts.rig[i * 2];
       const r = parts.rig[i * 2 + 1];
       for (const [rope, from, side] of [[l, a, -1], [r, b, 1]] as const) {
         const to = { x: m.point(0, side * yard.half * 0.6).x, y: base.y };
         const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-        rope.position.set(from.x, from.y);
-        rope.rotation = Math.atan2(to.y - from.y, to.x - from.x);
-        rope.setSize(len, 1);
+        const sag = len * 0.06;
+        const at = (t: number) => ({ x: from.x + (to.x - from.x) * t + sag * 4 * t * (1 - t) * -side * 0.3, y: from.y + (to.y - from.y) * t + sag * 4 * t * (1 - t) });
+        for (let k = 0; k < rope.length; k++) {
+          const p = at(k / rope.length);
+          const q = at((k + 1) / rope.length);
+          const seg = rope[k];
+          seg.position.set(p.x, p.y);
+          seg.rotation = Math.atan2(q.y - p.y, q.x - p.x);
+          seg.setSize(Math.hypot(q.x - p.x, q.y - p.y) + 0.5, 1);
+        }
       }
+    });
+    KELP_AT.forEach((f, i) => {
+      const k = parts.kelp[i];
+      const p = m.point(m.def.length * f, i % 2 ? 7 : -7);
+      k.position.set(p.x, p.y);
+      k.rotation = hang + (reduced ? 0 : Math.sin(this.elapsed * 1.1 + i) * 0.12);
+      k.scale.set(1, 0.9 + (i % 3) * 0.25);
+      k.alpha = 0.85;
     });
   }
 

@@ -1,11 +1,13 @@
-import { Container, NineSliceSprite, Sprite } from 'pixi.js';
+import { Container, NineSliceSprite, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
-import { zoneAt } from '../art/trenchPalette';
+import { WRECK_SURF, zoneAt } from '../art/trenchPalette';
+import { PLANK_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
+import { HULL_L, HULL_R } from '../data/level2Map';
 import { rand } from './backdropLooks';
 
 /** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
@@ -43,9 +45,11 @@ export class TrenchSurfacesView implements SurfacesArt {
   private readonly bodies: Body[] = [];
   private readonly chunks = new Map<number, Container>();
   private readonly tex: TrenchSurfaceTextures;
+  private readonly wreck: WreckSurfaceTextures;
 
   constructor(level: LevelDef, textures: TextureFactory) {
     this.tex = trenchSurfaceTextures(textures);
+    this.wreck = wreckSurfaceTextures(textures);
     for (const solid of level.solids) {
       const s = solid.shape;
       if (s.kind === 'rect') this.addRect(solid, s);
@@ -95,6 +99,10 @@ export class TrenchSurfacesView implements SurfacesArt {
 
   private addRect(solid: SolidDef, r: RectShape): void {
     const material = materialOf(solid, r.y + r.h / 2);
+    if (material === 'hull') {
+      this.addHull(r);
+      return;
+    }
     const body = this.body(material, r.w, r.h);
     body.position.set(r.x, r.y);
     if (material === 'rock') body.tint = ZONE_ROCK_TINT[zoneAt(r.y + r.h / 2).id] ?? 0xffffff;
@@ -116,19 +124,131 @@ export class TrenchSurfacesView implements SurfacesArt {
       if (material === 'rock') {
         this.detail(this.tex.barnacle, px, py, horizontal ? 0 : Math.PI / 2, 0.85, 0.6 + rand(i, seed + 9) * 0.5);
         if (i % 3 === 0) this.detail(this.tex.crack, horizontal ? px : r.x + r.w / 2, horizontal ? r.y + r.h / 2 : py, rand(i, seed + 2) * 3, 0.7);
-      } else if (material === 'hull') {
-        if (i % 2 === 0) this.detail(this.tex.rivets, px, py, horizontal ? 0 : Math.PI / 2, 0.9, 1);
-        if (i % 3 === 1) this.detail(this.tex.rust, horizontal ? px : r.x + r.w / 2, horizontal ? r.y + r.h / 2 : py, horizontal ? 0 : Math.PI / 2, 0.8);
       } else if (material === 'obsidian') {
         this.detail(this.tex.glint, horizontal ? px : r.x + r.w / 2, horizontal ? r.y + r.h / 2 : py, horizontal ? -0.3 : Math.PI / 2 - 0.3, 0.9, 0.5 + rand(i, seed + 4));
       }
     }
   }
 
+  /**
+   * A piece of the sunken ship (wreck redesign): walls are the shell's rusted strakes with breaches
+   * and growth; floors are a weathered wooden deck on a rusted beam, with rusticles under it, silt
+   * in the corners, anemones and sponges on it, and now and then something the crew left behind.
+   */
+  private addHull(r: RectShape): void {
+    const seed = Math.round(r.x * 7 + r.y * 13);
+    const group = new Container();
+    const horizontal = r.w >= r.h;
+    const tiling = (texture: Texture, x: number, y: number, w: number, h: number): TilingSprite => {
+      const t = new TilingSprite({ texture, width: Math.max(1, w), height: Math.max(1, h) });
+      t.position.set(x, y);
+      // World-aligned pattern, so neighbouring pieces continue each other.
+      const tw = texture.width;
+      const th = texture.height;
+      t.tilePosition.set(-(((x % tw) + tw) % tw), horizontal ? 0 : -(((y % th) + th) % th));
+      group.addChild(t);
+      return t;
+    };
+    if (horizontal) {
+      const top = Math.min(r.h, PLANK_TILE.h);
+      tiling(this.wreck.planks, r.x, r.y, r.w, top);
+      if (r.h > top) tiling(this.wreck.plating, r.x, r.y + top, r.w, r.h - top);
+    } else {
+      tiling(this.wreck.plating, r.x, r.y, r.w, r.h);
+      // The faces of a wall are in shadow (the plating bends away from the light).
+      for (const x of [r.x, r.x + r.w - 3]) group.addChild(new Sprite({ texture: Texture.WHITE, tint: WRECK_SURF.plateDark, alpha: 0.6, x, y: r.y, width: 3, height: r.h }));
+    }
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 40, bottom: r.y + r.h + 50 });
+
+    if (horizontal) this.dressDeck(r, seed);
+    else this.dressWall(r, seed);
+  }
+
+  private dressDeck(r: RectShape, seed: number): void {
+    const w = this.wreck;
+    const atLeft = r.x <= HULL_L + 2;
+    const atRight = r.x + r.w >= HULL_R - 2;
+    // Torn ends where a deck stops in the open.
+    if (!atLeft) this.detail(w.tear, r.x + 6, r.y + r.h / 2, 0, 1, -1, r.h / 24);
+    if (!atRight) this.detail(w.tear, r.x + r.w - 6, r.y + r.h / 2, 0, 1, 1, r.h / 24);
+    // Rusticles under the beam.
+    for (let x = r.x + 9, i = 0; x < r.x + r.w - 6; x += 15 + rand(i, seed + 21) * 16, i++) {
+      if (rand(i, seed + 22) < 0.5) continue;
+      // Short and soft: they must not read as spikes.
+      const len = 0.22 + rand(i, seed + 23) ** 2 * 0.4;
+      this.detailAt(w.rusticle, x, r.y + r.h, 0.55 + len * 0.6, len, 0.75);
+    }
+    // Silt drifts in the corners by the walls.
+    if (atLeft) this.detailAt(w.silt, r.x + 24, r.y + 1, 0.8 + rand(1, seed) * 0.6, 0.7 + rand(2, seed) * 0.5);
+    if (atRight) this.detailAt(w.silt, r.x + r.w - 24, r.y + 1, -(0.8 + rand(3, seed) * 0.6), 0.7 + rand(4, seed) * 0.5);
+    // Growth on the planks, sparse (they must not hide where the hero stands).
+    const growth = [w.anemone, w.sponge, w.fan];
+    for (let x = r.x + 30, i = 0; x < r.x + r.w - 30; x += 44 + rand(i, seed + 31) * 40, i++) {
+      if (rand(i, seed + 32) < 0.55) continue;
+      const k = Math.floor(rand(i, seed + 33) * growth.length);
+      const s = 0.7 + rand(i, seed + 34) * 0.35;
+      this.detailAt(growth[k], x, r.y + 1, rand(i, seed + 35) > 0.5 ? s : -s, s, 0.9);
+    }
+    // Something the crew left behind, on one deck in three.
+    if (r.w >= 90 && rand(5, seed) < 0.4) {
+      const props = [w.barrel, w.ring, w.bottles, w.cargo, w.chair];
+      const prop = props[Math.floor(rand(6, seed) * props.length)];
+      const x = atLeft ? r.x + 52 : atRight ? r.x + r.w - 52 : r.x + r.w * (0.3 + rand(7, seed) * 0.4);
+      this.detailAt(prop, x, r.y + 1, rand(8, seed) > 0.5 ? 0.85 : -0.85, 0.85, 0.85);
+    }
+  }
+
+  private dressWall(r: RectShape, seed: number): void {
+    const w = this.wreck;
+    // The shell walls (half off screen) get breaches to the open water; inner bulkheads do not.
+    const shell = r.x < 0 || r.x + r.w > HULL_R + 1;
+    const face = r.x < 0 ? r.x + r.w : r.x;
+    const inward = r.x < 0 ? 1 : -1;
+    if (shell) {
+      for (let y = r.y + 200, i = 0; y < r.y + r.h - 60; y += 420 + rand(i, seed + 41) * 420, i++) {
+        this.detail(w.breach, face - inward * 20, y, rand(i, seed + 42) * 0.6 - 0.3, 0.95, 0.85, 0.85 + rand(i, seed + 43) * 0.3);
+      }
+    }
+    // Growth sticking out of the faces into the rooms.
+    const growth = [w.anemone, w.sponge, w.fan];
+    for (let y = r.y + 60, i = 0; y < r.y + r.h - 30; y += 90 + rand(i, seed + 51) * 120, i++) {
+      if (rand(i, seed + 52) < 0.5) continue;
+      const g = growth[Math.floor(rand(i, seed + 53) * growth.length)];
+      const side = shell ? inward : rand(i, seed + 54) > 0.5 ? 1 : -1;
+      const x = shell ? face : side > 0 ? r.x + r.w : r.x;
+      const s = 0.65 + rand(i, seed + 55) * 0.3;
+      this.detailAt(g, x, y, s, s, 0.85, (side * Math.PI) / 2);
+    }
+  }
+
+  /** A detail whose anchor is its texture's origin (growth stands on it, a rusticle hangs from it). */
+  private detailAt(texture: Texture, x: number, y: number, scaleX: number, scaleY: number, alpha = 1, rotation = 0): void {
+    const s = new Sprite({ texture, x, y, alpha, rotation });
+    s.scale.set(scaleX, scaleY);
+    const index = Math.floor(y / CHUNK_PX);
+    let c = this.chunks.get(index);
+    if (!c) {
+      c = new Container();
+      this.chunks.set(index, c);
+    }
+    c.addChild(s);
+  }
+
   /** Stairs and other slopes: a slab stretched along the segment. */
   private addCapsule(solid: SolidDef, s: Extract<SolidDef['shape'], { kind: 'capsule' }>): void {
     const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
     const material = materialOf(solid, (s.ay + s.by) / 2);
+    if (material === 'hull') {
+      // A fallen stretch of deck: planks along the slope.
+      const t = new TilingSprite({ texture: this.wreck.planks, width: len + s.r * 2, height: s.r * 2 });
+      t.pivot.set(s.r, s.r);
+      t.position.set(s.ax, s.ay);
+      t.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      this.bodiesLayer.addChild(t);
+      this.bodies.push({ view: t, top: Math.min(s.ay, s.by) - s.r, bottom: Math.max(s.ay, s.by) + s.r });
+      return;
+    }
     const body = this.body(material, len + s.r * 2, s.r * 2);
     body.pivot.set(s.r, body.height / 2);
     body.position.set(s.ax, s.ay);

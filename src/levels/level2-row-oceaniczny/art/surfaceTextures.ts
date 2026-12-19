@@ -113,7 +113,7 @@ export function trenchSurfaceTextures(factory: TextureFactory): TrenchSurfaceTex
   const t = factory.atlas('trench-surfaces', [
     { key: 'trench/rock', build: rock, frame: tile },
     { key: 'trench/obsidian', build: obsidian, frame: tile },
-    { key: 'trench/hull', build: hull, frame: tile },
+    { key: 'trench/hull-plate', build: hull, frame: tile },
     { key: 'trench/hazard', build: hazard, frame: tile },
     { key: 'trench/barnacle', build: barnacle, frame: new Rectangle(-14, -8, 28, 16) },
     { key: 'trench/crack', build: crack, frame: new Rectangle(-16, -8, 32, 16) },
@@ -123,7 +123,7 @@ export function trenchSurfaceTextures(factory: TextureFactory): TrenchSurfaceTex
   ]);
   const get = (k: string) => t.get(`trench/${k}`)!;
   return {
-    body: { rock: get('rock'), obsidian: get('obsidian'), hull: get('hull'), hazard: get('hazard') },
+    body: { rock: get('rock'), obsidian: get('obsidian'), hull: get('hull-plate'), hazard: get('hazard') },
     barnacle: get('barnacle'),
     crack: get('crack'),
     rivets: get('rivets'),
