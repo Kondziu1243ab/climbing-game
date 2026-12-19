@@ -104,6 +104,10 @@ export abstract class GameplayScene extends Scene {
   private readonly greybox: GreyboxWorld;
   /** World-space decorations drawn above the level geometry but under the blackout (lamps on walls). */
   protected readonly worldDecor = new Container();
+  /** Level 2: the darkness mask, above the geometry and below everything that glows. */
+  protected readonly worldDark = new Container();
+  /** Level 2: lit creatures and warnings, above the darkness mask. */
+  protected readonly worldOverDark = new Container();
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
@@ -475,9 +479,11 @@ export abstract class GameplayScene extends Scene {
       hazards.unlit,
       art.hazardsUnlit,
       this.greybox.blackout,
+      this.worldDark,
       worldView.lit,
       hazards.lit,
       art.hazardsLit,
+      this.worldOverDark,
       ...(chase ? [chase.world] : []),
       ...(chaseArtWorld ? [chaseArtWorld] : []),
       this.aim.trajectory,
