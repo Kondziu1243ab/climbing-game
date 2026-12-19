@@ -1,4 +1,4 @@
-import { BLEND_MODES, Container, Sprite, type Texture } from 'pixi.js';
+import { BLEND_MODES, Container, Sprite, Texture } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { GameplayRuntime } from '../../../game/GameplayRuntime';
 import { blinkLevel } from '../../../game/light/LightField';
@@ -11,6 +11,9 @@ import { wreckTextures, type WreckTextures } from '../art/wreckTextures';
 const ADD = 'add' as BLEND_MODES;
 const LINK_STEP = 11;
 const DUST_N = 40;
+const PIPE_STEP = 14;
+/** The light runs from the wheel to the door in this many seconds after the wheel opens. */
+const PIPE_WAVE_S = 2.2;
 /** Wreck lamps only: lights below the wreck's keel belong to the Abyss and have no fixture. */
 const WRECK_BOTTOM = LEVEL2_ZONES.find((z) => z.id === 'wreck')!.bottom;
 
@@ -42,6 +45,8 @@ export class WreckArtView {
   private readonly isopods: { body: Sprite; ball: Sprite; ring: Sprite }[] = [];
   private readonly books: { book: Sprite; glow: Sprite }[] = [];
   private readonly dust: Sprite[] = [];
+  private readonly mastParts: { pole: Sprite; yards: Sprite[]; rig: Sprite[] } | null;
+  private readonly pipes: { pts: { x: number; y: number }[]; dots: Sprite[]; valve: number }[] = [];
   private elapsed = 0;
 
   constructor(
@@ -71,10 +76,50 @@ export class WreckArtView {
       const ring = this.glow(WRECK_ART.isoLegs, 0.8);
       this.isopods.push({ body: this.sprite(this.tex.isopod), ball: this.sprite(this.tex.ball), ring });
     }
+    this.mastParts = r.mast
+      ? {
+          pole: this.sprite(this.tex.mast),
+          yards: r.mast.def.yards.map(() => this.sprite(this.tex.mast)),
+          rig: r.mast.def.yards.flatMap(() => [this.rope(), this.rope()]),
+        }
+      : null;
+    this.buildPipes();
     for (let i = 0; i < DUST_N; i++) this.dust.push(this.glow(WRECK_ART.rustDust, 0.05));
     for (const _ of r.level.secrets ?? []) {
       const glow = this.glow(WRECK_ART.bookGlow, 0.8);
       this.books.push({ glow, book: this.sprite(this.tex.book) });
+    }
+  }
+
+  private rope(): Sprite {
+    const s = new Sprite({ texture: Texture.WHITE, tint: WRECK_ART.rigging, alpha: 0.7, visible: false });
+    this.container.addChild(s);
+    return s;
+  }
+
+  /** The control pipe from a door to its valve wheel: glows along itself once the wheel is turned. */
+  private buildPipes(): void {
+    const r = this.runtime;
+    for (const d of r.level.decals ?? []) {
+      if (d.kind !== 'pipe' || d.points.length < 4) continue;
+      const end = { x: d.points[d.points.length - 2], y: d.points[d.points.length - 1] };
+      let valve = -1;
+      r.valves.forEach((v, i) => {
+        if (Math.hypot(v.shape.x - end.x, v.shape.y - end.y) < 60) valve = i;
+      });
+      if (valve < 0) continue;
+      // Sample from the wheel back to the door.
+      const poly: { x: number; y: number }[] = [];
+      for (let i = d.points.length - 2; i >= 0; i -= 2) poly.push({ x: d.points[i], y: d.points[i + 1] });
+      const pts: { x: number; y: number }[] = [];
+      for (let i = 0; i + 1 < poly.length; i++) {
+        const a = poly[i];
+        const b = poly[i + 1];
+        const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / PIPE_STEP));
+        for (let k = 0; k < n; k++) pts.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+      }
+      const dots = pts.map(() => this.glow(WRECK_ART.pipeGlow, 0.1));
+      this.pipes.push({ pts, dots, valve });
     }
   }
 
@@ -93,6 +138,7 @@ export class WreckArtView {
 
   public reset(): void {
     this.elapsed = 0;
+    this.openedFor.clear();
   }
 
   public update(dt: number, band: WorldBand, reduced: boolean): void {
@@ -114,6 +160,8 @@ export class WreckArtView {
       it.glow.alpha = 0.35 * level;
     });
     this.updateDust(band, rumble, anim(reduced));
+    this.updateMast(band);
+    this.updatePipes(band, dt);
     r.hooks.forEach((h, i) => this.updateHook(this.hooks[i], h, band));
     r.valves.forEach((v, i) => this.updateValve(this.valves[i], v, band));
     (r.trench?.isopods ?? []).forEach((iso, i) => this.updateIsopod(this.isopods[i], iso, band));
@@ -138,6 +186,64 @@ export class WreckArtView {
       const fall = (this.elapsed * (0.6 + hash(i) * 0.5) * speed + hash(i + 7)) % 1;
       d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
       d.alpha = 0.7 * rumble * (1 - fall);
+    });
+  }
+
+  private openedFor = new Map<number, number>();
+
+  /** Pipe hint: lit up to the wheel's progress while it turns, then a wave to the door once it opens. */
+  private updatePipes(band: WorldBand, dt: number): void {
+    this.pipes.forEach((p, pi) => {
+      const v = this.runtime.valves[p.valve];
+      let lit = v.progress * 0.15;
+      if (v.opened) {
+        const age = (this.openedFor.get(pi) ?? 0) + dt;
+        this.openedFor.set(pi, age);
+        lit = Math.min(1, 0.15 + (age / PIPE_WAVE_S) * 0.85);
+      } else this.openedFor.delete(pi);
+      p.dots.forEach((d, i) => {
+        const on = lit > 0 && i / p.dots.length <= lit && inBand(band, p.pts[i].y - 20, p.pts[i].y + 20);
+        d.visible = on;
+        if (on) {
+          d.position.set(p.pts[i].x, p.pts[i].y);
+          d.alpha = 0.35 + 0.15 * Math.sin(this.elapsed * 4 - i * 0.3);
+        }
+      });
+    });
+  }
+
+  private updateMast(band: WorldBand): void {
+    const m = this.runtime.mast;
+    const parts = this.mastParts;
+    if (!m || !parts) return;
+    const base = m.point(0);
+    const tip = m.tip;
+    const visible = m.state !== 'gone' && inBand(band, Math.min(base.y, tip.y) - 60, Math.max(base.y, tip.y) + 60);
+    parts.pole.visible = visible;
+    parts.yards.forEach((y) => (y.visible = visible));
+    parts.rig.forEach((r) => (r.visible = visible));
+    if (!visible) return;
+    const lay = (sprite: Sprite, a: { x: number; y: number }, b: { x: number; y: number }, width: number) => {
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      sprite.position.set(a.x, a.y);
+      sprite.rotation = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
+      sprite.scale.set(width / 18, len / 64);
+    };
+    lay(parts.pole, base, tip, 18);
+    m.def.yards.forEach((yard, i) => {
+      const a = m.point(yard.at, -yard.half);
+      const b = m.point(yard.at, yard.half);
+      lay(parts.yards[i], a, b, 16);
+      // Rigging from the yard ends to the deck by the foot.
+      const l = parts.rig[i * 2];
+      const r = parts.rig[i * 2 + 1];
+      for (const [rope, from, side] of [[l, a, -1], [r, b, 1]] as const) {
+        const to = { x: m.point(0, side * yard.half * 0.6).x, y: base.y };
+        const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+        rope.position.set(from.x, from.y);
+        rope.rotation = Math.atan2(to.y - from.y, to.x - from.x);
+        rope.setSize(len, 1);
+      }
     });
   }
 

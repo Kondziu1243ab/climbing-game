@@ -440,6 +440,7 @@ export class Level2Trench extends GameplayScene {
     this.abyss.skipCreatures = creaturesArt;
     this.abyss.skipCurrent = creaturesArt;
     this.abyss.skipDust = creaturesArt;
+    this.abyss.skipMast = creaturesArt;
     this.abyss.update(dt, band);
     if (creaturesArt) {
       this.abyssArt.update(dt, band, prefersReducedMotion());

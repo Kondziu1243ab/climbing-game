@@ -325,7 +325,7 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 
 ### Etap F — Wrak
 - [x] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs) — `WreckArtView`.
-- [x] **F2** Haki z łańcuchem, koło zaworu z lampką, grodzie (`TrenchDoorArt`; lampy ostrzegawcze grodzi cyklicznych zostają z greyboxa). *Rura-podpowiedź od koła: nie zrobiona.*
+- [x] **F2** Haki z łańcuchem, koło zaworu z lampką, grodzie (`TrenchDoorArt`; lampy ostrzegawcze grodzi cyklicznych zostają z greyboxa), rura-podpowiedź (świeci do postępu koła, po otwarciu fala do drzwi).
 - [x] **F3** Równonogi (chód, zwinięcie, budzenie).
 - [x] **F4** Dziennik, kładki, schody, stoły mesy i okna mostka (`TrenchHazardArt`: deski na szynie, pękające szkło z bąbelkami).
 - [x] **F5** Migające lampy, pył, spadający złom i kamienie z ostrzeżeniem (`CreaturesArtView`, razem z małą meduzą i anglerfishem).
@@ -334,7 +334,7 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Murena (`MorayRig`, jej scenki i oczy w ciszy drabiny) nie dostaje oprawy w tym poziomie. Do usunięcia razem z jej logiką przy przenosinach.
 - [~] **G1** ~~`MorayRig`~~: wypada (Poziom 3).
 - [~] **G2** ~~Scenki mureny~~: wypadają (Poziom 3).
-- [ ] **G3** Maszt z olinowaniem, uderzenie w skałę, outro wraku.
+- [x] **G3** Maszt z olinowaniem (`WreckArtView`). *Outro wraku i efekt uderzenia w skałę: jak w greyboxie.*
 
 ### Etap H — Efekty i dopieszczenie
 - [ ] **H1** Atrament w Poziomie 2 (pierścień, kleks), parzenie, ugryzienie.
@@ -404,3 +404,5 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Etap F: kody tekstur w `art/wreckTextures.ts`, bez SVG (rysunki po akceptacji sylwetek, Etap I).
 
 - Powierzchnie i grodzie (B, F2) są z kodu, bez SVG; `DecalsView` (B3: napisy, bulaje, rury) i iglice/występy (B4) jeszcze nie przerobione.
+
+- Etap I (częściowo): SVG dla `abyss/bell|crate|fish|angler` i `wreck/isopod|wheel|book|lamp`; powierzchnie 9-slice, haki, tła i efekty zostają z kodu. Etapy H1, H2 (atrament, HUD), J (pomiar wydajności) nie zrobione.

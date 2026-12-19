@@ -22,6 +22,8 @@ export interface WreckTextures {
   lamp: Texture;
   /** Open book (the captain's log). */
   book: Texture;
+  /** Mast / yard segment, 18 wide, 64 long, from (0,0) down along +Y (stretched to length). */
+  mast: Texture;
 }
 
 const W = 0xffffff;
@@ -90,6 +92,17 @@ function book(): Graphics {
   return g;
 }
 
+function mast(): Graphics {
+  const g = new Graphics();
+  g.rect(-9, 0, 18, 64).fill({ color: WRECK_ART.mast });
+  g.rect(-9, 0, 4, 64).fill({ color: W, alpha: 0.16 });
+  g.rect(5, 0, 4, 64).fill({ color: WRECK_ART.steelDark, alpha: 0.55 });
+  for (const y of [10, 34, 56]) g.rect(-9, y, 18, 3).fill({ color: WRECK_ART.steelDark, alpha: 0.7 });
+  for (let y = 4; y < 64; y += 14) g.moveTo(-3, y).lineTo(-3, y + 8);
+  g.stroke({ width: 0.8, color: WRECK_ART.steelDark, alpha: 0.6 });
+  return g;
+}
+
 export function wreckTextures(factory: TextureFactory): WreckTextures {
   const t = factory.atlas('wreck', [
     { key: 'wreck/hook', build: hook, frame: new Rectangle(-16, -18, 32, 50) },
@@ -99,7 +112,8 @@ export function wreckTextures(factory: TextureFactory): WreckTextures {
     { key: 'wreck/ball', build: ball, frame: new Rectangle(-15, -15, 30, 30) },
     { key: 'wreck/lamp', build: lamp, frame: new Rectangle(-10, -11, 20, 24) },
     { key: 'wreck/book', build: book, frame: new Rectangle(-15, -8, 30, 20) },
+    { key: 'wreck/mast', build: mast, frame: new Rectangle(-10, 0, 20, 64) },
   ]);
   const get = (k: string) => t.get(`wreck/${k}`)!;
-  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), book: get('book') };
+  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), book: get('book'), mast: get('mast') };
 }

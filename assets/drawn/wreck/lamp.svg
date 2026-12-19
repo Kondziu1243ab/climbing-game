@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -11 20 24" width="160" height="192">
+  <!-- wreck/lamp: caged emergency lamp; white and greys, tinted amber (lit) or dark (dipped) by the view. -->
+  <rect x="-1" y="-10" width="2" height="10" fill="#fff" fill-opacity="0.8"/>
+  <rect x="-5" y="-1" width="10" height="3" rx="1" fill="#fff" fill-opacity="0.9"/>
+  <rect x="-8" y="1" width="16" height="11" rx="4" fill="#fff" stroke="#000" stroke-opacity="0.35" stroke-width="1.1"/>
+  <circle cy="6.5" r="3.4" fill="#fff"/>
+  <g stroke="#000" stroke-opacity="0.45" stroke-width="0.8"><path d="M-4 2V11M0 2V11M4 2V11"/></g>
+  <path d="M-6 3Q-6 2 -3 2" stroke="#fff" stroke-width="0.8" fill="none"/>
+</svg>

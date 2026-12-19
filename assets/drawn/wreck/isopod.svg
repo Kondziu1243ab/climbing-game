@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -14 52 34" width="416" height="272">
+  <!-- wreck/isopod: crawling isopod facing +X, legs on the +Y (surface) side. Colours from WRECK_ART. -->
+  <defs>
+    <linearGradient id="s" x1="0" y1="-11" x2="0" y2="11" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b3a3c6"/><stop offset="0.5" stop-color="#8a7a9c"/><stop offset="1" stop-color="#4a3c5c"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#ff4d8d" stroke-width="1.8" stroke-linecap="round">
+    <path d="M-12 6V17M-8 6V17M-4 6V17M0 6V17M4 6V17M8 6V17M12 6V17"/>
+  </g>
+  <ellipse cx="0" cy="0" rx="20" ry="11" fill="url(#s)" stroke="#3a2d4a" stroke-width="2"/>
+  <g stroke="#3a2d4a" stroke-width="1.3"><path d="M-12-9V9M-6-10V10M0-10.5V10.5M6-10V10M12-9V9"/></g>
+  <path d="M-18-8H18" stroke="#fff" stroke-opacity="0.2" stroke-width="2.5"/>
+  <circle cx="17" cy="-3" r="2.4" fill="#ff3864"/>
+  <path d="M19-6L25-10M19-4L26-5" stroke="#3a2d4a" stroke-width="1" stroke-linecap="round"/>
+</svg>
