@@ -67,7 +67,11 @@ const quarantine: Level1Extension = {
     { x: 225, y: Q0 - 360 }, // on the flight from R1 to L2
     { x: 345, y: Q0 - 585 }, // above the shuttle's right end: reached by riding it
     { x: 225, y: Q0 - 880 }, // between L3 and R3
+    { x: 64, y: Q0 - 640 }, // the risky one, under the wire by the wall
   ],
+  // Plan 05, U3: the first "risk for a reward": a shrimp tucked against the left wall under a
+  // sparking wire, off the route (the ledges never need it).
+  wires: [{ kind: 'hanging', anchor: { x: 110, y: Q0 - 720 }, length: 60, offset: 0.7 }],
   platforms: [
     { id: 'quarantine-shuttle', kind: 'shuttle', from: { x: 150, y: Q0 - 550 }, to: { x: 250, y: Q0 - 550 }, w: 100, h: 16, travel: 2.4, dwell: 1.4 },
   ],
