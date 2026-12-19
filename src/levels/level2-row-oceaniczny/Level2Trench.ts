@@ -23,7 +23,6 @@ import { DecalsView } from '../../render/world/DecalsView';
 import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
-import { EdgeContourView } from './view/EdgeContourView';
 import { TrenchDoorArt } from './view/TrenchDoorArt';
 import { TrenchSurfacesView } from './view/TrenchSurfacesView';
 import { DECAL_ART } from './art/trenchPalette';
@@ -100,8 +99,6 @@ export class Level2Trench extends GameplayScene {
   private readonly wreckArt: WreckArtView;
   /** Small jellyfish, anglerfish and falling rocks (plan 10, Etap D/F). */
   private readonly creaturesArt: CreaturesArtView;
-  /** Faint contour of the solids over the darkness (plan 10 §1). */
-  private readonly contour: EdgeContourView;
   /** The finale: the probe of the depths carries the hero up toward the reef. */
   private readonly rescue: RescueView;
   private readonly lightBuf: LightSource[] = [];
@@ -139,7 +136,6 @@ export class Level2Trench extends GameplayScene {
     this.decals = new DecalsView(LEVEL2.decals ?? []);
     this.decalsArt = new DecalsView(LEVEL2.decals ?? [], DECAL_ART);
     this.backdrop = new TrenchBackdropView(engine.textures);
-    this.contour = new EdgeContourView(LEVEL2);
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
@@ -168,10 +164,10 @@ export class Level2Trench extends GameplayScene {
 
   public override onEnter(ctx: SceneContext): void {
     this.worldBack.addChild(this.backdrop.container);
-    // The far lights and the contour sit over the darkness; both are art only (the greybox stays plain).
-    this.worldOverDark.addChild(this.backdrop.lights, this.contour.container);
+    // The far lights sit over the darkness; art only (the greybox stays plain). No contour along the
+    // solids (removed 2026-12-19 at the player's request: it read as a glowing blue frame).
+    this.worldOverDark.addChild(this.backdrop.lights);
     this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights);
-    this.views.register('lighting', 'art', this.contour.container);
     this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.worldDecor.addChild(this.decals.container, this.decalsArt.container);
@@ -192,7 +188,6 @@ export class Level2Trench extends GameplayScene {
     this.decals.destroy();
     this.decalsArt.destroy();
     this.backdrop.destroy();
-    this.contour.destroy();
     this.abyssArt.destroy();
     this.zoneFx.destroy();
     this.wreckArt.destroy();

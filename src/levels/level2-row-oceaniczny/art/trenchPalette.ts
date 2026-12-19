@@ -96,20 +96,6 @@ export function zoneLookAt(y: number, zones: readonly ZoneDef[] = LEVEL2_ZONES, 
   return own;
 }
 
-/**
- * The faint contour along the edges of solids that stays over the darkness (plan 10 §1: a corridor
- * is never entirely black). Colour per surface; the sticky ones take the zone's own `rim`.
- */
-export const SURFACE_RIM = {
-  /** Obsidian and slick plating: a sharper, colder glint (design §4.2). */
-  slick: { color: 0x6ec6e8, alpha: 0.2 },
-  /** Hazard edges: a warm warning outline. */
-  hazard: { color: 0xff5a36, alpha: 0.3 },
-  /** Sticky surfaces: alpha only, colour from the zone. */
-  stickyAlpha: 0.15,
-  width: 1.4,
-} as const;
-
 /** Body colours of the Abyss's living platforms (plan 10 §3.2). Glow colours stay in `LIGHT_CODE`. */
 export const ABYSS_ART = {
   jellyBody: 0x8f6bd8,

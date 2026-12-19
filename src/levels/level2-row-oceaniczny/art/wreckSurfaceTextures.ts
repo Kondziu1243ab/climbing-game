@@ -35,6 +35,8 @@ export interface WreckSurfaceTextures {
   bottles: Texture;
   cargo: Texture;
   chair: Texture;
+  /** Pieces of the ship that fall when it shakes (centred, ~36 across: the hurt circle is r 15). */
+  debris: Texture[];
 }
 
 function plating(): Graphics {
@@ -242,6 +244,70 @@ function chair(): Graphics {
   return g;
 }
 
+/** A torn length of I-beam with a lightening hole and rivets. */
+function debrisGirder(): Graphics {
+  const g = new Graphics();
+  g.poly([-20, -8, 14, -10, 20, -4, 16, 0, 19, 6, -18, 9, -15, 2]).fill({ color: C.plate });
+  g.rect(-19, -9, 34, 3).fill({ color: C.plateLight, alpha: 0.6 });
+  g.rect(-18, 5, 36, 3).fill({ color: C.plateDark });
+  g.circle(-2, 0, 3.6).fill({ color: C.seam });
+  for (const x of [-13, 9]) g.circle(x, -1, 1.2).fill({ color: C.nail });
+  g.poly([14, -10, 20, -4, 16, 0, 19, 6, 16, 7, 13, 0]).fill({ color: C.rust, alpha: 0.9 });
+  g.ellipse(-8, 4, 5, 2).fill({ color: C.rust, alpha: 0.5 });
+  return g;
+}
+
+/** A porthole ripped out with its ring, the glass cracked. */
+function debrisPorthole(): Graphics {
+  const g = new Graphics();
+  g.poly([-16, -14, 12, -17, 18, 10, -14, 16]).fill({ color: C.plate });
+  g.poly([-16, -14, 12, -17, 13, -12, -12, -10]).fill({ color: C.plateLight, alpha: 0.5 });
+  g.circle(0, 0, 10).fill({ color: C.nail });
+  g.circle(0, 0, 7.5).fill({ color: C.deepWater });
+  g.moveTo(-5, -5).lineTo(1, 0).lineTo(-2, 6).moveTo(1, 0).lineTo(6, -3).stroke({ width: 0.9, color: C.anemone, alpha: 0.7 });
+  for (let i = 0; i < 6; i++) g.circle(Math.cos(i) * 8.8, Math.sin(i) * 8.8, 0.9).fill({ color: C.plateDark });
+  g.poly([18, 10, 10, 13, 14, 4]).fill({ color: C.rust });
+  return g;
+}
+
+/** Deck planks still nailed together, splintered at one end. */
+function debrisPlanks(): Graphics {
+  const g = new Graphics();
+  for (const [y, l, r] of [[-9, -18, 14], [-3, -16, 19], [3, -19, 12]] as const) {
+    g.poly([l, y, r, y, r + 3, y + 2, r, y + 5, l, y + 5]).fill({ color: C.wood });
+    g.rect(l, y, r - l, 1).fill({ color: C.woodLight, alpha: 0.7 });
+    g.rect(l, y + 4, r - l, 1).fill({ color: C.woodDark });
+  }
+  g.rect(-12, -10, 3, 19).fill({ color: C.rustDark });
+  g.rect(6, -10, 3, 19).fill({ color: C.rustDark, alpha: 0.85 });
+  g.poly([12, 3, 18, 5, 13, 6, 19, 8, 12, 8]).fill({ color: C.woodLight });
+  return g;
+}
+
+/** A bent ventilation cowl: the trumpet mouth and a stub of its pipe. */
+function debrisVent(): Graphics {
+  const g = new Graphics();
+  g.poly([-4, 18, 4, 18, 5, 2, -5, 2]).fill({ color: C.plate });
+  g.poly([-5, 4, 5, 4, 14, -8, 12, -16, -2, -16, -12, -10]).fill({ color: C.rust });
+  g.ellipse(4, -13, 9, 4.5).fill({ color: C.rustDark });
+  g.ellipse(4, -13, 6.5, 2.8).fill({ color: C.seam });
+  g.poly([-12, -10, -2, -16, -1, -12, -8, -7]).fill({ color: C.rustLight, alpha: 0.6 });
+  g.rect(-5, 14, 10, 4).fill({ color: C.plateDark });
+  return g;
+}
+
+/** A ceiling lamp torn off with a stub of cable. */
+function debrisLamp(): Graphics {
+  const g = new Graphics();
+  g.moveTo(0, -16).quadraticCurveTo(6, -10, 0, -6).stroke({ width: 1.6, color: C.seam });
+  g.poly([-12, 4, -8, -6, 8, -6, 12, 4]).fill({ color: C.plate });
+  g.rect(-8, -7, 16, 2).fill({ color: C.plateLight, alpha: 0.6 });
+  g.ellipse(0, 5, 10, 4).fill({ color: C.glass, alpha: 0.8 });
+  g.moveTo(-6, 4).lineTo(-6, 9).moveTo(-1, 4).lineTo(-1, 10).moveTo(4, 4).lineTo(4, 9).stroke({ width: 1, color: C.plateDark });
+  g.ellipse(-3, 4, 4, 1.4).fill({ color: C.anemone, alpha: 0.4 });
+  return g;
+}
+
 export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextures {
   const t = factory.atlas('wreck-surfaces', [
     { key: 'wreck/rusticle', build: rusticle, frame: new Rectangle(-7, -1, 14, 40) },
@@ -256,6 +322,11 @@ export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextu
     { key: 'wreck/bottles', build: bottles, frame: new Rectangle(-9, -20, 29, 21) },
     { key: 'wreck/cargo', build: cargo, frame: new Rectangle(-18, -23, 36, 24) },
     { key: 'wreck/chair', build: chair, frame: new Rectangle(-13, -25, 26, 26) },
+    { key: 'wreck/debris-girder', build: debrisGirder, frame: new Rectangle(-21, -11, 42, 21) },
+    { key: 'wreck/debris-porthole', build: debrisPorthole, frame: new Rectangle(-17, -18, 36, 35) },
+    { key: 'wreck/debris-planks', build: debrisPlanks, frame: new Rectangle(-20, -11, 40, 20) },
+    { key: 'wreck/debris-vent', build: debrisVent, frame: new Rectangle(-13, -18, 28, 37) },
+    { key: 'wreck/debris-lamp', build: debrisLamp, frame: new Rectangle(-13, -17, 26, 27) },
   ]);
   const get = (k: string) => t.get(`wreck/${k}`)!;
   return {
@@ -274,5 +345,6 @@ export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextu
     bottles: get('bottles'),
     cargo: get('cargo'),
     chair: get('chair'),
+    debris: ['girder', 'porthole', 'planks', 'vent', 'lamp'].map((k) => get(`debris-${k}`)),
   };
 }

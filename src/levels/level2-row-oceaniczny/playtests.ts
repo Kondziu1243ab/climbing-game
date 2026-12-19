@@ -84,7 +84,8 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     steps: [
       'Wybierz grafikę Docelową. Klawisz L wyłącza ciemność, żeby obejrzeć wrak w całości.',
       'Ściany: zardzewiałe poszycie z pasami blach, zaciekami rdzy, dziurami na otwartą wodę i ukwiałami. Podłogi: drewniany pokład na zardzewiałej belce, z soplami rdzy pod spodem, mułem w rogach i rzeczami załogi (beczka, koło ratunkowe, butelki, skrzynia, krzesło).',
-      'W tle: przechylone żebra statku zamiast łuków.',
+      'W tle: przechylone żebra statku zamiast łuków. Bloki nie mają już świecącej niebieskiej obramówki.',
+      'Na mostku i w kajutach poczekaj na wstrząs: ze sufitu spadają kawałki statku (dźwigar, bulaj, deski, wywietrznik, lampa) z ogonem rdzy, a nie szare wielokąty.',
       'Dojdź do pokładu głównego (punkt 9): maszt ma podarte żagle, zwisające liny i wodorosty. Wejdź na reje i zrzuć maszt.',
     ],
     check: [

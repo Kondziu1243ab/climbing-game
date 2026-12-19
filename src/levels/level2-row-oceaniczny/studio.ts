@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { TextureFactory } from '../../art/TextureFactory';
 import { LEVEL2_ZONES } from './data/level2Look';
 import { LEVEL2_TEXTURE_BAKES } from './preload';
-import { LIGHT_CODE, SURFACE_RIM, ZONE_LOOKS } from './art/trenchPalette';
+import { LIGHT_CODE, ZONE_LOOKS } from './art/trenchPalette';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
 import { EXPLORER_PASS_S } from './view/backdropLooks';
 import type { AnimationEntry, LevelStudio, StudioPaletteGroup } from '../types';
@@ -116,7 +116,6 @@ function palette(): StudioPaletteGroup[] {
             ['eksplorator', LIGHT_CODE.probe],
           ],
         },
-        { name: 'Kontur krawędzi', colors: [['śliskie', SURFACE_RIM.slick.color], ['groźne', SURFACE_RIM.hazard.color]] },
       ],
     },
   ].map((g) => ({

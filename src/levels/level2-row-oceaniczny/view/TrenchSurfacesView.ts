@@ -36,7 +36,7 @@ interface Body {
  * Level 2's surfaces in their art look (plan 10 §3.1, Etap B): basalt, obsidian, hull plates and
  * hazard spikes as 9-slice sprites of one atlas, with barnacles, cracks, rivets and rust streaks
  * scattered by a fixed pattern (the same on every run). Capsules (the wreck's stairs) are stretched
- * slabs along the slope. Sits under the darkness: light shows it, `EdgeContourView` keeps the edge.
+ * slabs along the slope. Sits under the darkness: light shows it.
  */
 export class TrenchSurfacesView implements SurfacesArt {
   public readonly container = new Container({ label: 'trench-surfaces' });

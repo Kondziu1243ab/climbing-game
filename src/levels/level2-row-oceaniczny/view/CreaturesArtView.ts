@@ -6,6 +6,7 @@ import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { abyssTextures, type AbyssTextures } from '../art/abyssTextures';
 import { trenchBackdropTextures } from '../art/backdropTextures';
 import { ABYSS_ART, LIGHT_CODE } from '../art/trenchPalette';
+import { wreckSurfaceTextures } from '../art/wreckSurfaceTextures';
 
 const ADD = 'add' as BLEND_MODES;
 const STRANDS = 5;
@@ -57,7 +58,8 @@ export class CreaturesArtView {
     const trench = runtime.trench;
     for (const _ of trench?.jellyfish ?? []) this.jellies.push(this.makeJelly());
     for (const _ of trench?.anglers ?? []) this.anglers.push(this.makeAngler());
-    for (const r of trench?.rocks ?? []) this.rocks.push(this.makeRock(r.kind === 'scrap'));
+    const debris = wreckSurfaceTextures(textures).debris;
+    (trench?.rocks ?? []).forEach((r, i) => this.rocks.push(this.makeRock(r.kind === 'scrap' ? debris[i % debris.length] : null)));
   }
 
   private tinted(texture: Texture, tint: number, blend = false): Sprite {
@@ -101,8 +103,10 @@ export class CreaturesArtView {
     return { root, body, jaw, lure, lureGlow, dashes, mark };
   }
 
-  private makeRock(scrap: boolean): RockItem {
-    const rock = this.tinted(scrap ? this.tex.scrap : this.tex.rock, 0xffffff);
+  /** `debris`: a piece of the ship (wreck scrap), else a rock of the Abyss. */
+  private makeRock(debris: Texture | null): RockItem {
+    const rock = this.tinted(debris ?? this.tex.rock, 0xffffff);
+    if (debris) rock.scale.set(1.15);
     const dashes = Array.from({ length: DASHES * 3 }, () => this.tinted(Texture.WHITE, LIGHT_CODE.alarm));
     dashes.forEach((d) => d.setSize(2.5, 7));
     const tri = this.tinted(this.soft, LIGHT_CODE.alarm, true);
@@ -215,6 +219,12 @@ export class CreaturesArtView {
       it.rock.visible = true;
       it.rock.position.set(r.shape.x, r.shape.y);
       it.rock.rotation = this.elapsed * 1.4;
+      // A trail of rust flakes and silt shaken loose behind it.
+      it.dust.forEach((d, k) => {
+        d.visible = true;
+        d.position.set(r.shape.x + Math.sin(k * 5.1 + this.elapsed * 6) * 6, r.shape.y - 14 - k * 9);
+        d.alpha = 0.6 * (1 - k / it.dust.length);
+      });
     }
   }
 
