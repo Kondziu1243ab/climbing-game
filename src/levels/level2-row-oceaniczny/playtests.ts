@@ -25,7 +25,9 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
       'Oktuś nie wylatuje poza lewą krawędź ekranu: zatrzymuje się na niewidocznej, śliskiej ścianie.',
       'Kamera nigdy nie ucieka w dół w pustkę.',
       'Jeśli uda Ci się gdzieś wylecieć poza ekran, napisz w którym miejscu (wysokość względem półki).',
+      'Przyklej się do zepsutej ściany nad półką: gdy wybucha, nie ma nic, co Cię odrzuca (pierwsza meduza już nie nachodzi na ścianę, jest wyżej). Po obrocie spadasz na półkę i dalej jest mała półka, a dopiero wyżej pierwsza meduza.',
     ],
+    report: 'Czy gdzieś jeszcze Oktuś się zacina albo jest odrzucany przy wejściu do rzeki? Czy pierwszy skok z półki jest za daleki?',
   },
   {
     id: 'level2-art-surfaces',

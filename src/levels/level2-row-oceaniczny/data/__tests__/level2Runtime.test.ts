@@ -343,7 +343,9 @@ describe('level 2 in the runtime (plan 09)', () => {
     steps(r, 0.15);
     expect(body.state).toBe('ATTACHED');
     expect(body.position.y).toBeLessThan(RIVER_START_SHELF.y - 150);
-    // ... then sink to the river's floor: back on the landing shelf, not on that shelf.
+    // ... (the last hold gave no ink, as on a jelly) then sink to the river's floor: back on the landing shelf.
+    r.player.onAttached(true);
+    r.player.ink = 10;
     body.state = 'SWIMMING';
     body.canAttach = false;
     body.position.x = RIVER.floorX - 20;
@@ -353,8 +355,10 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(body.position.y).toBeCloseTo(RIVER_START_SHELF.y + 70, 0);
     expect(body.surfaceNormal.x).toBeCloseTo(-1, 3);
     expect(r.player.hp).toBe(2);
-    // It holds on to the shelf (no second fall right away).
+    // Clinging to the start shelf gives the ink back.
     steps(r, 0.5);
+    expect(r.player.ink).toBeGreaterThan(10);
+    // It holds on to the shelf (no second fall right away).
     expect(body.state).toBe('ATTACHED');
     expect(r.player.hp).toBe(2);
   });

@@ -781,6 +781,8 @@ export class GameplayRuntime {
     player.body.surfaceNormal = { ...normal };
     player.body.state = 'ATTACHED';
     player.body.canAttach = false;
+    // Back on solid rock: clinging refills the ink again (the last hold may have been a river jelly, which gives none).
+    player.onAttached();
     if (back) {
       // Back on the shelf the river starts from: find what the hero now clings to.
       const probe = { x: point.x - normal.x * 3, y: point.y - normal.y * 3 };
