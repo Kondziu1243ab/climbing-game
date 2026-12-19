@@ -266,9 +266,13 @@ describe('level 2 in the runtime (plan 09)', () => {
       const moved = body.position.y - (jelly.cap.shape as { y: number }).y - cap.h / 2;
       expect(Math.sign(moved)).toBe(side);
       expect(Math.abs(moved)).toBeGreaterThan(Math.abs(start));
-      // Past the rim it lets go.
-      steps(r, 3);
-      expect(body.state).not.toBe('ATTACHED');
+      // Past the rim it lets go (sinking on to the river's floor would put it back at the start).
+      let letGo = false;
+      for (let t = 0; t < 3 && !letGo; t += C.FIXED_DT) {
+        r.fixedUpdate(C.FIXED_DT);
+        letGo = body.state !== 'ATTACHED';
+      }
+      expect(letGo).toBe(true);
     }
   });
 
@@ -303,20 +307,37 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(land(r.giantJellies.find((j) => !j.def.side)!, r)).toBeCloseTo(C.INK_MAX, 5);
   });
 
-  it('the river: sinking toward its floor puts the hero back on the last hold', () => {
+  it('the river: sinking toward its floor puts the hero back at the START of the river, for 1 HP', () => {
     const r = makeRuntime();
     r.respawn();
     r.restartAtCheckpoint(cp('cp-river'));
     const body = r.player.body;
     steps(r, 0.2);
     expect(body.state).toBe('ATTACHED');
-    const hold = { ...body.position };
+    // Cling to a shelf high up the river ...
+    const shelf = r.crumbles.find((f) => f.collider.id === 'river-shelf-1')!.collider.shape as { x: number; y: number };
+    body.state = 'SWIMMING';
+    body.canAttach = true;
+    body.position.x = shelf.x - C.PLAYER_PHYSICS_R - 4;
+    body.position.y = shelf.y + 50;
+    body.velocity.x = 100;
+    body.velocity.y = 0;
+    steps(r, 0.15);
+    expect(body.state).toBe('ATTACHED');
+    expect(body.position.y).toBeLessThan(RIVER_START_SHELF.y - 150);
+    // ... then sink to the river's floor: back on the landing shelf, not on that shelf.
     body.state = 'SWIMMING';
     body.canAttach = false;
     body.position.x = RIVER.floorX - 20;
     steps(r, 0.05);
     expect(body.state).toBe('ATTACHED');
-    expect(Math.hypot(body.position.x - hold.x, body.position.y - hold.y)).toBeLessThan(5);
+    expect(body.position.x).toBeCloseTo(RIVER_START_SHELF.x - C.PLAYER_PHYSICS_R, 0);
+    expect(body.position.y).toBeCloseTo(RIVER_START_SHELF.y + 70, 0);
+    expect(body.surfaceNormal.x).toBeCloseTo(-1, 3);
+    expect(r.player.hp).toBe(2);
+    // It holds on to the shelf (no second fall right away).
+    steps(r, 0.5);
+    expect(body.state).toBe('ATTACHED');
     expect(r.player.hp).toBe(2);
   });
 

@@ -101,6 +101,10 @@ export const SURFACE_RIM = {
 export const ABYSS_ART = {
   jellyBody: 0x8f6bd8,
   jellyRim: 0xe3d3ff,
+  /** The river's jellies (a different animal: slick, glassy, barbed all along the underside). */
+  slickBody: 0x3fd0c0,
+  slickSheen: 0xe8fffb,
+  slickGlow: 0x14b8a6,
   sting: LIGHT_CODE.sting,
   crate: 0x7a4a2a,
   crateEdge: 0x2e1c10,

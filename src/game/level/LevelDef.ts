@@ -78,6 +78,11 @@ export interface AbyssBand {
   bottom: number;
   side?: boolean;
   deep?: number;
+  /**
+   * Where a fall puts the hero back (with the surface normal they cling with) instead of the last
+   * hold: the river's start, so sinking to its floor costs the whole stretch.
+   */
+  restartAt?: { x: number; y: number; normal: Vec2 };
 }
 
 export type ZoneDef =

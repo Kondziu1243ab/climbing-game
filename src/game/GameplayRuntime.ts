@@ -765,8 +765,10 @@ export class GameplayRuntime {
     const along = (p: Vec2) => (p.x * g.x + p.y * g.y) / glen;
     const fallen = band.deep !== undefined ? along(body.position) >= band.deep : along(body.position) - along(hold) >= band.fall;
     if (!fallen) return false;
-    const a = hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
-    const point = a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };
+    const back = band.restartAt;
+    const a = !back && hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
+    const point = back ? { x: back.x, y: back.y } : a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };
+    const normal = back ? back.normal : hold.normal;
     const player = this.player;
     if ((this.options.abyssFallCostsHp ?? true) && !player.godMode) {
       player.hp -= 1;
@@ -776,10 +778,16 @@ export class GameplayRuntime {
     player.body.position.y = point.y;
     player.body.velocity.x = 0;
     player.body.velocity.y = 0;
-    player.body.surfaceNormal = { ...hold.normal };
+    player.body.surfaceNormal = { ...normal };
     player.body.state = 'ATTACHED';
     player.body.canAttach = false;
-    this.attachedCollider = a ? hold.collider : null;
+    if (back) {
+      // Back on the shelf the river starts from: find what the hero now clings to.
+      const probe = { x: point.x - normal.x * 3, y: point.y - normal.y * 3 };
+      const hit = this.physics.findDeepestSolidContact(probe, C.PLAYER_PHYSICS_R);
+      this.attachedCollider = hit && hit.collider.surface === 'SAFE_STICKY' ? hit.collider : null;
+      this.lastHold = null;
+    } else this.attachedCollider = a ? hold.collider : null;
     this.events.abyssFall?.();
     return true;
   }

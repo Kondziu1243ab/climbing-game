@@ -11,6 +11,7 @@ import { ABYSS_ART, LIGHT_CODE } from '../art/trenchPalette';
 
 const ADD = 'add' as BLEND_MODES;
 const STRANDS = 6;
+const SLICK_STRANDS = 9;
 const SCHOOL_FISH = 14;
 const FRAGMENTS = 4;
 
@@ -24,6 +25,9 @@ interface JellyItem {
   bell: Sprite;
   strands: Sprite[];
   glow: Sprite;
+  /** The river's slick jellies only: a bright streak that glides over the bell. */
+  sheen: Sprite | null;
+  slick: boolean;
 }
 interface CrateItem {
   root: Container;
@@ -76,7 +80,7 @@ export class AbyssArtView {
     this.tex = abyssTextures(textures);
     this.soft = trenchBackdropTextures(textures).soft;
     const r = runtime;
-    for (const j of r.giantJellies) this.jellies.push(this.makeJelly(j.w));
+    for (const j of r.giantJellies) this.jellies.push(this.makeJelly(j.w, !!j.def.side));
     for (const c of r.crates) this.crates.push(this.makeCrate(c.shape.w, c.shape.h));
     for (const s of r.siphonophores) this.ladders.push(this.makeLadder(s.nodes.length));
     for (const shoal of r.shoals) this.shoals.push(shoal.fish.map(() => this.makeFish()));
@@ -96,8 +100,21 @@ export class AbyssArtView {
     return s;
   }
 
-  private makeJelly(w: number): JellyItem {
+  private makeJelly(w: number, slick: boolean): JellyItem {
     const root = new Container({ visible: false });
+    if (slick) {
+      // The river's jelly: teal glass, a gliding sheen, barbs and tendrils across the whole underside.
+      const bell = new Sprite({ texture: this.tex.slickBell, tint: ABYSS_ART.slickBody });
+      bell.scale.set(w / 120, 1);
+      const strands = Array.from({ length: SLICK_STRANDS }, () => new Sprite({ texture: this.tex.strand, tint: ABYSS_ART.sting, alpha: 0.9 }));
+      const glow = this.glow(ABYSS_ART.slickGlow, (w / 120) * 3);
+      glow.alpha = 0.5;
+      const sheen = new Sprite({ texture: this.soft, anchor: 0.5, tint: ABYSS_ART.slickSheen, blendMode: ADD, alpha: 0.7 });
+      sheen.scale.set(0.12, 0.05);
+      root.addChild(glow, ...strands, bell, sheen);
+      this.container.addChild(root);
+      return { root, bell, strands, glow, sheen, slick };
+    }
     const bell = new Sprite({ texture: this.tex.bell, tint: ABYSS_ART.jellyBody });
     bell.scale.set(w / 120, 1);
     const strands = Array.from({ length: STRANDS }, () => new Sprite({ texture: this.tex.strand, tint: ABYSS_ART.sting, alpha: 0.85 }));
@@ -105,7 +122,7 @@ export class AbyssArtView {
     glow.alpha = 0.55;
     root.addChild(glow, ...strands, bell);
     this.container.addChild(root);
-    return { root, bell, strands, glow };
+    return { root, bell, strands, glow, sheen: null, slick };
   }
 
   private makeCrate(w: number, h: number): CrateItem {
@@ -188,6 +205,21 @@ export class AbyssArtView {
     const pulse = 1 + Math.sin(this.elapsed * 1.6 + j.def.x) * 0.04 * anim;
     it.bell.scale.set((j.w / 120) * (1 + (pulse - 1) * 0.6), pulse);
     it.glow.alpha = 0.45 + 0.15 * Math.sin(this.elapsed * 1.6 + j.def.x);
+    if (it.slick) {
+      // Tendrils across the whole width (the whole underside stings); the sheen glides over the dome.
+      const tw = j.w - 10;
+      it.strands.forEach((s, k) => {
+        s.position.set(-tw / 2 + (tw * (k + 0.5)) / SLICK_STRANDS, 24);
+        s.scale.set(1.3, 0.8);
+        s.rotation = Math.sin(this.elapsed * 3 * anim + k * 1.7) * 0.12;
+      });
+      if (it.sheen) {
+        const u = (this.elapsed * 0.45 + j.def.x * 0.013) % 1;
+        it.sheen.position.set((u - 0.5) * j.w * 0.8, -14 - 12 * Math.sin(u * Math.PI));
+        it.sheen.alpha = 0.25 + 0.6 * Math.sin(u * Math.PI);
+      }
+      return;
+    }
     const tw = j.w * 0.6;
     it.strands.forEach((s, k) => {
       s.position.set(-tw / 2 + (tw * (k + 0.5)) / STRANDS, 16);

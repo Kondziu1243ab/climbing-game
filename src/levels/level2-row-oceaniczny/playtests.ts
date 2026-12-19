@@ -104,6 +104,8 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     startLabel: 'Półka u wejścia do podwodnej rzeki',
     steps: [
       'Przejdź rzekę na boku od początku do końca. Jest prawie dwa razy dłuższa niż była, a im wyżej, tym meduzy pływają szybciej i szerzej.',
+      'Przyjrzyj się meduzom w rzece (grafika Docelowa): są turkusowe, szkliste, z połyskiem, kroplami śluzu i kolcami wzdłuż całego spodu — mają wyglądać inaczej niż fioletowe meduzy z początku etapu (te nie zsuwają i nie parzą całym spodem). W Basic też mają inny kolor.',
+      'Spadnij celowo na dno rzeki z dowolnie wysokiego miejsca: Oktuś ma wrócić na sam POCZĄTEK rzeki (półka, od której zaczynasz), a nie na ostatni chwyt, i stracić jedno serce (na Łatwym bez straty).',
       'Poleć w rzece wysoko w górę ekranu: nie ma już sufitu. Gdy Oktuś zbliży się do górnej krawędzi, kamera sama podjeżdża w górę i nie ma twardej skały. Przy celowaniu w górę kamera lekko wyprzedza. Dalekiej ściany z lewej (daleko w górze) nie da się dosięgnąć w normalnym graniu, a płyty zamykające rzekę sięgają do niej, więc nie da się ich obejść górą.',
       'Wyląduj na meduzie: kapelusz meduzy w rzece NIE odnawia już atramentu (pasek atramentu ma się nie napełniać po lądowaniu).',
       'Spróbuj uderzyć w wielką meduzę od spodu (od strony macek, w dowolnym miejscu pod kapeluszem) — za każdym razem tracisz serce.',
@@ -113,6 +115,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     check: [
       'Czy kamera przy locie wysoko w górę podąża płynnie i nie ucina Oktusia ani meduz?',
       'Czy rzeka jest teraz wyraźnie dłuższa i trudniejsza, ale nadal uczciwa (da się ją przejść bez frustracji, a atrament się nie kończy w niemożliwy sposób)?',
+      'Czy po spojrzeniu od razu widać, że meduza z rzeki jest inna (śliska, parzy całym spodem) niż ta z początku etapu?',
       'Czy zsuwanie z kapelusza jest czytelne i daje czas na kolejny skok?',
       'Czy napis o obróceniu telefonu pojawia się po wyjściu z rzeki i jest zrozumiały?',
     ],
