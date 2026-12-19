@@ -645,6 +645,13 @@ const checkpoints: CheckpointDef[] = [
 // Closes behind the hero when the river turns the world, so there is no way back to the old orientation.
 export const RIVER_SEAL = rect(-40, RIVER.bottom + 6, 490, 24);
 doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
+// The river's far end is walled off (a rock plate) until the world has turned back upright, so the
+// exit shelf cannot be flown past; once it turns, the plate breaks open and a second plate grows
+// under the shelf — there is no way back down into the river either.
+export const RIVER_CAP = rect(-40, RIVER.top - 24, 490, 24);
+export const RIVER_EXIT_SEAL = rect(-40, RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h + 30, 490, 24);
+doors.push({ id: 'river-cap', shape: RIVER_CAP, surface: 'NON_STICKY', style: 'slide' });
+doors.push({ id: 'river-exit-seal', shape: RIVER_EXIT_SEAL, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' });
 
 /** Real darkness (plan 09 §1): nearly black everywhere; the ink flash is how you look around. */

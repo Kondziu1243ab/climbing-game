@@ -9,6 +9,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-river-exit-wall',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Rzeka: ściana przed wyjściem i brak powrotu po obrocie',
+    startSection: 0,
+    startCheckpoint: 3,
+    startLabel: 'Półka u wejścia do podwodnej rzeki',
+    steps: [
+      'Przejdź rzekę (świat leży na boku) aż do wysokiej półki na jej końcu. Przed nią jest zamknięta kamienna ściana — nie da się przelecieć górą ani jej ominąć.',
+      'Złap się wysokiej półki. Sterowanie na chwilę się blokuje, świat obraca się z powrotem do pionu.',
+      'Gdy świat jest już prosto, pod Tobą wyrasta płyta (nie da się wrócić do rzeki), a po chwili ściana przed Tobą rozpada się. Dopiero wtedy odzyskujesz sterowanie i możesz wspinać się dalej.',
+      'Spróbuj spaść z żywej drabiny — masz wylądować na płycie pod półką, a nie w rzece.',
+      'Na wejściu do rzeki sprawdź też drugą stronę: gdy świat się obróci, za Tobą zamyka się płyta i nie wrócisz do komina.',
+    ],
+    check: [
+      'Czy da się jakkolwiek przeskoczyć punkt zamiany orientacji (na wejściu albo na wyjściu z rzeki)?',
+      'Czy ściana przed wyjściem i płyta za plecami pojawiają się w dobrej kolejności i czytelnie?',
+      'Czy po śmierci na drabinie i powrocie z punktu kontrolnego wszystko znów działa tak samo?',
+    ],
+    report: 'Czy ściana przed wyjściem wygląda jak „coś, co się rozpadnie”, czy po prostu jak błąd mapy? Czy płyta pod półką jest dobrze widoczna?',
+  },
+  {
     id: 'level2-art-backdrop',
     kind: 'stage',
     added: '2026-12-19',

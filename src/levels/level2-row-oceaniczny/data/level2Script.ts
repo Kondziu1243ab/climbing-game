@@ -124,7 +124,14 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'bubbles', pos: { x: RIVER_EXIT_SHELF.x - 20, y: RIVER_EXIT_SHELF.y + 90 } },
       { type: 'gravity', side: false, at: 0.5 },
       { type: 'turnView', on: false, at: 0.7 },
-      { type: 'controls', locked: false, at: 2.3 },
+      // The world is upright again (the turn takes 1.2 s): the way back grows shut behind the
+      // hero, then the plate in front of them breaks apart — only now can they go on.
+      { type: 'door', id: 'river-exit-seal', open: false, at: 2.0 },
+      { type: 'shake', amount: 7, at: 2.0 },
+      { type: 'door', id: 'river-cap', open: true, at: 2.5 },
+      { type: 'shake', amount: 5, at: 2.5 },
+      { type: 'bubbles', pos: { x: 225, y: RIVER_EXIT_SHELF.y - 30 }, at: 2.5 },
+      { type: 'controls', locked: false, at: 2.9 },
     ],
   },
   // E. Silence: every light around goes out for a moment. Something big is near.

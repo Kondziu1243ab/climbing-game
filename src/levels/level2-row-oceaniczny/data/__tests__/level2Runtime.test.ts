@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_HOLD, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_EXIT_SHELF, RIVER_HOLD, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -173,6 +173,43 @@ describe('level 2 in the runtime (plan 09)', () => {
     body.position.y = RIVER_START_SHELF.y - 500;
     steps(r, 0.2);
     expect(body.position.y).toBeLessThan(RIVER_START_SHELF.y - 400);
+  });
+
+  it('the river exit: walled off until the world turns back; then the way back closes and the wall breaks', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-river'));
+    const on = (id: string) => r.physics.colliders.some((c) => c.id === `door-${id}` && c.enabled);
+    expect(on('river-cap')).toBe(true);
+    expect(on('river-exit-seal')).toBe(false);
+    const body = r.player.body;
+    // Holding the exit shelf starts the scene; the plate in front stays shut during the turn.
+    body.state = 'ATTACHED';
+    body.surfaceNormal.x = -1;
+    body.surfaceNormal.y = 0;
+    body.position.x = RIVER_EXIT_SHELF.x - C.PLAYER_PHYSICS_R;
+    body.position.y = RIVER_EXIT_SHELF.y + 60;
+    steps(r, 1);
+    expect(r.controlsLocked).toBe(true);
+    expect(r.viewTurned).toBe(false);
+    expect(on('river-cap')).toBe(true);
+    // Upright again: the plate behind grows first, then the one in front breaks; only then the controls return.
+    steps(r, 1.4);
+    expect(on('river-exit-seal')).toBe(true);
+    expect(on('river-cap')).toBe(true);
+    steps(r, 0.4);
+    expect(on('river-cap')).toBe(false);
+    expect(r.controlsLocked).toBe(true);
+    steps(r, 0.6);
+    expect(r.controlsLocked).toBe(false);
+    // A restart behind the river keeps it that way (open way forward, sealed way back).
+    r.restartAtCheckpoint(cp('cp-wreck'));
+    expect(on('river-cap')).toBe(false);
+    expect(on('river-exit-seal')).toBe(true);
+    // A restart before the river puts the plates back.
+    r.restartAtCheckpoint(cp('cp-river'));
+    expect(on('river-cap')).toBe(true);
+    expect(on('river-exit-seal')).toBe(false);
   });
 
   it('the river: sinking toward its floor puts the hero back on the last hold', () => {
