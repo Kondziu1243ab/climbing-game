@@ -17,7 +17,6 @@ export class PatrolEnemy {
     id: string,
     public readonly path: PatrolPath,
     radius = 18,
-    public readonly look: 'ball' | 'worm' = 'ball',
   ) {
     this.shape = { kind: 'circle', x: 0, y: 0, r: radius };
     this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: true };

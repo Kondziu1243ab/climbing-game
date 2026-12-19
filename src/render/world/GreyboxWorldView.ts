@@ -133,21 +133,6 @@ export class GreyboxWorldView extends Container {
     for (const enemy of enemies) {
       const r = enemy.shape.r;
       const view = new Container();
-      if (enemy.look === 'worm') {
-        // A worm clinging to the ceiling (−X): a chain of rings along its path, the head toward the water.
-        const body = new Graphics();
-        const parts = 6;
-        for (let i = 0; i < parts; i++) {
-          const t = i / (parts - 1);
-          const rr = r * (0.42 + 0.3 * Math.sin(t * Math.PI));
-          body.circle(Math.sin(t * 5) * 4, (t - 0.5) * r * 1.5, rr).fill({ color: 0xc2410c }).stroke({ width: 2, color: 0xfdba74 });
-        }
-        const head = new Graphics().circle(r * 0.35, r * 0.75, 3).circle(-r * 0.2, r * 0.75, 3).fill({ color: 0xfef08a });
-        view.addChild(body, head);
-        this.enemyViews.push({ enemy, view });
-        this.enemiesLayer.addChild(view);
-        continue;
-      }
       const body = new Graphics()
         .circle(0, 0, r)
         .fill({ color: 0x7f1d1d })

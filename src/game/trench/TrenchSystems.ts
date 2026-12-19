@@ -22,6 +22,10 @@ export interface TrenchEvents {
   curled?(isopod: Isopod): void;
   /** An ink flash chased an isopod away. */
   repelled?(isopod: Isopod): void;
+  /** A curled isopod was hit again and rolls away. */
+  rolled?(isopod: Isopod): void;
+  /** A rolling isopod ran into something and is gone. */
+  crushed?(isopod: Isopod): void;
 }
 
 /**
@@ -34,6 +38,7 @@ export class TrenchSystems {
   public readonly anglers: Anglerfish[] = [];
   public readonly rocks: FallingRock[] = [];
   public readonly isopods: Isopod[] = [];
+  private readonly physics: PhysicsWorld;
   public readonly flashes: InkFlash[] = [];
   /** Lanternfish schools (the Abyss): light; `darkFor` > 0 while scared dark by a flash. */
   public readonly schools: { x: number; y: number; r: number; darkFor: number }[] = [];
@@ -56,7 +61,9 @@ export class TrenchSystems {
     speedMultiplier: number,
     physics: PhysicsWorld,
     private readonly events: TrenchEvents = {},
+    difficultyRank = 1,
   ) {
+    this.physics = physics;
     (level.jellyfish ?? []).forEach((def, i) => {
       const j = new Jellyfish(`jelly-${i}`, def);
       this.jellyfish.push(j);
@@ -74,6 +81,7 @@ export class TrenchSystems {
     });
     for (const s of level.schools ?? []) this.schools.push({ x: s.x, y: s.y, r: s.r ?? 90, darkFor: 0 });
     (level.isopods ?? []).forEach((def, i) => {
+      if ((def.minDifficulty ?? 0) > difficultyRank) return;
       const iso = new Isopod(`isopod-${i}`, def, speedMultiplier);
       this.isopods.push(iso);
       physics.addCollider(iso.collider);
@@ -91,7 +99,10 @@ export class TrenchSystems {
     for (const j of this.jellyfish) j.update(hazardDt);
     for (const a of this.anglers) a.update(worldDt, player);
     for (const r of this.rocks) r.update(worldDt);
-    for (const iso of this.isopods) iso.update(worldDt);
+    for (const iso of this.isopods) {
+      iso.update(worldDt);
+      if (iso.state === 'rolling') this.rollIsopod(iso, worldDt);
+    }
     for (const f of this.flashes) f.age += worldDt;
     for (let i = this.flashes.length - 1; i >= 0; i--) if (this.flashes[i].age >= T.INK_FLASH_S) this.flashes.splice(i, 1);
     for (const m of this.memories) m.age += worldDt;
@@ -132,6 +143,47 @@ export class TrenchSystems {
       if ((p.x - origin.x) ** 2 + (p.y - origin.y) ** 2 > s2) continue;
       if (iso.repel(origin)) this.events.repelled?.(iso);
     }
+  }
+
+  /** A rolling ball falls with gravity; it dies as soon as it touches anything solid (after its first push). */
+  private rollIsopod(iso: Isopod, dt: number): void {
+    iso.roll(dt, this.physics.gravity);
+    if (iso.rollGrace > 0) return;
+    // (Its own collider is solid while it is a ball: look past it.)
+    iso.collider.enabled = false;
+    const hit = this.physics.findDeepestSolidContact({ x: iso.shape.x, y: iso.shape.y }, iso.shape.r);
+    iso.collider.enabled = true;
+    if (hit) {
+      iso.die();
+      this.events.crushed?.(iso);
+    }
+  }
+
+  /**
+   * The hero hit a collider hard: when it is a curled isopod (second hit) it rolls away from the hero, sideways
+   * along its surface (and, off a ceiling, straight down with gravity). Returns true when one was kicked.
+   */
+  public kickIsopod(collider: unknown, normal: Vec2, impactSpeed: number): boolean {
+    if (impactSpeed < T.ISOPOD_KICK_SPEED) return false;
+    const iso = this.isopods.find((i) => i.collider === collider);
+    if (!iso) return false;
+    const up = iso.up;
+    // `normal` points from the ball to the hero: the ball moves away from the hero, never into its surface.
+    let vx = -normal.x * T.ISOPOD_ROLL_SPEED;
+    let vy = -normal.y * T.ISOPOD_ROLL_SPEED;
+    const into = vx * up.x + vy * up.y;
+    if (into < 0) {
+      vx -= into * up.x;
+      vy -= into * up.y;
+    }
+    // Hit straight onto its surface: still roll, along the way it was crawling.
+    if (Math.hypot(vx, vy) < 20) {
+      vx = -up.y * iso.heading * T.ISOPOD_ROLL_SPEED;
+      vy = up.x * iso.heading * T.ISOPOD_ROLL_SPEED;
+    }
+    const kicked = iso.kick({ x: vx, y: vy });
+    if (kicked) this.events.rolled?.(iso);
+    return kicked;
   }
 
   /**

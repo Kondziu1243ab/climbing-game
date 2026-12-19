@@ -66,6 +66,8 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // --- Section 1: the Abyss ---
   // A. The jellyfish garden.
   { id: 'flash-tip', when: { kind: 'above', y: ABYSS_START - 120 }, steps: [{ type: 'tip', id: 'inkFlash', target: FLASH_TIP_AT }] },
+  // The first shrimp of the garden: it refills the ink (and what happens when the ink runs out).
+  { id: 'shrimp-tip', when: { kind: 'above', y: ABYSS_START - 250 }, steps: [{ type: 'tip', id: 'shrimp', target: { x: 225, y: ABYSS_START - 320 } }] },
   { id: 'jelly-tip', when: { kind: 'above', y: FIRST_JELLY.y + 90 }, steps: [{ type: 'tip', id: 'jelly', target: FIRST_JELLY }] },
   // B. The shoal: the little lights are fish.
   { id: 'shoal-tip', when: { kind: 'above', y: SHOAL_TIP_AT.y + 170 }, steps: [{ type: 'tip', id: 'shoal', target: SHOAL_TIP_AT }] },

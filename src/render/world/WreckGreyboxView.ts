@@ -104,6 +104,7 @@ export class WreckGreyboxView {
   }
 
   private drawIsopod(g: Graphics, iso: Isopod): void {
+    if (iso.state === 'dead') return;
     const { x, y } = iso.shape;
     const up = iso.up;
     // Tangent along the surface, pointing where it crawls.

@@ -122,29 +122,105 @@ describe('level 2 in the runtime (plan 09)', () => {
     }
   });
 
+  const riverWormsOf = (difficultyRank: number) => {
+    const r = new GameplayRuntime(LEVEL2, {
+      time: new TimeController(),
+      getPull: () => null,
+      getMaxDrag: () => 160,
+      maxHp: 3,
+      inkRestoreMultiplier: 1,
+      hazardSpeedMultiplier: 1,
+      difficultyRank,
+    });
+    r.respawn();
+    return { r, worms: r.trench!.isopods.filter((i) => i.def.minDifficulty !== undefined) };
+  };
+
   it('worms crawl on the river ceiling: 1 on Easy, 2 on Normal, 3 on Hard', () => {
-    const counts = [0, 1, 2].map((difficultyRank) => {
-      const r = new GameplayRuntime(LEVEL2, {
-        time: new TimeController(),
-        getPull: () => null,
-        getMaxDrag: () => 160,
-        maxHp: 3,
-        inkRestoreMultiplier: 1,
-        hazardSpeedMultiplier: 1,
-        difficultyRank,
-      });
-      r.respawn();
+    const counts = [0, 1, 2].map((rank) => {
+      const { r, worms } = riverWormsOf(rank);
       steps(r, 2);
-      for (const w of r.enemies) {
-        expect(w.look).toBe('worm');
+      for (const w of worms) {
         // Hanging on the ceiling, inside the river's length.
-        expect(w.shape.x - w.shape.r).toBeCloseTo(RIVER_CEILING_X, 0);
+        expect(w.shape.x - T.ISOPOD_R).toBeCloseTo(RIVER_CEILING_X, 0);
         expect(w.shape.y).toBeLessThan(RIVER.bottom);
         expect(w.shape.y).toBeGreaterThan(RIVER.top);
       }
-      return r.enemies.length;
+      return worms.length;
     });
     expect(counts).toEqual([1, 2, 3]);
+  });
+
+  it('a worm hit once curls up, hit again it rolls off, falls and dies on the first thing it hits', () => {
+    const { r, worms } = riverWormsOf(1);
+    const w = worms[0];
+    const body = r.player.body;
+    const strike = () => {
+      body.state = 'SWIMMING';
+      body.canAttach = false;
+      body.position.x = w.shape.x + w.shape.r + C.PLAYER_PHYSICS_R + 4;
+      body.position.y = w.shape.y;
+      body.velocity.x = -400;
+      body.velocity.y = 0;
+      steps(r, 0.1);
+    };
+    strike();
+    expect(w.state).toBe('curled');
+    strike();
+    expect(w.state).toBe('rolling');
+    expect(w.collider.enabled).toBe(true);
+    let dead = false;
+    for (let t = 0; t < 8 && !dead; t += 0.05) {
+      // (The hero stays out of the way: a fall of its own must not restart the level.)
+      body.state = 'SWIMMING';
+      body.position.x = 200;
+      body.position.y = w.shape.y + 400;
+      body.velocity.x = 0;
+      body.velocity.y = 0;
+      steps(r, 0.05);
+      dead = w.state === 'dead';
+    }
+    expect(w.state).toBe('dead');
+    expect(w.collider.enabled).toBe(false);
+    // Back at a checkpoint it crawls again.
+    r.restartAtCheckpoint(cp('cp-river'));
+    expect(w.state).toBe('crawl');
+    expect(w.collider.enabled).toBe(true);
+  });
+
+  it('the lower hold: once the wheel has turned, dying brings the hero back to its ledge (not above the hole), and a fall toward it is no mistake', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-junction'));
+    const body = r.player.body;
+    const wheel = r.valves.find((v) => v.def.id === 'bay')!;
+    body.state = 'SWIMMING';
+    body.canAttach = true;
+    body.position.x = wheel.shape.x + wheel.shape.r + C.PLAYER_PHYSICS_R + 4;
+    body.position.y = wheel.shape.y;
+    body.velocity.x = -120;
+    body.velocity.y = 0;
+    steps(r, 2);
+    expect(wheel.opened).toBe(true);
+    const spawn = wheel.def.checkpoint!.spawn;
+    r.respawn();
+    expect(body.position.x).toBeCloseTo(spawn.x, 0);
+    expect(body.position.y).toBeCloseTo(spawn.y, 0);
+    expect(r.doors.get('door-bulkhead')?.enabled ?? false).toBe(false);
+    // The lift is called again, the hero is not thrown anywhere.
+    steps(r, 1);
+    expect(body.position.y).toBeGreaterThan(spawn.y - 30);
+    // A fall past the wheel's height (still above the jellyfish soup) is not rescued from above.
+    r.restartAtCheckpoint(cp('cp-junction'));
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.position.x = 300;
+    body.position.y = -5300;
+    body.velocity.x = 0;
+    body.velocity.y = 0;
+    // (a hold high up, then a long drop)
+    steps(r, 0.05);
+    expect(body.position.y).toBeGreaterThan(-5300);
   });
 
   it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {
