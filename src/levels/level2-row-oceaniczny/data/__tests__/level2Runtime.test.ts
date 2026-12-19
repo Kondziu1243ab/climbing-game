@@ -188,6 +188,28 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(w.collider.enabled).toBe(true);
   });
 
+  it('the lower hold: dying after turning the wheel shuts its door again (the wheel has to be turned once more)', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-junction'));
+    const body = r.player.body;
+    const wheel = r.valves.find((v) => v.def.id === 'bay')!;
+    const door = () => r.doors.get('door-bulkhead')?.enabled ?? false;
+    expect(door()).toBe(true);
+    body.state = 'SWIMMING';
+    body.canAttach = true;
+    body.position.x = wheel.shape.x + wheel.shape.r + C.PLAYER_PHYSICS_R + 4;
+    body.position.y = wheel.shape.y;
+    body.velocity.x = -120;
+    body.velocity.y = 0;
+    steps(r, 2);
+    expect(wheel.opened).toBe(true);
+    expect(door()).toBe(false);
+    r.respawn();
+    expect(wheel.opened).toBe(false);
+    expect(door()).toBe(true);
+  });
+
   it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {
     const r = makeRuntime();
     r.respawn();
