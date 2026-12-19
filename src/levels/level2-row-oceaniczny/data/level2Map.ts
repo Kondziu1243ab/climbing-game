@@ -219,7 +219,7 @@ export const CHIMNEY = { x0: 110, x1: 340, floor: 1000, top: -300 };
 export const RIVER_LEDGE = rect(110, -380, 230, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
-export const RIVER_START_SHELF = rect(300, -620, 40, 240);
+export const RIVER_GATE_WALL = rect(-40, -620, 490, 24);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;
@@ -286,8 +286,8 @@ export const SILENCE_Y = -2700;
   // Ceiling (−X, slick rock) and floor (+X, slick silt) of the river bed.
   solids.push(G(-40, RIVER.top, 60, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
   solids.push({ shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
-  // The way in: a rotten wall above the ledge. Cling to it and it gives way; the hero drops onto the ledge.
-  crumbles.push({ id: 'river-gate-wall', shape: RIVER_START_SHELF, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
+  // The way in: a rotten wall across the whole way, above the ledge. Jump up, cling to it and it gives way; the hero drops back onto the ledge.
+  crumbles.push({ id: 'river-gate-wall', shape: RIVER_GATE_WALL, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
   const sideJelly = (x: number, y: number, amp: number, phase: number): void =>
     void giantJellies.push({ x, y, amp, period: 5.5, phase, w: 110, side: true });
   sideJelly(230, -790, 80, 0);
@@ -649,9 +649,6 @@ doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: t
 // exit shelf cannot be flown past; once it turns, the plate breaks open and a second plate grows
 // under the shelf — there is no way back down into the river either.
 export const RIVER_CAP = rect(-40, RIVER.top - 24, 490, 24);
-// A closed plate above the rotten wall: the way up is shut until the world has turned sideways.
-export const RIVER_ENTRY_CAP = rect(-40, RIVER_START_SHELF.y - 30, 490, 24);
-doors.push({ id: 'river-entry-cap', shape: RIVER_ENTRY_CAP, surface: 'NON_STICKY', style: 'slide' });
 export const RIVER_EXIT_SEAL = rect(-40, RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h + 30, 490, 24);
 doors.push({ id: 'river-cap', shape: RIVER_CAP, surface: 'NON_STICKY', style: 'slide' });
 doors.push({ id: 'river-exit-seal', shape: RIVER_EXIT_SEAL, surface: 'SAFE_STICKY', open: true, style: 'slide' });

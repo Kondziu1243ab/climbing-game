@@ -17,13 +17,13 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     startCheckpoint: 2,
     startLabel: 'Dno wąskiego komina skalnego',
     steps: [
-      'Wejdź na szczyt komina i skocz na półkę nad nim — to wejście do rzeki (opis niżej), potem przejdź rzekę aż do końca.',
+      'Wejdź na szczyt komina i na półkę nad nim — to wejście do rzeki (opis niżej), potem przejdź rzekę aż do końca.',
       'Przejdź rzekę (świat leży na boku) aż do wysokiej półki na jej końcu. Przed nią jest zamknięta kamienna ściana — nie da się przelecieć górą ani jej ominąć.',
       'Złap się wysokiej półki. Sterowanie na chwilę się blokuje, świat obraca się z powrotem do pionu.',
       'Gdy świat jest już prosto, pod Tobą wyrasta płyta (nie da się wrócić do rzeki), a po chwili ściana przed Tobą rozpada się. Dopiero wtedy odzyskujesz sterowanie i możesz wspinać się dalej.',
       'Spróbuj spaść z żywej drabiny — masz wylądować na płycie pod półką, a nie w rzece.',
-      'Teraz wejście: z półki nad kominem skocz na pionową ścianę po prawej i przyklej się do niej. Ma się skruszyć, a Ty spadasz na półkę pod nią — nic nie łapie Cię w powietrzu.',
-      'Dopiero gdy staniesz na półce, ekran się obraca. Nad ścianą jest zamknięta płyta, więc nie da się jej obejść górą; po obrocie za Tobą zamyka się płyta (nie wrócisz do komina), a ta nad Tobą się rozpada.',
+      'Teraz wejście: z półki nad kominem wyskocz w górę i przyklej się do kamiennej ściany nad Tobą (zamyka całą drogę, nie da się jej obejść). Ma się rozsypać, a Ty spadasz na półkę pod nią — nic nie łapie Cię w powietrzu.',
+      'Ekran zaczyna się obracać już w trakcie spadania. Po wylądowaniu na półce i zakończeniu obrotu zmienia się grawitacja, za Tobą zamyka się płyta (nie wrócisz do komina) i droga w głąb rzeki jest wolna.',
     ],
     check: [
       'Czy da się jakkolwiek przeskoczyć punkt zamiany orientacji (na wejściu albo na wyjściu z rzeki)?',

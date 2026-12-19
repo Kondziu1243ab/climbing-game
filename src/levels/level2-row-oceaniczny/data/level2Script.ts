@@ -9,6 +9,7 @@ import {
   CHIMNEY,
   FIRST_JELLY,
   RIVER_EXIT_SHELF,
+  RIVER_GATE_WALL,
   RIVER_LEDGE,
   SHOAL_TIP_AT,
   CABINS_FLOOR,
@@ -76,30 +77,27 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
   { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
-  // D. The river. The way in: a rotten wall above a ledge. Cling to it and it crumbles; the hero
-  // drops onto the ledge, only then do the controls lock, the camera turns (waiting for a portrait
-  // phone to be turned) and gravity changes — the hero never moves in the air. A closed plate above
-  // keeps the wall from being flown around; it breaks once the world is on its side.
+  // D. The river. The way in: a rotten wall across the whole way above a ledge. Jump up and cling
+  // to it: it crumbles, the hero falls back onto the ledge and the world turns while they fall
+  // (a portrait phone is asked to turn). Gravity changes only after the turn is done AND the hero
+  // holds on to the ledge, so nothing ever catches them in mid-air.
   {
     id: 'river-wall',
     when: { kind: 'signal', name: 'crumble:river-gate-wall' },
     steps: [
       { type: 'controls', locked: true },
       { type: 'sfx', sound: 'hall_down' },
-      { type: 'shake', amount: 5 },
+      { type: 'shake', amount: 6 },
+      { type: 'bubbles', pos: { x: 225, y: RIVER_GATE_WALL.y + 60 } },
+      { type: 'flicker', at: 0.2 },
+      { type: 'turnView', on: true, at: 0.3 },
     ],
   },
   {
     id: 'river-gate',
     when: { kind: 'perched', after: 'river-wall', rect: { kind: 'rect', x: RIVER_LEDGE.x - 10, y: RIVER_LEDGE.y - 50, w: RIVER_LEDGE.w + 20, h: 70 } },
-    steps: [
-      { type: 'controls', locked: true },
-      { type: 'sfx', sound: 'hall_down' },
-      { type: 'shake', amount: 4 },
-      { type: 'bubbles', pos: { x: RIVER_LEDGE.x + 100, y: RIVER_LEDGE.y - 40 } },
-      { type: 'flicker', at: 0.3 },
-      { type: 'turnView', on: true, at: 0.6 },
-    ],
+    // (the turn is asked for again so a restart past this point replays it)
+    steps: [{ type: 'controls', locked: true }, { type: 'turnView', on: true }],
   },
   {
     id: 'river-turned',
@@ -109,10 +107,8 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'door', id: 'river-seal', open: false },
       { type: 'sfx', sound: 'bulkhead_slam' },
       { type: 'shake', amount: 7 },
-      { type: 'door', id: 'river-entry-cap', open: true, at: 0.6 },
-      { type: 'shake', amount: 5, at: 0.6 },
-      { type: 'controls', locked: false, at: 1.1 },
-      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.3 },
+      { type: 'controls', locked: false, at: 0.9 },
+      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.1 },
     ],
   },
   {

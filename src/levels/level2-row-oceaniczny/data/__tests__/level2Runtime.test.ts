@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_ENTRY_CAP, RIVER_EXIT_SHELF, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -105,14 +105,13 @@ describe('level 2 in the runtime (plan 09)', () => {
 
   const cp = (id: string) => LEVEL2.checkpoints.findIndex((c) => c.id === id);
 
-  it('the river entry: cling to the rotten wall, it crumbles, the hero drops onto the ledge, only then the view turns', () => {
+  it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {
     const r = makeRuntime();
     r.respawn();
     r.restartAtCheckpoint(cp('cp-chimney'));
     const on = (id: string) => r.physics.colliders.some((c) => c.id === id && c.enabled);
     expect(r.sideways).toBe(false);
     expect(on('river-gate-wall')).toBe(true);
-    expect(on('door-river-entry-cap')).toBe(true);
     const body = r.player.body;
     // Holding on to the ledge alone changes nothing: the wall has to give way first.
     body.state = 'SWIMMING';
@@ -125,36 +124,36 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(body.state).toBe('ATTACHED');
     expect(r.controlsLocked).toBe(false);
     expect(r.viewTurned).toBe(false);
-    // Clinging to the wall: it cracks and breaks, and the hero is not caught in the air.
+    // Flying up into the wall's underside: it grips...
     body.state = 'SWIMMING';
     body.canAttach = true;
-    body.position.x = RIVER_START_SHELF.x - C.PLAYER_PHYSICS_R - 4;
-    body.position.y = RIVER_START_SHELF.y + 120;
-    body.velocity.x = 150;
-    body.velocity.y = 0;
-    steps(r, 0.2);
+    body.position.x = 200;
+    body.position.y = RIVER_GATE_WALL.y + RIVER_GATE_WALL.h + C.PLAYER_PHYSICS_R + 8;
+    body.velocity.x = 0;
+    body.velocity.y = -150;
+    steps(r, 0.3);
     expect(body.state).toBe('ATTACHED');
+    expect(body.position.y).toBeLessThan(RIVER_GATE_WALL.y + 100);
     expect(on('river-gate-wall')).toBe(true);
-    steps(r, 1);
+    expect(r.viewTurned).toBe(false);
+    // ...then crumbles: the controls lock, the view starts to turn, the hero falls (nothing catches them).
+    steps(r, 0.8);
     expect(on('river-gate-wall')).toBe(false);
     expect(r.controlsLocked).toBe(true);
-    // It falls onto the ledge and holds on; the view is asked to turn, gravity is still down.
-    steps(r, 3);
-    expect(body.state).toBe('ATTACHED');
-    expect(body.position.y).toBeGreaterThan(RIVER_LEDGE.y - 40);
+    expect(body.state).toBe('SWIMMING');
+    steps(r, 0.5);
     expect(r.viewTurned).toBe(true);
     expect(r.sideways).toBe(false);
-    expect(on('door-river-entry-cap')).toBe(true);
-    // Until the scene reports the turn done (a portrait phone never does) nothing changes.
-    steps(r, 3);
+    // It lands on the ledge; until the scene reports the turn done (a portrait phone never does) gravity stays.
+    steps(r, 2);
+    expect(body.state).toBe('ATTACHED');
+    expect(body.position.y).toBeGreaterThan(RIVER_LEDGE.y - 40);
     expect(r.sideways).toBe(false);
     r.script!.signal('viewTurned');
     steps(r, 0.4);
     expect(r.sideways).toBe(true);
     expect(on('door-river-seal')).toBe(true);
-    expect(on('door-river-entry-cap')).toBe(true);
-    steps(r, 1.2);
-    expect(on('door-river-entry-cap')).toBe(false);
+    steps(r, 1);
     expect(r.controlsLocked).toBe(false);
     expect(body.state).toBe('ATTACHED');
     // Restarts keep it: the wall stays fallen, the world on its side; before the river it all resets.
@@ -163,30 +162,27 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(r.viewTurned).toBe(true);
     expect(r.controlsLocked).toBe(false);
     expect(on('river-gate-wall')).toBe(false);
-    expect(on('door-river-entry-cap')).toBe(false);
     r.restartAtCheckpoint(cp('cp-wreck'));
     expect(r.sideways).toBe(false);
     expect(r.viewTurned).toBe(false);
     r.restartAtCheckpoint(cp('cp-chimney'));
     expect(on('river-gate-wall')).toBe(true);
-    expect(on('door-river-entry-cap')).toBe(true);
     expect(r.sideways).toBe(false);
   });
 
-  it('the river entry: nothing carries the hero; the plate above shuts the way around the wall', () => {
+  it('the river entry: the wall spans the whole way, so there is no flying around it', () => {
     const r = makeRuntime();
     r.respawn();
     r.restartAtCheckpoint(cp('cp-chimney'));
     const body = r.player.body;
     body.state = 'SWIMMING';
     body.canAttach = false;
-    body.position.x = 100;
-    body.position.y = RIVER_ENTRY_CAP.y + RIVER_ENTRY_CAP.h + 30;
+    body.position.x = 40;
+    body.position.y = RIVER_GATE_WALL.y + RIVER_GATE_WALL.h + 60;
     body.velocity.x = 0;
-    body.velocity.y = -200;
-    steps(r, 1);
-    expect(body.state).not.toBe('ATTACHED');
-    expect(body.position.y).toBeGreaterThan(RIVER_ENTRY_CAP.y + RIVER_ENTRY_CAP.h - 1);
+    body.velocity.y = -250;
+    steps(r, 0.5);
+    expect(body.position.y).toBeGreaterThan(RIVER_GATE_WALL.y + RIVER_GATE_WALL.h - 1);
   });
 
   it('the river exit: walled off until the world turns back; then the way back closes and the wall breaks', () => {
