@@ -188,41 +188,6 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(w.collider.enabled).toBe(true);
   });
 
-  it('the lower hold: once the wheel has turned, dying brings the hero back to its ledge (not above the hole), and a fall toward it is no mistake', () => {
-    const r = makeRuntime();
-    r.respawn();
-    r.restartAtCheckpoint(cp('cp-junction'));
-    const body = r.player.body;
-    const wheel = r.valves.find((v) => v.def.id === 'bay')!;
-    body.state = 'SWIMMING';
-    body.canAttach = true;
-    body.position.x = wheel.shape.x + wheel.shape.r + C.PLAYER_PHYSICS_R + 4;
-    body.position.y = wheel.shape.y;
-    body.velocity.x = -120;
-    body.velocity.y = 0;
-    steps(r, 2);
-    expect(wheel.opened).toBe(true);
-    const spawn = wheel.def.checkpoint!.spawn;
-    r.respawn();
-    expect(body.position.x).toBeCloseTo(spawn.x, 0);
-    expect(body.position.y).toBeCloseTo(spawn.y, 0);
-    expect(r.doors.get('door-bulkhead')?.enabled ?? false).toBe(false);
-    // The lift is called again, the hero is not thrown anywhere.
-    steps(r, 1);
-    expect(body.position.y).toBeGreaterThan(spawn.y - 30);
-    // A fall past the wheel's height (still above the jellyfish soup) is not rescued from above.
-    r.restartAtCheckpoint(cp('cp-junction'));
-    body.state = 'SWIMMING';
-    body.canAttach = false;
-    body.position.x = 300;
-    body.position.y = -5300;
-    body.velocity.x = 0;
-    body.velocity.y = 0;
-    // (a hold high up, then a long drop)
-    steps(r, 0.05);
-    expect(body.position.y).toBeGreaterThan(-5300);
-  });
-
   it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {
     const r = makeRuntime();
     r.respawn();

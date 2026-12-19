@@ -439,8 +439,6 @@ export const BAY_VALVE: Vec2 = { x: BAY.x0 + T.VALVE_R, y: -5250 };
     y: BAY_VALVE.y,
     door: 'door-bulkhead',
     holdS: 1.2,
-    // Checkpoint on the wheel's ledge once it has turned (the fall rescue stays below it, in the jellyfish soup).
-    checkpoint: { spawn: { x: BAY.x0 + 50, y: -5200 - R }, normal: { x: 0, y: -1 } },
   });
   isopods.push({ a: { x: BAY.x0 + T.ISOPOD_R, y: -5300 }, b: { x: BAY.x0 + T.ISOPOD_R, y: -5520 }, phase: 0.6, up: { x: 1, y: 0 } });
   lamp(BAY_VALVE.x + 12, BAY_VALVE.y - 26, true, 45);
