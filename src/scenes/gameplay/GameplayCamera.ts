@@ -16,6 +16,8 @@ const SIDE_MARGIN = 16;
 const MIN_VISIBLE_WORLD_H = 760;
 /** During the chase the screen bottom never shows more than this below the cut-off line. */
 const CHASE_CAMERA_MARGIN = 80;
+/** Turned view: the camera starts rising once the hero is this close (world px) to the top of the water. */
+const RIVER_TOP_MARGIN = 150;
 /**
  * During the chase the player sits higher on screen (playtest: "I never saw the bulkheads"):
  * more of the shaft below is shown, so the closing doors and their glow stay in view.
@@ -62,6 +64,8 @@ export class GameplayCamera {
    */
   public readonly turn = { u: 0 };
   private turnTarget = 0;
+  /** Turned view: how far the camera has risen (world −X) above the normal framing, ≤ 0. */
+  private followX = 0;
   /** The virtual (portrait) screen the world is framed in, while turned. */
   private frameW = 1;
 
@@ -198,6 +202,14 @@ export class GameplayCamera {
       camera.maxY = Math.min(camera.maxY, chase.lineY + CHASE_CAMERA_MARGIN - belowPlayer);
     }
     camera.follow(player.body.position.y, dt, lookAhead);
+    // The river has no ceiling: turned, the camera also rises (world −X, up the screen) once the
+    // hero gets near the top, with a look-ahead while aiming up.
+    let targetX = 0;
+    if (u > 0.01) {
+      const lookX = launch && launch.direction.x < 0 ? C.AIM_LOOK_AHEAD_PX * launch.power * launch.direction.x : 0;
+      targetX = Math.min(0, player.body.position.x - RIVER_TOP_MARGIN + lookX);
+    }
+    this.followX += (targetX - this.followX) * Math.min(1, 6 * dt);
     const shake = camera.updateShake(dt);
     // A beat leans the frame toward the window: the view centre moves by `beatCam` (world px).
     let viewY = camera.y + this.beatCam.y;
@@ -207,7 +219,7 @@ export class GameplayCamera {
       const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * fh) / scale;
       viewY += (menuY - viewY) * menu;
     }
-    const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX;
+    const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale - this.followX * u * scale + shake.offsetX;
     const py = fh * anchorY - viewY * scale + shake.offsetY;
     // Turned: the frame's middle sits on the screen's middle, rotated by up to +90°.
     const angle = (u * Math.PI) / 2;

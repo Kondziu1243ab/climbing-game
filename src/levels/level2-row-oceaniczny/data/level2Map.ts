@@ -227,9 +227,14 @@ export const CHIMNEY_TIP_Y = 840 + RIVER_EXTRA;
 export const RIVER_LEDGE = rect(110, -380 + RIVER_EXTRA, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380 + RIVER_EXTRA, top: -2300, floorX: 430 };
+/**
+ * The river has no ceiling: above (−X) the water is open and the camera follows the hero up. Only a
+ * far wall keeps them from drifting away; every plate across the river reaches all the way to it.
+ */
+export const RIVER_LEFT = -700;
 export const RIVER_GATE_WALL = rect(125, RIVER.bottom - 240, 100, 24);
 /** The rest of the ceiling over the ledge: solid and slick, so the hero can only cling above the ledge. */
-export const RIVER_GATE_SIDES = [rect(-40, RIVER.bottom - 240, 165, 24), rect(225, RIVER.bottom - 240, 225, 24)];
+export const RIVER_GATE_SIDES = [rect(RIVER_LEFT, RIVER.bottom - 240, 125 - RIVER_LEFT, 24), rect(225, RIVER.bottom - 240, 225, 24)];
 /** The shelf that grows beside the ledge once the world has turned: the hero falls onto it (it is then beneath them). */
 export const RIVER_START_SHELF = rect(300, RIVER.bottom - 90, 40, 140);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
@@ -297,7 +302,7 @@ export const SILENCE_Y = -2700;
   // bobbing up and down, shelves that crack under the hero. ---
   solids.push({ shape: RIVER_LEDGE, surface: 'SAFE_STICKY' });
   // Ceiling (−X, slick rock) and floor (+X, slick silt) of the river bed.
-  solids.push(G(-40, RIVER.top, 60, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
+  solids.push(G(RIVER_LEFT - 40, RIVER.top, 40, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
   solids.push({ shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
   // The way in: a rotten wall across the whole way, above the ledge. Jump up, cling to it and it gives way; the hero drops back onto the ledge.
   crumbles.push({ id: 'river-gate-wall', shape: RIVER_GATE_WALL, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
@@ -675,7 +680,7 @@ const checkpoints: CheckpointDef[] = [
 ];
 
 // Closes behind the hero when the river turns the world, so there is no way back to the old orientation.
-export const RIVER_SEAL = rect(-40, RIVER.bottom + 6, 490, 24);
+export const RIVER_SEAL = rect(RIVER_LEFT, RIVER.bottom + 6, 490 - RIVER_LEFT, 24);
 // The way in is shut by rock plates over the ledge (the middle one crumbles); they break once the world is
 // on its side. The landing shelf grows beside the ledge at that moment.
 RIVER_GATE_SIDES.forEach((shape, i) => doors.push({ id: `river-gate-${i}`, shape, surface: 'NON_STICKY', style: 'slide' }));
@@ -684,8 +689,8 @@ doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: t
 // The river's far end is walled off (a rock plate) until the world has turned back upright, so the
 // exit shelf cannot be flown past; once it turns, the plate breaks open and a second plate grows
 // under the shelf — there is no way back down into the river either.
-export const RIVER_CAP = rect(-40, RIVER.top - 24, 490, 24);
-export const RIVER_EXIT_SEAL = rect(-40, RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h + 30, 490, 24);
+export const RIVER_CAP = rect(RIVER_LEFT, RIVER.top - 24, 490 - RIVER_LEFT, 24);
+export const RIVER_EXIT_SEAL = rect(RIVER_LEFT, RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h + 30, 490 - RIVER_LEFT, 24);
 doors.push({ id: 'river-cap', shape: RIVER_CAP, surface: 'NON_STICKY', style: 'slide' });
 doors.push({ id: 'river-exit-seal', shape: RIVER_EXIT_SEAL, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' });
