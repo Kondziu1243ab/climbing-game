@@ -86,11 +86,11 @@ export class DarknessView {
     this.renderer.render({ container: this.scratch, target: rt, clear: true });
 
     // Place the mask over the screen: the screen's corners in world coordinates.
+    // (The world may be turned on its side — Level 2's river, plan 10 — so the mask turns back.)
     const tl = world.toLocal({ x: 0, y: 0 });
-    const br = world.toLocal({ x: viewW, y: viewH });
     this.shade.position.set(tl.x, tl.y);
-    this.shade.width = br.x - tl.x;
-    this.shade.height = br.y - tl.y;
+    this.shade.rotation = -world.rotation;
+    this.shade.scale.set(viewW / scale / rt.width, viewH / scale / rt.height);
   }
 
   private spriteAt(index: number): Sprite {

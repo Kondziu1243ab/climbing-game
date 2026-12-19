@@ -37,6 +37,7 @@ import { DEFAULT_QUAKE, Quakes } from './wreck/Quakes';
 import { GiantJelly } from './abyss/GiantJelly';
 import { SinkingCrate } from './abyss/SinkingCrate';
 import { Siphonophore } from './abyss/Siphonophore';
+import { LureShoal } from './abyss/LureShoal';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
@@ -154,8 +155,10 @@ export class GameplayRuntime {
   public readonly giantJellies: GiantJelly[] = [];
   public readonly crates: SinkingCrate[] = [];
   public readonly siphonophores: Siphonophore[] = [];
+  /** Lure-fish shoals of the Abyss (plan 10): small biting fish with glowing lures. */
+  public readonly shoals: LureShoal[] = [];
   /** The last place the hero clung to (collider and offset from its reference point). */
-  private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; y: number } | null = null;
+  private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; x: number; y: number } | null = null;
   /** Secrets found in this run (they stay found after restarts). */
   public readonly secretsFound = new Set<string>();
   /** Valves turned in this run: they stay turned after a restart at a checkpoint (plan 09 §4.3). */
@@ -413,6 +416,8 @@ export class GameplayRuntime {
     for (const j of this.giantJellies) j.reset();
     for (const c of this.crates) c.reset();
     for (const s of this.siphonophores) s.reset();
+    for (const shoal of this.shoals) shoal.reset();
+    this.physics.setGravityDir(0, 1);
     this.lastHold = null;
     this.quakes?.reset();
     this.mast?.reset();
@@ -434,6 +439,13 @@ export class GameplayRuntime {
       }
     } else this.latchedValves.clear();
     this.attachedCollider = this.platformUnder(point.spawn);
+    // The hold under the spawn (also static): a fall into the abyss brings the hero back to it.
+    if (!this.attachedCollider) {
+      const n = point.spawnNormal;
+      const probe = { x: point.spawn.x - n.x * 3, y: point.spawn.y - n.y * 3 };
+      const hit = this.physics.findDeepestSolidContact(probe, C.PLAYER_PHYSICS_R);
+      if (hit && hit.collider.surface === 'SAFE_STICKY') this.attachedCollider = hit.collider;
+    }
     this.updateSection(true);
     this.events.respawn?.(point);
   }
@@ -599,6 +611,11 @@ export class GameplayRuntime {
       this.siphonophores.push(s);
       for (const node of s.nodes) this.physics.addCollider(node);
     });
+    (level.shoals ?? []).forEach((def, i) => {
+      const shoal = new LureShoal(`shoal-${i}`, def, speed);
+      this.shoals.push(shoal);
+      for (const c of shoal.colliders) this.physics.addCollider(c);
+    });
     if (level.quake) (this as { quakes: Quakes | null }).quakes = new Quakes(level.quake ?? DEFAULT_QUAKE, speed);
     (level.crumbles ?? []).forEach((def, i) => {
       const floor = new CrumbleFloor(def.id ?? `crumble-${i}`, def);
@@ -676,6 +693,12 @@ export class GameplayRuntime {
       const i = this.attachedCollider ? s.nodes.indexOf(this.attachedCollider) : -1;
       if (i >= 0) carry(s.deltas[i]);
     }
+    for (const shoal of this.shoals) shoal.update(dt);
+  }
+
+  /** Whether gravity pulls sideways now (Level 2's river, plan 10). */
+  public get sideways(): boolean {
+    return Math.abs(this.physics.gravity.x) > Math.abs(this.physics.gravity.y);
   }
 
   /** Reference point of a collider (it moves with it): rect corner, circle centre, capsule end. */
@@ -701,14 +724,22 @@ export class GameplayRuntime {
         dx: body.position.x - a.x,
         dy: body.position.y - a.y,
         normal: { ...body.surfaceNormal },
+        x: body.position.x,
         y: body.position.y,
       };
       return false;
     }
     const hold = this.lastHold;
     if (!hold) return false;
-    const band = bands.find((b) => hold.y >= b.top && hold.y <= b.bottom);
-    if (!band || body.position.y - hold.y < band.fall) return false;
+    const side = this.sideways;
+    const band = bands.find((b) => !!b.side === side && hold.y >= b.top && hold.y <= b.bottom);
+    if (!band) return false;
+    // Measured along gravity (sideways in the river, plan 10).
+    const g = this.physics.gravity;
+    const glen = Math.hypot(g.x, g.y) || 1;
+    const along = (p: Vec2) => (p.x * g.x + p.y * g.y) / glen;
+    const fallen = band.deep !== undefined ? along(body.position) >= band.deep : along(body.position) - along(hold) >= band.fall;
+    if (!fallen) return false;
     const a = hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
     const point = a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };
     const player = this.player;
@@ -994,6 +1025,21 @@ export class GameplayRuntime {
         if (!action.on) this.quakes.stop();
         else this.quakes.start(!instant && !!action.now);
         break;
+      case 'gravity': {
+        if (action.side) this.physics.setGravityDir(1, 0);
+        else this.physics.setGravityDir(0, 1);
+        // Into the river: the current tears the hero off whatever they hold (not on restarts).
+        const body = this.player.body;
+        if (action.side && !instant && body.state === 'ATTACHED') {
+          body.state = 'SWIMMING';
+          body.canAttach = false;
+          this.player.reattachCooldown = 0.35;
+          this.attachedCollider = null;
+          body.velocity.x = 140;
+          body.velocity.y = -120;
+        }
+        break;
+      }
       case 'mast':
         if (!instant) this.mast?.start();
         break;
@@ -1094,6 +1140,7 @@ export class GameplayRuntime {
       }
       this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
       this.trench?.onLaunch(this.player.body.position);
+      for (const shoal of this.shoals) shoal.flash(this.player.body.position, T.INK_FLASH_RADIUS);
       this.events.launch?.(outcome);
     } else if (outcome.kind === 'no-ink') {
       // Throttle the feedback when the player keeps tapping with an empty tank.

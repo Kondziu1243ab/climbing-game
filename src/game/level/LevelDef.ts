@@ -24,6 +24,7 @@ import type { QuakeDef } from '../wreck/Quakes';
 import type { GiantJellyDef } from '../abyss/GiantJelly';
 import type { SinkingCrateDef } from '../abyss/SinkingCrate';
 import type { SiphonophoreDef } from '../abyss/Siphonophore';
+import type { LureShoalDef } from '../abyss/LureShoal';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -43,7 +44,7 @@ export interface SolidDef {
   conveyor?: number;
 }
 
-export type { GiantJellyDef, SinkingCrateDef, SiphonophoreDef };
+export type { GiantJellyDef, LureShoalDef, SinkingCrateDef, SiphonophoreDef };
 export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
 
 /** A hidden collectible (plan 09: the captain's log): counted on the level summary and saved. */
@@ -63,6 +64,21 @@ export type DecalDef =
   | { kind: 'porthole'; x: number; y: number; r?: number }
   | { kind: 'pipe'; points: number[]; w?: number };
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
+
+/**
+ * A band where falling into the abyss brings the hero back (plan 08 §3.7). `top`..`bottom` holds
+ * the last hold's Y; `fall` is how far below it (along gravity) the rescue comes. `side` bands only
+ * work while gravity pulls sideways (Level 2's river, plan 10), the others only while it pulls
+ * down. `deep`: instead of `fall`, the rescue comes past this coordinate along gravity (X in the
+ * river — there a jump down to a lower jellyfish is fine, only sinking toward the floor is not).
+ */
+export interface AbyssBand {
+  fall: number;
+  top: number;
+  bottom: number;
+  side?: boolean;
+  deep?: number;
+}
 
 export type ZoneDef =
   /** `group`: a group sensor of that group switches the zone off (machine-driven currents). */
@@ -200,6 +216,8 @@ export interface LevelDef {
   crates?: SinkingCrateDef[];
   /** The living ladder: a swaying rope of grippy nodes. */
   siphonophores?: SiphonophoreDef[];
+  /** Lure-fish shoals (plan 10): small biting fish whose glowing lures are the only light. */
+  shoals?: LureShoalDef[];
   /** Schools of lanternfish: light only; an ink flash near them scares them dark for a while. */
   schools?: { x: number; y: number; r?: number }[];
   /**
@@ -207,5 +225,5 @@ export interface LevelDef {
    * the last place they clung to is brought back onto it — 1 HP lost (not on Easy). Also used for
    * the jellyfish soup at the bottom of the wreck's lower hold.
    */
-  abyss?: { fall: number; top: number; bottom: number }[];
+  abyss?: AbyssBand[];
 }

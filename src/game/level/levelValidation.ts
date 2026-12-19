@@ -21,10 +21,22 @@ export function staticWorldFor(level: LevelDef): PhysicsWorld {
   return world;
 }
 
-/** Drops a body just above `spawn` and reports whether it attaches there, away from static hazards. */
-export function spawnRests(world: PhysicsWorld, spawn: Vec2): string | null {
+/**
+ * Drops a body just off `spawn` (along `normal`, normally up) and reports whether it attaches
+ * there, away from static hazards. A spawn on a side face (Level 2's river) falls toward it.
+ */
+export function spawnRests(world: PhysicsWorld, spawn: Vec2, normal: Vec2 = { x: 0, y: -1 }): string | null {
+  const g = { ...world.gravity };
+  world.setGravityDir(-normal.x, -normal.y);
+  const result = dropOnto(world, spawn, normal);
+  world.gravity.x = g.x;
+  world.gravity.y = g.y;
+  return result;
+}
+
+function dropOnto(world: PhysicsWorld, spawn: Vec2, normal: Vec2): string | null {
   const body: PhysicsBody = {
-    position: { x: spawn.x, y: spawn.y - 2 },
+    position: { x: spawn.x + normal.x * 2, y: spawn.y + normal.y * 2 },
     velocity: { x: 0, y: 0 },
     mass: 1,
     radius: C.PLAYER_PHYSICS_R,
@@ -58,7 +70,7 @@ export function validateLevel(level: LevelDef): string[] {
     if (!(section.spawn.y <= section.bottom && section.spawn.y > section.top)) {
       problems.push(`section ${section.id}: spawn outside the section`);
     }
-    const rest = spawnRests(world, section.spawn);
+    const rest = spawnRests(world, section.spawn, section.spawnNormal);
     if (rest) problems.push(`section ${section.id}: spawn ${rest}`);
   });
 
@@ -67,7 +79,7 @@ export function validateLevel(level: LevelDef): string[] {
     const prev = level.checkpoints[i - 1];
     if (prev && !(cp.activateY < prev.activateY)) problems.push(`checkpoint ${cp.id}: must activate above the previous one`);
     if (cp.spawn.y > cp.activateY) problems.push(`checkpoint ${cp.id}: spawn below its activation line`);
-    const rest = spawnRests(world, cp.spawn);
+    const rest = spawnRests(world, cp.spawn, cp.spawnNormal);
     if (rest) problems.push(`checkpoint ${cp.id}: spawn ${rest}`);
   });
 

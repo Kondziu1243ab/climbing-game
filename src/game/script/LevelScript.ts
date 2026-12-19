@@ -66,6 +66,8 @@ export type ScriptAction =
   | { type: 'quakes'; on: boolean; now?: boolean }
   /** Level 2: the mast starts to lean (the finale of the wreck). */
   | { type: 'mast' }
+  /** Level 2's river (plan 10): gravity turns sideways (+X) or back down; replayed on restarts. */
+  | { type: 'gravity'; side: boolean }
   /**
    * Camera pans to `target` (world) over `duration`, holds `hold` s and comes back (a cutscene;
    * lock the controls around it). Lasting effects only: not replayed after a restart.
@@ -82,7 +84,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly'; target: Vec2 }
+  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly' | 'shoal' | 'river' | 'chimney'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
    * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).

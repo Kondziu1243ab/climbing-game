@@ -142,7 +142,11 @@ export abstract class GameplayScene extends Scene {
     const difficulty = engine.getDifficultyConfig();
     this.runtime = new GameplayRuntime(config.level, {
       time: engine.time,
-      getPull: () => engine.input.getPull(),
+      // The pull is a screen vector; with the world turned on its side (plan 10) it is turned back.
+      getPull: () => {
+        const pull = engine.input.getPull();
+        return pull && this.camera ? this.camera.screenToWorldDir(pull) : pull;
+      },
       getMaxDrag: () => maxDragPx(this.viewWidth),
       maxHp: difficulty.maxHp,
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
@@ -357,6 +361,12 @@ export abstract class GameplayScene extends Scene {
     this.engine.input.cancelDrag();
     this.engine.camera.snapTo(this.runtime.player.body.position.y);
     this.camera.syncChaseFrame();
+    this.camera.setTurn(this.wantsTurn(), true);
+  }
+
+  /** The world turns on its side when gravity does (plan 10) and the screen is landscape. */
+  protected wantsTurn(): boolean {
+    return this.runtime.sideways && this.viewWidth > this.viewHeight;
   }
 
   protected onCheckpoint(_index: number): void {}
@@ -613,6 +623,7 @@ export abstract class GameplayScene extends Scene {
     const player = this.runtime.player;
     const reduced = prefersReducedMotion();
     const { launch } = this.aim.update(this.views, this.viewWidth, dt, reduced);
+    this.camera.setTurn(this.wantsTurn(), false);
     this.camera.update(dt, launch);
     this.effects.update();
     this.hitFlash.update();
@@ -633,6 +644,7 @@ export abstract class GameplayScene extends Scene {
       ? this.world.toGlobal({ x: pos.x + launch.direction.x * 120, y: pos.y + launch.direction.y * 120 })
       : idleLook;
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
+    this.playerView.gravityAngle = Math.atan2(this.runtime.physics.gravity.y, this.runtime.physics.gravity.x) - Math.PI / 2;
     this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);

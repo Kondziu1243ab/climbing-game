@@ -105,6 +105,12 @@ export class PlayerView extends Container {
     this.octopus.setSkin(skin);
   }
 
+  /**
+   * Rotation of "upright": 0 with gravity down; −π/2 in Level 2's river (plan 10), where gravity
+   * pulls toward +X — the hero then sinks feet toward +X like everywhere else.
+   */
+  public gravityAngle = 0;
+
   public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false): void {
     this.elapsed += dt;
     this.sinceLaunch += dt;
@@ -114,8 +120,13 @@ export class PlayerView extends Container {
 
     const attached = body.state === 'ATTACHED';
     const speed = Math.hypot(body.velocity.x, body.velocity.y);
+    // Velocity in the gravity frame (down = +y), so a sideways river reads like normal water.
+    const gc = Math.cos(-this.gravityAngle);
+    const gs = Math.sin(-this.gravityAngle);
+    const vx = body.velocity.x * gc - body.velocity.y * gs;
+    const vy = body.velocity.x * gs + body.velocity.y * gc;
     // Fast fall: worried, head up (not diving head first), tentacles flared over the head.
-    this.worry = approach(this.worry, attached ? 0 : fallWorry(body.velocity.x, body.velocity.y), attached ? 14 : 6, dt);
+    this.worry = approach(this.worry, attached ? 0 : fallWorry(vx, vy), attached ? 14 : 6, dt);
     this.trail = approach(this.trail, attached ? 0 : flightTrail(speed / C.MAX_SPEED), 8, dt);
 
     // Orientation: head away from the wall when attached, toward the velocity when swimming fast,
@@ -123,9 +134,9 @@ export class PlayerView extends Container {
     let targetRotation = 0;
     if (attached) {
       targetRotation = Math.atan2(body.surfaceNormal.x, -body.surfaceNormal.y);
-    } else if (this.worry > 0.25 || (this.sinceLaunch > DIVE_HOLD_S && body.velocity.y > Math.abs(body.velocity.x))) {
+    } else if (this.worry > 0.25 || (this.sinceLaunch > DIVE_HOLD_S && vy > Math.abs(vx))) {
       // Sinking under gravity (not a downward shot): stays upright, drifting with a slight tilt.
-      targetRotation = Math.max(-0.5, Math.min(0.5, body.velocity.x / 900));
+      targetRotation = this.gravityAngle + Math.max(-0.5, Math.min(0.5, vx / 900));
     } else if (speed > MIN_SPEED_TO_FACE_VELOCITY) {
       targetRotation = Math.atan2(body.velocity.x, -body.velocity.y);
     }

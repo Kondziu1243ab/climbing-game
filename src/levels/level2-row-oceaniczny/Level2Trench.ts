@@ -22,6 +22,7 @@ import { AbyssGreyboxView } from '../../render/world/AbyssGreyboxView';
 import { DecalsView } from '../../render/world/DecalsView';
 import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
+import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
 import type { CrumbleFloor } from '../../game/wreck/CrumbleFloor';
 import type { Isopod } from '../../game/wreck/Isopod';
@@ -46,6 +47,9 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
   hook: 'level_tip_hook',
   skylight: 'level_tip_skylight',
   jelly: 'level_tip_jelly',
+  shoal: 'level_tip_shoal',
+  river: 'level_tip_river',
+  chimney: 'level_tip_chimney',
 };
 
 /**
@@ -74,6 +78,7 @@ export class Level2Trench extends GameplayScene {
   private readonly decals: DecalsView;
   private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
+  private readonly rotatePrompt = new RotatePhonePrompt();
   private outroTween: gsap.core.Tween | null = null;
   private readonly slide = { y: 0 };
   private readonly lightBuf: LightSource[] = [];
@@ -131,7 +136,7 @@ export class Level2Trench extends GameplayScene {
     this.worldDecor.addChild(this.decals.container);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container);
-    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay);
+    this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
     if (this.startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(this.startCheckpoint, this.level.checkpoints.length - 1));
     else if (this.startSection > 0) this.runtime.teleportToSection(this.startSection);
@@ -361,6 +366,7 @@ export class Level2Trench extends GameplayScene {
   }
 
   protected override layoutExtra(width: number, height: number): void {
+    this.rotatePrompt.layout(width, height);
     this.failOverlay.layout(width, height);
     this.overlay.layout(width, height);
   }
@@ -374,6 +380,8 @@ export class Level2Trench extends GameplayScene {
     this.abyss.update(dt, band);
     this.flashMemory.update(band);
     this.moray.update(dt);
+    // The river (plan 10): gravity sideways on a portrait screen — ask to turn the phone.
+    this.rotatePrompt.update(dt, r.sideways && !r.isFailing && this.viewWidth <= this.viewHeight);
     if (trench) {
       const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
       this.darkness.update(this.world, this.viewWidth, this.viewHeight, lights, trench.darknessOpacity(r.player.body.position.y));

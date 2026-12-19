@@ -9,6 +9,7 @@ import type {
   FallingRockDef,
   GiantJellyDef,
   IsopodDef,
+  LureShoalDef,
   JellyfishDef,
   LevelDef,
   LightDef,
@@ -26,12 +27,13 @@ import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
 
 /**
- * Level 2 — Ocean Trench (plan 09: Abyss → Wreck → Moray). Greybox data, bottom → top.
+ * Level 2 — Ocean Trench (plans 09–10: Abyss → Wreck → Moray). Greybox data, bottom → top.
  *
- * Section 1 — the Abyss (2000 → 1750 m): open black water with no walls to hold. Living platforms:
- * drifting ABYSS containers that sink under the hero, giant umbrella jellyfish (their bells refill
- * the ink), lanternfish schools, anglerfish lures among the lights, the living ladder
- * (siphonophore). Falling far below the last hold costs 1 HP. Above, the keel of the wreck.
+ * Section 1 — the Abyss (2000 → 1750 m, from Y = ABYSS_START): open black water. The jellyfish
+ * garden (sinking containers, giant jellyfish whose bells refill the ink), the shoal (lure fish:
+ * little lights that bite), the rock chimney (slick walls, small knobs, a fall drops you to its
+ * floor), the river (gravity turns sideways: a side-view stretch of bobbing jellyfish and cracking
+ * shelves) and the living ladder. In open water a far fall costs 1 HP. Above, the keel.
  *
  * Section 2 — the Wreck of the ABYSS convoy (1750 → 1350 m): a ship from keel to mast, deck by deck.
  *   D: bilge (the first valve wheel) and engine room (crawlspace under the engine, isopods);
@@ -92,13 +94,15 @@ export const MAIN_DECK = DECK_BRIDGE_ROOF - DECK;
 const LEVEL_TOP = -13600;
 /** Section boundary: the Abyss ends just under the keel. */
 const ABYSS_TOP = KEEL_Y + 50;
+/** The bottom of the Abyss (the station's outflow valve): the level starts here (plan 10). */
+export const ABYSS_START = 3650;
 
 const sections: SectionDef[] = [
-  { id: 'abyss', bottom: 0, top: ABYSS_TOP, spawn: { x: W / 2, y: -R }, spawnNormal: UP },
+  { id: 'abyss', bottom: ABYSS_START, top: ABYSS_TOP, spawn: { x: W / 2, y: ABYSS_START - R }, spawnNormal: UP },
   { id: 'wreck', bottom: ABYSS_TOP, top: LEVEL_TOP, spawn: { x: 90, y: -3260 - R }, spawnNormal: UP },
 ];
 const depth: DepthStop[] = [
-  { y: 0, meters: 2000 },
+  { y: ABYSS_START, meters: 2000 },
   { y: ABYSS_TOP, meters: 1750 },
   { y: LEVEL_TOP, meters: 1350 },
 ];
@@ -131,6 +135,7 @@ const decals: DecalDef[] = [];
 const giantJellies: GiantJellyDef[] = [];
 const crates: SinkingCrateDef[] = [];
 const siphonophores: SiphonophoreDef[] = [];
+const shoals: LureShoalDef[] = [];
 const schools: { x: number; y: number; r?: number }[] = [];
 
 /** Hull walls from `top` to `bottom` (grippy plate), with ribs. */
@@ -191,58 +196,112 @@ const isopodTop = (x0: number, x1: number, y: number, phase = 0): void =>
   void isopods.push({ a: { x: x0, y: y - T.ISOPOD_R }, b: { x: x1, y: y - T.ISOPOD_R }, phase });
 
 // ================================================================================================
-// SECTION 1 — THE ABYSS (0 → ABYSS_TOP)
+// SECTION 1 — THE ABYSS (ABYSS_START → ABYSS_TOP)
 // ================================================================================================
+// Bottom → top (plan 10): the jellyfish garden, the lure-fish shoal, the rock chimney (a fall
+// drops you to its bottom), the river (gravity turns sideways: a side-view stretch of bobbing
+// jellyfish and cracking shelves) and the living ladder up to the keel of the wreck.
 
 /** The ABYSS outflow valve the hero is spat out of (the intro slams it shut under them). */
-export const ABYSS_VALVE = rect(165, 0, 120, 16);
+export const ABYSS_VALVE = rect(165, ABYSS_START, 120, 16);
 /** The first crate, out of the hero's light: the ink-flash tip points at it. */
-export const FLASH_TIP_AT: Vec2 = { x: 295, y: -230 };
-/** The anchored container halfway up (a checkpoint that does not drift). */
-const ANCHOR = rect(310, -1560, 100, 30);
+export const FLASH_TIP_AT: Vec2 = { x: 295, y: ABYSS_START - 230 };
+/** The first giant jellyfish (its tip). */
+export const FIRST_JELLY: Vec2 = { x: 290, y: ABYSS_START - 650 };
+/** The rock at the end of the garden (checkpoint), and where the shoal starts. */
+const GARDEN_ROCK = rect(260, 2200, 120, 28);
+export const SHOAL_TIP_AT: Vec2 = { x: 225, y: 1930 };
+/** Where the moray's collar glints far away in the dark (a foreshadowing, no interaction). */
+export const COLLAR_GLINT: Vec2 = { x: 390, y: 1650 };
+/** The rock chimney: inner walls, its floor (checkpoint) and where it ends. */
+export const CHIMNEY = { x0: 110, x1: 340, floor: 1000, top: -300 };
+/** The ledge above the chimney where the river grabs the hero. */
+export const RIVER_LEDGE = rect(110, -380, 130, 24);
+/** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
+export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
+const RIVER_START_SHELF = rect(300, -620, 40, 240);
+export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;
-/** Where the moray's collar glints far away in the dark (a foreshadowing, no interaction). */
-export const COLLAR_GLINT: Vec2 = { x: 380, y: -2000 };
 
 {
   // The station's outflow pipe mouth: the rock the valve is set in.
-  solids.push(S(-40, 0, W + 80, 80));
-  // No walls in the Abyss: invisible, slick edges of the channel.
-  solids.push(G(-40, BILGE_WALL_Y, 40, -BILGE_WALL_Y + 500), G(W, BILGE_WALL_Y, 40, -BILGE_WALL_Y + 500));
+  solids.push(S(-40, ABYSS_START, W + 80, 80));
+  // No walls in the open water: invisible, slick edges of the channel (not along the chimney).
+  solids.push(G(-40, CHIMNEY.floor + 30, 40, ABYSS_START - CHIMNEY.floor + 50), G(W, CHIMNEY.floor + 30, 40, ABYSS_START - CHIMNEY.floor + 50));
+  solids.push(G(-40, BILGE_WALL_Y, 40, RIVER.top - BILGE_WALL_Y), G(W, BILGE_WALL_Y, 40, RIVER.top - BILGE_WALL_Y));
 
-  // A. The first step into the void: drifting crates, the first giant jellyfish.
-  crates.push({ x: 250, y: -230, w: 90, h: 46 });
-  crates.push({ x: 70, y: -430, w: 90, h: 46 });
-  giantJellies.push({ x: 290, y: -650, amp: 45, period: 6.5 });
-  shrimps.push({ x: 225, y: -340 }, { x: 180, y: -560 });
+  // --- A. The jellyfish garden: drifting crates and the first giant jellyfish. ---
+  const B = ABYSS_START;
+  crates.push({ x: 250, y: B - 230, w: 90, h: 46 });
+  crates.push({ x: 70, y: B - 430, w: 90, h: 46 });
+  giantJellies.push({ x: 290, y: B - 650, amp: 45, period: 6.5 });
+  giantJellies.push({ x: 140, y: B - 880, amp: 55, period: 6, phase: 0.5 });
+  schools.push({ x: 340, y: B - 800, r: 90 });
+  crates.push({ x: 300, y: B - 1080, w: 90, h: 46 });
+  giantJellies.push({ x: 170, y: B - 1250, amp: 40, period: 7, phase: 0.3 });
+  shrimps.push({ x: 225, y: B - 320 }, { x: 180, y: B - 540 }, { x: 230, y: B - 770 }, { x: 110, y: B - 1170 });
+  // The rock at the garden's end (checkpoint): a slick spire under a grippy top.
+  solids.push({ shape: GARDEN_ROCK, surface: 'SAFE_STICKY' }, G(GARDEN_ROCK.x + 30, GARDEN_ROCK.y + GARDEN_ROCK.h, 60, 220));
 
-  // B. The umbrella garden: giant jellyfish at different heights and phases; a lanternfish school.
-  giantJellies.push({ x: 140, y: -880, amp: 55, period: 6, phase: 0.5 });
-  schools.push({ x: 340, y: -930, r: 90 });
-  giantJellies.push({ x: 320, y: -1110, amp: 50, period: 7, phase: 0.25 });
-  jellyfish.push({ x: 150, y: -1170, amp: 40, speed: 24 });
-  crates.push({ x: 60, y: -1270, w: 90, h: 46 });
-  giantJellies.push({ x: 220, y: -1400, amp: 60, period: 7.5, phase: 0.8, sway: 30 });
-  shrimps.push({ x: 230, y: -1010 }, { x: 110, y: -1360 });
-  // The anchored container (checkpoint) and the rock spire it is caught on.
-  solids.push({ shape: ANCHOR, surface: 'SAFE_STICKY' }, G(330, ANCHOR.y + ANCHOR.h, 60, 260));
+  // --- B. The shoal: rock spires in open water, little lights circling between them — every
+  // light is a fish's lure, and every fish bites. A flash scatters them dark. ---
+  const spire = (x: number, y: number, w: number): void =>
+    void solids.push(S(x, y, w, 24), G(x + w / 2 - 12, y + 24, 24, 130));
+  spire(130, 2010, 80);
+  spire(280, 1830, 90);
+  spire(120, 1650, 80);
+  spire(270, 1470, 90);
+  spire(150, 1310, 80);
+  spire(30, 1170, 80);
+  shoals.push({ x: 225, y: 1930, rx: 150, ry: 70, count: 7, period: 8, seed: 1 });
+  shoals.push({ x: 220, y: 1560, rx: 160, ry: 80, count: 8, period: 7, seed: 2 });
+  shoals.push({ x: 200, y: 1270, rx: 140, ry: 60, count: 7, period: 6.5, seed: 3 });
+  shrimps.push({ x: 225, y: 1740 }, { x: 330, y: 1380 });
 
-  // C. False lights: anglerfish lures among the jellyfish bells.
-  giantJellies.push({ x: 170, y: -1770, amp: 45, period: 6, phase: 0.1 });
-  anglers.push({ x: 350, y: -1820, facing: -1 });
-  schools.push({ x: 230, y: -1900, r: 80 });
-  giantJellies.push({ x: 300, y: -2010, amp: 50, period: 6.5, phase: 0.6 });
-  anglers.push({ x: 80, y: -2060, facing: 1 });
-  crates.push({ x: 160, y: -2200, w: 90, h: 46, sink: 40 });
-  shrimps.push({ x: 240, y: -1650 }, { x: 200, y: -2100 });
+  // --- C. The rock chimney: slick walls, small grippy knobs; one bad jump and it is all the way
+  // down to its floor. You come in through a gap low on the left. ---
+  const { x0, x1, floor, top } = CHIMNEY;
+  solids.push(S(x0, floor, x1 - x0, 30));
+  solids.push(G(-40, top, x0 + 40, floor - 120 - top));
+  solids.push(G(x1, top, W + 40 - x1, floor + 30 - top));
+  const knobL = (y: number): void => void solids.push(S(x0, y, 34, 16));
+  const knobR = (y: number): void => void solids.push(S(x1 - 34, y, 34, 16));
+  knobR(840);
+  knobL(680);
+  knobR(520);
+  solids.push(S(205, 370, 40, 16));
+  knobL(220);
+  knobR(60);
+  knobL(-100);
+  knobR(-260);
+  jellyfish.push({ x: 225, y: 600, amp: 70, speed: 22 }, { x: 225, y: 120, amp: 70, speed: 26 }, { x: 225, y: -180, amp: 60, speed: 24 });
+  shrimps.push({ x: 225, y: 450 }, { x: 225, y: -20 });
+  lights.push({ x: x0 + 17, y: 222, r: 40, strength: 0.5 }, { x: x1 - 17, y: -258, r: 40, strength: 0.5 });
 
-  // D. The living ladder, small jellyfish on both sides of it.
+  // --- D. The river: above the chimney a heavy, salty current flows along the bottom of the
+  // canyon and pulls everything sideways (+X). Seen turned: progress to the right, jellyfish
+  // bobbing up and down, shelves that crack under the hero. ---
+  solids.push({ shape: RIVER_LEDGE, surface: 'SAFE_STICKY' });
+  // Ceiling (−X, slick rock) and floor (+X, slick silt) of the river bed.
+  solids.push(G(-40, RIVER.top, 60, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
+  solids.push({ shape: RIVER_START_SHELF, surface: 'SAFE_STICKY' }, { shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
+  const sideJelly = (x: number, y: number, amp: number, phase: number): void =>
+    void giantJellies.push({ x, y, amp, period: 5.5, phase, w: 110, side: true });
+  sideJelly(230, -790, 80, 0);
+  sideJelly(200, -1020, 90, 0.5);
+  crumbles.push({ id: 'river-shelf-1', shape: rect(250, -1230, 14, 100), holdS: 0.7, backS: 4 });
+  crumbles.push({ id: 'river-shelf-2', shape: rect(210, -1420, 14, 100), holdS: 0.7, backS: 4 });
+  sideJelly(220, -1610, 90, 0.25);
+  crumbles.push({ id: 'river-shelf-3', shape: rect(240, -1850, 14, 100), holdS: 0.6, backS: 4 });
+  sideJelly(200, -2010, 80, 0.7);
+  shrimps.push({ x: 150, y: -900 }, { x: 160, y: -1520 }, { x: 140, y: -2120 });
+
+  // --- E. Out of the river: the living ladder up to the keel, small jellyfish on both sides. ---
   siphonophores.push({ x: 225, bottom: -2330, top: -2760, gap: 108, amp: 40, period: 5 });
   jellyfish.push({ x: 95, y: -2480, amp: 40, speed: 22 }, { x: 355, y: -2600, amp: 40, speed: 22 });
   shrimps.push({ x: 300, y: -2450 });
-
-  // E. Silence before the wreck: a last jellyfish under the keel breach.
+  // Silence before the wreck: a last jellyfish under the keel breach.
   giantJellies.push({ x: 225, y: -2830, amp: 25, period: 8, w: 110 });
 }
 
@@ -564,8 +623,15 @@ const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 const onTop = (x: number, top: number): Vec2 => ({ x, y: top - R });
 
 const checkpoints: CheckpointDef[] = [
-  { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: 0 },
-  { id: 'cp-garden', spawn: onTop(360, ANCHOR.y), spawnNormal: UP, activateY: ANCHOR.y },
+  { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: ABYSS_START },
+  { id: 'cp-shoal', spawn: onTop(330, GARDEN_ROCK.y), spawnNormal: UP, activateY: GARDEN_ROCK.y },
+  { id: 'cp-chimney', spawn: onTop(250, CHIMNEY.floor), spawnNormal: UP, activateY: CHIMNEY.floor },
+  {
+    id: 'cp-river',
+    spawn: { x: RIVER_START_SHELF.x - R, y: RIVER_START_SHELF.y + 120 },
+    spawnNormal: { x: -1, y: 0 },
+    activateY: RIVER.bottom,
+  },
   { id: 'cp-wreck', spawn: sections[1].spawn, spawnNormal: UP, activateY: -3260 },
   { id: 'cp-junction', spawn: onTop(240, JUNCTION_FLOOR), spawnNormal: UP, activateY: JUNCTION_FLOOR },
   { id: 'cp-crew', spawn: onTop(250, CREW_FLOOR), spawnNormal: UP, activateY: CREW_FLOOR },
@@ -578,8 +644,9 @@ doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', o
 
 /** Real darkness (plan 09 §1): nearly black everywhere; the ink flash is how you look around. */
 const darkness: DarknessStop[] = [
-  { y: 0, opacity: 0.93 },
-  { y: -400, opacity: 0.97 },
+  { y: ABYSS_START, opacity: 0.93 },
+  { y: ABYSS_START - 400, opacity: 0.97 },
+  { y: RIVER.bottom, opacity: 0.96 },
   { y: KEEL_Y, opacity: 0.97 },
   { y: DECK_A, opacity: 0.96 },
   { y: MAIN_DECK, opacity: 0.96 },
@@ -587,7 +654,7 @@ const darkness: DarknessStop[] = [
 ];
 
 export const LEVEL2_MAP: LevelDef = {
-  floorY: 60,
+  floorY: ABYSS_START + 60,
   topY: LEVEL_TOP,
   sections,
   checkpoints,
@@ -615,6 +682,7 @@ export const LEVEL2_MAP: LevelDef = {
   crates,
   siphonophores,
   schools,
+  shoals,
   quake: { period: 7, telegraph: 1.1, range: 650 },
   mast: {
     id: 'mast',
@@ -634,7 +702,11 @@ export const LEVEL2_MAP: LevelDef = {
   },
   secrets: [{ id: 'captain-log', x: CAPTAIN_LOG.x, y: CAPTAIN_LOG.y }],
   abyss: [
-    { top: ABYSS_TOP, bottom: 400, fall: 420 },
+    // Open water: the garden and the shoal; the ladder under the wreck (from the river's exit).
+    { top: CHIMNEY.floor + 100, bottom: ABYSS_START + 400, fall: 420 },
+    { top: ABYSS_TOP, bottom: RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h, fall: 320 },
+    // The river (sideways): sinking toward its floor brings you back to the last hold.
+    { top: RIVER.top, bottom: RIVER.bottom + 40, fall: 0, side: true, deep: RIVER.floorX - 35 },
     { top: JUNCTION_FLOOR - 30, bottom: BAY.bottom, fall: 320 },
   ],
 };

@@ -4,7 +4,14 @@ import {
   BAY,
   BAY_VALVE,
   BRIDGE_FLOOR,
+  ABYSS_START,
   BRIDGE_WINDOWS,
+  CHIMNEY,
+  FIRST_JELLY,
+  RIVER,
+  RIVER_EXIT_SHELF,
+  RIVER_LEDGE,
+  SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
   CREW_FLOOR,
@@ -26,8 +33,9 @@ import {
 } from './level2Map';
 
 /**
- * Level 2 script (plan 09): out of the station's outflow pipe into the Abyss, up the living
- * platforms to the keel of the wreck, through the ship deck by deck; past the bulkhead door the
+ * Level 2 script (plans 09–10): out of the station's outflow pipe into the Abyss — the garden, the
+ * shoal, the chimney and the river, where the current turns the world on its side — up to the keel
+ * of the wreck, through the ship deck by deck; past the bulkhead door the
  * moray shows itself in the portholes and starts striking the hull (quakes, no timer). On the
  * main deck it coils round the mast — no warning, the hero has to notice and run. Triggers are
  * listed bottom → top.
@@ -44,17 +52,20 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'sfx', sound: 'valve_slam', at: 0.15 },
       { type: 'door', id: 'abyss-valve', open: false, at: 0.15 },
       { type: 'shake', amount: 4, at: 0.15 },
-      { type: 'bubbles', pos: { x: 225, y: -20 }, at: 0.15 },
+      { type: 'bubbles', pos: { x: 225, y: ABYSS_START - 20 }, at: 0.15 },
       { type: 'controls', locked: false, at: 1.1 },
       { type: 'hint', at: 1.15 },
     ],
   },
   // The valve stays closed after a restart anywhere above.
-  { id: 'valve-shut', when: { kind: 'above', y: -60 }, steps: [{ type: 'door', id: 'abyss-valve', open: false }] },
+  { id: 'valve-shut', when: { kind: 'above', y: ABYSS_START - 60 }, steps: [{ type: 'door', id: 'abyss-valve', open: false }] },
 
   // --- Section 1: the Abyss ---
-  { id: 'flash-tip', when: { kind: 'above', y: -120 }, steps: [{ type: 'tip', id: 'inkFlash', target: FLASH_TIP_AT }] },
-  { id: 'jelly-tip', when: { kind: 'above', y: -560 }, steps: [{ type: 'tip', id: 'jelly', target: { x: 290, y: -660 } }] },
+  // A. The jellyfish garden.
+  { id: 'flash-tip', when: { kind: 'above', y: ABYSS_START - 120 }, steps: [{ type: 'tip', id: 'inkFlash', target: FLASH_TIP_AT }] },
+  { id: 'jelly-tip', when: { kind: 'above', y: FIRST_JELLY.y + 90 }, steps: [{ type: 'tip', id: 'jelly', target: FIRST_JELLY }] },
+  // B. The shoal: the little lights are fish.
+  { id: 'shoal-tip', when: { kind: 'above', y: SHOAL_TIP_AT.y + 170 }, steps: [{ type: 'tip', id: 'shoal', target: SHOAL_TIP_AT }] },
   // Far away in the dark: a glint of a metal collar passing by (foreshadowing, no interaction).
   {
     id: 'collar-glint',
@@ -64,7 +75,39 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'sfx', sound: 'hall_down', at: 0.4 },
     ],
   },
-  // Silence: every light around goes out for a moment. Something big is near.
+  // C. The rock chimney: a hard climb, a fall drops you to its floor.
+  { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
+  // D. The river: on the ledge above the chimney a heavy current grabs the hero and the world
+  // turns on its side (gravity pulls toward +X until the far shelf).
+  {
+    id: 'river-enter',
+    when: { kind: 'above', y: RIVER.bottom - 10 },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 5 },
+      { type: 'bubbles', pos: { x: RIVER_LEDGE.x + 60, y: RIVER_LEDGE.y - 10 } },
+      { type: 'flicker', at: 0.3 },
+      { type: 'gravity', side: true, at: 0.6 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 0.6 },
+      { type: 'shake', amount: 7, at: 0.6 },
+      { type: 'controls', locked: false, at: 1.5 },
+      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.7 },
+    ],
+  },
+  {
+    id: 'river-exit',
+    when: { kind: 'enter', rect: { kind: 'rect', x: RIVER_EXIT_SHELF.x - 60, y: RIVER_EXIT_SHELF.y, w: 60, h: RIVER_EXIT_SHELF.h } },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'gravity', side: false, at: 0.3 },
+      { type: 'shake', amount: 4, at: 0.3 },
+      { type: 'sfx', sound: 'section_sting', at: 0.3 },
+      { type: 'bubbles', pos: { x: RIVER_EXIT_SHELF.x - 20, y: RIVER_EXIT_SHELF.y + 90 }, at: 0.3 },
+      { type: 'controls', locked: false, at: 1.2 },
+    ],
+  },
+  // E. Silence: every light around goes out for a moment. Something big is near.
   {
     id: 'silence',
     when: { kind: 'above', y: SILENCE_Y },

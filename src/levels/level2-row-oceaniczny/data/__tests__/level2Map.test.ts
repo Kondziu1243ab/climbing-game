@@ -1,25 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { depthAtY } from '../../../../game/level/depthMapping';
 import { validateLevel } from '../../../../game/level/levelValidation';
-import { BAY, BRIDGE_WINDOWS, CANYON_LEDGE, ESCAPE_Y, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
+import { ABYSS_START, BAY, BRIDGE_WINDOWS, CHIMNEY, RIVER, CANYON_LEDGE, ESCAPE_Y, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
 import { LEVEL2 as MAP } from '../level2Script';
 
-describe('level 2 map: the Abyss and the Wreck (plan 09)', () => {
+describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
   it('passes the structural level checks', () => {
     expect(validateLevel(MAP)).toEqual([]);
   });
 
   it('has the Abyss (2000 → 1750 m) and the Wreck (→ 1350 m)', () => {
     expect(MAP.sections.map((s) => s.id)).toEqual(['abyss', 'wreck']);
-    expect(depthAtY(MAP.depth, 0)).toBe(2000);
+    expect(depthAtY(MAP.depth, ABYSS_START)).toBe(2000);
+    expect(MAP.sections[0].bottom).toBe(ABYSS_START);
     expect(depthAtY(MAP.depth, MAP.sections[0].top)).toBeCloseTo(1750);
     expect(depthAtY(MAP.depth, MAP.sections[1].top)).toBeCloseTo(1350);
   });
 
-  it('has 8 checkpoints in climbing order, the last one on the main deck', () => {
+  it('has 10 checkpoints in climbing order, the last one on the main deck', () => {
     expect(MAP.checkpoints.map((c) => c.id)).toEqual([
       'start',
-      'cp-garden',
+      'cp-shoal',
+      'cp-chimney',
+      'cp-river',
       'cp-wreck',
       'cp-junction',
       'cp-crew',
@@ -41,6 +44,19 @@ describe('level 2 map: the Abyss and the Wreck (plan 09)', () => {
     expect(MAP.crates?.length).toBeGreaterThanOrEqual(3);
     expect(MAP.siphonophores?.length).toBe(1);
     expect(MAP.schools?.length).toBeGreaterThanOrEqual(1);
+    expect(MAP.shoals?.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the chimney has no abyss band (a fall drops you to its floor); the river has a sideways one', () => {
+    const bands = MAP.abyss ?? [];
+    const down = bands.filter((b) => !b.side);
+    for (let y = CHIMNEY.top; y <= CHIMNEY.floor; y += 50) expect(down.some((b) => y >= b.top && y <= b.bottom), `y ${y}`).toBe(false);
+    const river = bands.find((b) => b.side);
+    expect(river?.top).toBe(RIVER.top);
+    expect(river?.deep).toBeLessThan(RIVER.floorX);
+    // The river starts with gravity turning sideways and ends turning it back.
+    const steps = (MAP.script ?? []).flatMap((t) => t.steps);
+    expect(steps.filter((s) => s.type === 'gravity').map((s) => (s as { side: boolean }).side)).toEqual([true, false]);
   });
 
   it('every valve opens an existing closed door', () => {
@@ -56,8 +72,8 @@ describe('level 2 map: the Abyss and the Wreck (plan 09)', () => {
   });
 
   it('has abyss bands for the Abyss and the lower hold', () => {
-    expect(MAP.abyss?.length).toBe(2);
-    const bay = MAP.abyss![1];
+    expect(MAP.abyss?.length).toBe(4);
+    const bay = MAP.abyss![3];
     expect(bay.bottom).toBe(BAY.bottom);
     expect(bay.top).toBeLessThan(BAY.top);
   });

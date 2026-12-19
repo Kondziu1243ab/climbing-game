@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_LEDGE } from '../level2Map';
+import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
 
@@ -100,5 +101,63 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(reach()).toBeLessThan(200);
     for (let t = 0; t < 20 && mast.state !== 'gone'; t += C.FIXED_DT) mast.update(C.FIXED_DT);
     expect(mast.tip.y).toBeGreaterThan(LEVEL2.mast!.safeY);
+  });
+
+  const cp = (id: string) => LEVEL2.checkpoints.findIndex((c) => c.id === id);
+
+  it('the river: the current tears the hero off the ledge and gravity turns sideways; a restart in it keeps it', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-chimney'));
+    expect(r.sideways).toBe(false);
+    // Put the hero on the ledge above the chimney.
+    const body = r.player.body;
+    body.state = 'SWIMMING';
+    body.canAttach = true;
+    body.position.x = RIVER_LEDGE.x + 60;
+    body.position.y = RIVER_LEDGE.y - C.PLAYER_PHYSICS_R - 4;
+    body.velocity.x = 0;
+    body.velocity.y = 100;
+    steps(r, 1.5);
+    expect(r.sideways).toBe(true);
+    // Carried by the current onto the start shelf (its −X face).
+    steps(r, 1);
+    expect(body.state).toBe('ATTACHED');
+    expect(body.surfaceNormal.x).toBeLessThan(-0.9);
+    r.restartAtCheckpoint(cp('cp-river'));
+    expect(r.sideways).toBe(true);
+    r.restartAtCheckpoint(cp('cp-wreck'));
+    expect(r.sideways).toBe(false);
+    r.restartAtCheckpoint(0);
+    expect(r.sideways).toBe(false);
+  });
+
+  it('the river: sinking toward its floor puts the hero back on the last hold', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-river'));
+    const body = r.player.body;
+    steps(r, 0.2);
+    expect(body.state).toBe('ATTACHED');
+    const hold = { ...body.position };
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.position.x = RIVER.floorX - 20;
+    steps(r, 0.05);
+    expect(body.state).toBe('ATTACHED');
+    expect(Math.hypot(body.position.x - hold.x, body.position.y - hold.y)).toBeLessThan(5);
+    expect(r.player.hp).toBe(2);
+  });
+
+  it('the shoal: a flash scatters the fish and puts their lights out', () => {
+    const r = makeRuntime();
+    r.respawn();
+    const shoal = r.shoals[0];
+    const f = shoal.fish[0];
+    expect(shoal.flash({ x: f.shape.x + 10, y: f.shape.y }, T.INK_FLASH_RADIUS)).toBe(true);
+    expect(f.darkFor).toBeGreaterThan(0);
+    const x0 = f.shape.x;
+    shoal.update(0.05);
+    expect(Math.abs(f.shape.x - x0)).toBeGreaterThan(20);
   });
 });

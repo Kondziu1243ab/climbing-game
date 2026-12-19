@@ -27,6 +27,11 @@ const CHASE_FRAME_RATE = 1.6;
 const MENU_ZOOM = 1.5;
 const MENU_FLOOR_Y = 0.74;
 
+/** Scale that fits the 450 px channel (plus side margins) into a frame of this size. */
+function fitScale(width: number, height: number): number {
+  return Math.min(width / (C.WORLD_WIDTH + SIDE_MARGIN * 2), height / MIN_VISIBLE_WORLD_H);
+}
+
 /**
  * The gameplay camera: fits the 450 px channel to the screen, follows the hero (look-ahead while
  * aiming, chase framing, shake) and layers the scripted zoom, a beat's lean and the start-menu
@@ -50,6 +55,15 @@ export class GameplayCamera {
   public worldScale = 1;
   /** 0 = normal framing, 1 = chase framing (player higher on screen). */
   public chaseFrame = 0;
+  /**
+   * Level 2's river (plan 10): 0 = upright, 1 = the world turned +90° on a landscape screen, so a
+   * stretch where gravity pulls toward +X plays as a side view (progress to the right, gravity
+   * down). The camera then frames a virtual portrait screen laid on its side.
+   */
+  public readonly turn = { u: 0 };
+  private turnTarget = 0;
+  /** The virtual (portrait) screen the world is framed in, while turned. */
+  private frameW = 1;
 
   constructor(
     private readonly engine: Engine,
@@ -62,8 +76,27 @@ export class GameplayCamera {
   public layout(width: number, height: number): void {
     this.viewWidth = width;
     this.viewHeight = height;
-    this.worldScale = Math.min(width / (C.WORLD_WIDTH + SIDE_MARGIN * 2), height / MIN_VISIBLE_WORLD_H);
+    this.frameW = width;
+    this.worldScale = fitScale(width, height);
     this.world.scale.set(this.worldScale * this.zoomState.zoom);
+  }
+
+  /** Turns the world on its side (`on`) or back; `instant` on restarts. */
+  public setTurn(on: boolean, instant: boolean, duration = 1.2): void {
+    const target = on ? 1 : 0;
+    if (target === this.turnTarget && !instant) return;
+    this.turnTarget = target;
+    gsap.killTweensOf(this.turn);
+    if (instant || prefersReducedMotion()) this.turn.u = target;
+    else this.clock.to(this.turn, { u: target, duration, ease: 'power2.inOut' });
+  }
+
+  /** Screen vector → world direction (undoes the turn): the slingshot pull while turned. */
+  public screenToWorldDir(v: Vec2): Vec2 {
+    const a = -this.world.rotation;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    return { x: v.x * c - v.y * sn, y: v.x * sn + v.y * c };
   }
 
   /** World scale on screen now: fit, script zoom, beat zoom and the start-menu close-up. */
@@ -75,7 +108,7 @@ export class GameplayCamera {
   public get sideMarginWorld(): number {
     const scale = this.viewScale();
     // A beat's lean shifts the channel sideways: the wider side decides.
-    return Math.max(0, (this.viewWidth / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
+    return Math.max(0, (this.frameW / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
   }
 
   /** After a respawn: the chase framing matches whether the chase is running. */
@@ -139,6 +172,14 @@ export class GameplayCamera {
   public update(dt: number, launch: LaunchPreview | null): void {
     const player = this.runtime.player;
     const camera = this.engine.camera;
+    // The frame: the real screen, or (turned) the same screen laid on its side.
+    const u = this.turn.u;
+    const W = this.viewWidth;
+    const H = this.viewHeight;
+    const fw = W + (H - W) * u;
+    const fh = H + (W - H) * u;
+    this.frameW = fw;
+    this.worldScale = fitScale(fw, fh);
     // Camera: player at ~70% of the screen, look-ahead while aiming upward.
     let lookAhead = 0;
     if (launch && launch.direction.y < 0) {
@@ -150,7 +191,7 @@ export class GameplayCamera {
     const chaseOn = !!chase && chase.state === 'running';
     this.chaseFrame += ((chaseOn ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (chaseOn ? 1 : 0.6));
     const anchorY = C.CAMERA_PLAYER_SCREEN_Y + (CHASE_PLAYER_SCREEN_Y - C.CAMERA_PLAYER_SCREEN_Y) * this.chaseFrame;
-    const belowPlayer = ((1 - anchorY) * this.viewHeight) / this.worldScale;
+    const belowPlayer = ((1 - anchorY) * fh) / this.worldScale;
     camera.maxY = this.level.floorY - belowPlayer;
     if (chase && chaseOn) {
       // The camera never shows the area below the cut-off line: the closing doors push it up.
@@ -163,13 +204,19 @@ export class GameplayCamera {
     const menu = this.menuCam.on;
     if (menu > 0) {
       // Under the start menu the floor sits at MENU_FLOOR_Y of the screen (below it: the menu buttons).
-      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * this.viewHeight) / scale;
+      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * fh) / scale;
       viewY += (menuY - viewY) * menu;
     }
-    this.world.position.set(
-      (this.viewWidth - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX,
-      this.viewHeight * anchorY - viewY * scale + shake.offsetY,
-    );
-    this.band = visibleBand(viewY, this.viewHeight, scale, anchorY);
+    const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale + shake.offsetX;
+    const py = fh * anchorY - viewY * scale + shake.offsetY;
+    // Turned: the frame's middle sits on the screen's middle, rotated by up to +90°.
+    const angle = (u * Math.PI) / 2;
+    const c = Math.cos(angle);
+    const sn = Math.sin(angle);
+    const dx = px - fw / 2;
+    const dy = py - fh / 2;
+    this.world.rotation = angle;
+    this.world.position.set(W / 2 + dx * c - dy * sn, H / 2 + dx * sn + dy * c);
+    this.band = visibleBand(viewY, fh, scale, anchorY);
   }
 }

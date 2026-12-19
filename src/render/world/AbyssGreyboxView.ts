@@ -5,6 +5,7 @@ import type { FallingMast } from '../../game/wreck/FallingMast';
 import type { GiantJelly } from '../../game/abyss/GiantJelly';
 import { GIANT_JELLY_TENTACLES } from '../../game/abyss/GiantJelly';
 import type { SinkingCrate } from '../../game/abyss/SinkingCrate';
+import { LURE_FISH_R, type LureShoal } from '../../game/abyss/LureShoal';
 import { SIPHONOPHORE_NODE_R, SIPHONOPHORE_WAVE_S, type Siphonophore } from '../../game/abyss/Siphonophore';
 import type { Shape } from '../../physics/types';
 import { inBand, type WorldBand } from '../looks/worldBand';
@@ -24,6 +25,10 @@ const MAST = 0xd6d3d1;
 const MAST_EDGE = 0x57534e;
 const RIGGING = 0x78716c;
 const DUST = 0xd6d3d1;
+const FISH = 0x1e293b;
+const FISH_EDGE = 0x64748b;
+const LURE = 0xa7f3d0;
+const CURRENT = 0x7dd3fc;
 
 /** Pseudo-random 0..1 from an integer (stable per piece). */
 const hash = (n: number): number => {
@@ -56,30 +61,72 @@ export class AbyssGreyboxView {
     for (const school of r.trench?.schools ?? []) if (inBand(band, school.y - school.r, school.y + school.r)) this.drawSchool(g, school);
     for (const floor of r.crumbles) this.drawCrumble(g, floor, band);
     if (r.mast) this.drawMast(g, r.mast, band);
+    for (const shoal of r.shoals) if (inBand(band, shoal.def.y - shoal.def.ry - 160, shoal.def.y + shoal.def.ry + 160)) this.drawShoal(g, shoal);
+    this.drawCurrent(g, band);
     this.drawDust(g, band);
   }
 
   private drawJelly(g: Graphics, j: GiantJelly): void {
     const { x, y } = j.top;
     const w = j.w;
+    // Local frame: `a` across the bell, `b` "down" (toward the tentacles). A river jelly lies on
+    // its side (down = +X).
+    const side = !!j.def.side;
+    const P = (a: number, b: number): [number, number] => (side ? [x + b, y - a] : [x + a, y + b]);
+    const p = (a: number, b: number) => P(a, b);
     // The bell: a dome over the grippy top line.
-    g.moveTo(x - w / 2, y + 16)
-      .bezierCurveTo(x - w / 2, y - 26, x + w / 2, y - 26, x + w / 2, y + 16)
+    g.moveTo(...p(-w / 2, 16))
+      .bezierCurveTo(...p(-w / 2, -26), ...p(w / 2, -26), ...p(w / 2, 16))
       .closePath()
       .fill({ color: JELLY, alpha: 0.35 })
       .stroke({ width: 2, color: JELLY_RIM });
-    g.moveTo(x - w / 2 + 6, y + 1).lineTo(x + w / 2 - 6, y + 1).stroke({ width: 3, color: JELLY_RIM, alpha: 0.9 });
+    g.moveTo(...p(-w / 2 + 6, 1)).lineTo(...p(w / 2 - 6, 1)).stroke({ width: 3, color: JELLY_RIM, alpha: 0.9 });
     // Stinging tentacles (the hazard box under the bell).
     const tw = w * 0.6;
     for (let i = 0; i < 6; i++) {
-      const tx = x - tw / 2 + (tw * (i + 0.5)) / 6;
-      g.moveTo(tx, y + 16);
-      for (let k = 1; k <= 4; k++) {
-        const wy = y + 16 + (GIANT_JELLY_TENTACLES * k) / 4;
-        g.lineTo(tx + Math.sin(this.elapsed * 2 + i + k) * 4, wy);
-      }
+      const ta = -tw / 2 + (tw * (i + 0.5)) / 6;
+      g.moveTo(...p(ta, 16));
+      for (let k = 1; k <= 4; k++) g.lineTo(...p(ta + Math.sin(this.elapsed * 2 + i + k) * 4, 16 + (GIANT_JELLY_TENTACLES * k) / 4));
     }
     g.stroke({ width: 2, color: STING, alpha: 0.8 });
+  }
+
+  /** Lure fish: a dark little body with teeth and the glowing lure on a stalk ahead of it. */
+  private drawShoal(g: Graphics, shoal: LureShoal): void {
+    for (const f of shoal.fish) {
+      const { x, y } = f.shape;
+      const hx = f.heading.x;
+      const hy = f.heading.y;
+      const lit = f.darkFor <= 0;
+      // Body: an oval along the heading, a tail behind.
+      const pts: number[] = [];
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        const ex = Math.cos(a) * (LURE_FISH_R + 3);
+        const ey = Math.sin(a) * (LURE_FISH_R - 2);
+        pts.push(x + hx * ex - hy * ey, y + hy * ex + hx * ey);
+      }
+      g.poly(pts).fill({ color: FISH, alpha: lit ? 0.9 : 0.35 }).stroke({ width: 1.5, color: FISH_EDGE, alpha: lit ? 1 : 0.4 });
+      g.poly([x - hx * 10 - hy * 6, y - hy * 10 + hx * 6, x - hx * 10 + hy * 6, y - hy * 10 - hx * 6, x - hx * 4, y - hy * 4]).fill({ color: FISH, alpha: lit ? 0.9 : 0.35 });
+      // Teeth (it bites).
+      g.moveTo(x + hx * 8 - hy * 3, y + hy * 8 + hx * 3).lineTo(x + hx * 11, y + hy * 11).lineTo(x + hx * 8 + hy * 3, y + hy * 8 - hx * 3).stroke({ width: 1.5, color: STING, alpha: lit ? 1 : 0.4 });
+      // The lure on its stalk.
+      const lx = x + hx * 10;
+      const ly = y + hy * 10 - 6;
+      g.moveTo(x + hx * 4, y + hy * 4 - 4).lineTo(lx, ly).stroke({ width: 1, color: FISH_EDGE });
+      if (lit) g.circle(lx, ly, 3.5).fill({ color: LURE }).circle(lx, ly, 7).fill({ color: LURE, alpha: 0.25 });
+    }
+  }
+
+  /** The river (plan 10): streaks of current flowing along gravity across the view. */
+  private drawCurrent(g: Graphics, band: WorldBand): void {
+    if (!this.runtime.sideways || !Number.isFinite(band.top + band.bottom)) return;
+    for (let i = 0; i < 26; i++) {
+      const t = (this.elapsed * (0.5 + hash(i) * 0.4) + hash(i + 13)) % 1;
+      const y = band.top + hash(i + 29) * (band.bottom - band.top);
+      const x = -20 + t * 490;
+      g.moveTo(x, y).lineTo(x + 24 + 20 * hash(i + 3), y).stroke({ width: 1.5, color: CURRENT, alpha: 0.35 * Math.sin(t * Math.PI) });
+    }
   }
 
   private drawCrate(g: Graphics, c: SinkingCrate): void {
@@ -131,9 +178,13 @@ export class AbyssGreyboxView {
         // Pieces tumbling down for a moment.
         const t = Math.min(1, floor.fallenFor / 0.9);
         if (t >= 1) return;
+        const gx = this.runtime.sideways ? 1 : 0;
+        const fall = t * t * 180;
         for (let i = 0; i < 4; i++) {
-          const px = s.x + (s.w * (i + 0.5)) / 4;
-          g.rect(px - 8, s.y + t * t * 180 + i * 4, 16, s.h).fill({ color: PLANK, alpha: 1 - t });
+          const along = (i + 0.5) / 4;
+          const px = gx ? s.x + fall + i * 4 : s.x + s.w * along - 8 + 0;
+          const py = gx ? s.y + s.h * along - 8 : s.y + fall + i * 4;
+          g.rect(px, py, gx ? s.w : 16, gx ? 16 : s.h).fill({ color: PLANK, alpha: 1 - t });
         }
         return;
       }

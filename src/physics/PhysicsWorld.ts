@@ -17,9 +17,21 @@ export interface StepResult {
 export class PhysicsWorld {
   public readonly forceZones: ForceZone[] = [];
   public readonly colliders: Collider[] = [];
+  /**
+   * Gravity (px/s², mass 1). Normally straight down; Level 2's river (plan 10) turns it sideways
+   * (+X): the stronger water drag then follows it, so "vertical" stays the heavier axis.
+   */
+  public readonly gravity: Vec2 = { x: 0, y: C.GRAVITY_WATER };
   /** Simulated seconds (advances with `step`); used for pad cooldowns. */
   private time = 0;
   private readonly padBounceTime = new Map<Collider, number>();
+
+  /** Sets gravity along a unit direction (its strength stays `GRAVITY_WATER`). */
+  public setGravityDir(x: number, y: number): void {
+    const len = Math.hypot(x, y) || 1;
+    this.gravity.x = (x / len) * C.GRAVITY_WATER;
+    this.gravity.y = (y / len) * C.GRAVITY_WATER;
+  }
 
   public addForceZone(zone: ForceZone): void {
     this.forceZones.push(zone);
@@ -140,8 +152,8 @@ export class PhysicsWorld {
 
   /** Sum of gravity and force zones acting at a point (acceleration for mass 1). */
   public computeAcceleration(position: Vec2, mass = 1): Vec2 {
-    let fx = 0;
-    let fy = C.GRAVITY_WATER * mass;
+    let fx = this.gravity.x * mass;
+    let fy = this.gravity.y * mass;
 
     for (const zone of this.forceZones) {
       if (zone.kind === 'directional') {
@@ -179,8 +191,9 @@ export class PhysicsWorld {
     velocity.y += acc.y * dt;
 
     // Frame-rate independent exponential water drag
-    velocity.x *= Math.exp(-C.DRAG_X * dt);
-    velocity.y *= Math.exp(-C.DRAG_Y * dt);
+    const sideways = Math.abs(this.gravity.x) > Math.abs(this.gravity.y);
+    velocity.x *= Math.exp(-(sideways ? C.DRAG_Y : C.DRAG_X) * dt);
+    velocity.y *= Math.exp(-(sideways ? C.DRAG_X : C.DRAG_Y) * dt);
 
     const maxSpeed = C.MAX_SPEED * speedMultiplier;
     const speedSq = velocity.x * velocity.x + velocity.y * velocity.y;
@@ -198,7 +211,7 @@ export class PhysicsWorld {
     return Math.max(1, Math.ceil(travel / maxTravel));
   }
 
-  private findDeepestSolidContact(position: Vec2, radius: number): { collider: Collider; contact: Contact } | null {
+  public findDeepestSolidContact(position: Vec2, radius: number): { collider: Collider; contact: Contact } | null {
     let best: { collider: Collider; contact: Contact } | null = null;
     for (const collider of this.colliders) {
       if (!collider.enabled || collider.surface === 'HAZARD') continue;

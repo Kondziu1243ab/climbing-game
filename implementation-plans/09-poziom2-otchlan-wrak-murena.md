@@ -215,3 +215,17 @@ Kroki 1–5 zrobione w grafice Basic (greybox; Docelowa pokazuje na razie te sam
 - **Testy:** `level2Map.test.ts`, `level2Runtime.test.ts` (bezpieczne punkty kontrolne, wstrząsy po restarcie, sekret, upadek w otchłań, zasięg masztu), `collapse.test.ts`.
 
 Zostaje: boty przejezdności i smoke (`level2Map.route.slow.test.ts` nie zna ruchomych platform Otchłani ani kół zaworów — po stronie użytkownika), oprawa Docelowa, sekcja 3 (Legowisko Mureny).
+
+## 12. Otchłań — druga wersja (2026-12-19)
+
+Prośba gracza: pilot „poziomego” odcinka (meduzy w górę i w dół, pękające półki, scenka wejścia), trudny komin, z którego spada się na dno, i ławica ryb z lampkami na czołach. Otchłań od dołu:
+
+1. **Ogród meduz** (`ABYSS_START` → ok. 2200): kontenery, wielkie meduzy, ławica rybek. Punkt `cp-shoal` na skale.
+2. **Ławica ryb głębinowych** (2200 → 1170): skalne iglice; trzy ławice `LureShoal` (`game/abyss/LureShoal.ts`) — ryby to kółka `bite` na orbitach z lampką (światło w `collectLights`). Każdy strzał błyska: ryby w promieniu `INK_FLASH_RADIUS` rozpierzchają się i gasną na `LURE_DARK_S`.
+3. **Komin** (`CHIMNEY`, 1000 → −300): wąska szczelina z występami 34×16 na zmianę. Żaden pas ratunkowy go nie obejmuje — upadek kończy się na dnie komina. Punkt `cp-chimney` na dnie.
+4. **Podwodna rzeka** (`RIVER`, −380 → −2300): fabularnie strumień ciężkiej, słonej wody płynący po dnie oceanu. Skrypt `river-enter` (trzęsienie, prąd porywa bohatera) włącza akcję `{type:'gravity', side:true}` — grawitacja w `PhysicsWorld` idzie w +X, opór osi się zamienia. Meduzy `side: true` jeżdżą wzdłuż X, pękające półki `river-shelf-*` stoją pionowo. Pas `side` z `deep` (dno rzeki) zwraca na ostatni chwyt. `river-exit` przy wysokiej półce przywraca pion. Punkt `cp-river` (normalna −X).
+5. **Żywa drabina** i dalej bez zmian.
+
+**Obrót widoku:** gdy grawitacja jest boczna, a ekran poziomy, `GameplayCamera.setTurn` obraca świat o 90° (postęp w prawo, grawitacja w dół). Na pionowym telefonie `RotatePhonePrompt` prosi o obrót w prawo — przy blokadzie obrotu fizyczny dół wypada wtedy na +x płótna. Proca przelicza ciągnięcie przez `camera.screenToWorldDir`. HUD się nie obraca (na zablokowanym telefonie leży bokiem — do decyzji przy oprawie).
+
+**Do zrobienia później:** boty tras (`level2Map.route.slow.test.ts`) nie znają ruchomych platform ani bocznej grawitacji; smoke Poziomu 2; oprawa (meduzy bokiem, ryby, komin, rzeka).

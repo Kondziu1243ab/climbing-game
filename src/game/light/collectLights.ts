@@ -4,7 +4,7 @@ import { TRENCH_CONSTANTS as T } from '../hazards/trenchConstants';
 import { auraRadius, blinkLevel, type LightSource } from './LightField';
 
 /** The darkness view draws at most this many lights (the nearest ones win). */
-export const MAX_LIGHTS = 28;
+export const MAX_LIGHTS = 34;
 
 /**
  * Every light of the Ocean Trench right now, as the darkness view draws it: the hero's own aura,
@@ -53,7 +53,8 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
   for (const s of trench.schools) if (s.darkFor <= 0 && visible(s.y, s.r)) out.push({ x: s.x, y: s.y, r: s.r, a: 0.8 });
   for (const j of runtime.giantJellies) {
     const top = j.top;
-    if (visible(top.y, 110)) out.push({ x: top.x, y: top.y + 10, r: 110, a: 0.75 });
+    const side = j.def.side ? 1 : 0;
+    if (visible(top.y, 110)) out.push({ x: top.x + 10 * side, y: top.y + 10 * (1 - side), r: 110, a: 0.75 });
   }
   for (const s of runtime.siphonophores) {
     s.nodes.forEach((n, i) => {
@@ -63,6 +64,13 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
       const wave = s.waveAge >= 0 ? Math.max(0, 1 - Math.abs(s.waveAge * 6 - (i - s.waveFrom))) : 0;
       out.push({ x: c.x, y: c.y, r: 34 + 50 * wave, a: 0.45 + 0.5 * wave });
     });
+  }
+  // Lure-fish shoals (plan 10): each fish's forehead lure is a tiny light (out after a flash).
+  for (const shoal of runtime.shoals) {
+    for (const f of shoal.fish) {
+      if (f.darkFor > 0 || !visible(f.shape.y, 30)) continue;
+      out.push({ x: f.shape.x + f.heading.x * 10, y: f.shape.y + f.heading.y * 10 - 4, r: 30, a: 0.85 });
+    }
   }
   const chase = runtime.chase;
   if (chase && chase.state === 'running' && chase.def.look === 'moray') {

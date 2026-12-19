@@ -3,8 +3,9 @@ import type { Playtest } from '../types';
 /**
  * Manual playtests of Level 2 (plan 09: section 1 — the Abyss, section 2 — the wreck): Playground →
  * "Lista testów" → Poziom 2. New entries go on top of their category. Written in Polish: the tester
- * plays in Polish. `startCheckpoint`: 0 = start, 1 = przycumowany kontener (Otchłań), 2 = zęzy
- * wraku, 3 = rozwidlenie, 4 = pokład załogi, 5 = klatka schodowa, 6 = mostek, 7 = pokład główny.
+ * plays in Polish. `startCheckpoint`: 0 = start, 1 = ogród meduz (przed ławicą), 2 = dno komina,
+ * 3 = podwodna rzeka (bokiem), 4 = zęzy wraku, 5 = rozwidlenie, 6 = pokład załogi, 7 = klatka
+ * schodowa, 8 = mostek, 9 = pokład główny.
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
@@ -16,10 +17,10 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     startLabel: 'Wyjście z rury odpływowej stacji (początek poziomu)',
     steps: [
       'Zacznij od początku. Pod Tobą zatrzaśnie się zawór stacji i zrobi się naprawdę ciemno.',
-      'Otchłań: wspinaj się po pływających kontenerach, wielkich meduzach i świecącej „żywej drabinie”. Ścian nie ma.',
+      'Otchłań: kontenery i wielkie meduzy, potem ławica ryb z lampkami, wysoki komin skalny, podwodna rzeka (świat kładzie się na bok) i świecąca „żywa drabina”.',
       'Wrak: od zęz w górę, przez maszynownię, do rozwidlenia z trzema drogami. Drzwi po lewej są zamknięte — trzeba je otworzyć kołem na dole ładowni (dziura po prawej).',
       'Za drzwiami pojawi się murena i zacznie walić w kadłub. Uciekaj w górę przez mesę, klatkę schodową, korytarz z grodziami, kajuty i mostek aż na pokład.',
-      'Na pokładzie jedyna droga to maszt. Klawisz L wyłącza i włącza ciemność (do porównania). Klawisz 5 przenosi na pokład główny.',
+      'Na pokładzie jedyna droga to maszt. Klawisz L wyłącza i włącza ciemność (do porównania).',
     ],
     check: [
       'Czy w ciemności da się zaplanować skok (poświata Oktusia, błysk atramentu, obrysy krawędzi po błysku)?',
@@ -31,12 +32,74 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     report: 'Które miejsce było najfajniejsze, a które nudne lub niesprawiedliwe? Czy było za ciemno albo wciąż za jasno?',
   },
   {
+    id: 'level2-river',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Podwodna rzeka: świat na boku, meduzy w górę i w dół, pękające półki',
+    startSection: 0,
+    startCheckpoint: 3,
+    startLabel: 'Półka u wejścia do podwodnej rzeki',
+    steps: [
+      'Najlepiej na telefonie. Trzymany pionowo pokaże „Obróć telefon poziomo” — obróć go w prawo (zgodnie z ruchem wskazówek zegara). Na komputerze zwęź lub poszerz okno: w szerokim oknie widok sam się obraca.',
+      'Teraz „dół” jest w stronę dna rzeki, a droga prowadzi w prawo. Skacz po meduzach, które jeżdżą w górę i w dół — ląduj na kapeluszu, nie na czułkach.',
+      'Między meduzami są cienkie półki — pękają chwilę po wylądowaniu, więc od razu skacz dalej.',
+      'Spróbuj też celowo spaść na dno rzeki.',
+      'Na końcu jest wysoka półka: gdy jej dotkniesz, świat wraca do pionu.',
+      'Dodatkowo zacznij od wcześniejszego punktu (komin) i dojdź do rzeki, żeby zobaczyć scenkę wejścia: trzęsienie, prąd porywa Oktusia i świat przechyla się na bok.',
+    ],
+    check: [
+      'Czy po obróceniu telefonu sterowanie procą jest naturalne (ciągniesz w dół-lewo, lecisz w górę-prawo)?',
+      'Czy scenka wejścia jest czytelna — czy czujesz, że porwał Cię prąd?',
+      'Czy po spadnięciu na dno wracasz na ostatni chwyt (na Łatwym bez utraty serca)?',
+      'Czy po powrocie z punktu kontrolnego za rzeką świat jest z powrotem w pionie?',
+    ],
+    report: 'Czy granie bokiem jest fajne, czy męczące? Czy napis „Obróć telefon” jest za duży, za mały, za długo? Czy meduzy jeżdżą za szybko?',
+  },
+  {
+    id: 'level2-chimney',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Komin skalny: trudne skoki w górę, upadek na samo dno',
+    startSection: 0,
+    startCheckpoint: 2,
+    startLabel: 'Dno wąskiego komina skalnego',
+    steps: [
+      'Wspinaj się po małych występach na zmianę po lewej i prawej ścianie komina. Wąskie, trzeba celować.',
+      'Spadnij celowo z wysoka.',
+    ],
+    check: [
+      'Czy upadek z góry naprawdę zrzuca na samo dno komina (bez ratunku na ostatnim chwycie)?',
+      'Czy da się przejść komin bez szczęścia, samą precyzją?',
+    ],
+    report: 'Czy komin jest trudny, ale do przejścia, czy frustrujący? Ile razy spadłeś?',
+  },
+  {
+    id: 'level2-shoal',
+    kind: 'feature',
+    added: '2026-12-19',
+    title: 'Ławica ryb głębinowych: lampki na czołach',
+    startSection: 0,
+    startCheckpoint: 1,
+    startLabel: 'Skała w ogrodzie meduz, przed ławicą',
+    steps: [
+      'Nad Tobą krążą małe złote światełka — to lampki na czołach ryb głębinowych. W ich świetle widać zęby. Dotknięcie ryby rani.',
+      'Skacz w górę po skalnych iglicach. Każdy strzał błyska atramentem: ryby w pobliżu rozpierzchają się i na kilka sekund gasną.',
+      'Wykorzystaj to: błyśnij, a potem przeskocz, zanim wrócą.',
+    ],
+    check: [
+      'Czy widać, że lampki są przyczepione do ryb (a nie są to zwykłe światełka)?',
+      'Czy rozpraszanie błyskiem działa pewnie?',
+      'Czy ława jest groźna, ale nie zabija niesprawiedliwie?',
+    ],
+    report: 'Czy ryb jest za dużo, za mało? Czy krążą za szybko?',
+  },
+  {
     id: 'level2-mast-finale',
     kind: 'feature',
     added: '2026-12-19',
     title: 'Pokład główny: maszt się przewraca',
     startSection: 0,
-    startCheckpoint: 7,
+    startCheckpoint: 9,
     startLabel: 'Pokład główny (ostatni punkt kontrolny)',
     steps: [
       'Wspinaj się po maszcie (drąg i poprzeczki). Mniej więcej w połowie murena owinie się wokół jego podstawy.',
@@ -57,7 +120,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     added: '2026-12-19',
     title: 'Murena i walący się wrak: mesa, schody, grodzie, kajuty, okna mostka',
     startSection: 0,
-    startCheckpoint: 4,
+    startCheckpoint: 6,
     startLabel: 'Pokład załogi, tuż za drzwiami grodzi',
     steps: [
       'Wejdź trochę wyżej — kamera pokaże bulaje po prawej, za którymi przesuwa się oko mureny.',
@@ -80,7 +143,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     added: '2026-12-19',
     title: 'Rozwidlenie: zamknięte drzwi, kajuta kapitana i dolna ładownia',
     startSection: 0,
-    startCheckpoint: 3,
+    startCheckpoint: 5,
     startLabel: 'Rozwidlenie na pokładzie B',
     steps: [
       'Po lewej drabinka prowadzi do zamkniętych drzwi grodzi. Na środku, przez mały bulaj w podłodze kajuty, wejdziesz do kajuty kapitana (ślepa uliczka). Po prawej jest dziura w podłodze.',
@@ -101,14 +164,13 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     id: 'level2-abyss',
     kind: 'feature',
     added: '2026-12-19',
-    title: 'Otchłań: kontenery, wielkie meduzy, ławice, żywa drabina',
+    title: 'Otchłań (początek): kontenery i wielkie meduzy',
     startSection: 0,
     startLabel: 'Początek poziomu (rura odpływowa stacji)',
     steps: [
       'Wystrzel się na pierwszy kontener — gdy na nim siedzisz, powoli tonie.',
       'Wielkie meduzy: kapelusz trzyma i uzupełnia atrament, czułki pod spodem parzą. Meduzy kołyszą się w górę i w dół.',
-      'Świecące ławice rybek gasną, gdy błyśniesz obok atramentem. Złote światełka to przynęty żabnic — omijaj je.',
-      'Na górze złap się żywej drabiny (świecące węzły) — po dotyku w górę przebiega fala światła. Wyżej na chwilę gasną wszystkie światła, a w oddali coś błyska.',
+      'Świecące ławice małych rybek gasną, gdy błyśniesz obok atramentem.',
       'Spróbuj celowo spaść daleko w dół.',
     ],
     check: [
@@ -116,7 +178,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
       'Czy po spadnięciu wracasz na ostatni chwyt i tracisz jedno serce (na Łatwym nie)?',
       'Czy bez ścian nie da się „oszukać” drogi, idąc bokiem?',
     ],
-    report: 'Czy odległości między meduzami są dobre? Czy fala światła na drabinie pokazuje drogę?',
+    report: 'Czy odległości między meduzami są dobre?',
   },
   {
     id: 'level2-dark-isopod',
@@ -124,7 +186,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     added: '2026-12-19',
     title: 'Ciemność, obrysy po błysku i nadepnięcie równonoga',
     startSection: 0,
-    startCheckpoint: 2,
+    startCheckpoint: 4,
     startLabel: 'Zęzy wraku (pierwszy punkt kontrolny we wraku)',
     steps: [
       'Strzel się gdziekolwiek: błysk atramentu na chwilę rozświetla okolicę, a potem krawędzie półek świecą jeszcze przez kilka sekund.',
