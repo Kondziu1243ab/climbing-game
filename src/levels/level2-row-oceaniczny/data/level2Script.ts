@@ -114,7 +114,6 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'gravity', side: true, drop: true, at: 0.5 },
       { type: 'door', id: 'river-gate-0', open: true, at: 1.2 },
       { type: 'door', id: 'river-gate-1', open: true, at: 1.2 },
-      { type: 'door', id: 'river-gate-edge', open: true, at: 1.2 },
       { type: 'shake', amount: 5, at: 1.2 },
       // Safety: the shelf is a short fall away, but never leave the controls locked.
       { type: 'controls', locked: false, at: 4 },

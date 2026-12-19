@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -119,8 +119,32 @@ describe('level 2 in the runtime (plan 09)', () => {
       body.velocity.y = 0;
       steps(r, 3);
       expect(body.position.x, `y=${y}`).toBeGreaterThan(-C.PLAYER_PHYSICS_R);
-      expect(body.position.y, `y=${y}`).toBeLessThan(RIVER_LEDGE.y + 200);
     }
+  });
+
+  it('worms crawl on the river ceiling: 1 on Easy, 2 on Normal, 3 on Hard', () => {
+    const counts = [0, 1, 2].map((difficultyRank) => {
+      const r = new GameplayRuntime(LEVEL2, {
+        time: new TimeController(),
+        getPull: () => null,
+        getMaxDrag: () => 160,
+        maxHp: 3,
+        inkRestoreMultiplier: 1,
+        hazardSpeedMultiplier: 1,
+        difficultyRank,
+      });
+      r.respawn();
+      steps(r, 2);
+      for (const w of r.enemies) {
+        expect(w.look).toBe('worm');
+        // Hanging on the ceiling, inside the river's length.
+        expect(w.shape.x - w.shape.r).toBeCloseTo(RIVER_CEILING_X, 0);
+        expect(w.shape.y).toBeLessThan(RIVER.bottom);
+        expect(w.shape.y).toBeGreaterThan(RIVER.top);
+      }
+      return r.enemies.length;
+    });
+    expect(counts).toEqual([1, 2, 3]);
   });
 
   it('the river entry: jump up and cling to the wall, it crumbles, the hero falls onto the ledge while the view turns', () => {

@@ -107,6 +107,8 @@ export interface RuntimeOptions {
   maxHp: number;
   inkRestoreMultiplier: number;
   hazardSpeedMultiplier: number;
+  /** Difficulty as a rank (0 easy, 1 normal, 2 hard; default normal): enemies with a `minDifficulty` above it are left out. */
+  difficultyRank?: number;
   /** Chase speed (× base); default: derived from `hazardSpeedMultiplier` (`chaseDifficultyFactor`). */
   chaseSpeedMultiplier?: number;
   /** Delay between a failure and the restart. */
@@ -539,8 +541,10 @@ export class GameplayRuntime {
       }
     }
 
+    const rank = this.options.difficultyRank ?? 1;
     level.enemies.forEach((def, i) => {
-      const enemy = new PatrolEnemy(`enemy-${i}`, def.path, def.radius);
+      if ((def.minDifficulty ?? 0) > rank) return;
+      const enemy = new PatrolEnemy(`enemy-${i}`, def.path, def.radius, def.look);
       this.enemies.push(enemy);
       this.physics.addCollider(enemy.collider);
     });

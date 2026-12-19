@@ -19,7 +19,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     steps: [
       'Wejdź na górę komina aż do półki, przy której ekran ma się obracać (nad nią jest zepsuta ściana).',
       'Zanim cokolwiek się obróci, skacz i pływaj mocno w LEWO, nad szczytem komina i obok półki, w różnych wysokościach.',
-      'Dokończ wejście do rzeki (przyklej się do ściany nad półką, ekran się obróci) i sprawdź, że po obrocie nic się nie zmieniło: spadasz na półkę, a lewa krawędź nie przeszkadza w pływaniu w górę ekranu.',
+      'Dokończ wejście do rzeki (przyklej się do ściany nad półką, ekran się obróci) i sprawdź, że po obrocie nic się nie zmieniło: spadasz na półkę, a sufit rzeki jest nad Tobą.',
     ],
     check: [
       'Oktuś nie wylatuje poza lewą krawędź ekranu: zatrzymuje się na niewidocznej, śliskiej ścianie.',
@@ -127,7 +127,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
       'Przejdź rzekę na boku od początku do końca. Jest prawie dwa razy dłuższa niż była, a im wyżej, tym meduzy pływają szybciej i szerzej.',
       'Przyjrzyj się meduzom w rzece (grafika Docelowa): są turkusowe, szkliste, z połyskiem, kroplami śluzu i kolcami wzdłuż całego spodu — mają wyglądać inaczej niż fioletowe meduzy z początku etapu (te nie zsuwają i nie parzą całym spodem). W Basic też mają inny kolor.',
       'Spadnij celowo na dno rzeki z dowolnie wysokiego miejsca: Oktuś ma wrócić na sam POCZĄTEK rzeki (półka, od której zaczynasz), a nie na ostatni chwyt, i stracić jedno serce (na Łatwym bez straty).',
-      'Poleć w rzece wysoko w górę ekranu: nie ma już sufitu. Gdy Oktuś zbliży się do górnej krawędzi, kamera sama podjeżdża w górę i nie ma twardej skały. Przy celowaniu w górę kamera lekko wyprzedza. Dalekiej ściany z lewej (daleko w górze) nie da się dosięgnąć w normalnym graniu, a płyty zamykające rzekę sięgają do niej, więc nie da się ich obejść górą.',
+      'Poleć w rzece wysoko w górę ekranu: sufit (skała) jest z powrotem i po nim chodzą robaki. Na Łatwym jest 1, na Normalnym 2, na Trudnym 3 (zmień poziom trudności w menu). Dotknięcie robaka rani. Sprawdź, że chodzą tam i z powrotem po całej długości sufitu, a w grafice Basic i Docelowej widać je jako pomarańczowe, segmentowane robaki.',
       'Wyląduj na meduzie: kapelusz meduzy w rzece NIE odnawia już atramentu (pasek atramentu ma się nie napełniać po lądowaniu).',
       'Spróbuj uderzyć w wielką meduzę od spodu (od strony macek, w dowolnym miejscu pod kapeluszem) — za każdym razem tracisz serce.',
       'Wyląduj na kapeluszu: Oktuś powoli zsuwa się w stronę bliższego brzegu kapelusza (w lewo albo w prawo na ekranie) i spada, jeśli nie skoczysz dalej. Im bliżej brzegu wylądujesz, tym szybciej się zsuwa.',

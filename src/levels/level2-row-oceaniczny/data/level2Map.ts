@@ -6,6 +6,7 @@ import type {
   DecalDef,
   DepthStop,
   DoorDef,
+  EnemyDef,
   FallingRockDef,
   GiantJellyDef,
   IsopodDef,
@@ -227,11 +228,10 @@ export const CHIMNEY_TIP_Y = 840 + RIVER_EXTRA;
 export const RIVER_LEDGE = rect(110, -380 + RIVER_EXTRA, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380 + RIVER_EXTRA, top: -2300, floorX: 430 };
-/**
- * The river has no ceiling: above (−X) the water is open and the camera follows the hero up. Only a
- * far wall keeps them from drifting away; every plate across the river reaches all the way to it.
- */
-export const RIVER_LEFT = -700;
+/** The left edge of the river: every plate across it starts here, the slick rock ceiling (−X) is right behind it. */
+export const RIVER_LEFT = -40;
+/** The ceiling's underside (world X): worms crawl along it. */
+export const RIVER_CEILING_X = 20;
 export const RIVER_GATE_WALL = rect(125, RIVER.bottom - 240, 100, 24);
 /** The rest of the ceiling over the ledge: solid and slick, so the hero can only cling above the ledge. */
 export const RIVER_GATE_SIDES = [rect(RIVER_LEFT, RIVER.bottom - 240, 125 - RIVER_LEFT, 24), rect(225, RIVER.bottom - 240, 225, 24)];
@@ -302,7 +302,7 @@ export const SILENCE_Y = -2700;
   // bobbing up and down, shelves that crack under the hero. ---
   solids.push({ shape: RIVER_LEDGE, surface: 'SAFE_STICKY' });
   // Ceiling (−X, slick rock) and floor (+X, slick silt) of the river bed.
-  solids.push(G(RIVER_LEFT - 40, RIVER.top, 40, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
+  solids.push(G(RIVER_LEFT, RIVER.top, RIVER_CEILING_X - RIVER_LEFT, RIVER.bottom + 80 - RIVER.top), G(RIVER.floorX, RIVER.top, W + 40 - RIVER.floorX, RIVER.bottom - RIVER.top + 80));
   solids.push({ shape: RIVER_EXIT_SHELF, surface: 'SAFE_STICKY' });
   // The way in: a rotten wall across the whole way, above the ledge. Jump up, cling to it and it gives way; the hero drops back onto the ledge.
   crumbles.push({ id: 'river-gate-wall', shape: RIVER_GATE_WALL, holdS: 0.9, goneAbove: RIVER_LEDGE.y });
@@ -664,6 +664,25 @@ const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 
 const onTop = (x: number, top: number): Vec2 => ({ x, y: top - R });
 
+/**
+ * Worms on the river's ceiling (−X): one on Easy, two on Normal, three on Hard. They crawl back and forth
+ * along the rock, so whoever flies up out of the jellies' reach brushes against them. (Spaced along the
+ * river: the middle one is always there, the next ones add to it.)
+ */
+export const WORM_R = 26;
+const WORM_X = RIVER_CEILING_X + WORM_R;
+const worm = (from: number, to: number, speed: number, minDifficulty: 0 | 1 | 2): EnemyDef => ({
+  path: { kind: 'line', from: { x: WORM_X, y: from }, to: { x: WORM_X, y: to }, speed },
+  radius: WORM_R,
+  look: 'worm',
+  minDifficulty,
+});
+const riverWorms: EnemyDef[] = [
+  worm(RIVER.bottom - 650, RIVER.bottom - 1350, 85, 0),
+  worm(RIVER.bottom - 100, RIVER.bottom - 600, 100, 1),
+  worm(RIVER.bottom - 1500, RIVER.bottom - 2150, 115, 2),
+];
+
 const checkpoints: CheckpointDef[] = [
   { id: 'start', spawn: sections[0].spawn, spawnNormal: UP, activateY: ABYSS_START },
   { id: 'cp-shoal', spawn: onTop(330, GARDEN_ROCK.y), spawnNormal: UP, activateY: GARDEN_ROCK.y },
@@ -687,10 +706,6 @@ export const RIVER_SEAL = rect(RIVER_LEFT, RIVER.bottom + 6, 490 - RIVER_LEFT, 2
 // The way in is shut by rock plates over the ledge (the middle one crumbles); they break once the world is
 // on its side. The landing shelf grows beside the ledge at that moment.
 RIVER_GATE_SIDES.forEach((shape, i) => doors.push({ id: `river-gate-${i}`, shape, surface: 'NON_STICKY', style: 'slide' }));
-// Until the world turns, the left edge of the channel is shut here too: the hero must not drift out of the
-// screen to the left of the ledge (nothing there would catch them). It opens with the plates above the ledge.
-export const RIVER_GATE_EDGE = rect(-40, RIVER.bottom - 240, 40, 240 + 80);
-doors.push({ id: 'river-gate-edge', shape: RIVER_GATE_EDGE, surface: 'NON_STICKY', style: 'slide' });
 doors.push({ id: 'river-shelf', shape: RIVER_START_SHELF, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
 // The river's far end is walled off (a rock plate) until the world has turned back upright, so the
@@ -723,7 +738,7 @@ export const LEVEL2_MAP: LevelDef = {
   solids,
   doors,
   zones: [],
-  enemies: [],
+  enemies: riverWorms,
   pulsing: [],
   shrimps,
   breakables,
