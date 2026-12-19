@@ -412,7 +412,10 @@ export class GameplayRuntime {
     for (const glass of this.breakables) glass.reset();
     for (const hook of this.hooks) hook.reset();
     for (const valve of this.valves) valve.reset();
-    for (const floor of this.crumbles) floor.reset();
+    for (const floor of this.crumbles) {
+      floor.reset();
+      if (floor.def.goneAbove !== undefined && point.spawn.y <= floor.def.goneAbove) floor.collapse();
+    }
     for (const j of this.giantJellies) j.reset();
     for (const c of this.crates) c.reset();
     for (const s of this.siphonophores) s.reset();
@@ -798,6 +801,7 @@ export class GameplayRuntime {
       }
       if (!floor.update(dt)) continue;
       this.events.crumbleFell?.(floor);
+      this.script?.signal(`crumble:${floor.collider.id}`);
       if (this.attachedCollider === floor.collider) {
         body.state = 'SWIMMING';
         body.canAttach = false;
