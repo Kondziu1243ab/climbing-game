@@ -1,0 +1,183 @@
+import { BLEND_MODES, Container, Sprite, type Texture } from 'pixi.js';
+import type { TextureFactory } from '../../../art/TextureFactory';
+import type { GameplayRuntime } from '../../../game/GameplayRuntime';
+import { blinkLevel } from '../../../game/light/LightField';
+import { inBand, type WorldBand } from '../../../render/looks/worldBand';
+import { trenchBackdropTextures } from '../art/backdropTextures';
+import { LEVEL2_ZONES } from '../data/level2Look';
+import { WRECK_ART } from '../art/trenchPalette';
+import { wreckTextures, type WreckTextures } from '../art/wreckTextures';
+
+const ADD = 'add' as BLEND_MODES;
+const LINK_STEP = 11;
+/** Wreck lamps only: lights below the wreck's keel belong to the Abyss and have no fixture. */
+const WRECK_BOTTOM = LEVEL2_ZONES.find((z) => z.id === 'wreck')!.bottom;
+
+interface HookItem {
+  links: Sprite[];
+  ring: Sprite;
+  glow: Sprite;
+}
+
+/**
+ * Art look of the wreck's moving parts (plan 10 §3.7, Etap F): emergency lamps (they blink, and all
+ * of them flicker while the moray rumbles), crane hooks on chains, valve wheels with a work lamp,
+ * isopods and the captain's log. Sprites only; drawn over the darkness like the greybox view.
+ * Bulkheads and the mast keep the greybox until their own stages.
+ */
+export class WreckArtView {
+  public readonly container = new Container({ label: 'wreck-art' });
+  private readonly tex: WreckTextures;
+  private readonly soft: Texture;
+  private readonly lamps: { shade: Sprite; glow: Sprite }[] = [];
+  private readonly hooks: HookItem[] = [];
+  private readonly valves: { wheel: Sprite; glow: Sprite }[] = [];
+  private readonly isopods: { body: Sprite; ball: Sprite; ring: Sprite }[] = [];
+  private readonly books: { book: Sprite; glow: Sprite }[] = [];
+  private elapsed = 0;
+
+  constructor(
+    private readonly runtime: GameplayRuntime,
+    textures: TextureFactory,
+  ) {
+    this.tex = wreckTextures(textures);
+    this.soft = trenchBackdropTextures(textures).soft;
+    const r = runtime;
+    for (const l of r.level.lights ?? []) {
+      // Only wreck lamps get a fixture (the lights of the Abyss, crystals and embers have their own look).
+      const glow = this.glow(WRECK_ART.lamp, l.r / 60);
+      const shade = new Sprite({ texture: this.tex.lamp, tint: 0xffffff, visible: false });
+      shade.anchor.set(0.5, 0.5);
+      this.container.addChild(glow, shade);
+      this.lamps.push({ shade, glow });
+    }
+    for (const h of r.hooks) {
+      const n = Math.ceil(h.def.length / LINK_STEP) + 2;
+      const links = Array.from({ length: n }, () => this.sprite(this.tex.link));
+      const glow = this.glow(WRECK_ART.hookGrip, 0.6);
+      const ring = this.sprite(this.tex.hook);
+      this.hooks.push({ links, ring, glow });
+    }
+    for (const _ of r.valves) this.valves.push({ wheel: this.sprite(this.tex.wheel), glow: this.glow(WRECK_ART.bookGlow, 0.9) });
+    for (const _ of r.trench?.isopods ?? []) {
+      const ring = this.glow(WRECK_ART.isoLegs, 0.8);
+      this.isopods.push({ body: this.sprite(this.tex.isopod), ball: this.sprite(this.tex.ball), ring });
+    }
+    for (const _ of r.level.secrets ?? []) {
+      const glow = this.glow(WRECK_ART.bookGlow, 0.8);
+      this.books.push({ glow, book: this.sprite(this.tex.book) });
+    }
+  }
+
+  private sprite(t: Texture): Sprite {
+    const s = new Sprite({ texture: t, visible: false });
+    this.container.addChild(s);
+    return s;
+  }
+
+  private glow(tint: number, size: number): Sprite {
+    const s = new Sprite({ texture: this.soft, anchor: 0.5, tint, blendMode: ADD, visible: false });
+    s.scale.set(size);
+    this.container.addChild(s);
+    return s;
+  }
+
+  public reset(): void {
+    this.elapsed = 0;
+  }
+
+  public update(dt: number, band: WorldBand, reduced: boolean): void {
+    this.elapsed += dt;
+    const r = this.runtime;
+    const time = r.trench?.time ?? this.elapsed;
+    const rumble = r.quakes?.rumble ?? 0;
+    (r.level.lights ?? []).forEach((l, i) => {
+      const it = this.lamps[i];
+      const visible = l.y <= WRECK_BOTTOM && inBand(band, l.y - l.r, l.y + l.r) && (l.strength ?? 1) >= 0.5 && l.r <= 220;
+      it.shade.visible = visible;
+      it.glow.visible = visible;
+      if (!visible) return;
+      let level = l.blink && !reduced ? blinkLevel(time, i) : 1;
+      if (rumble > 0.05 && !reduced) level *= 0.55 + 0.45 * Math.abs(Math.sin(this.elapsed * 23 + i * 2.1));
+      it.shade.position.set(l.x, l.y);
+      it.shade.tint = level > 0.6 ? WRECK_ART.lamp : WRECK_ART.lampShade;
+      it.glow.position.set(l.x, l.y + 6);
+      it.glow.alpha = 0.35 * level;
+    });
+    r.hooks.forEach((h, i) => this.updateHook(this.hooks[i], h, band));
+    r.valves.forEach((v, i) => this.updateValve(this.valves[i], v, band));
+    (r.trench?.isopods ?? []).forEach((iso, i) => this.updateIsopod(this.isopods[i], iso, band));
+    (r.level.secrets ?? []).forEach((s, i) => {
+      const it = this.books[i];
+      const show = !r.secretsFound.has(s.id) && inBand(band, s.y - 20, s.y + 20);
+      it.book.visible = it.glow.visible = show;
+      if (!show) return;
+      it.book.position.set(s.x, s.y);
+      it.glow.position.set(s.x, s.y);
+      it.glow.alpha = 0.3 + 0.2 * Math.sin(this.elapsed * 3);
+    });
+  }
+
+  private updateHook(it: HookItem, hook: GameplayRuntime['hooks'][number], band: WorldBand): void {
+    const { x: px, y: py } = hook.def.pivot;
+    const { x, y } = hook.shape;
+    const visible = inBand(band, py - 20, y + 40);
+    it.ring.visible = visible;
+    it.links.forEach((l) => (l.visible = false));
+    it.glow.visible = false;
+    if (!visible) return;
+    const len = Math.hypot(x - px, y - py) || 1;
+    const ux = (x - px) / len;
+    const uy = (y - py) / len;
+    const rot = Math.atan2(uy, ux) - Math.PI / 2;
+    for (let k = 0, d = 6; d < len - 10 && k < it.links.length; d += LINK_STEP, k++) {
+      const l = it.links[k];
+      l.visible = true;
+      l.position.set(px + ux * d, py + uy * d);
+      l.rotation = rot + (k % 2 ? Math.PI / 2 : 0);
+    }
+    it.ring.position.set(x, y);
+    it.ring.rotation = rot;
+    const held = this.runtime.attachedTo === hook.collider;
+    it.ring.tint = held ? WRECK_ART.hookGrip : WRECK_ART.hook;
+    it.glow.visible = held;
+    it.glow.position.set(x, y);
+    it.glow.alpha = 0.7;
+  }
+
+  private updateValve(it: { wheel: Sprite; glow: Sprite }, v: GameplayRuntime['valves'][number], band: WorldBand): void {
+    const visible = inBand(band, v.shape.y - 30, v.shape.y + 30);
+    it.wheel.visible = visible;
+    it.glow.visible = visible && !v.opened;
+    if (!visible) return;
+    it.wheel.position.set(v.shape.x, v.shape.y);
+    it.wheel.rotation = v.progress * Math.PI * 2.5;
+    it.wheel.tint = v.opened ? WRECK_ART.valveDone : WRECK_ART.valve;
+    it.glow.position.set(v.shape.x, v.shape.y);
+    it.glow.alpha = 0.4 + 0.2 * Math.sin(this.elapsed * 3);
+  }
+
+  private updateIsopod(it: { body: Sprite; ball: Sprite; ring: Sprite }, iso: NonNullable<GameplayRuntime['trench']>['isopods'][number], band: WorldBand): void {
+    const visible = inBand(band, iso.shape.y - 30, iso.shape.y + 30);
+    const crawl = iso.state === 'crawl';
+    it.body.visible = visible && crawl;
+    it.ball.visible = visible && !crawl;
+    it.ring.visible = visible && iso.state === 'waking';
+    if (!visible) return;
+    const { x, y } = iso.shape;
+    if (crawl) {
+      it.body.position.set(x, y);
+      it.body.rotation = Math.atan2(iso.up.x, -iso.up.y);
+      it.body.scale.set(iso.heading, 1 + Math.sin(this.elapsed * 14) * 0.03);
+    } else {
+      const twitch = iso.state === 'waking' ? Math.sin(this.elapsed * 40) * 2 * iso.wakeProgress : 0;
+      it.ball.position.set(x + twitch, y);
+      it.ring.position.set(x, y);
+      it.ring.alpha = 0.3 + 0.5 * iso.wakeProgress;
+    }
+  }
+
+  public destroy(): void {
+    this.container.destroy({ children: true });
+  }
+}

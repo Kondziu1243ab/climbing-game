@@ -117,3 +117,23 @@ export const ABYSS_ART = {
   lure: LIGHT_CODE.lure,
   school: 0xffe9a8,
 } as const;
+
+/** Body colours of the wreck's moving parts (plan 10 §3.7, Etap F). Glows come from `LIGHT_CODE`. */
+export const WRECK_ART = {
+  steel: 0x8b9bb0,
+  steelDark: 0x2d3846,
+  hook: 0xd6dee8,
+  hookGrip: LIGHT_CODE.safe,
+  valve: 0xc2410c,
+  valveRim: 0xfdba74,
+  valveDone: 0x4ade80,
+  lamp: 0xe8b84b,
+  lampShade: 0x3b4d54,
+  isoShell: 0x8a7a9c,
+  isoEdge: 0x3a2d4a,
+  isoLegs: LIGHT_CODE.sting,
+  isoEye: LIGHT_CODE.alarm,
+  book: 0x92400e,
+  bookPages: 0xfef3c7,
+  bookGlow: LIGHT_CODE.goal,
+} as const;

@@ -2,6 +2,7 @@ import { lightTextures } from '../../art/lightTextures';
 import type { TextureFactory } from '../../art/TextureFactory';
 import { uiTextures } from '../../art/uiTextures';
 import { abyssTextures } from './art/abyssTextures';
+import { wreckTextures } from './art/wreckTextures';
 import { trenchBackdropTextures, trenchGradientTexture } from './art/backdropTextures';
 
 /**
@@ -12,6 +13,7 @@ import { trenchBackdropTextures, trenchGradientTexture } from './art/backdropTex
 export const LEVEL2_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknown)[] = [
   trenchBackdropTextures,
   abyssTextures,
+  wreckTextures,
   trenchGradientTexture,
   lightTextures,
   uiTextures,
