@@ -449,13 +449,6 @@ export class GameplayRuntime {
         this.applyScript({ type: 'door', id: valve.def.door, open: true }, true);
       }
     } else this.latchedValves.clear();
-    // Back at a wheel's own checkpoint: what the wheel sets off (the lift) starts again.
-    for (const valve of this.valves) {
-      const cp = valve.def.checkpoint;
-      if (cp && this.latchedValves.has(valve.def.id) && cp.spawn.x === point.spawn.x && cp.spawn.y === point.spawn.y) {
-        this.script?.signal(`valve:${valve.def.id}`);
-      }
-    }
     this.attachedCollider = this.platformUnder(point.spawn);
     // The hold under the spawn (also static): a fall into the abyss brings the hero back to it.
     if (!this.attachedCollider) {
@@ -1176,9 +1169,6 @@ export class GameplayRuntime {
     this.latchedValves.add(valve.def.id);
     this.events.valveOpened?.(valve);
     this.script?.signal(`valve:${valve.def.id}`);
-    // The way back up is open: dying from here on brings the hero back to the wheel, not above the hole.
-    const cp = valve.def.checkpoint;
-    if (cp) this.checkpoints.setCustom({ spawn: { ...cp.spawn }, spawnNormal: { ...cp.normal } });
   }
 
   /** After a restart above a hatch, its valve counts as turned and the hatch stays open. */

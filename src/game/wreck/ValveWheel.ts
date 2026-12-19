@@ -1,5 +1,5 @@
 import { TRENCH_CONSTANTS as T } from '../hazards/trenchConstants';
-import type { CircleShape, Collider, Vec2 } from '../../physics/types';
+import type { CircleShape, Collider } from '../../physics/types';
 
 /**
  * A hatch valve wheel in the wreck (plan 08, Section 1): the hero sticks to it and the wheel
@@ -14,8 +14,6 @@ export interface ValveWheelDef {
   door: string;
   /** Seconds of holding on (default `VALVE_HOLD_S`). */
   holdS?: number;
-  /** Turning it sets a checkpoint here (so dying after the hatch is open does not send the hero back above it). */
-  checkpoint?: { spawn: Vec2; normal: Vec2 };
 }
 
 export class ValveWheel {
