@@ -33,6 +33,8 @@ export interface MovingPlatformDef {
    * is shot with ink); then it runs for ever, starting with a dwell at A. Never strands the player.
    */
   idle?: boolean;
+  /** Lift only: a quake striking near it starts the ride (plan 09: tables sliding in the mess). */
+  quake?: boolean;
 }
 
 /** A shuttle never stands still for less than this (the player must be able to land on it). */

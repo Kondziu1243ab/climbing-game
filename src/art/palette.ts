@@ -115,6 +115,8 @@ export const HERO_FX = {
   bubble: 0xbae6fd,
   /** Specular glints (bubbles, wet highlights). */
   glint: 0xffffff,
+  /** Level 2: edges an ink flash lit keep a faint glow for a while (plan 09 §1). */
+  flashMemory: 0x7dd3fc,
 } as const;
 
 export const UI_PALETTE = {

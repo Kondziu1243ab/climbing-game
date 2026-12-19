@@ -17,6 +17,9 @@ const ISOPOD = 0xb8a9c9;
 const ISOPOD_EDGE = 0x5b4b6e;
 const ISOPOD_LEGS = 0xff4d8d;
 const CURLED = 0x9ca3af;
+const BOOK = 0x92400e;
+const BOOK_PAGES = 0xfef3c7;
+const BOOK_GLOW = 0xfde68a;
 
 /** An arc as its own sub-path (a bare `arc` would join the previous point with a line). */
 function arcPath(g: Graphics, x: number, y: number, r: number, from: number, to: number): Graphics {
@@ -25,7 +28,7 @@ function arcPath(g: Graphics, x: number, y: number, r: number, from: number, to:
 
 /**
  * Greybox views of the wreck's moving parts (plan 08, section 1): swinging cargo hooks on chains,
- * hatch valve wheels (they turn while the hero hangs on them) and giant isopods (crawling = red
+ * hatch valve wheels (they turn while the hero hangs on them), the captain's log (a secret) and giant isopods (crawling = red
  * legs, they hurt; curled = a grey ball, safe but slippery). Drawn above the darkness: the hero
  * must always see what moves and what hurts.
  */
@@ -45,6 +48,18 @@ export class WreckGreyboxView {
     for (const hook of r.hooks) if (inBand(band, hook.def.pivot.y - 20, hook.shape.y + 30)) this.drawHook(g, hook);
     for (const valve of r.valves) if (inBand(band, valve.shape.y - 30, valve.shape.y + 30)) this.drawValve(g, valve);
     for (const iso of r.trench?.isopods ?? []) if (inBand(band, iso.shape.y - 30, iso.shape.y + 30)) this.drawIsopod(g, iso);
+    for (const secret of r.level.secrets ?? []) {
+      if (!r.secretsFound.has(secret.id) && inBand(band, secret.y - 20, secret.y + 20)) this.drawBook(g, secret.x, secret.y);
+    }
+  }
+
+  /** A secret (the captain's log): a small open book with a faint golden shimmer. */
+  private drawBook(g: Graphics, x: number, y: number): void {
+    const glow = 0.25 + 0.2 * Math.sin(this.elapsed * 3);
+    g.circle(x, y, 18).fill({ color: BOOK_GLOW, alpha: glow * 0.5 });
+    g.poly([x - 13, y - 6, x, y - 3, x + 13, y - 6, x + 13, y + 7, x, y + 10, x - 13, y + 7]).fill({ color: BOOK });
+    g.poly([x - 11, y - 4, x - 1, y - 1, x - 1, y + 7, x - 11, y + 5]).fill({ color: BOOK_PAGES });
+    g.poly([x + 11, y - 4, x + 1, y - 1, x + 1, y + 7, x + 11, y + 5]).fill({ color: BOOK_PAGES });
   }
 
   private drawHook(g: Graphics, hook: SwingHook): void {

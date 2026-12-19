@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { TimeController } from '../../../../engine/TimeController';
+import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
+import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y } from '../level2Map';
+import { FallingMast } from '../../../../game/wreck/FallingMast';
+import { LEVEL2 } from '../level2Script';
+
+function makeRuntime(fails: FailReason[] = [], abyssFallCostsHp = true) {
+  return new GameplayRuntime(LEVEL2, {
+    time: new TimeController(),
+    getPull: () => null,
+    getMaxDrag: () => 160,
+    maxHp: 3,
+    inkRestoreMultiplier: 1,
+    hazardSpeedMultiplier: 1,
+    abyssFallCostsHp,
+    failDelayS: 0.5,
+    events: { fail: (r) => fails.push(r) },
+  });
+}
+
+const steps = (r: GameplayRuntime, s: number) => {
+  for (let t = 0; t < s; t += C.FIXED_DT) r.fixedUpdate(C.FIXED_DT);
+};
+
+describe('level 2 in the runtime (plan 09)', () => {
+  it('every checkpoint spawns the hero safely (no fail in the first seconds)', () => {
+    LEVEL2.checkpoints.forEach((cp, i) => {
+      const fails: FailReason[] = [];
+      const rt = makeRuntime(fails);
+      rt.respawn();
+      rt.restartAtCheckpoint(i);
+      steps(rt, 2);
+      expect(fails, cp.id).toEqual([]);
+      expect(rt.player.hp, cp.id).toBe(3);
+    });
+  });
+
+  it('a restart past the moray keeps the quakes going; the start has none', () => {
+    const r = makeRuntime();
+    r.respawn();
+    expect(r.quakes?.phase).toBe('off');
+    const crew = LEVEL2.checkpoints.findIndex((c) => c.spawn.y < MORAY_EYE_Y);
+    r.restartAtCheckpoint(crew);
+    expect(r.quakes?.phase).not.toBe('off');
+    r.restartAtCheckpoint(0);
+    expect(r.quakes?.phase).toBe('off');
+  });
+
+  it("finds the captain's log when the hero reaches it", () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(LEVEL2.checkpoints.findIndex((c) => c.id === 'cp-junction'));
+    const body = r.player.body;
+    body.state = 'SWIMMING';
+    body.position.x = CAPTAIN_LOG.x;
+    body.position.y = CAPTAIN_LOG.y;
+    body.velocity.x = 0;
+    body.velocity.y = 0;
+    steps(r, 0.1);
+    expect(r.secretsFound.has('captain-log')).toBe(true);
+  });
+
+  it('a fall into the abyss puts the hero back on the last hold, for 1 HP (none on Easy)', () => {
+    for (const costs of [true, false]) {
+      const r = makeRuntime([], costs);
+      r.respawn();
+      const crate = r.crates[0];
+      const body = r.player.body;
+      // Cling to the top of the first container, then drop far below it.
+      body.state = 'SWIMMING';
+      body.canAttach = true;
+      body.position.x = crate.shape.x + crate.shape.w / 2;
+      body.position.y = crate.shape.y - C.PLAYER_PHYSICS_R - 6;
+      body.velocity.x = 0;
+      body.velocity.y = 150;
+      steps(r, 0.3);
+      expect(body.state).toBe('ATTACHED');
+      body.state = 'SWIMMING';
+      body.canAttach = false;
+      body.position.y += 700;
+      steps(r, 0.05);
+      expect(body.state).toBe('ATTACHED');
+      expect(Math.abs(body.position.y - (crate.shape.y - C.PLAYER_PHYSICS_R))).toBeLessThan(30);
+      expect(r.player.hp).toBe(costs ? 2 : 3);
+    }
+  });
+
+  it('the mast: the ledge is out of reach upright, in reach once it leans; the slide ends below the ledge', () => {
+    const mast = new FallingMast(LEVEL2.mast!);
+    const ledgeTop = { x: CANYON_LEDGE.x + CANYON_LEDGE.w, y: CANYON_LEDGE.y };
+    const reach = () =>
+      Math.min(...LEVEL2.mast!.yards.map((y) => Math.hypot(mast.point(y.at, -y.half).x - ledgeTop.x, mast.point(y.at, -y.half).y - ledgeTop.y)));
+    expect(reach()).toBeGreaterThan(270);
+    mast.start();
+    let struck = false;
+    for (let t = 0; t < 20 && !struck; t += C.FIXED_DT) struck = mast.update(C.FIXED_DT) === 'strike';
+    expect(struck).toBe(true);
+    expect(reach()).toBeLessThan(200);
+    for (let t = 0; t < 20 && mast.state !== 'gone'; t += C.FIXED_DT) mast.update(C.FIXED_DT);
+    expect(mast.tip.y).toBeGreaterThan(LEVEL2.mast!.safeY);
+  });
+});

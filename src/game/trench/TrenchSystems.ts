@@ -18,8 +18,10 @@ export interface InkFlash {
 export interface TrenchEvents {
   /** Ink stunned (or slowed) a creature near the shot. */
   stunned?(target: Anglerfish | Jellyfish): void;
-  /** Ink light made an isopod curl up. */
+  /** The hero landed on an isopod's back: it curled up. */
   curled?(isopod: Isopod): void;
+  /** An ink flash chased an isopod away. */
+  repelled?(isopod: Isopod): void;
 }
 
 /**
@@ -33,6 +35,10 @@ export class TrenchSystems {
   public readonly rocks: FallingRock[] = [];
   public readonly isopods: Isopod[] = [];
   public readonly flashes: InkFlash[] = [];
+  /** Lanternfish schools (the Abyss): light; `darkFor` > 0 while scared dark by a flash. */
+  public readonly schools: { x: number; y: number; r: number; darkFor: number }[] = [];
+  /** Recent flashes, kept for their after-glow on the edges they lit (`FLASH_MEMORY_S`). */
+  public readonly memories: InkFlash[] = [];
   /** Script-driven scale of the darkness (1 = as authored, 0 = clear water). */
   public darknessScale = 1;
   /** Script-driven scale of the hero's own light (the eyes adapting after the exit from the station). */
@@ -66,6 +72,7 @@ export class TrenchSystems {
       this.rocks.push(r);
       physics.addCollider(r.collider);
     });
+    for (const s of level.schools ?? []) this.schools.push({ x: s.x, y: s.y, r: s.r ?? 90, darkFor: 0 });
     (level.isopods ?? []).forEach((def, i) => {
       const iso = new Isopod(`isopod-${i}`, def, speedMultiplier);
       this.isopods.push(iso);
@@ -75,7 +82,7 @@ export class TrenchSystems {
 
   /** Whether the level has anything for this system to run. */
   public static wanted(level: LevelDef): boolean {
-    return !!(level.jellyfish?.length || level.anglers?.length || level.rocks?.length || level.isopods?.length || level.lights?.length || level.darkness?.length);
+    return !!(level.jellyfish?.length || level.anglers?.length || level.rocks?.length || level.isopods?.length || level.schools?.length || level.lights?.length || level.darkness?.length);
   }
 
   /** `worldDt` runs rocks and anglers (they carry the difficulty themselves), `hazardDt` the jellyfish. */
@@ -87,6 +94,9 @@ export class TrenchSystems {
     for (const iso of this.isopods) iso.update(worldDt);
     for (const f of this.flashes) f.age += worldDt;
     for (let i = this.flashes.length - 1; i >= 0; i--) if (this.flashes[i].age >= T.INK_FLASH_S) this.flashes.splice(i, 1);
+    for (const m of this.memories) m.age += worldDt;
+    for (const s of this.schools) s.darkFor = Math.max(0, s.darkFor - worldDt);
+    for (let i = this.memories.length - 1; i >= 0; i--) if (this.memories[i].age >= T.FLASH_MEMORY_S) this.memories.splice(i, 1);
     if (this.darknessRate !== 0) {
       this.darknessScale += this.darknessRate * worldDt;
       if ((this.darknessRate > 0 && this.darknessScale >= this.darknessTarget) || (this.darknessRate < 0 && this.darknessScale <= this.darknessTarget)) {
@@ -103,6 +113,8 @@ export class TrenchSystems {
   /** A shot left at `origin`: an ink flash that stuns the anglers and slows the jellyfish near it. */
   public onLaunch(origin: Vec2): void {
     this.flashes.push({ x: origin.x, y: origin.y, age: 0 });
+    this.memories.push({ x: origin.x, y: origin.y, age: 0 });
+    if (this.memories.length > 6) this.memories.shift();
     const r2 = T.INK_STUN_RADIUS * T.INK_STUN_RADIUS;
     const near = (p: Vec2) => (p.x - origin.x) ** 2 + (p.y - origin.y) ** 2 <= r2;
     for (const a of this.anglers) if (near(a.position) && a.stun()) this.events.stunned?.(a);
@@ -111,13 +123,38 @@ export class TrenchSystems {
       j.slow(T.INK_STUN_S);
       this.events.stunned?.(j);
     }
-    // Isopods are afraid of light: they react a little farther than the stun reaches.
+    // Lanternfish scatter from the flash and go dark for a while (sometimes it is better not to shine).
+    for (const s of this.schools) if ((s.x - origin.x) ** 2 + (s.y - origin.y) ** 2 <= (s.r + 60) ** 2) s.darkFor = T.SCHOOL_DARK_S;
+    // Isopods are afraid of light: they turn away from it and hurry off.
     const s2 = T.ISOPOD_SCARE_R * T.ISOPOD_SCARE_R;
     for (const iso of this.isopods) {
       const p = iso.position;
       if ((p.x - origin.x) ** 2 + (p.y - origin.y) ** 2 > s2) continue;
-      if (iso.scare()) this.events.curled?.(iso);
+      if (iso.repel(origin)) this.events.repelled?.(iso);
     }
+  }
+
+  /**
+   * The hero's body at `pos` moving at `vel` lands on a crawling isopod's back (from its `up` side,
+   * moving into it fast enough): the isopod curls up and the hero bounces off it. Returns the
+   * bounce velocity, or null when there was no stomp.
+   */
+  public tryStomp(pos: Vec2, vel: Vec2, bodyR: number): Vec2 | null {
+    for (const iso of this.isopods) {
+      if (iso.state !== 'crawl') continue;
+      const dx = pos.x - iso.shape.x;
+      const dy = pos.y - iso.shape.y;
+      const d = Math.hypot(dx, dy);
+      if (d > bodyR + iso.shape.r + 2 || d < 1e-3) continue;
+      const up = iso.up;
+      // On its back: the hero is on the side its back faces, and moving into it.
+      if ((dx * up.x + dy * up.y) / d < 0.45) continue;
+      if (-(vel.x * up.x + vel.y * up.y) < T.ISOPOD_STOMP_SPEED) continue;
+      iso.stomp();
+      this.events.curled?.(iso);
+      return { x: up.x * T.ISOPOD_STOMP_BOUNCE + vel.x * 0.3, y: up.y * T.ISOPOD_STOMP_BOUNCE + vel.y * 0.1 };
+    }
+    return null;
   }
 
   public reset(): void {
@@ -126,6 +163,8 @@ export class TrenchSystems {
     for (const r of this.rocks) r.reset();
     for (const iso of this.isopods) iso.reset();
     this.flashes.length = 0;
+    this.memories.length = 0;
+    for (const s of this.schools) s.darkFor = 0;
     this.darknessScale = 1;
     this.darknessTarget = 1;
     this.darknessRate = 0;

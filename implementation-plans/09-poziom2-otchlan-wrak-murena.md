@@ -1,6 +1,6 @@
 # Plan 09 — Poziom 2 po pierwszym playteście: Otchłań → Wrak → Murena
 
-> **Status:** propozycja do akceptacji (2026-12-19). Powstała po uwagach z pierwszego przejścia wraku (plan 08, §2.9).
+> **Status:** zaakceptowany 2026-12-19 (decyzje w §10); kroki 1–5 zrobione (greybox, §11), sekcja 3 czeka. Powstała po uwagach z pierwszego przejścia wraku (plan 08, §2.9).
 > **Zmienia plan [`08`](08-poziom2-przebudowa-trzy-sekcje.md):** kolejność sekcji, układ wraku, ciemność, równonogi. Opis Toni Otchłani (08 §3) i Legowiska Mureny (08 §4) zostaje, z poprawkami z §5 i §6 niżej. Plan oprawy Poziomu 2 przesuwa się na numer 10.
 > **Zakres głębokości bez zmian:** `2000 m → 1000 m`.
 
@@ -198,8 +198,20 @@ Punkty kontrolne: wejście na pokład A (przed scenką), klatka schodowa, mostek
 
 Po każdym kroku: `npm run typecheck`, `npm test`, wpisy w `playtests.ts` (feature w Basic + stage), merge do `main`. Boty przejezdności i testy end-to-end — po stronie użytkownika (jak ustalono przy planie 08).
 
-## 10. Decyzje do podjęcia (proste pytania)
+## 10. Decyzje (2026-12-19)
 
-1. **Kajuta kapitana:** czy dziennik ma być liczony jako „sekret” z gwiazdką na ekranie ukończenia (propozycja: tak), czy tylko ciekawostka?
-2. **Maszt:** zrzut z masztu kosztuje 1 HP i powrót na pokład (propozycja), czy od razu porażka?
-3. **Wstrząsy zamiast licznika:** OK, że w wraku nie ma odliczania czasu, a presję robią wstrząsy mureny (propozycja: tak)?
+1. **Dziennik kapitana** liczy się jako sekret z gwiazdką na ekranie ukończenia — tak.
+2. **Maszt:** zostanie na maszcie w chwili uderzenia = **od razu porażka** (powtórka od punktu kontrolnego „Pokład główny”).
+3. **Wstrząsy zamiast licznika** — tak.
+
+## 11. Stan realizacji (2026-12-19)
+
+Kroki 1–5 zrobione w grafice Basic (greybox; Docelowa pokazuje na razie te same widoki):
+
+- **Logika:** `game/wreck/` — `CrumbleFloor` (kładki i schody, pękają pod graczem albo przy wstrząsie, opcjonalnie wracają po `backS`), `Quakes` (uderzenia mureny: spokój → pył → uderzenie; tempo zależy od trudności), `FallingMast` (przechył → uderzenie w skałę → zsuw; zostanie na maszcie = porażka `crushed`); `game/abyss/` — `GiantJelly`, `SinkingCrate`, `Siphonophore`. Runtime: nadepnięcie równonoga, pamięć błysku, ławice, sekrety, pasy otchłani (`LevelDef.abyss`: daleki upadek wraca na ostatni chwyt za 1 serce, na Łatwym bez kary), zatrzaśnięte koła zaworów przy restarcie wyżej, skały i platformy „na wstrząs”.
+- **Mapa** (`level2Map.ts`): sekcje `abyss` (0 → −2950) i `wreck` (−2950 → −13600), 8 punktów kontrolnych (start, kontener, zęzy, rozwidlenie, pokład załogi, klatka schodowa, mostek, pokład główny). Napisy pokładów, wręgi, bulaje i rury (`decals`).
+- **Skrypt:** zapowiedź mureny w Otchłani (błysk obroży, cisza), scenka z okiem w bulajach (`cameraPan`, `moray`), wstrząsy zamiast licznika, maszt bez żadnej podpowiedzi, wyjście na półkę i odwrócenie się mureny.
+- **Widoki:** `AbyssGreyboxView` (meduzy, kontenery, drabina, ławice, kładki, maszt, pył), `DecalsView` (pod ciemnością), `FlashMemoryView`, `MorayCutsceneView`, dziennik w `WreckGreyboxView`.
+- **Testy:** `level2Map.test.ts`, `level2Runtime.test.ts` (bezpieczne punkty kontrolne, wstrząsy po restarcie, sekret, upadek w otchłań, zasięg masztu), `collapse.test.ts`.
+
+Zostaje: boty przejezdności i smoke (`level2Map.route.slow.test.ts` nie zna ruchomych platform Otchłani ani kół zaworów — po stronie użytkownika), oprawa Docelowa, sekcja 3 (Legowisko Mureny).

@@ -31,11 +31,17 @@ import { TRENCH_CONSTANTS as T } from './hazards/trenchConstants';
 import { SwingHook } from './wreck/SwingHook';
 import { ValveWheel } from './wreck/ValveWheel';
 import type { Isopod } from './wreck/Isopod';
+import { CrumbleFloor } from './wreck/CrumbleFloor';
+import { FallingMast } from './wreck/FallingMast';
+import { DEFAULT_QUAKE, Quakes } from './wreck/Quakes';
+import { GiantJelly } from './abyss/GiantJelly';
+import { SinkingCrate } from './abyss/SinkingCrate';
+import { Siphonophore } from './abyss/Siphonophore';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught' | 'timeout';
+export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -43,8 +49,21 @@ export interface RuntimeEvents {
   noInk?(): void;
   /** Ink stunned an anglerfish or slowed a jellyfish (Level 2). */
   stunned?(target: Anglerfish | Jellyfish): void;
-  /** Ink light made an isopod curl into a ball (Level 2, the wreck). */
+  /** The hero landed on an isopod's back: it curled into a ball (Level 2, the wreck). */
   curled?(isopod: Isopod): void;
+  /** An ink flash chased an isopod away. */
+  repelled?(isopod: Isopod): void;
+  /** A floor of the wreck started to crack / gave way. */
+  crumbleCracked?(floor: CrumbleFloor): void;
+  crumbleFell?(floor: CrumbleFloor): void;
+  /** The moray struck the wreck (a quake). */
+  quake?(): void;
+  /** The mast struck the canyon wall (the wreck starts to slide away). */
+  mastStrike?(): void;
+  /** A secret was found. */
+  secret?(id: string): void;
+  /** The hero fell into the abyss and was brought back onto the last place they clung to. */
+  abyssFall?(): void;
   /** The hero turned a valve wheel all the way: its hatch opened. */
   valveOpened?(valve: ValveWheel): void;
   contact?(contact: ContactEvent): void;
@@ -91,6 +110,8 @@ export interface RuntimeOptions {
   chaseSpeedMultiplier?: number;
   /** Delay between a failure and the restart. */
   failDelayS?: number;
+  /** Level 2: falling into the abyss costs 1 HP (false on Easy). Default true. */
+  abyssFallCostsHp?: boolean;
   events?: RuntimeEvents;
 }
 
@@ -125,6 +146,20 @@ export class GameplayRuntime {
   public readonly valves: ValveWheel[] = [];
   /** Script countdown (the wreck sliding away): seconds left and the total, null when off. */
   public timer: { left: number; total: number } | null = null;
+  /** Level 2, the wreck (plan 09): cracking floors, the moray's strikes, the mast of the finale. */
+  public readonly crumbles: CrumbleFloor[] = [];
+  public readonly quakes: Quakes | null = null;
+  public readonly mast: FallingMast | null = null;
+  /** Level 2, the Abyss: living platforms. */
+  public readonly giantJellies: GiantJelly[] = [];
+  public readonly crates: SinkingCrate[] = [];
+  public readonly siphonophores: Siphonophore[] = [];
+  /** The last place the hero clung to (collider and offset from its reference point). */
+  private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; y: number } | null = null;
+  /** Secrets found in this run (they stay found after restarts). */
+  public readonly secretsFound = new Set<string>();
+  /** Valves turned in this run: they stay turned after a restart at a checkpoint (plan 09 §4.3). */
+  private readonly latchedValves = new Set<string>();
   /** The solid the player is attached to (a moving platform carries the player along). */
   private attachedCollider: Collider | null = null;
 
@@ -275,6 +310,7 @@ export class GameplayRuntime {
     this.updatePlatforms(worldDt);
     this.updateCyclicDoors(worldDt);
     for (const glass of this.breakables) glass.update(worldDt);
+    this.updateWreck(worldDt);
     for (const shrimp of this.shrimps) shrimp.update(worldDt);
     this.updateInkAndNets(worldDt);
 
@@ -292,7 +328,17 @@ export class GameplayRuntime {
       this.events.contact?.(contact);
     }
     if (result.attached) this.onAttached(result.attached);
+    this.updateAbyssFall();
     this.updateValves(worldDt);
+
+    // Landing on an isopod's back stuns it before it can bite (plan 09 §2).
+    if (this.trench && player.body.state !== 'ATTACHED') {
+      const bounce = this.trench.tryStomp(player.body.position, player.body.velocity, C.PLAYER_PHYSICS_R);
+      if (bounce) {
+        player.body.velocity.x = bounce.x;
+        player.body.velocity.y = bounce.y;
+      }
+    }
 
     // Damage uses the small hurtbox (§7.1); hazards are not solid.
     if (player.invulnerabilityTimer <= 0) {
@@ -304,6 +350,7 @@ export class GameplayRuntime {
       }
     }
 
+    this.updateSecrets();
     for (const shrimp of this.shrimps) {
       if (shrimp.overlaps(player.body.position, C.PLAYER_PICKUP_R)) {
         shrimp.collect();
@@ -362,6 +409,13 @@ export class GameplayRuntime {
     for (const glass of this.breakables) glass.reset();
     for (const hook of this.hooks) hook.reset();
     for (const valve of this.valves) valve.reset();
+    for (const floor of this.crumbles) floor.reset();
+    for (const j of this.giantJellies) j.reset();
+    for (const c of this.crates) c.reset();
+    for (const s of this.siphonophores) s.reset();
+    this.lastHold = null;
+    this.quakes?.reset();
+    this.mast?.reset();
     this.timer = null;
     this.trench?.reset();
     this.stingLeft = 0;
@@ -371,6 +425,14 @@ export class GameplayRuntime {
     this.chase?.reset();
     this.resetScript(point.spawn.y, options.intro ?? false);
     this.reopenPassedHatches(point.spawn.y);
+    // A valve turned in this run stays turned when the restart is at a checkpoint (not the start).
+    if (this.checkpoints.index > 0) {
+      for (const valve of this.valves) {
+        if (!this.latchedValves.has(valve.def.id)) continue;
+        valve.open();
+        this.applyScript({ type: 'door', id: valve.def.door, open: true }, true);
+      }
+    } else this.latchedValves.clear();
     this.attachedCollider = this.platformUnder(point.spawn);
     this.updateSection(true);
     this.events.respawn?.(point);
@@ -508,6 +570,7 @@ export class GameplayRuntime {
       this.trench = new TrenchSystems(level, speed, this.physics, {
         stunned: (target) => this.events.stunned?.(target),
         curled: (isopod) => this.events.curled?.(isopod),
+        repelled: (isopod) => this.events.repelled?.(isopod),
       });
     }
     (level.hooks ?? []).forEach((def, i) => {
@@ -519,6 +582,33 @@ export class GameplayRuntime {
       const valve = new ValveWheel(def);
       this.valves.push(valve);
       this.physics.addCollider(valve.collider);
+    }
+    (level.giantJellies ?? []).forEach((def, i) => {
+      const j = new GiantJelly(`giant-jelly-${i}`, def, speed);
+      this.giantJellies.push(j);
+      this.physics.addCollider(j.cap);
+      this.physics.addCollider(j.tentacles);
+    });
+    (level.crates ?? []).forEach((def, i) => {
+      const c = new SinkingCrate(`crate-${i}`, def);
+      this.crates.push(c);
+      this.physics.addCollider(c.collider);
+    });
+    (level.siphonophores ?? []).forEach((def, i) => {
+      const s = new Siphonophore(`siphonophore-${i}`, def, speed);
+      this.siphonophores.push(s);
+      for (const node of s.nodes) this.physics.addCollider(node);
+    });
+    if (level.quake) (this as { quakes: Quakes | null }).quakes = new Quakes(level.quake ?? DEFAULT_QUAKE, speed);
+    (level.crumbles ?? []).forEach((def, i) => {
+      const floor = new CrumbleFloor(def.id ?? `crumble-${i}`, def);
+      this.crumbles.push(floor);
+      this.physics.addCollider(floor.collider);
+    });
+    if (level.mast) {
+      const mast = new FallingMast(level.mast, speed);
+      (this as { mast: FallingMast | null }).mast = mast;
+      for (const c of mast.colliders) this.physics.addCollider(c);
     }
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
@@ -561,7 +651,156 @@ export class GameplayRuntime {
         body.position.y += hook.delta.y;
       }
     }
+    this.updateMast(dt);
+    this.updateAbyssCreatures(dt);
     this.updateConveyor(dt);
+  }
+
+  /** Giant jellyfish, sinking crates and the living ladder carry a hero clinging to them. */
+  private updateAbyssCreatures(dt: number): void {
+    const body = this.player.body;
+    const carry = (d: Vec2) => {
+      body.position.x += d.x;
+      body.position.y += d.y;
+    };
+    for (const j of this.giantJellies) {
+      j.update(dt);
+      if (this.attachedCollider === j.cap) carry(j.delta);
+    }
+    for (const c of this.crates) {
+      c.update(dt, this.attachedCollider === c.collider);
+      if (this.attachedCollider === c.collider) carry(c.delta);
+    }
+    for (const s of this.siphonophores) {
+      s.update(dt);
+      const i = this.attachedCollider ? s.nodes.indexOf(this.attachedCollider) : -1;
+      if (i >= 0) carry(s.deltas[i]);
+    }
+  }
+
+  /** Reference point of a collider (it moves with it): rect corner, circle centre, capsule end. */
+  private static anchorOf(c: Collider): Vec2 {
+    const s = c.shape;
+    if (s.kind === 'rect') return { x: s.x, y: s.y };
+    if (s.kind === 'circle') return { x: s.x, y: s.y };
+    return { x: s.ax, y: s.ay };
+  }
+
+  /**
+   * Falling into the abyss (plan 08 §3.7): far below the last hold, inside the abyss band, the
+   * screen dips and the hero is put back onto that hold (wherever it has drifted), 1 HP lost.
+   */
+  private updateAbyssFall(): boolean {
+    const bands = this.level.abyss;
+    const body = this.player.body;
+    if (!bands || bands.length === 0) return false;
+    if (body.state === 'ATTACHED' && this.attachedCollider) {
+      const a = GameplayRuntime.anchorOf(this.attachedCollider);
+      this.lastHold = {
+        collider: this.attachedCollider,
+        dx: body.position.x - a.x,
+        dy: body.position.y - a.y,
+        normal: { ...body.surfaceNormal },
+        y: body.position.y,
+      };
+      return false;
+    }
+    const hold = this.lastHold;
+    if (!hold) return false;
+    const band = bands.find((b) => hold.y >= b.top && hold.y <= b.bottom);
+    if (!band || body.position.y - hold.y < band.fall) return false;
+    const a = hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
+    const point = a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };
+    const player = this.player;
+    if ((this.options.abyssFallCostsHp ?? true) && !player.godMode) {
+      player.hp -= 1;
+      player.stats.hits++;
+    }
+    player.body.position.x = point.x;
+    player.body.position.y = point.y;
+    player.body.velocity.x = 0;
+    player.body.velocity.y = 0;
+    player.body.surfaceNormal = { ...hold.normal };
+    player.body.state = 'ATTACHED';
+    player.body.canAttach = false;
+    this.attachedCollider = a ? hold.collider : null;
+    this.events.abyssFall?.();
+    return true;
+  }
+
+  /** The mast leans and slides; a hero hanging on it rides along (turned with it). */
+  private updateMast(dt: number): void {
+    const mast = this.mast;
+    if (!mast) return;
+    const body = this.player.body;
+    const event = mast.update(dt);
+    if (mast.owns(this.attachedCollider)) {
+      const d = mast.carry(body.position);
+      body.position.x += d.x;
+      body.position.y += d.y;
+      // The face it clings to turns with the mast.
+      const a = mast.turned;
+      const n = body.surfaceNormal;
+      const nx = n.x * Math.cos(a) - n.y * Math.sin(a);
+      const ny = n.x * Math.sin(a) + n.y * Math.cos(a);
+      n.x = nx;
+      n.y = ny;
+    }
+    if (event === 'strike') {
+      this.events.mastStrike?.();
+      this.script?.signal('mastStrike');
+    }
+    if (event === 'gone' && body.position.y > (this.level.mast?.safeY ?? Infinity)) this.fail('crushed');
+  }
+
+  /** Cracking floors (standing on one, or a quake) and the moray's strikes. */
+  private updateWreck(dt: number): void {
+    const body = this.player.body;
+    for (const floor of this.crumbles) {
+      if (body.state === 'ATTACHED' && this.attachedCollider === floor.collider && floor.state === 'whole') {
+        floor.stand();
+        this.events.crumbleCracked?.(floor);
+      }
+      if (!floor.update(dt)) continue;
+      this.events.crumbleFell?.(floor);
+      if (this.attachedCollider === floor.collider) {
+        body.state = 'SWIMMING';
+        body.canAttach = false;
+        body.velocity.x = 0;
+        body.velocity.y = C.MIN_IMPULSE * 0.3;
+        this.attachedCollider = null;
+      }
+    }
+    if (!this.quakes?.update(dt)) return;
+    // A strike: what is near the hero reacts (floors crack, scrap drops, tables slide).
+    const y = body.position.y;
+    const range = this.quakes.def.range;
+    const near = (top: number, bottom: number) => bottom >= y - range && top <= y + range;
+    for (const floor of this.crumbles) {
+      const s = floor.collider.shape;
+      const top = s.kind === 'rect' ? s.y : s.kind === 'capsule' ? Math.min(s.ay, s.by) : s.y;
+      if (!near(top - 20, top + 20)) continue;
+      const whole = floor.state === 'whole';
+      floor.shake();
+      if (whole && floor.state === 'cracking') this.events.crumbleCracked?.(floor);
+    }
+    for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && near(rock.def.y, rock.def.y + rock.fall)) rock.trigger();
+    for (const platform of this.platforms) {
+      if (platform.def.quake && near(platform.shape.y - 40, platform.shape.y + 40)) platform.start();
+    }
+    this.events.quake?.();
+    this.script?.signal('quake');
+  }
+
+  /** Secrets are picked up like shrimps, once per run. */
+  private updateSecrets(): void {
+    const p = this.player.body.position;
+    for (const s of this.level.secrets ?? []) {
+      if (this.secretsFound.has(s.id)) continue;
+      if ((p.x - s.x) ** 2 + (p.y - s.y) ** 2 > (C.PLAYER_PICKUP_R + 12) ** 2) continue;
+      this.secretsFound.add(s.id);
+      this.events.secret?.(s.id);
+    }
   }
 
   /** A conveyor belt carries the attached player along its face; past the end they slide off. */
@@ -750,6 +989,14 @@ export class GameplayRuntime {
       case 'aura':
         this.trench?.setAura(action.from, instant ? 0 : action.duration);
         break;
+      case 'quakes':
+        if (!this.quakes) break;
+        if (!action.on) this.quakes.stop();
+        else this.quakes.start(!instant && !!action.now);
+        break;
+      case 'mast':
+        if (!instant) this.mast?.start();
+        break;
       case 'timer':
         if (instant || action.seconds <= 0) this.timer = null;
         else {
@@ -807,6 +1054,7 @@ export class GameplayRuntime {
     const valve = this.valves.find((v) => v.collider === this.attachedCollider);
     if (!valve || !valve.turn(dt)) return;
     this.applyScript({ type: 'door', id: valve.def.door, open: true }, false);
+    this.latchedValves.add(valve.def.id);
     this.events.valveOpened?.(valve);
     this.script?.signal(`valve:${valve.def.id}`);
   }
@@ -857,6 +1105,9 @@ export class GameplayRuntime {
 
   private onAttached(contact: ContactEvent): void {
     this.attachedCollider = contact.collider;
+    // A giant jellyfish's bell refills the ink; a node of the living ladder lights it up.
+    if (this.giantJellies.some((j) => j.cap === contact.collider)) this.player.ink = C.INK_MAX;
+    for (const s of this.siphonophores) s.touch(contact.collider);
     this.player.onAttached();
     this.events.attached?.(contact);
     if (contact.collider === this.finishCollider && !this.finished) {

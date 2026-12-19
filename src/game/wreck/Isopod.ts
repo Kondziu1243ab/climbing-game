@@ -4,8 +4,9 @@ import type { CircleShape, Collider, Vec2 } from '../../physics/types';
 /**
  * Giant isopod, a scavenger of the wreck (plan 08, Section 1): crawls back and forth along a wall,
  * floor or ceiling between `a` and `b` (its centre line, already off the surface). Touching it
- * hurts. It is afraid of light: an ink flash near it makes it curl into a ball for a moment — a
- * harmless, slick ball (`NON_STICKY`) the hero can even bounce off. Before it unrolls it twitches.
+ * hurts from the front and the sides. Landing on its back stuns it (plan 09 §2): it curls into a
+ * harmless, slick ball (`NON_STICKY`) for a moment and the hero bounces off; before it unrolls it
+ * twitches. It is afraid of light: an ink flash near it makes it turn and hurry away.
  */
 export interface IsopodDef {
   a: Vec2;
@@ -30,6 +31,8 @@ export class Isopod {
   public heading = 1;
   private readonly length: number;
   private readonly speed: number;
+  /** Seconds of hurrying away from a flash left. */
+  public fleeLeft = 0;
   /** Distance travelled along the back-and-forth loop (0..2·length). */
   private s = 0;
 
@@ -54,7 +57,27 @@ export class Isopod {
     return this.state === 'waking' ? 1 - this.curlLeft / T.ISOPOD_WAKE_S : 0;
   }
 
-  /** Curls up (light nearby); returns true when it was crawling. */
+  /** An ink flash at `from`: turns away from the light and hurries; true when it was crawling. */
+  public repel(from: Vec2): boolean {
+    if (this.state !== 'crawl') return false;
+    const len = this.length;
+    const tx = ((this.def.b.x - this.def.a.x) / len) * this.heading;
+    const ty = ((this.def.b.y - this.def.a.y) / len) * this.heading;
+    // Heading toward the light: the same spot on the way back (s → 2L − s) turns it round.
+    if (tx * (from.x - this.shape.x) + ty * (from.y - this.shape.y) > 0) {
+      this.s = 2 * len - this.s;
+      this.sync();
+    }
+    this.fleeLeft = T.ISOPOD_FLEE_S;
+    return true;
+  }
+
+  /** Landing on its back: curls up (stunned); true when it was crawling. */
+  public stomp(): boolean {
+    return this.scare();
+  }
+
+  /** Curls up; returns true when it was crawling. */
   public scare(): boolean {
     const was = this.state === 'crawl';
     this.curlLeft = T.ISOPOD_CURL_S;
@@ -69,13 +92,16 @@ export class Isopod {
       else if (this.curlLeft <= T.ISOPOD_WAKE_S) this.setState('waking');
       return;
     }
-    this.s = (this.s + this.speed * dt) % (2 * this.length);
+    const fast = this.fleeLeft > 0 ? T.ISOPOD_FLEE_MULT : 1;
+    this.fleeLeft = Math.max(0, this.fleeLeft - dt);
+    this.s = (this.s + this.speed * fast * dt) % (2 * this.length);
     this.sync();
   }
 
   public reset(): void {
     this.s = ((this.def.phase ?? 0) % 1) * 2 * this.length;
     this.curlLeft = 0;
+    this.fleeLeft = 0;
     this.setState('crawl');
     this.sync();
   }

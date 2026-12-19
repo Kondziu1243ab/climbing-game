@@ -22,6 +22,8 @@ export interface LevelSummary {
   bestTimeS: number | null;
   /** The run used checkpoint restarts, so it could not count as a record. */
   usedCheckpoints: boolean;
+  /** Secrets: found in this run / in the level (shown only when the level has any). */
+  secrets?: { found: number; total: number };
 }
 
 export function formatTime(seconds: number): string {
@@ -86,6 +88,10 @@ export class LevelCompleteOverlay extends Container {
     if (summary.newRecord) record = t('complete_record');
     else if (summary.bestTimeS !== null) record = `${t('complete_best')}: ${formatTime(summary.bestTimeS)}`;
     if (summary.usedCheckpoints) record = `${record ? `${record}\n` : ''}${t('complete_no_record')}`;
+    if (summary.secrets && summary.secrets.total > 0) {
+      const stars = '★'.repeat(summary.secrets.found) + '☆'.repeat(Math.max(0, summary.secrets.total - summary.secrets.found));
+      record = `${record ? `${record}\n` : ''}${t('complete_secrets')}: ${stars}`;
+    }
     this.record.text = record;
     this.record.style.fill = summary.newRecord ? P.gold : P.textMuted;
 

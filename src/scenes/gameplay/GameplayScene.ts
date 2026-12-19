@@ -24,6 +24,7 @@ import type { Anglerfish } from '../../game/enemies/Anglerfish';
 import type { Jellyfish } from '../../game/enemies/Jellyfish';
 import type { Isopod } from '../../game/wreck/Isopod';
 import type { ValveWheel } from '../../game/wreck/ValveWheel';
+import type { CrumbleFloor } from '../../game/wreck/CrumbleFloor';
 import type { BlackoutOverlay } from '../../render/world/BlackoutOverlay';
 import { DebugOverlay } from '../../devtools/DebugOverlay';
 import type { DoorArt } from '../../render/contracts/doorArt';
@@ -43,6 +44,9 @@ import { GreyboxWorld } from './GreyboxWorld';
 import { RuntimeFeedback } from './RuntimeFeedback';
 import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
+
+/** Level 2 runtime moments passed to `onWreckEvent`. */
+export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'abyssFall' | 'repelled';
 
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
@@ -142,6 +146,7 @@ export abstract class GameplayScene extends Scene {
       getMaxDrag: () => maxDragPx(this.viewWidth),
       maxHp: difficulty.maxHp,
       inkRestoreMultiplier: difficulty.inkRestoreMultiplier,
+      abyssFallCostsHp: difficulty.id !== 'easy',
       hazardSpeedMultiplier: difficulty.hazardSpeedMultiplier,
       chaseSpeedMultiplier: difficulty.chaseSpeedMultiplier,
       failDelayS: config.holdOnFail ? Number.POSITIVE_INFINITY : undefined,
@@ -151,6 +156,13 @@ export abstract class GameplayScene extends Scene {
         stunned: (target) => this.onStunned(target),
         curled: (isopod) => this.onIsopodCurled(isopod),
         valveOpened: (valve) => this.onValveOpened(valve),
+        crumbleCracked: (floor) => this.onWreckEvent('crumbleCracked', floor),
+        crumbleFell: (floor) => this.onWreckEvent('crumbleFell', floor),
+        quake: () => this.onWreckEvent('quake'),
+        mastStrike: () => this.onWreckEvent('mastStrike'),
+        abyssFall: () => this.onWreckEvent('abyssFall'),
+        repelled: () => this.onWreckEvent('repelled'),
+        secret: (id) => this.onSecret(id),
         contact: (contact) => this.feedback.handleContact(contact),
         attached: (contact) => this.feedback.handleAttached(contact),
         hit: (collider) => this.feedback.handleHit(collider),
@@ -368,6 +380,12 @@ export abstract class GameplayScene extends Scene {
 
   /** Level 2 (the wreck): the hero turned a valve wheel all the way (its hatch opens). */
   protected onValveOpened(_valve: ValveWheel): void {}
+
+  /** Level 2 (plan 09): the wreck's moments — floors cracking, quakes, the mast, falls into the abyss. */
+  protected onWreckEvent(_kind: WreckEventKind, _floor?: CrumbleFloor): void {}
+
+  /** A secret was found (the id from `LevelDef.secrets`). */
+  protected onSecret(_id: string): void {}
 
   /** Whether entering the scene plays the level's intro cutscene. */
   protected introOnEnter(): boolean {

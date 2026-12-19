@@ -1,53 +1,83 @@
 import { describe, expect, it } from 'vitest';
 import { depthAtY } from '../../../../game/level/depthMapping';
 import { validateLevel } from '../../../../game/level/levelValidation';
-import { COLLAPSE_Y, ESCAPE_Y, SKYLIGHT } from '../level2Map';
+import { BAY, BRIDGE_WINDOWS, CANYON_LEDGE, ESCAPE_Y, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
 import { LEVEL2 as MAP } from '../level2Script';
 
-describe('level 2 map: the wreck (plan 08, section 1)', () => {
+describe('level 2 map: the Abyss and the Wreck (plan 09)', () => {
   it('passes the structural level checks', () => {
     expect(validateLevel(MAP)).toEqual([]);
   });
 
-  it('has the wreck section from 2000 m to 1700 m', () => {
-    expect(MAP.sections.map((s) => s.id)).toEqual(['wreck']);
+  it('has the Abyss (2000 → 1750 m) and the Wreck (→ 1350 m)', () => {
+    expect(MAP.sections.map((s) => s.id)).toEqual(['abyss', 'wreck']);
     expect(depthAtY(MAP.depth, 0)).toBe(2000);
-    expect(depthAtY(MAP.depth, MAP.sections[0].top)).toBeCloseTo(1700);
+    expect(depthAtY(MAP.depth, MAP.sections[0].top)).toBeCloseTo(1750);
+    expect(depthAtY(MAP.depth, MAP.sections[1].top)).toBeCloseTo(1350);
   });
 
-  it('has checkpoints in the hold, the cabins and on the bridge', () => {
-    expect(MAP.checkpoints.map((c) => c.id)).toEqual(['start', 'cp-hold', 'cp-cabins', 'cp-bridge']);
+  it('has 8 checkpoints in climbing order, the last one on the main deck', () => {
+    expect(MAP.checkpoints.map((c) => c.id)).toEqual([
+      'start',
+      'cp-garden',
+      'cp-wreck',
+      'cp-junction',
+      'cp-crew',
+      'cp-stairs',
+      'cp-bridge',
+      'cp-deck',
+    ]);
     const ys = MAP.checkpoints.map((c) => c.spawn.y);
     expect([...ys].sort((a, b) => b - a)).toEqual(ys);
+    expect(ys[ys.length - 1]).toBeLessThan(MAIN_DECK);
   });
 
-  it('has the wreck mechanics: hooks, valves, isopods, scrap, a breakable skylight', () => {
-    expect(MAP.hooks?.length).toBeGreaterThanOrEqual(3);
-    expect(MAP.valves?.length).toBeGreaterThanOrEqual(2);
-    expect(MAP.isopods?.length).toBeGreaterThanOrEqual(4);
-    expect(MAP.rocks?.length).toBeGreaterThan(0);
-    expect(MAP.breakables?.some((g) => g.id === 'skylight')).toBe(true);
-    expect(MAP.darkness?.length).toBeGreaterThan(1);
-    expect(MAP.shrimps.length).toBeGreaterThanOrEqual(12);
+  it('is really dark: no darkness stop under 0.93', () => {
+    for (const stop of MAP.darkness ?? []) expect(stop.opacity).toBeGreaterThanOrEqual(0.93);
   });
 
-  it('every valve opens an existing closed hatch', () => {
+  it('has the Abyss living platforms', () => {
+    expect(MAP.giantJellies?.length).toBeGreaterThanOrEqual(5);
+    expect(MAP.crates?.length).toBeGreaterThanOrEqual(3);
+    expect(MAP.siphonophores?.length).toBe(1);
+    expect(MAP.schools?.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('every valve opens an existing closed door', () => {
     const doors = new Map((MAP.doors ?? []).map((d) => [d.id, d]));
     for (const v of MAP.valves ?? []) {
       const door = doors.get(v.door);
       expect(door, v.door).toBeDefined();
       expect(door?.open ?? false).toBe(false);
-      // The wheel hangs below its hatch.
       expect(v.y).toBeGreaterThan(door!.shape.kind === 'rect' ? door!.shape.y : -Infinity);
     }
+    // The bay wheel opens the bulkhead door of route 1.
+    expect(MAP.valves?.find((v) => v.id === 'bay')?.door).toBe('door-bulkhead');
   });
 
-  it('the collapse starts on the bridge, below the skylight, and the escape is above it', () => {
-    const bridge = MAP.checkpoints[MAP.checkpoints.length - 1].spawn.y;
-    expect(COLLAPSE_Y).toBeLessThan(bridge);
-    expect(COLLAPSE_Y).toBeGreaterThan(SKYLIGHT.y);
-    expect(ESCAPE_Y).toBeLessThan(SKYLIGHT.y);
+  it('has abyss bands for the Abyss and the lower hold', () => {
+    expect(MAP.abyss?.length).toBe(2);
+    const bay = MAP.abyss![1];
+    expect(bay.bottom).toBe(BAY.bottom);
+    expect(bay.top).toBeLessThan(BAY.top);
+  });
+
+  it('has the captain\'s log as a secret', () => {
+    expect(MAP.secrets?.map((s) => s.id)).toEqual(['captain-log']);
+  });
+
+  it('the finale: moray past the door, windows under the deck, the mast, the ledge, the escape', () => {
+    expect(MORAY_EYE_Y).toBeLessThan(CREW_FLOOR);
+    expect(MAP.breakables?.some((g) => g.id === 'bridge-windows')).toBe(true);
+    expect(BRIDGE_WINDOWS.y).toBeGreaterThan(MAIN_DECK - 1);
+    expect(MAP.mast?.base).toEqual(MAST_BASE);
+    expect(MAST_FALL_Y).toBeLessThan(MAIN_DECK);
+    expect(MAP.mast!.safeY).toBeLessThan(MAST_FALL_Y);
+    expect(ESCAPE_Y).toBeLessThan(CANYON_LEDGE.y);
     const ids = (MAP.script ?? []).map((s) => s.id);
-    expect(ids).toEqual(expect.arrayContaining(['intro', 'collapse', 'escape']));
+    expect(ids).toEqual(expect.arrayContaining(['intro', 'moray-eye', 'mast-fall', 'escape']));
+    // No countdown timer any more: the quakes replace it.
+    const steps = (MAP.script ?? []).flatMap((s) => s.steps);
+    expect(steps.some((s) => s.type === 'timer')).toBe(false);
   });
 });

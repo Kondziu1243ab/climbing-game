@@ -18,6 +18,12 @@ import type { DarknessStop, LightDef } from '../light/LightField';
 import type { SwingHookDef } from '../wreck/SwingHook';
 import type { ValveWheelDef } from '../wreck/ValveWheel';
 import type { IsopodDef } from '../wreck/Isopod';
+import type { CrumbleFloorDef } from '../wreck/CrumbleFloor';
+import type { FallingMastDef } from '../wreck/FallingMast';
+import type { QuakeDef } from '../wreck/Quakes';
+import type { GiantJellyDef } from '../abyss/GiantJelly';
+import type { SinkingCrateDef } from '../abyss/SinkingCrate';
+import type { SiphonophoreDef } from '../abyss/Siphonophore';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -37,7 +43,25 @@ export interface SolidDef {
   conveyor?: number;
 }
 
-export type { AnglerDef, DarknessStop, FallingRockDef, IsopodDef, JellyfishDef, LightDef, SwingHookDef, ValveWheelDef };
+export type { GiantJellyDef, SinkingCrateDef, SiphonophoreDef };
+export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
+
+/** A hidden collectible (plan 09: the captain's log): counted on the level summary and saved. */
+export interface SecretDef {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Pure decoration of the world (plan 09 §3: the wreck reads as a ship): stencilled labels, hull
+ * ribs, portholes and pipes. No collision; views draw them under the darkness.
+ */
+export type DecalDef =
+  | { kind: 'label'; text: string; x: number; y: number; size?: number; rot?: number }
+  | { kind: 'ribs'; x: number; w: number; top: number; bottom: number; step?: number }
+  | { kind: 'porthole'; x: number; y: number; r?: number }
+  | { kind: 'pipe'; points: number[]; w?: number };
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
 
 export type ZoneDef =
@@ -155,4 +179,33 @@ export interface LevelDef {
   valves?: ValveWheelDef[];
   /** Level 2, the wreck: giant isopods crawling on walls and ceilings (afraid of ink flashes). */
   isopods?: IsopodDef[];
+  /** Level 2, the wreck (plan 09): floors that crack under the hero or in a quake. */
+  crumbles?: CrumbleFloorDef[];
+  /** Level 2, the wreck: rhythm of the moray's strikes (started and stopped by the script). */
+  quake?: QuakeDef;
+  /** Level 2, the finale of the wreck: the mast that leans to the canyon wall and slides away. */
+  mast?: FallingMastDef & {
+    /** Whoever is below this Y (still on the wreck) when the slide ends is lost. */
+    safeY: number;
+  };
+  /** Hidden collectibles (the captain's log). */
+  secrets?: SecretDef[];
+  /** Decoration: labels, ribs, portholes, pipes. */
+  decals?: DecalDef[];
+
+  // --- Level 2, the Abyss (plan 09 §5): open water, living platforms ---
+  /** Giant umbrella jellyfish: grippy bell tops (refill ink), stinging tentacles under them. */
+  giantJellies?: GiantJellyDef[];
+  /** Drifting ABYSS containers that sink under the hero. */
+  crates?: SinkingCrateDef[];
+  /** The living ladder: a swaying rope of grippy nodes. */
+  siphonophores?: SiphonophoreDef[];
+  /** Schools of lanternfish: light only; an ink flash near them scares them dark for a while. */
+  schools?: { x: number; y: number; r?: number }[];
+  /**
+   * Falling into the abyss: in each band (`top`..`bottom`, world Y), a hero falling `fall` px below
+   * the last place they clung to is brought back onto it — 1 HP lost (not on Easy). Also used for
+   * the jellyfish soup at the bottom of the wreck's lower hold.
+   */
+  abyss?: { fall: number; top: number; bottom: number }[];
 }

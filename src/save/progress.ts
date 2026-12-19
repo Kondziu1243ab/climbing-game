@@ -11,6 +11,8 @@ export interface LevelRecord {
   completed: boolean;
   /** Best full-run time in seconds (null until completed). */
   bestTimeS: number | null;
+  /** Secrets ever found in this level (plan 09: the captain's log). */
+  secrets?: string[];
 }
 
 export interface Progress {
@@ -76,7 +78,7 @@ export function saveProgress(progress: Progress, store: ProgressStore | null = d
 export function recordCompletion(
   level: LevelId,
   timeS: number,
-  options: { next?: LevelId; fullRun?: boolean; store?: ProgressStore | null } = {},
+  options: { next?: LevelId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
 ): CompletionResult {
   const store = options.store === undefined ? defaultStore() : options.store;
   const progress = loadProgress(store);
@@ -84,9 +86,11 @@ export function recordCompletion(
   const previousBestS = previous?.bestTimeS ?? null;
   const fullRun = options.fullRun ?? true;
   const newRecord = fullRun && (previousBestS === null || timeS < previousBestS);
+  const secrets = [...new Set([...(previous?.secrets ?? []), ...(options.secrets ?? [])])];
   progress.levels[level] = {
     completed: true,
     bestTimeS: newRecord ? timeS : previousBestS,
+    ...(secrets.length > 0 ? { secrets } : {}),
   };
   if (options.next && !progress.unlocked.includes(options.next)) progress.unlocked.push(options.next);
   saveProgress(progress, store);

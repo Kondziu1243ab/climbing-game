@@ -6,14 +6,17 @@ import type { CycleTiming } from './CycleTimeline';
  */
 export const TRENCH_CONSTANTS = {
   // --- Ink flash and stun (opis-eventow-mechanik §2.1) ---
-  INK_FLASH_RADIUS: 140,
+  // Plan 09 §1: the flash is the main way to look around in the real darkness.
+  INK_FLASH_RADIUS: 220,
   INK_FLASH_GROW_S: 0.15,
-  INK_FLASH_S: 2.0,
+  INK_FLASH_S: 2.5,
+  /** After the flash: edges it lit keep a faint glow this long (the hero remembers the layout). */
+  FLASH_MEMORY_S: 4.5,
   INK_STUN_RADIUS: 110,
   INK_STUN_S: 1.5,
   /** The hero's own light: full size, and the size at 0 % ink (it never goes out). */
-  AURA_MAX: 170,
-  AURA_MIN: 95,
+  AURA_MAX: 110,
+  AURA_MIN: 60,
   /** The aura starts to shrink below this share of the ink tank. */
   AURA_LOW_INK: 0.35,
 
@@ -61,10 +64,19 @@ export const TRENCH_CONSTANTS = {
   ISOPOD_R: 15,
   ISOPOD_CURLED_R: 13,
   ISOPOD_SPEED: 38,
-  ISOPOD_SCARE_R: 135,
-  ISOPOD_CURL_S: 2.4,
+  /** An ink flash this close makes a crawling isopod turn and hurry away from the light. */
+  ISOPOD_SCARE_R: 160,
+  ISOPOD_FLEE_S: 1.6,
+  ISOPOD_FLEE_MULT: 2.2,
+  /** Landing on its back (approach speed into it above this) stuns it: curled, no damage. */
+  ISOPOD_STOMP_SPEED: 140,
+  ISOPOD_STOMP_BOUNCE: 260,
+  ISOPOD_CURL_S: 3,
   /** The last part of the curl: it twitches before it unrolls (telegraph). */
   ISOPOD_WAKE_S: 0.55,
+
+  /** Lanternfish school scared by a flash: seconds it stays dark. */
+  SCHOOL_DARK_S: 6,
 
   // --- Moray chase (§6) ---
   MORAY_BASE_SPEED: 165,

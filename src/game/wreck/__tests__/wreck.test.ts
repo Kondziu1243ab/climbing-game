@@ -8,6 +8,8 @@ import type { LevelDef } from '../../level/LevelDef';
 import { Isopod } from '../Isopod';
 import { SwingHook } from '../SwingHook';
 import { ValveWheel } from '../ValveWheel';
+import { TrenchSystems } from '../../trench/TrenchSystems';
+import { PhysicsWorld } from '../../../physics/PhysicsWorld';
 
 const UP = { x: 0, y: -1 };
 const rect = (x: number, y: number, w: number, h: number): RectShape => ({ kind: 'rect', x, y, w, h });
@@ -76,6 +78,46 @@ describe('Isopod', () => {
     iso.update(T.ISOPOD_WAKE_S);
     expect(iso.state).toBe('crawl');
     expect(iso.collider.surface).toBe('HAZARD');
+  });
+});
+
+describe('Isopod: stomp and flash (plan 09 §2)', () => {
+  const trench = (): TrenchSystems => {
+    const level: LevelDef = { ...wreckLevel(), isopods: [{ a: { x: 100, y: 0 }, b: { x: 300, y: 0 }, speed: 50, phase: 0.25 }] };
+    return new TrenchSystems(level, 1, new PhysicsWorld());
+  };
+
+  it('a landing on its back stuns it and bounces the hero, without a hit', () => {
+    const t = trench();
+    const iso = t.isopods[0];
+    const pos = { x: iso.shape.x, y: iso.shape.y - (C.PLAYER_PHYSICS_R + T.ISOPOD_R) };
+    const bounce = t.tryStomp(pos, { x: 0, y: 400 }, C.PLAYER_PHYSICS_R);
+    expect(bounce).not.toBeNull();
+    expect(bounce!.y).toBeLessThan(0);
+    expect(iso.state).toBe('curled');
+    expect(iso.collider.surface).toBe('NON_STICKY');
+  });
+
+  it('a touch from the side or a slow drift onto it is no stomp', () => {
+    const t = trench();
+    const iso = t.isopods[0];
+    const side = { x: iso.shape.x - (C.PLAYER_PHYSICS_R + T.ISOPOD_R), y: iso.shape.y };
+    expect(t.tryStomp(side, { x: 400, y: 0 }, C.PLAYER_PHYSICS_R)).toBeNull();
+    const above = { x: iso.shape.x, y: iso.shape.y - (C.PLAYER_PHYSICS_R + T.ISOPOD_R) };
+    expect(t.tryStomp(above, { x: 0, y: 40 }, C.PLAYER_PHYSICS_R)).toBeNull();
+    expect(iso.state).toBe('crawl');
+  });
+
+  it('an ink flash turns it away from the light and it hurries off', () => {
+    const t = trench();
+    const iso = t.isopods[0];
+    expect(iso.heading).toBe(1);
+    t.onLaunch({ x: iso.shape.x + 60, y: iso.shape.y - 20 });
+    expect(iso.state).toBe('crawl');
+    expect(iso.heading).toBe(-1);
+    const x = iso.shape.x;
+    t.update(0.5, 0.5, { x: 0, y: 0 });
+    expect(iso.shape.x).toBeLessThan(x - 50 * 0.5 * 1.5);
   });
 });
 

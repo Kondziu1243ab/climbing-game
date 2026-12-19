@@ -14,6 +14,8 @@ export interface FallingRockDef {
   rest?: number;
   /** Start offset (s) into the cycle. */
   offset?: number;
+  /** Falls only when a quake strikes near it (once per strike), not on its own cycle (plan 09). */
+  onQuake?: boolean;
 }
 
 /**
@@ -27,16 +29,18 @@ export class FallingRock {
   public readonly timeline: CycleTimeline;
   public readonly fall: number;
   public readonly kind: 'rock' | 'scrap';
+  /** Quake scrap: armed by a strike, runs one warning + fall, then waits again. */
+  private triggered = false;
 
   constructor(id: string, public readonly def: FallingRockDef, speedMultiplier = 1) {
     this.fall = def.fall ?? 800;
     this.kind = def.kind ?? 'rock';
     const timing: CycleTiming = {
-      rest: def.rest ?? T.ROCK_TIMING.rest,
+      rest: def.onQuake ? 0.01 : (def.rest ?? T.ROCK_TIMING.rest),
       telegraph: T.ROCK_TIMING.telegraph,
       active: this.fall / T.ROCK_SPEED,
       recover: 0,
-      offset: def.offset ?? 0,
+      offset: def.onQuake ? 0 : (def.offset ?? 0),
     };
     this.timeline = new CycleTimeline(timing, speedMultiplier);
     this.shape = { kind: 'circle', x: def.x, y: def.y, r: T.ROCK_HURT_R };
@@ -63,12 +67,27 @@ export class FallingRock {
     return { top: this.def.y, bottom: this.def.y + this.fall };
   }
 
+  /** A quake struck near it: a quake piece starts its warning and falls (no effect on others). */
+  public trigger(): void {
+    if (!this.def.onQuake || this.triggered) return;
+    this.triggered = true;
+    this.timeline.reset();
+  }
+
   public update(dt: number): void {
+    if (this.def.onQuake && !this.triggered) return;
+    const before = this.timeline.phase;
     this.timeline.update(dt);
+    // A quake piece is done after one fall: back to waiting.
+    if (this.def.onQuake && before === 'active' && this.timeline.phase !== 'active') {
+      this.triggered = false;
+      this.timeline.reset();
+    }
     this.sync();
   }
 
   public reset(): void {
+    this.triggered = false;
     this.timeline.reset();
     this.sync();
   }

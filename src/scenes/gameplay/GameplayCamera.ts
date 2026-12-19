@@ -121,6 +121,20 @@ export class GameplayCamera {
     );
   }
 
+  /**
+   * A cutscene look (Level 2, plan 09): the frame glides toward `target`, holds there for `hold`
+   * seconds and glides back to the hero. With reduced motion it only goes half way.
+   */
+  public pan(target: Vec2, duration: number, hold: number): void {
+    gsap.killTweensOf(this.beatCam);
+    const player = this.runtime.player.body.position;
+    const k = prefersReducedMotion() ? 0.5 : 1;
+    const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v * k));
+    const to = { x: clamp(target.x - player.x, 180), y: clamp(target.y - player.y, 360), zoom: 1 };
+    const tl = this.clock.sequence();
+    tl.to(this.beatCam, { ...to, duration, ease: 'power2.inOut' }).to(this.beatCam, { x: 0, y: 0, zoom: 1, duration: duration * 0.8, ease: 'sine.inOut' }, duration + hold);
+  }
+
   /** Per frame: follows the hero and places the world container; updates `band`. */
   public update(dt: number, launch: LaunchPreview | null): void {
     const player = this.runtime.player;

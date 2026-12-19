@@ -8,8 +8,7 @@ export const MAX_LIGHTS = 28;
 
 /**
  * Every light of the Ocean Trench right now, as the darkness view draws it: the hero's own aura,
- * ink flashes, jellyfish, lamps, vents, shrimps, sponges, anglers' lures, the wreck's valves, hooks
- * and isopods, and the moray's glow.
+ * ink flashes, jellyfish, lamps, vents, shrimps, sponges, anglers' lures, the wreck's valves and hooks, and the moray's glow.
  * Lights outside the screen's vertical band (`top`..`bottom`, world Y) are skipped.
  */
 export function collectLights(runtime: GameplayRuntime, top: number, bottom: number, out: LightSource[]): LightSource[] {
@@ -37,7 +36,7 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
     const on = !jet.timeline || phase === 'active';
     out.push({ x: z.origin.x + z.axis.x * z.length * 0.35, y, r: on ? 120 : phase === 'telegraph' ? 70 : 45, a: on ? 0.85 : 0.5 });
   }
-  for (const s of runtime.shrimps) if (!s.collected && visible(s.position.y, 40)) out.push({ x: s.position.x, y: s.position.y, r: 40, a: 0.7 });
+  for (const s of runtime.shrimps) if (!s.collected && visible(s.position.y, 25)) out.push({ x: s.position.x, y: s.position.y, r: 25, a: 0.6 });
   for (const pad of runtime.padColliders) {
     const sh = pad.shape;
     if (sh.kind !== 'rect' || !visible(sh.y, 60)) continue;
@@ -46,10 +45,25 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
   for (const a of trench.anglers) {
     if (a.lureOn && visible(a.shape.y, T.ANGLER_LURE_R)) out.push({ x: a.shape.x + a.facing * 24, y: a.shape.y - 14, r: T.ANGLER_LURE_R, a: 0.9 });
   }
-  // The wreck: valve wheels carry a small work lamp, hooks catch a dim glint, isopods glow faintly.
-  for (const v of runtime.valves) if (visible(v.shape.y, 70)) out.push({ x: v.shape.x, y: v.shape.y, r: 70, a: v.opened ? 0.4 : 0.75 });
-  for (const h of runtime.hooks) if (visible(h.shape.y, 50)) out.push({ x: h.shape.x, y: h.shape.y, r: 50, a: 0.5 });
-  for (const iso of trench.isopods) if (visible(iso.shape.y, 45)) out.push({ x: iso.shape.x, y: iso.shape.y, r: 45, a: 0.45 });
+  // The wreck (plan 09 §1): a valve wheel carries a small red work lamp (a goal), hooks only catch
+  // a glint; isopods give no light at all — they show only in the aura and in flashes.
+  for (const v of runtime.valves) if (!v.opened && visible(v.shape.y, 40)) out.push({ x: v.shape.x, y: v.shape.y, r: 40, a: 0.7 });
+  for (const h of runtime.hooks) if (visible(h.shape.y, 20)) out.push({ x: h.shape.x, y: h.shape.y, r: 20, a: 0.4 });
+  // The Abyss: lanternfish schools, giant jellyfish (their bells glow), the living ladder.
+  for (const s of trench.schools) if (s.darkFor <= 0 && visible(s.y, s.r)) out.push({ x: s.x, y: s.y, r: s.r, a: 0.8 });
+  for (const j of runtime.giantJellies) {
+    const top = j.top;
+    if (visible(top.y, 110)) out.push({ x: top.x, y: top.y + 10, r: 110, a: 0.75 });
+  }
+  for (const s of runtime.siphonophores) {
+    s.nodes.forEach((n, i) => {
+      const c = n.shape;
+      if (c.kind !== 'circle' || !visible(c.y, 60)) return;
+      // The light wave running up from the touched node.
+      const wave = s.waveAge >= 0 ? Math.max(0, 1 - Math.abs(s.waveAge * 6 - (i - s.waveFrom))) : 0;
+      out.push({ x: c.x, y: c.y, r: 34 + 50 * wave, a: 0.45 + 0.5 * wave });
+    });
+  }
   const chase = runtime.chase;
   if (chase && chase.state === 'running' && chase.def.look === 'moray') {
     const y = chase.killY + 60;

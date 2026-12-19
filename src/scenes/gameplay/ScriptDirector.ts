@@ -65,6 +65,9 @@ export class ScriptDirector {
       case 'bubbles':
         this.d.effects.burstBubbles(action.pos.x, action.pos.y);
         break;
+      case 'cameraPan':
+        if (!instant) this.d.camera.pan(action.target, action.duration, action.hold);
+        break;
       case 'zoom':
         this.d.camera.zoomTo(action.to, action.duration, instant);
         break;

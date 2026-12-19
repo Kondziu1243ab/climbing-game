@@ -30,13 +30,13 @@ describe('hero aura', () => {
 });
 
 describe('ink flash', () => {
-  it('swells in 0.15 s, then fades and ends after 2 s', () => {
+  it('swells in 0.15 s, then fades and ends after INK_FLASH_S', () => {
     expect(flashRadius(0)).toBe(0);
     expect(flashRadius(T.INK_FLASH_GROW_S)).toBeCloseTo(T.INK_FLASH_RADIUS, 5);
     expect(flashRadius(1)).toBe(T.INK_FLASH_RADIUS);
     expect(flashRadius(T.INK_FLASH_S)).toBe(0);
     expect(flashStrength(0)).toBe(1);
-    expect(flashStrength(1)).toBeCloseTo(0.5, 5);
+    expect(flashStrength(T.INK_FLASH_S / 2)).toBeCloseTo(0.5, 5);
     expect(flashStrength(T.INK_FLASH_S)).toBe(0);
   });
 });
