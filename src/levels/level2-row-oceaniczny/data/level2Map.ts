@@ -220,6 +220,8 @@ export const RIVER_LEDGE = rect(110, -380, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
 export const RIVER_START_SHELF = rect(300, -620, 40, 240);
+/** Where the hero stands on the shelf (its −X face). */
+export const RIVER_HOLD = { x: RIVER_START_SHELF.x - R, y: RIVER_START_SHELF.y + 120 };
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;
@@ -640,6 +642,9 @@ const checkpoints: CheckpointDef[] = [
   { id: 'cp-deck', spawn: onTop(70, MAIN_DECK - 40), spawnNormal: UP, activateY: MAIN_DECK - 40 },
 ];
 
+// Closes behind the hero when the river turns the world, so there is no way back to the old orientation.
+export const RIVER_SEAL = rect(-40, RIVER.bottom + 6, 490, 24);
+doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
 doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' });
 
 /** Real darkness (plan 09 §1): nearly black everywhere; the ink flash is how you look around. */
@@ -704,7 +709,7 @@ export const LEVEL2_MAP: LevelDef = {
   abyss: [
     // Open water: the garden and the shoal; the ladder under the wreck (from the river's exit).
     { top: CHIMNEY.floor + 100, bottom: ABYSS_START + 400, fall: 420 },
-    { top: ABYSS_TOP, bottom: RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h, fall: 320 },
+    { top: ABYSS_TOP, bottom: RIVER.bottom, fall: 320 },
     // The river (sideways): sinking toward its floor brings you back to the last hold.
     { top: RIVER.top, bottom: RIVER.bottom + 40, fall: 0, side: true, deep: RIVER.floorX - 35 },
     { top: JUNCTION_FLOOR - 30, bottom: BAY.bottom, fall: 320 },

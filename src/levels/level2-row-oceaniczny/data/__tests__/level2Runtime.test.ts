@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_HOLD, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -147,6 +147,32 @@ describe('level 2 in the runtime (plan 09)', () => {
     expect(r.viewTurned).toBe(false);
     r.restartAtCheckpoint(0);
     expect(r.sideways).toBe(false);
+  });
+
+  it('the river: skipping the shelf puts the hero back on it; the way back is sealed', () => {
+    const r = makeRuntime();
+    r.respawn();
+    r.restartAtCheckpoint(cp('cp-chimney'));
+    const body = r.player.body;
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.position.x = 100;
+    body.position.y = RIVER_START_SHELF.y - 120;
+    body.velocity.x = 0;
+    body.velocity.y = -50;
+    steps(r, 0.2);
+    expect(body.state).toBe('ATTACHED');
+    expect(body.position.x).toBeCloseTo(RIVER_HOLD.x, 0);
+    steps(r, 1);
+    expect(r.viewTurned).toBe(true);
+    r.script!.signal('viewTurned');
+    steps(r, 0.5);
+    expect(r.sideways).toBe(true);
+    expect(r.physics.colliders.some((c) => c.id === 'door-river-seal' && c.enabled)).toBe(true);
+    // Flying above the gate again does not throw the hero back.
+    body.position.y = RIVER_START_SHELF.y - 500;
+    steps(r, 0.2);
+    expect(body.position.y).toBeLessThan(RIVER_START_SHELF.y - 400);
   });
 
   it('the river: sinking toward its floor puts the hero back on the last hold', () => {

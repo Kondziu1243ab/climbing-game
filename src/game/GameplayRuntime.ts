@@ -1035,6 +1035,24 @@ export class GameplayRuntime {
         // The hero holds on to a shelf while gravity turns (the script waits for that), so nothing moves.
         break;
       }
+      case 'catch': {
+        // Only before the world has turned (a skipped river gate); never on a restart.
+        if (instant || this.sideways || this.viewTurned) break;
+        const body = this.player.body;
+        body.position.x = action.pos.x;
+        body.position.y = action.pos.y;
+        body.velocity.x = 0;
+        body.velocity.y = 0;
+        body.state = 'ATTACHED';
+        body.canAttach = true;
+        body.surfaceNormal.x = action.normal.x;
+        body.surfaceNormal.y = action.normal.y;
+        this.player.reattachCooldown = 0;
+        const probe = { x: action.pos.x - action.normal.x * 3, y: action.pos.y - action.normal.y * 3 };
+        const hit = this.physics.findDeepestSolidContact(probe, C.PLAYER_PHYSICS_R);
+        this.attachedCollider = hit && hit.collider.surface === 'SAFE_STICKY' ? hit.collider : null;
+        break;
+      }
       case 'turnView':
         this.viewTurned = action.on;
         break;

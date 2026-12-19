@@ -9,6 +9,7 @@ import {
   CHIMNEY,
   FIRST_JELLY,
   RIVER_EXIT_SHELF,
+  RIVER_HOLD,
   RIVER_START_SHELF,
   SHOAL_TIP_AT,
   CABINS_FLOOR,
@@ -81,7 +82,7 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // gravity change — the hero never moves.
   {
     id: 'river-gate',
-    when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 38, y: RIVER_START_SHELF.y - 20, w: RIVER_START_SHELF.w + 78, h: RIVER_START_SHELF.h + 40 } },
+    when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 38, y: RIVER_START_SHELF.y - 20, w: RIVER_START_SHELF.w + 78, h: RIVER_START_SHELF.h - 20 } },
     steps: [
       { type: 'controls', locked: true },
       { type: 'sfx', sound: 'hall_down' },
@@ -96,10 +97,21 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     when: { kind: 'signal', name: 'viewTurned', after: 'river-gate' },
     steps: [
       { type: 'gravity', side: true },
+      { type: 'door', id: 'river-seal', open: false },
       { type: 'sfx', sound: 'bulkhead_slam' },
       { type: 'shake', amount: 7 },
       { type: 'controls', locked: false, at: 0.9 },
       { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.1 },
+    ],
+  },
+  // Safety net: skipped the shelf (jumped past it) — put the hero back on it, the gate then runs.
+  {
+    id: 'river-skip',
+    when: { kind: 'above', y: RIVER_START_SHELF.y - 90 },
+    steps: [
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 3 },
+      { type: 'catch', pos: RIVER_HOLD, normal: { x: -1, y: 0 } },
     ],
   },
   {
