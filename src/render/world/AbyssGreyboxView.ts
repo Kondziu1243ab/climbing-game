@@ -48,6 +48,8 @@ export class AbyssGreyboxView {
   private elapsed = 0;
   /** The art look draws the Abyss creatures and the shelves: skip them here (mast, current and dust stay). */
   public skipCreatures = false;
+  /** The art look draws the river's current itself. */
+  public skipCurrent = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -66,7 +68,7 @@ export class AbyssGreyboxView {
     }
     if (r.mast) this.drawMast(g, r.mast, band);
     if (!this.skipCreatures) for (const shoal of r.shoals) if (inBand(band, shoal.def.y - shoal.def.ry - 160, shoal.def.y + shoal.def.ry + 160)) this.drawShoal(g, shoal);
-    this.drawCurrent(g, band);
+    if (!this.skipCurrent) this.drawCurrent(g, band);
     this.drawDust(g, band);
   }
 

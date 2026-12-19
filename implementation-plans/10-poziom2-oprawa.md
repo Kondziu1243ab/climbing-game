@@ -318,10 +318,10 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - [x] **D5** Kładki pękające (rysy, odłamki wzdłuż grawitacji).
 
 ### Etap E — Komin i rzeka
-- [ ] **E1** Żyły minerałów w kominie, pył spadający.
-- [ ] **E2** Tafla solanki, brzeg rzeki.
-- [ ] **E3** Scenka wejścia (wir, prąd w czasie obrotu, osuwisko-pieczęć) i wyjścia.
-- [ ] **E4** Sylwetka mureny w ciszy.
+- [x] **E1** Żyły minerałów w kominie, pył spadający (`ZoneFxView`).
+- [x] **E2** Tafla solanki, prąd (zastępuje smugi greyboxa w oprawie).
+- [~] **E3** Prąd przyspiesza na 3 s po obrocie świata. *Wir bąbelków, winieta i osuwisko-pieczęć (`DoorArt`) czekają na Etap H.*
+- [x] **E4** Murena w ciszy drabiny: tylko dwoje zielonych oczu i ledwie widoczna smuga (sylwetka zlewa się z mrokiem z założenia).
 
 ### Etap F — Wrak
 - [ ] **F1** Lampy awaryjne (mruganie, reakcja na wstrząs).
@@ -397,3 +397,5 @@ Kolejność daje najwcześniej to, co gracz widzi pierwsze i najdłużej (Otchł
 - Przejście Etap 2 → Etap 3 (design animacji §4) — razem z sekcją 3.
 
 - SVG z Etapu D: `assets/drawn/abyss/bell|crate|fish.svg`; pozostałe klucze `abyss/*` (czułek, węzeł, lampka, deska, rysy) na razie z kodu.
+
+- Etap E: bez nowych SVG (efekty to rozmyte plamy z `trench/soft`).

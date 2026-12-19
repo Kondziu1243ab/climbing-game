@@ -24,6 +24,7 @@ import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { EdgeContourView } from './view/EdgeContourView';
+import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
@@ -86,6 +87,8 @@ export class Level2Trench extends GameplayScene {
   private readonly backdrop: TrenchBackdropView;
   /** The art look of the Abyss's living platforms (plan 10, Etap D). */
   private readonly abyssArt: AbyssArtView;
+  /** Chimney veins, river brine and current, the far moray (plan 10, Etap E). */
+  private readonly zoneFx: ZoneFxView;
   /** Faint contour of the solids over the darkness (plan 10 §1). */
   private readonly contour: EdgeContourView;
   private outroTween: gsap.core.Tween | null = null;
@@ -126,6 +129,7 @@ export class Level2Trench extends GameplayScene {
     this.backdrop = new TrenchBackdropView(engine.textures);
     this.contour = new EdgeContourView(LEVEL2);
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
+    this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.flashMemory = new FlashMemoryView(this.runtime);
     this.failOverlay = new FailOverlay(
       () => this.retry(),
@@ -150,8 +154,8 @@ export class Level2Trench extends GameplayScene {
     this.worldOverDark.addChild(this.backdrop.lights, this.contour.container);
     this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights);
     this.views.register('lighting', 'art', this.contour.container);
-    this.worldOverDark.addChild(this.abyssArt.container);
-    this.views.register('creatures', 'art', this.abyssArt.container);
+    this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container);
+    this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container);
     this.worldDecor.addChild(this.decals.container);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container);
@@ -170,6 +174,7 @@ export class Level2Trench extends GameplayScene {
     this.backdrop.destroy();
     this.contour.destroy();
     this.abyssArt.destroy();
+    this.zoneFx.destroy();
     this.flashMemory.destroy();
     this.moray.destroy();
     this.failBlur.destroy();
@@ -349,6 +354,7 @@ export class Level2Trench extends GameplayScene {
   protected override onScriptReset(): void {
     this.backdrop.reset();
     this.abyssArt.reset();
+    this.zoneFx.reset();
     this.outroTween?.kill();
     this.outroTween = null;
     this.slide.y = 0;
@@ -403,8 +409,12 @@ export class Level2Trench extends GameplayScene {
     this.wreck.update(dt, band);
     const creaturesArt = this.views.shown('creatures') === 'art';
     this.abyss.skipCreatures = creaturesArt;
+    this.abyss.skipCurrent = creaturesArt;
     this.abyss.update(dt, band);
-    if (creaturesArt) this.abyssArt.update(dt, band, prefersReducedMotion());
+    if (creaturesArt) {
+      this.abyssArt.update(dt, band, prefersReducedMotion());
+      this.zoneFx.update(dt, band, prefersReducedMotion());
+    }
     this.flashMemory.update(band);
     if (this.views.shown('backdrop') === 'art') {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, prefersReducedMotion());

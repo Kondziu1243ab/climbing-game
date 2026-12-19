@@ -9,6 +9,26 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-zones',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: komin, rzeka i cisza z murenką w tle (Etap E planu 10)',
+    startSection: 0,
+    startCheckpoint: 2,
+    startLabel: 'Dno komina',
+    steps: [
+      'Wybierz grafikę Docelową. We wspinaczce kominem zwróć uwagę na ledwie żarzące się pomarańczowe żyły w ścianach i drobinki pyłu opadające w dół.',
+      'Wejdź do rzeki i obróć telefon poziomo. Tuż po obrocie smugi prądu mają na chwilę przyspieszyć, potem uspokoić się. Wzdłuż brzegu ma połyskiwać srebrno-zielona tafla.',
+      'Wyjdź z rzeki i wejdź na żywą drabinę (cisza). W oddali, bardzo daleko, mają od czasu do czasu przepłynąć dwoje zielonych oczu.',
+    ],
+    check: [
+      'Czy żyły w kominie dają poczucie wysokości, a nie rozpraszają?',
+      'Czy tafla solanki jest czytelna jako brzeg rzeki?',
+      'Czy zielone oczy w ciszy straszą subtelnie (zapowiedź finału), a nie wyglądają jak błąd?',
+    ],
+    report: 'Co było za jasne albo niewidoczne? Czy przyspieszenie prądu po obrocie jest czytelne?',
+  },
+  {
     id: 'level2-art-creatures',
     kind: 'stage',
     added: '2026-12-19',
