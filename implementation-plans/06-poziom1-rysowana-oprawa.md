@@ -70,6 +70,6 @@ Wydajność na S20 FE (pamięć tekstur, czas wczytywania), testy `stage` w obu 
 
 ## 4. Uwagi z implementacji
 - 2026-12-19: pilot (P1–P5) w kodzie; czeka na ocenę gracza (P6, wpis `drawn-pilot-quarantine` na Liście testów).
-  - Rysunki pilota (21 plików w `assets/drawn/`): `hero/mantle/oktus`, `hero/tentacle/oktus/a|b`, `surface/SAFE_STICKY|rivet|plate|seam|hatch|shadow`, `window/frame|console|monitor|cabinet`, `scientist/scientist/*` (5 części), `backdrop/truss|big-window|catwalk|pipe`.
+  - Rysunki pilota (22 pliki w `assets/drawn/`): `hero/mantle/oktus`, `hero/tentacle/oktus/a|b`, `surface/SAFE_STICKY|rivet|plate|seam|hatch|shadow`, `window/frame|console|monitor|cabinet`, `scientist/scientist/*` (5 części), `backdrop/truss|big-window|catwalk|pipe`.
   - Zasady stylu z pilota: światło z lewej góry, 3 tony + jasny rant, ciemna dolna/prawa krawędź; elementy tła w bieli i szarościach (barwi je widok); w 9-slice wzór tylko w narożnikach, środek i krawędzie jednolite.
   - Szwy ścian leżą w połowie między sąsiednimi kratkami (jeden moduł = jeden panel), co trzecia kratka (od drugiej) to właz.
