@@ -104,12 +104,14 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     startLabel: 'Półka u wejścia do podwodnej rzeki',
     steps: [
       'Przejdź rzekę na boku od początku do końca. Jest prawie dwa razy dłuższa niż była, a im wyżej, tym meduzy pływają szybciej i szerzej.',
+      'Poleć w rzece wysoko w górę ekranu: nie ma już sufitu. Gdy Oktuś zbliży się do górnej krawędzi, kamera sama podjeżdża w górę i nie ma twardej skały. Przy celowaniu w górę kamera lekko wyprzedza. Dalekiej ściany z lewej (daleko w górze) nie da się dosięgnąć w normalnym graniu, a płyty zamykające rzekę sięgają do niej, więc nie da się ich obejść górą.',
       'Wyląduj na meduzie: kapelusz meduzy w rzece NIE odnawia już atramentu (pasek atramentu ma się nie napełniać po lądowaniu).',
       'Spróbuj uderzyć w wielką meduzę od spodu (od strony macek, w dowolnym miejscu pod kapeluszem) — za każdym razem tracisz serce.',
       'Wyląduj na kapeluszu: Oktuś powoli zsuwa się w stronę bliższego brzegu kapelusza (w lewo albo w prawo na ekranie) i spada, jeśli nie skoczysz dalej. Im bliżej brzegu wylądujesz, tym szybciej się zsuwa.',
       'Na końcu rzeki złap wysoką półkę. Na telefonie trzymanym poziomo po obrocie świata ma się pojawić napis „Rzeka za Tobą — obróć telefon z powrotem pionowo”, a po kilku sekundach zmaleć do ikonki w rogu. Na telefonie trzymanym pionowo napisu nie ma.',
     ],
     check: [
+      'Czy kamera przy locie wysoko w górę podąża płynnie i nie ucina Oktusia ani meduz?',
       'Czy rzeka jest teraz wyraźnie dłuższa i trudniejsza, ale nadal uczciwa (da się ją przejść bez frustracji, a atrament się nie kończy w niemożliwy sposób)?',
       'Czy zsuwanie z kapelusza jest czytelne i daje czas na kolejny skok?',
       'Czy napis o obróceniu telefonu pojawia się po wyjściu z rzeki i jest zrozumiały?',
