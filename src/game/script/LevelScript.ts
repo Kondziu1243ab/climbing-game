@@ -72,8 +72,11 @@ export type ScriptAction =
   | { type: 'quakes'; on: boolean; now?: boolean }
   /** Level 2: the mast starts to lean (the finale of the wreck). */
   | { type: 'mast' }
-  /** Level 2's river (plan 10): gravity turns sideways (+X) or back down; replayed on restarts. */
-  | { type: 'gravity'; side: boolean }
+  /**
+   * Level 2's river (plan 10): gravity turns sideways (+X) or back down; replayed on restarts. With
+   * `drop` the hero lets go of what they hold and falls to the shelf now beneath them (not on a restart).
+   */
+  | { type: 'gravity'; side: boolean; drop?: boolean }
   /** The camera turns the world on its side (landscape screens) or back upright; replayed on restarts. */
   | { type: 'turnView'; on: boolean }
   /**

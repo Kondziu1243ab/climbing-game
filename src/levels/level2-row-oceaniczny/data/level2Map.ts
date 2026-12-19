@@ -216,10 +216,14 @@ export const COLLAR_GLINT: Vec2 = { x: 390, y: 1650 };
 /** The rock chimney: inner walls, its floor (checkpoint) and where it ends. */
 export const CHIMNEY = { x0: 110, x1: 340, floor: 1000, top: -300 };
 /** The ledge above the chimney where the river grabs the hero. */
-export const RIVER_LEDGE = rect(110, -380, 230, 24);
+export const RIVER_LEDGE = rect(110, -380, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
-export const RIVER_GATE_WALL = rect(-40, -620, 490, 24);
+export const RIVER_GATE_WALL = rect(125, -620, 100, 24);
+/** The rest of the ceiling over the ledge: solid and slick, so the hero can only cling above the ledge. */
+export const RIVER_GATE_SIDES = [rect(-40, -620, 165, 24), rect(225, -620, 225, 24)];
+/** The shelf that grows beside the ledge once the world has turned: the hero falls onto it (it is then beneath them). */
+export const RIVER_START_SHELF = rect(300, -470, 40, 140);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;
@@ -630,8 +634,8 @@ const checkpoints: CheckpointDef[] = [
   { id: 'cp-chimney', spawn: onTop(250, CHIMNEY.floor), spawnNormal: UP, activateY: CHIMNEY.floor },
   {
     id: 'cp-river',
-    spawn: onTop(200, RIVER_LEDGE.y),
-    spawnNormal: UP,
+    spawn: { x: RIVER_START_SHELF.x - R, y: RIVER_START_SHELF.y + 70 },
+    spawnNormal: { x: -1, y: 0 },
     activateY: RIVER.bottom,
   },
   { id: 'cp-wreck', spawn: sections[1].spawn, spawnNormal: UP, activateY: -3260 },
@@ -644,6 +648,10 @@ const checkpoints: CheckpointDef[] = [
 
 // Closes behind the hero when the river turns the world, so there is no way back to the old orientation.
 export const RIVER_SEAL = rect(-40, RIVER.bottom + 6, 490, 24);
+// The way in is shut by rock plates over the ledge (the middle one crumbles); they break once the world is
+// on its side. The landing shelf grows beside the ledge at that moment.
+RIVER_GATE_SIDES.forEach((shape, i) => doors.push({ id: `river-gate-${i}`, shape, surface: 'NON_STICKY', style: 'slide' }));
+doors.push({ id: 'river-shelf', shape: RIVER_START_SHELF, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
 // The river's far end is walled off (a rock plate) until the world has turned back upright, so the
 // exit shelf cannot be flown past; once it turns, the plate breaks open and a second plate grows
