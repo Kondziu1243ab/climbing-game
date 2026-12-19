@@ -23,14 +23,19 @@ export type ScriptCondition =
   | { kind: 'enter'; rect: RectShape }
   /** `delay` seconds after another trigger fired (list it after that trigger). */
   | { kind: 'after'; trigger: string; delay: number }
-  /** A gameplay signal from the runtime. */
-  | { kind: 'signal'; name: ScriptSignal };
+  /** The player's centre is inside the rectangle while holding on to a surface (a safe spot). */
+  | { kind: 'perched'; rect: RectShape }
+  /**
+   * A gameplay signal from the runtime; with `after` only once that trigger has fired (and a
+   * restart past it counts it as passed, so a two-part cutscene replays whole).
+   */
+  | { kind: 'signal'; name: ScriptSignal; after?: string };
 
 /**
  * `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink;
  * `glass:<id>`: that breakable glass broke; `valve:<id>`: that valve wheel opened its hatch.
  */
-export type ScriptSignal = 'finish' | 'quake' | 'mastStrike' | `sensor:${string}` | `glass:${string}` | `valve:${string}`;
+export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | `sensor:${string}` | `glass:${string}` | `valve:${string}`;
 
 export type ScientistReaction =
   | 'idle'
@@ -68,6 +73,8 @@ export type ScriptAction =
   | { type: 'mast' }
   /** Level 2's river (plan 10): gravity turns sideways (+X) or back down; replayed on restarts. */
   | { type: 'gravity'; side: boolean }
+  /** The camera turns the world on its side (landscape screens) or back upright; replayed on restarts. */
+  | { type: 'turnView'; on: boolean }
   /**
    * Camera pans to `target` (world) over `duration`, holds `hold` s and comes back (a cutscene;
    * lock the controls around it). Lasting effects only: not replayed after a restart.
@@ -159,6 +166,9 @@ export class LevelScript {
     const ids = new Set<string>();
     for (const trigger of triggers) {
       if (ids.has(trigger.id)) throw new Error(`Duplicate script trigger id: ${trigger.id}`);
+      if (trigger.when.kind === 'signal' && trigger.when.after !== undefined && !ids.has(trigger.when.after)) {
+        throw new Error(`Script trigger ${trigger.id} must come after ${trigger.when.after}`);
+      }
       if (trigger.when.kind === 'after' && !ids.has(trigger.when.trigger)) {
         throw new Error(`Script trigger ${trigger.id} must come after ${trigger.when.trigger}`);
       }
@@ -203,10 +213,10 @@ export class LevelScript {
   }
 
   /** Advance by `dt` seconds with the player's position. */
-  public update(dt: number, player: Vec2): void {
+  public update(dt: number, player: Vec2, attached = false): void {
     this.time += dt;
     for (const trigger of this.triggers) {
-      if (this.fired.has(trigger.id) || !this.conditionMet(trigger.when, player)) continue;
+      if (this.fired.has(trigger.id) || !this.conditionMet(trigger.when, player, attached)) continue;
       this.fire(trigger);
     }
     this.runDue();
@@ -227,7 +237,7 @@ export class LevelScript {
     }
   }
 
-  private conditionMet(when: ScriptCondition, p: Vec2): boolean {
+  private conditionMet(when: ScriptCondition, p: Vec2, attached: boolean): boolean {
     switch (when.kind) {
       case 'start':
         return this.introAllowed && !this.introHeld;
@@ -237,12 +247,16 @@ export class LevelScript {
         const r = when.rect;
         return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
       }
+      case 'perched': {
+        const r = when.rect;
+        return attached && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+      }
       case 'after': {
         const at = this.fired.get(when.trigger);
         return at !== undefined && this.time >= at + when.delay;
       }
       case 'signal':
-        return this.signals.has(when.name);
+        return this.signals.has(when.name) && (when.after === undefined || this.fired.has(when.after));
     }
   }
 
@@ -253,11 +267,12 @@ export class LevelScript {
       case 'above':
         return spawnY <= when.y;
       case 'enter':
+      case 'perched':
         return spawnY <= when.rect.y + when.rect.h;
       case 'after':
         return this.fired.has(when.trigger);
       case 'signal':
-        return false;
+        return when.after !== undefined && this.fired.has(when.after);
     }
   }
 }

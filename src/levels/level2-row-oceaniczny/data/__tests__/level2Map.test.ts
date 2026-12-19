@@ -57,6 +57,9 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     // The river starts with gravity turning sideways and ends turning it back.
     const steps = (MAP.script ?? []).flatMap((t) => t.steps);
     expect(steps.filter((s) => s.type === 'gravity').map((s) => (s as { side: boolean }).side)).toEqual([true, false]);
+    // The view turns before gravity does, and turns back after it.
+    const order = (MAP.script ?? []).flatMap((t) => t.steps).filter((s) => s.type === 'gravity' || s.type === 'turnView').map((s) => s.type + ':' + JSON.stringify(s.type === 'gravity' ? s.side : (s as { on: boolean }).on));
+    expect(order).toEqual(['turnView:true', 'gravity:true', 'gravity:false', 'turnView:false']);
   });
 
   it('every valve opens an existing closed door', () => {

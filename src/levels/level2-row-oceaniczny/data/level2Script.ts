@@ -8,9 +8,8 @@ import {
   BRIDGE_WINDOWS,
   CHIMNEY,
   FIRST_JELLY,
-  RIVER,
   RIVER_EXIT_SHELF,
-  RIVER_LEDGE,
+  RIVER_START_SHELF,
   SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
@@ -77,34 +76,43 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
   { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: 840 } }] },
-  // D. The river: on the ledge above the chimney a heavy current grabs the hero and the world
-  // turns on its side (gravity pulls toward +X until the far shelf).
+  // D. The river. Safe in both directions: the cutscene starts only while the hero holds on to the
+  // shelf, the camera turns first (waiting for a portrait phone to be turned), and only then does
+  // gravity change — the hero never moves.
   {
-    id: 'river-enter',
-    when: { kind: 'above', y: RIVER.bottom - 10 },
+    id: 'river-gate',
+    when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_START_SHELF.x - 38, y: RIVER_START_SHELF.y - 20, w: RIVER_START_SHELF.w + 78, h: RIVER_START_SHELF.h + 40 } },
     steps: [
       { type: 'controls', locked: true },
       { type: 'sfx', sound: 'hall_down' },
-      { type: 'shake', amount: 5 },
-      { type: 'bubbles', pos: { x: RIVER_LEDGE.x + 60, y: RIVER_LEDGE.y - 10 } },
+      { type: 'shake', amount: 4 },
+      { type: 'bubbles', pos: { x: RIVER_START_SHELF.x - 20, y: RIVER_START_SHELF.y + 100 } },
       { type: 'flicker', at: 0.3 },
-      { type: 'gravity', side: true, at: 0.6 },
-      { type: 'sfx', sound: 'bulkhead_slam', at: 0.6 },
-      { type: 'shake', amount: 7, at: 0.6 },
-      { type: 'controls', locked: false, at: 1.5 },
-      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.7 },
+      { type: 'turnView', on: true, at: 0.6 },
+    ],
+  },
+  {
+    id: 'river-turned',
+    when: { kind: 'signal', name: 'viewTurned', after: 'river-gate' },
+    steps: [
+      { type: 'gravity', side: true },
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'shake', amount: 7 },
+      { type: 'controls', locked: false, at: 0.9 },
+      { type: 'tip', id: 'river', target: { x: 230, y: -790 }, at: 1.1 },
     ],
   },
   {
     id: 'river-exit',
-    when: { kind: 'enter', rect: { kind: 'rect', x: RIVER_EXIT_SHELF.x - 60, y: RIVER_EXIT_SHELF.y, w: 60, h: RIVER_EXIT_SHELF.h } },
+    when: { kind: 'perched', rect: { kind: 'rect', x: RIVER_EXIT_SHELF.x - 40, y: RIVER_EXIT_SHELF.y - 10, w: RIVER_EXIT_SHELF.w + 80, h: RIVER_EXIT_SHELF.h + 20 } },
     steps: [
       { type: 'controls', locked: true },
-      { type: 'gravity', side: false, at: 0.3 },
-      { type: 'shake', amount: 4, at: 0.3 },
-      { type: 'sfx', sound: 'section_sting', at: 0.3 },
-      { type: 'bubbles', pos: { x: RIVER_EXIT_SHELF.x - 20, y: RIVER_EXIT_SHELF.y + 90 }, at: 0.3 },
-      { type: 'controls', locked: false, at: 1.2 },
+      { type: 'sfx', sound: 'section_sting' },
+      { type: 'shake', amount: 4 },
+      { type: 'bubbles', pos: { x: RIVER_EXIT_SHELF.x - 20, y: RIVER_EXIT_SHELF.y + 90 } },
+      { type: 'gravity', side: false, at: 0.5 },
+      { type: 'turnView', on: false, at: 0.7 },
+      { type: 'controls', locked: false, at: 2.3 },
     ],
   },
   // E. Silence: every light around goes out for a moment. Something big is near.

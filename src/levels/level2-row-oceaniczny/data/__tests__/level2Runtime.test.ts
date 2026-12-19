@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_LEDGE } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, MORAY_EYE_Y, RIVER, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -105,29 +105,46 @@ describe('level 2 in the runtime (plan 09)', () => {
 
   const cp = (id: string) => LEVEL2.checkpoints.findIndex((c) => c.id === id);
 
-  it('the river: the current tears the hero off the ledge and gravity turns sideways; a restart in it keeps it', () => {
+  it('the river: holding the shelf, the view turns first and gravity only after; restarts keep it', () => {
     const r = makeRuntime();
     r.respawn();
     r.restartAtCheckpoint(cp('cp-chimney'));
     expect(r.sideways).toBe(false);
-    // Put the hero on the ledge above the chimney.
+    expect(r.viewTurned).toBe(false);
+    // Flying past the shelf changes nothing (not holding on to anything).
     const body = r.player.body;
     body.state = 'SWIMMING';
-    body.canAttach = true;
-    body.position.x = RIVER_LEDGE.x + 60;
-    body.position.y = RIVER_LEDGE.y - C.PLAYER_PHYSICS_R - 4;
+    body.canAttach = false;
+    body.position.x = RIVER_START_SHELF.x - 30;
+    body.position.y = RIVER_START_SHELF.y + 100;
     body.velocity.x = 0;
-    body.velocity.y = 100;
+    body.velocity.y = 0;
+    steps(r, 0.1);
+    expect(r.controlsLocked).toBe(false);
+    // Holding on to it: controls lock, the view is asked to turn, gravity still down.
+    body.state = 'ATTACHED';
+    body.surfaceNormal.x = -1;
+    body.surfaceNormal.y = 0;
+    steps(r, 1);
+    expect(r.controlsLocked).toBe(true);
+    expect(r.viewTurned).toBe(true);
+    expect(r.sideways).toBe(false);
+    // Until the scene reports the turn done (a portrait phone never does) nothing changes.
+    steps(r, 3);
+    expect(r.sideways).toBe(false);
+    expect(r.controlsLocked).toBe(true);
+    r.script!.signal('viewTurned');
     steps(r, 1.5);
     expect(r.sideways).toBe(true);
-    // Carried by the current onto the start shelf (its −X face).
-    steps(r, 1);
+    expect(r.controlsLocked).toBe(false);
     expect(body.state).toBe('ATTACHED');
-    expect(body.surfaceNormal.x).toBeLessThan(-0.9);
     r.restartAtCheckpoint(cp('cp-river'));
     expect(r.sideways).toBe(true);
+    expect(r.viewTurned).toBe(true);
+    expect(r.controlsLocked).toBe(false);
     r.restartAtCheckpoint(cp('cp-wreck'));
     expect(r.sideways).toBe(false);
+    expect(r.viewTurned).toBe(false);
     r.restartAtCheckpoint(0);
     expect(r.sideways).toBe(false);
   });

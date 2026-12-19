@@ -381,7 +381,7 @@ export class Level2Trench extends GameplayScene {
     this.flashMemory.update(band);
     this.moray.update(dt);
     // The river (plan 10): gravity sideways on a portrait screen — ask to turn the phone.
-    this.rotatePrompt.update(dt, r.sideways && !r.isFailing && this.viewWidth <= this.viewHeight);
+    this.rotatePrompt.update(dt, r.viewTurned && !r.isFailing && this.viewWidth <= this.viewHeight);
     if (trench) {
       const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
       this.darkness.update(this.world, this.viewWidth, this.viewHeight, lights, trench.darknessOpacity(r.player.body.position.y));

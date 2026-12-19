@@ -296,7 +296,7 @@ export class GameplayRuntime {
     }
 
     // The script runs on real time (cutscenes are not slowed by aim slow-motion or hitstop).
-    this.script?.update(dt, player.body.position);
+    this.script?.update(dt, player.body.position, player.body.state === 'ATTACHED');
 
     if (worldDt <= 0) return;
     if (!this.finished && !this.controlsLocked) this.runTime += worldDt;
@@ -418,6 +418,7 @@ export class GameplayRuntime {
     for (const s of this.siphonophores) s.reset();
     for (const shoal of this.shoals) shoal.reset();
     this.physics.setGravityDir(0, 1);
+    this.viewTurned = false;
     this.lastHold = null;
     this.quakes?.reset();
     this.mast?.reset();
@@ -695,6 +696,9 @@ export class GameplayRuntime {
     }
     for (const shoal of this.shoals) shoal.update(dt);
   }
+
+  /** Whether the script asked the camera to turn the world on its side (read by the scene). */
+  public viewTurned = false;
 
   /** Whether gravity pulls sideways now (Level 2's river, plan 10). */
   public get sideways(): boolean {
@@ -1028,18 +1032,12 @@ export class GameplayRuntime {
       case 'gravity': {
         if (action.side) this.physics.setGravityDir(1, 0);
         else this.physics.setGravityDir(0, 1);
-        // Into the river: the current tears the hero off whatever they hold (not on restarts).
-        const body = this.player.body;
-        if (action.side && !instant && body.state === 'ATTACHED') {
-          body.state = 'SWIMMING';
-          body.canAttach = false;
-          this.player.reattachCooldown = 0.35;
-          this.attachedCollider = null;
-          body.velocity.x = 140;
-          body.velocity.y = -120;
-        }
+        // The hero holds on to a shelf while gravity turns (the script waits for that), so nothing moves.
         break;
       }
+      case 'turnView':
+        this.viewTurned = action.on;
+        break;
       case 'mast':
         if (!instant) this.mast?.start();
         break;

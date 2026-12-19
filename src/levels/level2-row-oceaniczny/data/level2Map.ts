@@ -219,7 +219,7 @@ export const CHIMNEY = { x0: 110, x1: 340, floor: 1000, top: -300 };
 export const RIVER_LEDGE = rect(110, -380, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380, top: -2300, floorX: 430 };
-const RIVER_START_SHELF = rect(300, -620, 40, 240);
+export const RIVER_START_SHELF = rect(300, -620, 40, 240);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
 /** Climbing above this, every light around goes out (something big is near). */
 export const SILENCE_Y = -2700;

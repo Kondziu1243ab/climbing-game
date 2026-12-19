@@ -4,7 +4,7 @@ import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
 
 /** Seconds the prompt stays big before it shrinks into a corner badge. */
-const BIG_S = 3.5;
+const BIG_S = 6;
 
 /**
  * "Turn your phone" (plan 10): while Level 2's river turns gravity sideways and the screen is

@@ -1,5 +1,8 @@
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
+
+/** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
+const TURN_WAIT_S = 6;
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
@@ -262,6 +265,9 @@ export abstract class GameplayScene extends Scene {
     });
   }
 
+  /** How long the level has waited for a portrait screen to turn (see `TURN_WAIT_S`). */
+  private turnWaitS = 0;
+
   /**
    * Screen size that full slingshot power scales with: the width, or the height while the world
    * is turned sideways (a landscape phone is too short to pull 35% of its width).
@@ -378,9 +384,9 @@ export abstract class GameplayScene extends Scene {
     this.camera.setTurn(this.wantsTurn(), true);
   }
 
-  /** The world turns on its side when gravity does (plan 10) and the screen is landscape. */
+  /** The world turns on its side when the script asks (plan 10) and the screen is landscape. */
   protected wantsTurn(): boolean {
-    return this.runtime.sideways && this.viewWidth > this.viewHeight;
+    return this.runtime.viewTurned && this.viewWidth > this.viewHeight;
   }
 
   protected onCheckpoint(_index: number): void {}
@@ -638,6 +644,12 @@ export abstract class GameplayScene extends Scene {
     const reduced = prefersReducedMotion();
     const { launch } = this.aim.update(this.views, this.dragBasis(), dt, reduced);
     this.camera.setTurn(this.wantsTurn(), false);
+    // The script waits for the turn to finish before it changes gravity.
+    // A portrait screen gets a few seconds to be turned; a phone locked in portrait plays the
+    // river unturned (down = the screen's side) instead of waiting forever.
+    const portraitWait = this.runtime.viewTurned && this.viewWidth <= this.viewHeight;
+    this.turnWaitS = portraitWait ? this.turnWaitS + dt : 0;
+    if ((this.wantsTurn() && this.camera.turn.u >= 0.999) || this.turnWaitS > TURN_WAIT_S) this.runtime.script?.signal('viewTurned');
     this.camera.update(dt, launch);
     this.effects.update();
     this.hitFlash.update();
