@@ -9,6 +9,48 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-art-zones',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: komin, rzeka i cisza z murenką w tle (Etap E planu 10)',
+    startSection: 0,
+    startCheckpoint: 2,
+    startLabel: 'Dno komina',
+    steps: [
+      'Wybierz grafikę Docelową. We wspinaczce kominem zwróć uwagę na ledwie żarzące się pomarańczowe żyły w ścianach i drobinki pyłu opadające w dół.',
+      'Wejdź do rzeki i obróć telefon poziomo. Tuż po obrocie smugi prądu mają na chwilę przyspieszyć, potem uspokoić się. Wzdłuż brzegu ma połyskiwać srebrno-zielona tafla.',
+      'Wyjdź z rzeki i wejdź na żywą drabinę (cisza). W oddali, bardzo daleko, mają od czasu do czasu przepłynąć dwoje zielonych oczu.',
+    ],
+    check: [
+      'Czy żyły w kominie dają poczucie wysokości, a nie rozpraszają?',
+      'Czy tafla solanki jest czytelna jako brzeg rzeki?',
+      'Czy zielone oczy w ciszy straszą subtelnie (zapowiedź finału), a nie wyglądają jak błąd?',
+    ],
+    report: 'Co było za jasne albo niewidoczne? Czy przyspieszenie prądu po obrocie jest czytelne?',
+  },
+  {
+    id: 'level2-art-creatures',
+    kind: 'stage',
+    added: '2026-12-19',
+    title: 'Oprawa: meduzy, kontenery, ryby z wabikiem, drabina i kładki (Etap D planu 10)',
+    startSection: 0,
+    startCheckpoint: 1,
+    startLabel: 'Skała w ogrodzie meduz',
+    steps: [
+      'Wybierz grafikę Docelową (V przełącza z Basic). Podejdź do wielkiej meduzy i wskocz na jej kapelusz: ma być widać świecący fiolet, a czułki różowo-czerwone pod spodem.',
+      'Wejdź na kontener i poczekaj, aż zacznie tonąć: obok lampki pojawią się bąbelki.',
+      'Przejdź do ławicy: ryby mają ciemne ciała z zębami i żółty, pulsujący wabik. Strzel atramentem obok nich: światełka gasną na chwilę.',
+      'Wejdź na żywą drabinę i dotknij węzła: jasna fala biegnie w górę.',
+      'W rzece (po obrocie świata) obejrzyj meduzy: kapelusz ma być po stronie przeciwnej do prądu.',
+    ],
+    check: [
+      'Czy meduza, kontener i drabina nadal czytają się jako „bezpieczne” (kapelusz, kontener, węzły) a czułki i ryby jako „groźne”?',
+      'Czy światła tych stworzeń nie są za jasne na tle całej ciemności?',
+      'Czy przełączenie V między Basic a Docelową nie zostawia podwójnych rysunków?',
+    ],
+    report: 'Które stworzenie wygląda najsłabiej? Czy coś zlewa się z tłem albo jest za jasne?',
+  },
+  {
     id: 'level2-river-exit-wall',
     kind: 'feature',
     added: '2026-12-19',

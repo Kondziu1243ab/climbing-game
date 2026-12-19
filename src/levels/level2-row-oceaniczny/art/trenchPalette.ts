@@ -96,3 +96,24 @@ export const SURFACE_RIM = {
   stickyAlpha: 0.15,
   width: 1.4,
 } as const;
+
+/** Body colours of the Abyss's living platforms (plan 10 §3.2). Glow colours stay in `LIGHT_CODE`. */
+export const ABYSS_ART = {
+  jellyBody: 0x8f6bd8,
+  jellyRim: 0xe3d3ff,
+  sting: LIGHT_CODE.sting,
+  crate: 0x7a4a2a,
+  crateEdge: 0x2e1c10,
+  crateStripe: 0xd9a441,
+  crateLamp: LIGHT_CODE.goal,
+  siphonRope: 0x2a5a78,
+  siphonNode: 0xbfe4ff,
+  plank: 0x6b5a48,
+  plankDark: 0x2e2620,
+  plankCrack: 0xff6b35,
+  fishBody: 0x0d1420,
+  fishEdge: 0x4a5a70,
+  fishTooth: 0xe8f0f8,
+  lure: LIGHT_CODE.lure,
+  school: 0xffe9a8,
+} as const;
