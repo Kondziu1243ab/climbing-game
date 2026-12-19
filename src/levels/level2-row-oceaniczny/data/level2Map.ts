@@ -314,7 +314,10 @@ export const SILENCE_Y = -2700;
     void giantJellies.push({ x, y, amp, period, phase, w: 110, side: true, slide: 70 });
   const shelf = (id: number, x: number, y: number, holdS: number): void =>
     void crumbles.push({ id: `river-shelf-${id}`, shape: rect(x, y, 14, 100), holdS, backS: 4 });
-  const first = RIVER_START_SHELF.y - 150;
+  // The plates over the ledge (and their crumbling wall) fill y = RIVER.bottom − 240 … −216 until the world has turned,
+  // so nothing may bob there: a stepping shelf sits between the landing and the plates, the first jelly above them.
+  shelf(0, 255, RIVER.bottom - 210, 0.9);
+  const first = RIVER.bottom - 380;
   const last = -1985;
   const count = Math.round((first - last) / 170) + 1;
   const pitch = (first - last) / (count - 1);
