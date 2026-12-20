@@ -53,28 +53,6 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     report: 'Czy scenka jest za długa albo za krótka? Czy któryś efekt (promienie, bąbelki, fala światła) jest za mocny albo za słaby? Czy wrak jest dość dobrze widoczny?',
   },
   {
-    id: 'level2-ink-start-tip',
-    kind: 'feature',
-    added: '2026-12-20',
-    title: 'Podpowiedź o atramencie na starcie: co go zużywa, co odnawia i co się dzieje, gdy go zabraknie',
-    startSection: 0,
-    startCheckpoint: 0,
-    startLabel: 'Start poziomu (zawór w kopule)',
-    steps: [
-      'Zacznij poziom od początku. Po zamknięciu zaworu i podpowiedzi „Przeciągnij i puść” ma się pojawić druga podpowiedź o atramencie (pasek na ekranie, zużycie, odnawianie, spadanie).',
-      'Przeczytaj ją do końca i zamknij. Świat ma ruszyć dopiero po zamknięciu dymku.',
-      'Wystrzel się kilka razy z rzędu od dołu i obserwuj pasek atramentu: po każdym strzale ma ubywać.',
-      'Przyklej się do ściany na chwilę: pasek ma się szybko napełnić z powrotem.',
-      'Spadnij na dno kopuły albo zgiń w inny sposób, a potem wróć na start: podpowiedź o atramencie NIE może pojawić się drugi raz w tej samej sesji.',
-    ],
-    check: [
-      'Czy podpowiedź jest zrozumiała i nie zasłania ważnych rzeczy na ekranie?',
-      'Czy po przyklejeniu się do ściany atrament naprawdę wraca szybko?',
-      'Czy dymek pojawia się tylko raz w sesji?',
-    ],
-    report: 'Które zdanie w podpowiedzi jest niejasne albo za długie? Czy brakuje czegoś ważnego (np. tego, że krewetki są wyżej)?',
-  },
-  {
     id: 'level2-worms-hold-tip',
     kind: 'feature',
     added: '2026-12-19',

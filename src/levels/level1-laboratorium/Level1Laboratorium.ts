@@ -53,6 +53,8 @@ let firstShotHintShown = false;
 /** The net-sensor tip is shown once per session, too. */
 let sensorTipShown = false;
 let liftTipShown = false;
+/** The ink tip (what the ink is, how it refills and what happens when it runs out) is shown once per session. */
+let inkTipShown = false;
 
 /**
  * Akt I — Etap 1: Podwodne Laboratorium (3000 m - 2000 m).
@@ -343,6 +345,13 @@ export class Level1Laboratorium extends GameplayScene {
         }
         break;
       case 'tip':
+        if (action.id === 'ink') {
+          if (!inkTipShown) {
+            inkTipShown = true;
+            this.showTip(t('level_tip_ink'), action.target, null);
+          }
+          break;
+        }
         if (action.id === 'liftCall') {
           if (!liftTipShown) {
             liftTipShown = true;

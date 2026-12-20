@@ -36,6 +36,8 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
       { type: 'shake', amount: 3, at: 0.85 },
       { type: 'controls', locked: false, at: 1.25 },
       { type: 'hint', at: 1.25 },
+      // Once per session, after the first-shot hint: what the ink is and how it runs out (shrimp live here too).
+      { type: 'tip', id: 'ink', target: { x: (TANK.left + TANK.right) / 2, y: TANK.top }, at: 1.4 },
     ],
   },
 

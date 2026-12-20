@@ -8,6 +8,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-ink-start-tip',
+    kind: 'feature',
+    added: '2026-12-20',
+    title: 'Podpowiedź o atramencie na samym starcie gry: co go zużywa, co odnawia (ściana, meduza, krewetki) i co się dzieje, gdy go zabraknie',
+    startSection: 0,
+    startLabel: 'Start gry (zbiornik, prolog)',
+    steps: [
+      'Zacznij Etap 1 od początku. Gdy zbiornik się otworzy i wrócisz do sterowania, ma się pojawić podpowiedź „Przeciągnij i puść”, a po jej zamknięciu druga: o atramencie (pasek na ekranie, zużycie, odnawianie, spadanie).',
+      'Przeczytaj ją do końca i zamknij. Świat ma ruszyć dopiero po zamknięciu dymku.',
+      'Wystrzel się kilka razy z rzędu i obserwuj pasek atramentu: po każdym strzale ma ubywać.',
+      'Przyklej się do ściany na chwilę: pasek ma się szybko napełnić z powrotem.',
+      'Spadnij albo zgiń, a potem wróć na start: podpowiedź o atramencie NIE może pojawić się drugi raz w tej samej sesji.',
+    ],
+    check: [
+      'Czy podpowiedź jest zrozumiała i nie zasłania ważnych rzeczy na ekranie?',
+      'Czy po przyklejeniu się do ściany atrament naprawdę wraca szybko?',
+      'Czy dymek pojawia się tylko raz w sesji?',
+    ],
+    report: 'Które zdanie w podpowiedzi jest niejasne albo za długie? Czy brakuje czegoś ważnego (np. tego, że krewetki są wyżej)?',
+  },
+  {
     id: 'live-timer-rankings',
     kind: 'stage',
     added: '2026-12-20',
