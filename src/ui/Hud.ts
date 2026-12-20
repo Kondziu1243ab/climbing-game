@@ -6,6 +6,7 @@ import { UI_BAR_SLICE, UI_PILL_SLICE, uiTextures, type UiTextures } from '../art
 import { PHYSICS_CONSTANTS as C } from '../physics/constants';
 import { inkBarLook } from '../render/looks/hudLooks';
 import { UI_FONT } from '../app/fonts';
+import { formatTime } from './formatTime';
 
 const FONT_FAMILY = UI_FONT;
 /** Bitmap font of the HUD numbers (a text change only moves glyph quads, §3.9). */
@@ -66,6 +67,12 @@ export class Hud extends Container {
     style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textMuted, letterSpacing: 1 },
   });
 
+  /** The live run clock under the ink bar. */
+  private readonly timeText = new Text({
+    text: '0:00.0',
+    style: { fontFamily: FONT_FAMILY, fontSize: 13, fontWeight: '800', fill: P.textSoft, letterSpacing: 0.5 },
+  });
+
   private lastDepth = Number.NaN;
   private lastHp = -1;
 
@@ -98,7 +105,8 @@ export class Hud extends Container {
     this.depthLabel.anchor.set(0.5, 0);
     this.depthText.anchor.set(0.5, 0);
     this.sectionText.anchor.set(0.5, 0);
-    this.addChild(this.pill, this.depthLabel, this.depthText, this.sectionText, this.inkGroup);
+    this.timeText.anchor.set(1, 0);
+    this.addChild(this.pill, this.depthLabel, this.depthText, this.sectionText, this.inkGroup, this.timeText);
   }
 
   /** @param top the top edge of the HUD row (the back and restart buttons sit on its left). */
@@ -115,6 +123,13 @@ export class Hud extends Container {
       glow.position.set(x, top + 12);
     });
     this.inkGroup.position.set(right - INK_BAR_W, top + 30);
+    this.timeText.position.set(right, top + 46);
+  }
+
+  /** The run time shown live (only redrawn when the tenth changes). */
+  public setRunTime(seconds: number): void {
+    const text = formatTime(seconds);
+    if (this.timeText.text !== text) this.timeText.text = text;
   }
 
   public setDepthLabel(label: string): void {

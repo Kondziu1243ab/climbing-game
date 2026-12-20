@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../anim/motion';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
 import { pickRankingRows, type RankingRow } from '../online/leaderboard';
+import { formatTime } from './formatTime';
 import { PillButton } from './PillButton';
 import { UI_FONT } from '../app/fonts';
 
@@ -34,11 +35,7 @@ export interface LevelSummary {
   secrets?: { found: number; total: number };
 }
 
-export function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
-  return `${m}:${s.toFixed(1).padStart(4, '0')}`;
-}
+export { formatTime };
 
 interface Stat {
   label: Text;
@@ -91,6 +88,8 @@ export class LevelCompleteOverlay extends Container {
   private rankState: { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'rows'; rows: RankingRow[] } = { kind: 'idle' };
   private rankLoader: RankingLoader | null = null;
   private rankToken = 0;
+  /** Added to the ranking heading (the difficulty). */
+  private rankLabel = '';
   /** The numbers finished counting: the ranking may appear. */
   private revealed = false;
   private viewW = 1;
@@ -146,8 +145,9 @@ export class LevelCompleteOverlay extends Container {
   }
 
   /** @param loadRanking where the level's ranking comes from; leave out for no ranking. */
-  public show(summary: LevelSummary, loadRanking?: RankingLoader): void {
+  public show(summary: LevelSummary, loadRanking?: RankingLoader, rankingLabel = ''): void {
     this.rankLoader = loadRanking ?? null;
+    this.rankLabel = rankingLabel;
     this.revealed = false;
     this.rankState = { kind: 'idle' };
     this.rankHeading.text = t('ranking_title');
@@ -279,7 +279,7 @@ export class LevelCompleteOverlay extends Container {
     if (!show) return;
     const { cx, cardW, top, bottom } = this.rankArea;
     this.rankHeading.visible = true;
-    this.rankHeading.text = t('ranking_title');
+    this.rankHeading.text = this.rankLabel ? `${t('ranking_title')} · ${this.rankLabel}` : t('ranking_title');
     this.rankHeading.position.set(cx, top + 6);
     const rowsTop = top + 26;
     const slots = Math.max(0, Math.min(RANK_ROWS, Math.floor((bottom - rowsTop) / RANK_ROW_H)));

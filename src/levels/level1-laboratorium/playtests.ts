@@ -8,6 +8,30 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'live-timer-rankings',
+    kind: 'stage',
+    added: '2026-12-20',
+    title: 'Zegar na żywo, rankingi według trudności i zatrzymywanie czasu',
+    startSection: 0,
+    startLabel: 'Menu główne, potem Etap 1 od początku (i Etap 2 przy obrocie ekranu)',
+    steps: [
+      'W menu głównym dotknij „RANKINGI”. Przełączaj trudność (łatwy, normalny, trudny) i poziom, patrząc, jak zmienia się lista.',
+      'Zagraj Etap 1 od początku i patrz na zegar po prawej stronie, pod paskiem atramentu.',
+      'Gdy pojawi się dymek z podpowiedzią, nie dotykaj nic przez kilka sekund. Potem zamknij go i sprawdź zegar.',
+      'Otwórz pauzę na kilka sekund i wznów grę.',
+      'W Etapie 2 dojdź do rzeki (grawitacja na bok). Gdy gra poprosi o obrócenie telefonu, poczekaj chwilę i obróć go.',
+      'Ukończ Etap 1 na łatwym, a potem jeszcze raz na trudnym. Zajrzyj do „RANKINGI” w obu trudnościach.',
+    ],
+    check: [
+      'Zegar pokazuje minuty, sekundy i dziesiąte części i nie zasłania paska atramentu ani serc.',
+      'Gdy widać podpowiedź, otwarta jest pauza albo gra czeka na obrót ekranu, zegar stoi. Po powrocie do gry rusza od tego samego miejsca.',
+      'Czas z zegara w chwili mety jest taki sam jak na ekranie „Etap ukończony”.',
+      'Ranking na ekranie końcowym ma w nagłówku nazwę trudności, a wynik z łatwego nie pojawia się w rankingu trudnego.',
+      'W „RANKINGI” widać Twój wynik na złoto i można zamknąć okno przyciskiem albo dotknięciem tła.',
+    ],
+    report: 'Czy zegar jest czytelny i nie przeszkadza? Czy gdzieś zegar chodził, choć gra stała (albo stał w czasie gry)? Czy okno z rankingami jest wygodne na telefonie?',
+  },
+  {
     id: 'player-name-ranking',
     kind: 'stage',
     added: '2026-12-20',
