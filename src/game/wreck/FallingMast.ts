@@ -1,12 +1,12 @@
 import type { CapsuleShape, Collider, Vec2 } from '../../physics/types';
 
 /**
- * The wreck's mast in the finale (plan 09 §4.6). It stands on the deck: a pole with yards (cross
- * spars) to climb. Once started (the moray has wrapped round its foot) it leans toward the canyon
- * wall — slowly, then faster — until it strikes the rock (`leanS`) and stays jammed against it, a
- * tilted bridge. Every part is grippy and carries a hero hanging on it (`carry`). The way out is to
- * climb to its tip and jump to the small ledge on the canyon wall; a hero who falls more than
- * `failFall` px below the last place they held on has lost (the runtime fails the run: `fell`).
+ * The wreck's mast in the finale (plan 09 §4.6). It stands on the deck in open water: a pole with
+ * yards (cross spars) to climb. Once started (the moray has wrapped round its foot) it leans — slowly,
+ * then faster — to `leanDeg` (`leanS`), where it holds for a moment, groaning (`holdS`): that is the
+ * time to reach its tip and jump to the probe of the depths. Then the whole wreck topples over with
+ * it, down to `fallDeg` (`toppleS`, ever faster), and whoever is still on the wreck is crushed (the
+ * runtime fails the run). Every part is grippy and carries a hero hanging on it (`carry`).
  */
 export interface FallingMastDef {
   id: string;
@@ -14,18 +14,24 @@ export interface FallingMastDef {
   base: Vec2;
   /** Height of the pole (px). */
   length: number;
-  /** Lean at the strike (degrees, negative = to the left). */
+  /** Lean while it holds (degrees, negative = to the left). */
   leanDeg: number;
+  /** Where the wreck ends up when it has toppled (degrees, negative = to the left). */
+  fallDeg: number;
   /** Yards: height along the pole and half-width (px). */
   yards: { at: number; half: number }[];
-  /** Seconds of leaning until it strikes the wall (Normal). */
+  /** Seconds of leaning until it holds (Normal). */
   leanS?: number;
+  /** Seconds it holds at the lean before the wreck topples. */
+  holdS?: number;
+  /** Seconds of the topple. */
+  toppleS?: number;
   /** Once it leans: a fall this far (px) below the last hold loses the run (default 360). */
   failFall?: number;
 }
 
-/** `down`: it has struck the canyon wall and stays there. */
-export type MastState = 'standing' | 'leaning' | 'down';
+/** `holding`: leaning and creaking; `down`: toppled over for good. */
+export type MastState = 'standing' | 'leaning' | 'holding' | 'toppling' | 'down';
 
 const POLE_R = 9;
 const YARD_R = 8;
@@ -39,13 +45,17 @@ export class FallingMast {
   public progress = 0;
   private time = 0;
   private readonly leanS: number;
+  private readonly holdS: number;
+  private readonly toppleS: number;
   /** Pose before the last update (to carry an attached hero along). */
   private prevAngle = 0;
 
   /** `speedMultiplier`: difficulty (Easy < 1 → it falls more slowly). */
   constructor(public readonly def: FallingMastDef, speedMultiplier = 1) {
     const k = Math.min(1.25, Math.max(0.75, speedMultiplier));
-    this.leanS = (def.leanS ?? 4.2) / k;
+    this.leanS = (def.leanS ?? 3.2) / k;
+    this.holdS = (def.holdS ?? 5) / k;
+    this.toppleS = (def.toppleS ?? 2.4) / k;
     const pole: CapsuleShape = { kind: 'capsule', ax: 0, ay: 0, bx: 0, by: 0, r: POLE_R };
     this.colliders.push({ id: `${def.id}-pole`, shape: pole, surface: 'SAFE_STICKY', enabled: true });
     def.yards.forEach((_, i) => {
@@ -74,25 +84,58 @@ export class FallingMast {
     return this.point(this.def.length);
   }
 
+  /** The lean it holds at (radians). */
+  public get leanRad(): number {
+    return (this.def.leanDeg * Math.PI) / 180;
+  }
+
+  /** How far the whole wreck has toppled beyond the mast's own lean (radians; 0 until the topple). */
+  public get hullAngle(): number {
+    return this.state === 'toppling' || this.state === 'down' ? this.angle - this.leanRad : 0;
+  }
+
   public start(): void {
     if (this.state !== 'standing') return;
     this.state = 'leaning';
     this.time = 0;
   }
 
-  /** Advances; returns 'strike' on the step it hits the wall (after that it stays put). */
-  public update(dt: number): 'strike' | null {
+  /**
+   * Advances; returns 'strike' on the step it reaches its lean (it holds there), 'topple' when the
+   * wreck starts to go over and 'down' when it has fallen.
+   */
+  public update(dt: number): 'strike' | 'topple' | 'down' | null {
     this.prevAngle = this.angle;
-    if (this.state !== 'leaning') return null;
+    if (this.state === 'standing' || this.state === 'down') return null;
     this.time += dt;
-    const lean = (this.def.leanDeg * Math.PI) / 180;
-    this.progress = Math.min(1, this.time / this.leanS);
-    // Slow start, faster and faster (a falling tree): ease-in.
-    this.angle = lean * this.progress ** 2.2;
+    const lean = this.leanRad;
+    if (this.state === 'leaning') {
+      this.progress = Math.min(1, this.time / this.leanS);
+      // Slow start, faster and faster (a falling tree): ease-in.
+      this.angle = lean * this.progress ** 2.2;
+      this.sync();
+      if (this.progress < 1) return null;
+      this.state = 'holding';
+      this.time = 0;
+      return 'strike';
+    }
+    if (this.state === 'holding') {
+      this.progress = Math.min(1, this.time / this.holdS);
+      // It creaks: a slow shudder around the lean.
+      this.angle = lean + Math.sin(this.time * 9) * 0.004 * Math.min(1, this.progress * 3);
+      this.sync();
+      if (this.progress < 1) return null;
+      this.state = 'toppling';
+      this.time = 0;
+      return 'topple';
+    }
+    const fall = (this.def.fallDeg * Math.PI) / 180;
+    this.progress = Math.min(1, this.time / this.toppleS);
+    this.angle = lean + (fall - lean) * this.progress ** 2.4;
     this.sync();
     if (this.progress < 1) return null;
     this.state = 'down';
-    return 'strike';
+    return 'down';
   }
 
   /** How a point riding the mast moved in the last update (rotation about the foot). */

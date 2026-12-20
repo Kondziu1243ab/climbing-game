@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { depthAtY } from '../../../../game/level/depthMapping';
 import { validateLevel } from '../../../../game/level/levelValidation';
-import { ABYSS_START, BAY, BRIDGE_WINDOWS, CHIMNEY, RIVER, CANYON_LEDGE, LEDGE_PERCH, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
+import { ABYSS_START, BAY, BRIDGE_WINDOWS, CHIMNEY, RIVER, MAIN_DECK, MAST_BASE, MAST_FALL_Y, MORAY_EYE_Y, CREW_FLOOR } from '../level2Map';
 import { LEVEL2 as MAP } from '../level2Script';
 
 describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
@@ -85,17 +86,26 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     expect(MAP.secrets?.map((s) => s.id)).toEqual(['captain-log']);
   });
 
-  it('the finale: moray past the door, windows under the deck, the mast, the ledge, the escape', () => {
+  it('the finale: moray past the door, windows under the deck, the mast, the probe, the escape', () => {
     expect(MORAY_EYE_Y).toBeLessThan(CREW_FLOOR);
     expect(MAP.breakables?.some((g) => g.id === 'bridge-windows')).toBe(true);
     expect(BRIDGE_WINDOWS.y).toBeGreaterThan(MAIN_DECK - 1);
     expect(MAP.mast?.base).toEqual(MAST_BASE);
     expect(MAST_FALL_Y).toBeLessThan(MAIN_DECK);
-    // The perch rect covers the ledge and the wall above it, but not the leaned mast's tip below.
-    expect(LEDGE_PERCH.y).toBeLessThan(CANYON_LEDGE.y);
-    expect(LEDGE_PERCH.y + LEDGE_PERCH.h).toBeGreaterThan(CANYON_LEDGE.y + CANYON_LEDGE.h);
-    expect(LEDGE_PERCH.y + LEDGE_PERCH.h).toBeLessThan(MAIN_DECK - MAP.mast!.length * 0.9);
-    expect(MAP.rescue?.hover.y).toBeGreaterThan(CANYON_LEDGE.y);
+    // Only the mast: no canyon walls beside it (open water), the probe hovers above the leaned tip.
+    const nearMast = (MAP.solids ?? []).filter((so) => so.shape.kind === 'rect' && so.shape.y < MAIN_DECK - 100 && so.shape.y > MAIN_DECK - 1500);
+    expect(nearMast).toEqual([]);
+    const mast = new FallingMast(MAP.mast!);
+    mast.start();
+    for (let t = 0; t < 5; t += 0.05) mast.update(0.05);
+    expect(mast.state).toBe('holding');
+    expect(MAP.rescue!.hover.y).toBeLessThan(mast.tip.y - 60);
+    expect(MAP.rescue!.start.x).toBeGreaterThan(MAP.rescue!.hover.x);
+    expect(MAP.mast!.fallDeg).toBeLessThan(MAP.mast!.leanDeg);
+    // Hard has one shrimp beside the mast, Normal and Easy two.
+    const beside = (MAP.shrimps ?? []).filter((sh) => sh.y > MAIN_DECK - 1000 && sh.y < MAIN_DECK);
+    expect(beside.length).toBe(2);
+    expect(beside.filter((sh) => (sh.maxDifficulty ?? 2) >= 2)).toHaveLength(1);
     const ids = (MAP.script ?? []).map((s) => s.id);
     expect(ids).toEqual(expect.arrayContaining(['intro', 'moray-eye', 'mast-fall', 'escape']));
     // No countdown timer any more: the quakes replace it.

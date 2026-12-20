@@ -14,6 +14,7 @@ import type {
   LevelDef,
   LightDef,
   SectionDef,
+  ShrimpDef,
   SinkingCrateDef,
   SiphonophoreDef,
   SolidDef,
@@ -45,9 +46,9 @@ import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
  *   A: crew decks — the moray's eye in the portholes, then its strikes (quakes): the mess with
  *      sliding tables, the stairwell whose stairs collapse (the way round goes through a window and
  *      a cabin), a corridor of bulkheads closing in rhythm, tilted cabins, the bridge windows;
- *   the main deck and the mast: it leans against the canyon wall; from its tip the hero jumps to a
- *   small ledge in the rock (a miss is a fall into the abyss), where the probe of the depths comes
- *   for them and carries them up toward the reef.
+ *   the main deck and the mast (open water around it): it leans and holds, then the whole wreck
+ *   topples; from its tip the hero jumps onto the probe of the depths hovering above (a miss and the
+ *   wreck crushes them), and it carries them up toward the reef.
  *
  * World X: 0..450, Y grows downward, the climb goes toward negative Y.
  */
@@ -129,7 +130,7 @@ const capsule = (ax: number, ay: number, bx: number, by: number, r = 11): Capsul
 
 const solids: SolidDef[] = [];
 const doors: DoorDef[] = [];
-const shrimps: Vec2[] = [];
+const shrimps: ShrimpDef[] = [];
 const lights: LightDef[] = [];
 const rocks: FallingRockDef[] = [];
 const isopods: IsopodDef[] = [];
@@ -642,48 +643,41 @@ export const BRIDGE_WINDOWS = rect(160, DECK_BRIDGE_ROOF - DECK, 130, DECK);
 }
 
 // --- The main deck and the mast (MAIN_DECK → LEVEL_TOP) -----------------------------------------
-// Open water above, smooth canyon rock on both sides. The only way up is the mast. Halfway up the
-// moray coils round its foot: the mast leans toward the canyon wall and strikes it, and stays there.
-// Climb to its tip and jump to the small ledge on the wall: a miss means a long fall (the run is lost).
+// Open water above and on both sides: only the mast. Halfway up the moray coils round its foot: the
+// mast leans to the left and holds, groaning, then the whole wreck topples over with it. Climb to its
+// tip and jump to the probe of the depths hovering above it: a miss (or too slow) and the wreck
+// crushes the hero.
 
 export const MAST_BASE: Vec2 = { x: 380, y: MAIN_DECK };
-/** The small ledge on the canyon wall: out of reach from the standing mast, in reach once it leans. */
-export const CANYON_LEDGE = rect(0, -13100, 70, 24);
-/** Climbing above this (yard 2) starts the mast's fall. */
-export const MAST_FALL_Y = MAIN_DECK - 500;
-/** Holding on anywhere here (the ledge, or the wall above it) calls the probe: the section ends. */
-export const LEDGE_PERCH = rect(CANYON_LEDGE.x - 20, LEVEL_TOP - 300, CANYON_LEDGE.w + 60, CANYON_LEDGE.y + CANYON_LEDGE.h + 44 - (LEVEL_TOP - 300));
+/** Climbing above this (just past the first yard) starts the mast's fall. */
+export const MAST_FALL_Y = MAIN_DECK - 380;
 /**
  * The probe of the depths (the explorer seen in the far background of the whole level): it glides in
- * from the right to the ledge, the hero hops onto its back and it carries them up toward the reef.
+ * from the right when the mast starts to fall and hovers above the leaned mast's tip. Its back is
+ * grippy: whoever lands on it is carried up toward the reef.
  */
 export const RESCUE: RescueDef = {
-  start: { x: 660, y: CANYON_LEDGE.y - 90 },
-  hover: { x: 165, y: CANYON_LEDGE.y + 18 },
+  start: { x: 720, y: MAIN_DECK - 1180 },
+  hover: { x: 85, y: MAIN_DECK - 1090 },
   rise: 1900,
   driftX: 235,
   approachS: 3,
-  hopS: 0.9,
   rideS: 8.5,
 };
-/** Seconds of the whole rescue ride (approach, hop, ride up) and when it starts in the script. */
-export const RESCUE_START_AT = 0.6;
-export const RESCUE_TOTAL_S = (RESCUE.approachS ?? 3) + (RESCUE.hopS ?? 0.9) + (RESCUE.rideS ?? 8.5);
+/** Seconds of the ride from boarding to the end of the level. */
+export const RESCUE_RIDE_S = RESCUE.rideS ?? 8.5;
 /** The coral reef far above the end of the ride (it glows in the distance while the probe rises). */
 export const REEF_Y = LEVEL_TOP - 2300;
 /** Hatch over the broken bridge windows: it caves in when the mast starts to fall (no way back). */
 const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 {
-  // Smooth canyon rock; grippy only above the ledge.
-  solids.push(G(-40, CANYON_LEDGE.y + CANYON_LEDGE.h, 50, MAIN_DECK - CANYON_LEDGE.y - CANYON_LEDGE.h));
-  solids.push(G(W - 10, LEVEL_TOP - 200, 50, MAIN_DECK - LEVEL_TOP + 200));
-  solids.push({ shape: CANYON_LEDGE, surface: 'SAFE_STICKY' }, S(-40, LEVEL_TOP - 200, 50, CANYON_LEDGE.y - LEVEL_TOP + 200));
   // A deck house on the left to stand on (the checkpoint).
   solids.push(S(HULL_L, MAIN_DECK - 40, 60, 40));
   doors.push({ id: 'bridge-hatch', shape: BRIDGE_HATCH, surface: 'SAFE_STICKY', open: true, style: 'lid' });
   label('POKŁAD GŁÓWNY', 225, MAIN_DECK + 20, 11);
   lamp(MAST_BASE.x, MAIN_DECK - 960, true, 60);
-  shrimps.push({ x: 300, y: -12500 });
+  // Two shrimps beside the mast (Easy, Normal), one on Hard: a refill on the way up.
+  shrimps.push({ x: 300, y: MAIN_DECK - 400 }, { x: 295, y: MAIN_DECK - 690, maxDifficulty: 1 });
 }
 
 // --- Checkpoints, darkness, level ---------------------------------------------------------------
@@ -798,7 +792,10 @@ export const LEVEL2_MAP: LevelDef = {
       { at: 760, half: 60 },
       { at: 930, half: 40 },
     ],
-    leanS: 4.6,
+    fallDeg: -100,
+    leanS: 3,
+    holdS: 6.5,
+    toppleS: 2.4,
     failFall: 360,
   },
   rescue: RESCUE,

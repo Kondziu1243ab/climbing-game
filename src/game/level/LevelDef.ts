@@ -147,12 +147,16 @@ export interface DepthStop {
   meters: number;
 }
 
+/** A shrimp's place; `maxDifficulty`: only on this difficulty rank and easier (0 easy, 1 normal, 2 hard). */
+export type ShrimpDef = Vec2 & { maxDifficulty?: 0 | 1 | 2 };
+
 export interface LevelDef {
   solids: SolidDef[];
   zones: ZoneDef[];
   enemies: EnemyDef[];
   pulsing: PulsingDef[];
-  shrimps: Vec2[];
+  /** Shrimps; `maxDifficulty` (0 easy, 1 normal, 2 hard) hides one on harder settings. */
+  shrimps: ShrimpDef[];
   sections: SectionDef[];
   /** Ordered bottom → top. The first one is the level start. */
   checkpoints: CheckpointDef[];
@@ -205,7 +209,7 @@ export interface LevelDef {
   crumbles?: CrumbleFloorDef[];
   /** Level 2, the wreck: rhythm of the moray's strikes (started and stopped by the script). */
   quake?: QuakeDef;
-  /** Level 2, the finale of the wreck: the mast that leans against the canyon wall (a bridge to the ledge). */
+  /** Level 2, the finale of the wreck: the mast that leans, holds and topples the wreck. */
   mast?: FallingMastDef;
   /** Level 2, the finale: the probe that carries the hero away from the ledge (plan 10 §3.11). */
   rescue?: RescueDef;

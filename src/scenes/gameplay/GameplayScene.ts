@@ -50,7 +50,7 @@ import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
 
 /** Level 2 runtime moments passed to `onWreckEvent`. */
-export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'abyssFall' | 'repelled';
+export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled';
 
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
@@ -169,6 +169,9 @@ export abstract class GameplayScene extends Scene {
         crumbleFell: (floor) => this.onWreckEvent('crumbleFell', floor),
         quake: () => this.onWreckEvent('quake'),
         mastStrike: () => this.onWreckEvent('mastStrike'),
+        mastTopple: () => this.onWreckEvent('mastTopple'),
+        probeReady: () => this.onWreckEvent('probeReady'),
+        probeBoarded: () => this.onWreckEvent('probeBoarded'),
         abyssFall: () => this.onWreckEvent('abyssFall'),
         repelled: () => this.onWreckEvent('repelled'),
         secret: (id) => this.onSecret(id),
@@ -434,8 +437,7 @@ export abstract class GameplayScene extends Scene {
 
   /**
    * The level's static scenery (geometry, doors, decor, hazards; greybox and art), for outros that
-   * move the whole set at once (Level 2: the wreck sliding into the abyss). The hero, effects and
-   * creatures are not in it.
+   * move the whole set at once. The hero, effects and creatures are not in it.
    */
   protected sceneryLayers(): Container[] {
     const { worldView, hazards, doors } = this.greybox;

@@ -68,8 +68,8 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
  * the Abyss (open black water, living platforms: giant jellyfish, sinking containers, the living
  * ladder) and section 2 the wreck of the ABYSS convoy, deck by deck — the three-way junction (the
  * lower hold's wheel opens the bulkhead door, the captain's cabin hides a secret), then the moray's
- * strikes (quakes) through the crew decks up to the main deck, where the mast leans against the canyon
- * wall and the probe of the depths carries the hero away to the reef. Section 3 (the
+ * strikes (quakes) through the crew decks up to the main deck, where the mast leans and the wreck topples
+ * while the probe of the depths carries the hero away to the reef. Section 3 (the
  * moray) comes later. Darkness works in both graphics modes (key `L` toggles it).
  */
 export class Level2Trench extends GameplayScene {
@@ -144,7 +144,7 @@ export class Level2Trench extends GameplayScene {
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
     this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
-    this.rescue = new RescueView(this.runtime, engine.textures);
+    this.rescue = new RescueView(this.runtime, engine.textures, this.worldClock, this.vfx);
     this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
     this.useSurfacesArt(new TrenchSurfacesView(LEVEL2, engine.textures));
     for (const door of LEVEL2.doors ?? []) this.useDoorArt(new TrenchDoorArt(door, engine.textures, this.worldClock));
@@ -240,7 +240,7 @@ export class Level2Trench extends GameplayScene {
       this.world.filters = [this.failBlur];
       this.failOverlay.show(
         {
-          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'fell' ? 'level2_fail_fell' : 'fail_title_hp'),
+          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'crushed' ? 'level2_fail_crushed' : 'fail_title_hp'),
           depth: r.depthMeters,
           section: this.sectionName(r.sectionIndex),
           stageBottom: stops[0].meters,
@@ -337,6 +337,10 @@ export class Level2Trench extends GameplayScene {
         this.shake(2);
         break;
       case 'mastStrike':
+      case 'mastTopple':
+      case 'probeReady':
+      case 'probeBoarded':
+        // The script handles the shakes and sounds of the finale; the probe's view reads the runtime.
         break;
       case 'abyssFall':
         this.shake(4);
