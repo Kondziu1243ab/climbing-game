@@ -381,7 +381,7 @@ export class Level1Laboratorium extends GameplayScene {
   protected override onComplete(): void {
     const r = this.runtime;
     const s = r.player.stats;
-    const fullRun = r.restarts === 0;
+    const fullRun = !r.skippedAhead;
     const result = recordCompletion('level1-laboratorium', r.runTime, { next: 'level2-row-oceaniczny', fullRun });
     this.overlay.show({
       title: t('level1_complete'),

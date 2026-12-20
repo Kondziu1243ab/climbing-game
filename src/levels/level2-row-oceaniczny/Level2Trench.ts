@@ -389,7 +389,7 @@ export class Level2Trench extends GameplayScene {
   protected override onComplete(): void {
     const r = this.runtime;
     const s = r.player.stats;
-    const fullRun = r.restarts === 0;
+    const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
     const result = recordCompletion('level2-row-oceaniczny', r.runTime, { next: 'level3-rafa', fullRun, secrets });
     this.overlay.show({

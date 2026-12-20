@@ -192,4 +192,15 @@ describe('GameplayRuntime', () => {
     steps(runtime, 1);
     expect(runtime.runTime).toBeGreaterThan(afterPlay + 0.9);
   });
+
+  it('deaths and restarts keep the run a full run; only jumping ahead does not', () => {
+    const runtime = makeRuntime();
+    runtime.respawn();
+    expect(runtime.restarts).toBe(1);
+    expect(runtime.skippedAhead).toBe(false);
+    runtime.teleportToSection(1);
+    expect(runtime.skippedAhead).toBe(true);
+    runtime.resetRun();
+    expect(runtime.skippedAhead).toBe(false);
+  });
 });

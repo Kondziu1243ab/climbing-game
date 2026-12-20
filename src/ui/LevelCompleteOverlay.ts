@@ -29,7 +29,7 @@ export interface LevelSummary {
   newRecord: boolean;
   /** Best time after this run (null when no full run was completed yet). */
   bestTimeS: number | null;
-  /** The run used checkpoint restarts, so it could not count as a record. */
+  /** The run started mid-level (debug jump), so it could not count as a record. */
   usedCheckpoints: boolean;
   /** Secrets: found in this run / in the level (shown only when the level has any). */
   secrets?: { found: number; total: number };

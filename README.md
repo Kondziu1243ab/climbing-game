@@ -24,7 +24,7 @@ npm run preview    # podgląd buildu
 
 ## Gracz i ranking
 
-Na starcie gra pyta o nick (bez hasła); jest zapisany w localStorage i wybrany domyślnie przy kolejnych uruchomieniach, a w menu głównym jest „ZMIEŃ”. Każdy nick ma własny postęp. Po ukończeniu poziomu (pełne przejście, bez punktów kontrolnych) czas trafia do rankingu poziomu i trudności w Supabase, a ekran końcowy pokazuje najlepsze wyniki. W menu głównym „RANKINGI” pozwala wybrać trudność i poziom. W grze po prawej tyka zegar przebiegu (stoi przy pauzie, podpowiedziach i obrocie ekranu). Backend: `src/online/`, schemat w `supabase/migrations/`; klucz publiczny jest w `src/online/config.ts` (nadpisywany przez `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`). Tabela jest zamknięta, klient wywołuje tylko funkcje `submit_score` i `get_leaderboard`.
+Na starcie gra pyta o nick (bez hasła); jest zapisany w localStorage i wybrany domyślnie przy kolejnych uruchomieniach, a w menu głównym jest „ZMIEŃ”. Każdy nick ma własny postęp. Po ukończeniu poziomu (przejście od początku poziomu; śmierć i restart nie dyskwalifikują) czas trafia do rankingu poziomu i trudności w Supabase, a ekran końcowy pokazuje najlepsze wyniki. W menu głównym „RANKINGI” pozwala wybrać trudność i poziom. W grze po prawej tyka zegar przebiegu (stoi przy pauzie, podpowiedziach i obrocie ekranu). Backend: `src/online/`, schemat w `supabase/migrations/`; klucz publiczny jest w `src/online/config.ts` (nadpisywany przez `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`). Tabela jest zamknięta, klient wywołuje tylko funkcje `submit_score` i `get_leaderboard`.
 
 ## Testy i pomiary
 
