@@ -26,10 +26,15 @@ const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
 await page.addInitScript(() => {
   try {
     window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+    // A saved player name: otherwise the first launch asks for one before the menu works.
+    window.localStorage.setItem('ucieczka_z_glebin_nick', 'Smoke');
   } catch {
     // no storage on about:blank
   }
 });
+await page.route('**/rest/v1/rpc/**', (route) =>
+  route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '[]' }),
+);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => {

@@ -1,11 +1,11 @@
 import type { LevelId } from '../levels/types';
+import { progressStorageKey } from './profile';
 
 /**
  * Saved progress (localStorage): completed levels, unlocked levels and best run times.
  * Pure functions over a `Storage`-like object, so they are testable without a browser.
+ * Each player (`save/profile`) has their own progress; with no name chosen the old shared key is used.
  */
-
-const STORAGE_KEY = 'ucieczka_z_glebin_progress';
 
 export interface LevelRecord {
   completed: boolean;
@@ -47,7 +47,7 @@ export function emptyProgress(): Progress {
 export function loadProgress(store: ProgressStore | null = defaultStore()): Progress {
   if (!store) return emptyProgress();
   try {
-    const raw = store.getItem(STORAGE_KEY);
+    const raw = store.getItem(progressStorageKey(store));
     if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw) as Partial<Progress>;
     const progress = emptyProgress();
@@ -64,7 +64,7 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
 export function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
   if (!store) return;
   try {
-    store.setItem(STORAGE_KEY, JSON.stringify(progress));
+    store.setItem(progressStorageKey(store), JSON.stringify(progress));
   } catch {
     // Storage full or blocked: progress stays in memory only.
   }

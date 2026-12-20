@@ -8,6 +8,29 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'player-name-ranking',
+    kind: 'stage',
+    added: '2026-12-20',
+    title: 'Nick gracza i ranking po przejściu poziomu',
+    startSection: 0,
+    startLabel: 'Menu główne, potem cały Etap 1 od początku',
+    steps: [
+      'Wyczyść dane strony (albo otwórz grę w oknie prywatnym), żeby zacząć jak nowy gracz. Przy pierwszym uruchomieniu wpisz swój nick (bez hasła) i zatwierdź.',
+      'W menu głównym sprawdź napis „GRACZ: …  •  ZMIEŃ” pod tytułem. Dotknij go, wpisz inny nick i zatwierdź, potem otwórz go jeszcze raz i anuluj.',
+      'Odśwież stronę: gra ma pamiętać ostatni nick i nie pytać ponownie.',
+      'Przejdź Etap 1 od początku do końca, bez punktów kontrolnych i bez restartów. Na ekranie „Etap ukończony” poczekaj, aż liczby się policzą.',
+      'Zagraj drugi raz, tym razem z jednym restartem od punktu kontrolnego. Wróć do menu i wybierz poprzedni nick przez „ZMIEŃ”.',
+    ],
+    check: [
+      'Okno z nickiem jest czytelne, klawiatura na telefonie wyskakuje od razu, a za krótki nick (1 znak) pokazuje czerwony komunikat.',
+      'Po przejściu pod liczbami pojawia się RANKING: kolejne miejsca z nickiem i czasem, Twój wiersz jest podświetlony na złoto; jeśli jesteś poza pierwszą dziesiątką, Twój wiersz stoi na końcu listy ze swoim miejscem.',
+      'Przejście z punktem kontrolnym pokazuje ranking, ale nie zmienia Twojego wyniku w nim.',
+      'Przy wyłączonym internecie ranking pokazuje „Brak połączenia z rankingiem” i przycisk PONÓW, a reszta ekranu działa normalnie.',
+      'Każdy nick ma własny postęp (odblokowane poziomy, rekord); stare zapisy z tego urządzenia trafiły do pierwszego wpisanego nicku.',
+    ],
+    report: 'Czy okno z nickiem i napis w menu są czytelne na telefonie? Czy ranking zmieścił się na ekranie i jest po nim jasne, który wynik jest Twój? Czy coś mrugało, nachodziło na siebie albo wczytywało się za długo?',
+  },
+  {
     id: 'lamp-window-light',
     kind: 'stage',
     added: '2026-12-19',

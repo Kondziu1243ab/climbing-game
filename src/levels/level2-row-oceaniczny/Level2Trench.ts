@@ -9,6 +9,7 @@ import type { ScriptAction } from '../../game/script/LevelScript';
 import type { LightSource } from '../../game/light/LightField';
 import { collectLights } from '../../game/light/collectLights';
 import { t, type TranslationKey } from '../../i18n';
+import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
 import { depthAtY } from '../../game/level/depthMapping';
@@ -401,7 +402,7 @@ export class Level2Trench extends GameplayScene {
       bestTimeS: result.progress.levels['level2-row-oceaniczny']?.bestTimeS ?? null,
       usedCheckpoints: !fullRun,
       secrets: { found: secrets.length, total: this.level.secrets?.length ?? 0 },
-    });
+    }, runRanking('level2-row-oceaniczny', r.runTime, fullRun));
   }
 
   protected override handleExtraKey(key: string): boolean {

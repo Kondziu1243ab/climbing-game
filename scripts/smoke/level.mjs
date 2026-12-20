@@ -44,10 +44,16 @@ page.screenshot = async (options) => (SHOTS ? takeShot(options) : undefined);
 await page.addInitScript(() => {
   try {
     window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+    // A saved player name: otherwise the first launch asks for one before the menu works.
+    window.localStorage.setItem('ucieczka_z_glebin_nick', 'Smoke');
   } catch {
     // about:blank has no storage
   }
 });
+// The ranking backend is not called from tests: the summary gets an empty ranking.
+await page.route('**/rest/v1/rpc/**', (route) =>
+  route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '[]' }),
+);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => {
@@ -229,7 +235,7 @@ try {
   s = await state();
   check(s.overlay, 'summary overlay shown');
   await page.screenshot({ path: `${OUT}/31-summary.png` });
-  const progress = await page.evaluate(`JSON.parse(localStorage.getItem('ucieczka_z_glebin_progress') || 'null')`);
+  const progress = await page.evaluate(`JSON.parse(localStorage.getItem('ucieczka_z_glebin_progress:smoke') || 'null')`);
   check(progress?.levels?.['level1-laboratorium']?.completed === true && progress.unlocked.includes('level2-row-oceaniczny'),
     'progress saved: level 1 completed, level 2 unlocked');
 

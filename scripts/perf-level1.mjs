@@ -61,6 +61,8 @@ const context = await browser.newContext({ viewport: { width: 412, height: 915 }
 await context.addInitScript(() => {
   try {
     window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
+    // A saved player name: otherwise the first launch asks for one before the menu works.
+    window.localStorage.setItem('ucieczka_z_glebin_nick', 'Smoke');
   } catch {
     // about:blank has no storage
   }
