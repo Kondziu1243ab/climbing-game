@@ -61,6 +61,8 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'bubbles', pos: { x: 225, y: ABYSS_START - 20 }, at: 0.15 },
       { type: 'controls', locked: false, at: 1.1 },
       { type: 'hint', at: 1.15 },
+      // Once per session, after the first-shot hint: what the ink is and how it runs out.
+      { type: 'tip', id: 'ink', target: { x: 225, y: ABYSS_START - 40 }, at: 1.3 },
     ],
   },
   // The valve stays closed after a restart anywhere above.

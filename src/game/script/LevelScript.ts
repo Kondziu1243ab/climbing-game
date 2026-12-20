@@ -99,7 +99,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly' | 'shoal' | 'river' | 'chimney' | 'shrimp'; target: Vec2 }
+  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly' | 'shoal' | 'river' | 'chimney' | 'shrimp' | 'ink'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
    * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).
