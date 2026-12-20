@@ -1,5 +1,20 @@
 # Plan 11 — Poziom 2: ucieczka z rozpadającego się wraku
 
+> **Decyzje gracza (2026-12-20) — mają pierwszeństwo przed resztą planu:**
+> - **Bez fali goniącej i bez widocznego zegara.** Statek się zawala; czas jest ukryty i czuć go tylko
+>   przez rozpadający się statek (coraz częstsze i mocniejsze wstrząsy, dalszy zasięg, jęki kadłuba,
+>   pył, gasnące lampy). Gdy zawali się do końca: **czarny ekran i przegrana**.
+> - **Wyjście na pokład główny = ucieczka ukończona**, koniec trzęsień.
+> - **Maszt to osobna sprawa (poza zakresem tego planu).**
+> - Etap C (bokiem) zostaje bez fali; presją są spadające fragmenty i ten sam ukryty czas.
+>   Śliski blok (§3 E) i start zegara (§6.4): bez odpowiedzi — przyjęte propozycje.
+>
+> **Zrobione:** ukryty zegar `WreckCollapse` (odcinki: od pierwszego wstrząsu do klatki schodowej
+> 75 s, od klatki do mostka 160 s, od mostka do pokładu 60 s — Normalny; Łatwy dłużej, Trudny krócej;
+> punkt kontrolny daje odcinkowi pełny czas od nowa), przyspieszające wstrząsy, jęki kadłuba przy
+> 50/75/90%, zgaśnięcie i przegrana „WRAK ZAWALIŁ SIĘ — NIE ZDĄŻYŁEŚ UCIEC!”, koniec trzęsień po
+> wyjściu przez okna mostka. Czasy do strojenia w playteście.
+
 Stan na 2026-12-19. Prośba gracza: „więcej rzeczy się rozwala, musimy walczyć z czasem, żeby uciec;
 przedłużyć etap; dodać etap z odwróconym ekranem, w którym unikamy spadających fragmentów statku;
 jak nie zdążymy — przegrana”. Murena przechodzi do Poziomu 3, więc wstrząsy nie mogą już być jej

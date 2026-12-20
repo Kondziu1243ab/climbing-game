@@ -34,6 +34,7 @@ import {
   RESCUE_RIDE_S,
   SILENCE_Y,
   STAIRS_FLOOR,
+  COLLAPSE_S,
 } from './level2Map';
 
 /**
@@ -213,9 +214,14 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'darkness', to: 0.98, duration: 0.6, at: 0.6 },
       { type: 'darkness', to: 0.96, duration: 1, at: 4 },
       { type: 'quakes', on: true, now: true, at: 4.2 },
+      { type: 'collapse', seconds: COLLAPSE_S.crew, at: 4.2 },
       { type: 'controls', locked: false, at: 4.4 },
     ],
   },
+  // The hidden collapse clock (plan 11): a fresh stretch where each checkpoint is (just below its
+  // floor, so a restart there replays it and the stretch starts with its whole time).
+  { id: 'collapse-stairs', when: { kind: 'above', y: STAIRS_FLOOR + 10 }, steps: [{ type: 'collapse', seconds: COLLAPSE_S.stairs }] },
+  { id: 'collapse-bridge', when: { kind: 'above', y: BRIDGE_FLOOR + 10 }, steps: [{ type: 'collapse', seconds: COLLAPSE_S.bridge }] },
   { id: 'mess-enter', when: { kind: 'above', y: MESS_FLOOR - 30 }, steps: [{ type: 'sfx', sound: 'section_sting' }] },
   { id: 'stairs-enter', when: { kind: 'above', y: STAIRS_FLOOR - 30 }, steps: [{ type: 'flicker' }] },
   { id: 'cabins-enter', when: { kind: 'above', y: CABINS_FLOOR - 40 }, steps: [{ type: 'zoom', to: 0.92, duration: 1 }] },
@@ -232,6 +238,9 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // The main deck: open water. Halfway up the mast the moray coils round its foot — no words.
   // The mast leans and holds while the probe of the depths glides in above its tip; then the whole wreck
   // topples. Jump from the tip onto the probe — whoever stays is crushed.
+  // Out through the bridge windows the escape from the wreck is done: no more strikes, the clock
+  // stops (plan 11). Below the deck checkpoint, so a restart there replays it.
+  { id: 'wreck-escaped', when: { kind: 'above', y: MAIN_DECK - 2 }, steps: [{ type: 'quakes', on: false }, { type: 'collapse', seconds: 0 }] },
   { id: 'deck-enter', when: { kind: 'above', y: MAIN_DECK - 60 }, steps: [{ type: 'zoom', to: 0.85, duration: 1.5 }] },
   {
     id: 'mast-fall',

@@ -35,6 +35,7 @@ import { CrumbleFloor } from './wreck/CrumbleFloor';
 import { FallingMast } from './wreck/FallingMast';
 import { RescueRide } from './wreck/RescueRide';
 import { DEFAULT_QUAKE, Quakes } from './wreck/Quakes';
+import { CAVE_IN_S, WreckCollapse } from './wreck/WreckCollapse';
 import { GiantJelly } from './abyss/GiantJelly';
 import { SinkingCrate } from './abyss/SinkingCrate';
 import { Siphonophore } from './abyss/Siphonophore';
@@ -43,7 +44,7 @@ import { LureShoal } from './abyss/LureShoal';
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed';
+export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed' | 'collapsed';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -93,6 +94,8 @@ export interface RuntimeEvents {
   shrimp?(shrimp: Shrimp): void;
   /** The player failed; a restart from the active checkpoint follows after `failDelayS`. */
   fail?(reason: FailReason): void;
+  /** Level 2 (plan 11): the hull groans (the collapse clock passed a step) or caves in (time is up). */
+  collapse?(kind: 'groan' | 'caveIn'): void;
   /** Called after every (re)spawn, including the first one. */
   respawn?(point: RespawnPoint): void;
   checkpoint?(index: number): void;
@@ -163,6 +166,8 @@ export class GameplayRuntime {
   /** Level 2, the wreck (plan 09): cracking floors, the moray's strikes, the mast of the finale. */
   public readonly crumbles: CrumbleFloor[] = [];
   public readonly quakes: Quakes | null = null;
+  /** Level 2 (plan 11): the wreck's hidden collapse clock (only with quakes). */
+  public readonly collapse: WreckCollapse | null = null;
   public readonly mast: FallingMast | null = null;
   /** The finale: the probe carries the hero away (null while it is not running or in other levels). */
   public readonly rescue: RescueRide | null = null;
@@ -449,6 +454,7 @@ export class GameplayRuntime {
     this.viewTurned = false;
     this.lastHold = null;
     this.quakes?.reset();
+    this.collapse?.reset();
     this.mast?.reset();
     this.rescue?.reset();
     this.mastHoldY = null;
@@ -658,7 +664,10 @@ export class GameplayRuntime {
       this.shoals.push(shoal);
       for (const c of shoal.colliders) this.physics.addCollider(c);
     });
-    if (level.quake) (this as { quakes: Quakes | null }).quakes = new Quakes(level.quake ?? DEFAULT_QUAKE, speed);
+    if (level.quake) {
+      (this as { quakes: Quakes | null }).quakes = new Quakes(level.quake ?? DEFAULT_QUAKE, speed);
+      (this as { collapse: WreckCollapse | null }).collapse = new WreckCollapse(speed);
+    }
     (level.crumbles ?? []).forEach((def, i) => {
       const floor = new CrumbleFloor(def.id ?? `crumble-${i}`, def);
       this.crumbles.push(floor);
@@ -917,10 +926,12 @@ export class GameplayRuntime {
         this.attachedCollider = null;
       }
     }
+    const collapse = this.updateCollapse(dt);
     if (!this.quakes?.update(dt)) return;
-    // A strike: what is near the hero reacts (floors crack, scrap drops, tables slide).
+    // A strike: what is near the hero reacts (floors crack, scrap drops, tables slide). The further
+    // the wreck has come apart, the further a strike reaches.
     const y = body.position.y;
-    const range = this.quakes.def.range;
+    const range = this.quakes.def.range * (1 + 0.6 * collapse);
     const near = (top: number, bottom: number) => bottom >= y - range && top <= y + range;
     for (const floor of this.crumbles) {
       const s = floor.collider.shape;
@@ -936,6 +947,31 @@ export class GameplayRuntime {
     }
     this.events.quake?.();
     this.script?.signal('quake');
+  }
+
+  /**
+   * The hidden collapse clock (plan 11): strikes come faster as it runs, the hull groans at set
+   * points (scrap near the hero falls), and when it is up the light goes out and the run is lost.
+   * Returns the progress (0..1) for the strikes' reach.
+   */
+  private updateCollapse(dt: number): number {
+    const c = this.collapse;
+    if (!c || this.finished || this.failTimer > 0) return c?.progress ?? 0;
+    const event = c.update(dt);
+    if (this.quakes) this.quakes.pace = c.active ? 1 + 1.3 * c.progress : 1;
+    const y = this.player.body.position.y;
+    if (event === 'groan') {
+      for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && Math.abs(rock.def.y - y) < 900) rock.trigger();
+      this.events.collapse?.('groan');
+    } else if (event === 'caveIn') {
+      this.trench?.setDarkness(1, CAVE_IN_S * 0.9);
+      // The whole screen goes black, not only the darkness around the hero (the restart clears it).
+      this.events.scriptAction?.({ type: 'fade', duration: CAVE_IN_S * 0.85 }, false);
+      this.events.collapse?.('caveIn');
+    } else if (event === 'collapsed') {
+      this.fail('collapsed');
+    }
+    return c.progress;
   }
 
   /** Secrets are picked up like shrimps, once per run. */
@@ -1134,6 +1170,12 @@ export class GameplayRuntime {
         break;
       case 'aura':
         this.trench?.setAura(action.from, instant ? 0 : action.duration);
+        break;
+      case 'collapse':
+        // Replayed on a restart too: the stretch starts with its whole time again.
+        if (!this.collapse) break;
+        if (action.seconds > 0) this.collapse.start(action.seconds);
+        else this.collapse.stop();
         break;
       case 'quakes':
         if (!this.quakes) break;

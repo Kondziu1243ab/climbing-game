@@ -153,7 +153,11 @@ export class WreckArtView {
     this.elapsed += dt;
     const r = this.runtime;
     const time = r.trench?.time ?? this.elapsed;
-    const rumble = r.quakes?.rumble ?? 0;
+    // The hidden collapse clock (plan 11) is felt: dust never quite settles and the lamps stutter
+    // more as it runs; when the decks cave in the lamps die.
+    const collapse = r.collapse?.progress ?? 0;
+    const caving = r.collapse?.caving ?? false;
+    const rumble = Math.max(r.quakes?.rumble ?? 0, collapse * 0.45, caving ? 1 : 0);
     (r.level.lights ?? []).forEach((l, i) => {
       const it = this.lamps[i];
       const visible = l.y <= WRECK_BOTTOM && inBand(band, l.y - l.r, l.y + l.r) && (l.strength ?? 1) >= 0.5 && l.r <= 220;
@@ -162,6 +166,8 @@ export class WreckArtView {
       if (!visible) return;
       let level = l.blink && !reduced ? blinkLevel(time, i) : 1;
       if (rumble > 0.05 && !reduced) level *= 0.55 + 0.45 * Math.abs(Math.sin(this.elapsed * 23 + i * 2.1));
+      if (collapse > 0.6 && !reduced && Math.sin(this.elapsed * (3 + i) + i * 5) > 1.6 - collapse) level *= 0.2;
+      if (caving) level *= Math.max(0, (r.collapse?.caveLeft ?? 0) / 1.8);
       it.shade.position.set(l.x, l.y);
       it.shade.tint = level > 0.6 ? WRECK_ART.lamp : WRECK_ART.lampShade;
       it.glow.position.set(l.x, l.y + 6);

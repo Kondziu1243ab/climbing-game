@@ -50,7 +50,7 @@ import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
 
 /** Level 2 runtime moments passed to `onWreckEvent`. */
-export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled';
+export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled' | 'collapseGroan' | 'collapseCaveIn';
 
 /** How long a failure message stays (s): through the restart, long enough to read. */
 export const FAIL_MESSAGE_S = 2.8;
@@ -168,6 +168,7 @@ export abstract class GameplayScene extends Scene {
         crumbleCracked: (floor) => this.onWreckEvent('crumbleCracked', floor),
         crumbleFell: (floor) => this.onWreckEvent('crumbleFell', floor),
         quake: () => this.onWreckEvent('quake'),
+        collapse: (kind) => this.onWreckEvent(kind === 'groan' ? 'collapseGroan' : 'collapseCaveIn'),
         mastStrike: () => this.onWreckEvent('mastStrike'),
         mastTopple: () => this.onWreckEvent('mastTopple'),
         probeReady: () => this.onWreckEvent('probeReady'),
