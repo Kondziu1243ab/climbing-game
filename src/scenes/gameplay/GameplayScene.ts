@@ -727,6 +727,11 @@ export abstract class GameplayScene extends Scene {
     this.chrome.showTip(text, worldTarget, illustration);
   }
 
+  /** A tip pointing at a piece of the screen interface (the restart button ↻ or the ink bar) with a ring around it. */
+  protected showHudTip(text: string, element: 'restart' | 'ink'): void {
+    this.chrome.showUiTip(text, () => (element === 'ink' ? this.chrome.hud.inkBarCenter() : this.chrome.restartButton.getGlobalPosition()));
+  }
+
   /** Shows a centred message; a `sticky` one (failures) stays readable through the restart. */
   protected showMessage(text: string, color: number, duration = 1.2, sticky = false): void {
     this.chrome.showMessage(text, color, duration, sticky);

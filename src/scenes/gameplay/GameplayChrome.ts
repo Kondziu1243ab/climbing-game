@@ -30,6 +30,14 @@ export interface ChromeHooks {
   worldToGlobal(p: Vec2): Vec2;
 }
 
+/** A tip waiting to open: it points at a world position or at a screen element. */
+interface PendingTip {
+  text: string;
+  world: Vec2 | null;
+  screen: (() => Vec2) | null;
+  illustration: TipIllustration | null;
+}
+
 /**
  * The screen-space interface of a gameplay scene: HUD and its shade, the pause button and panel,
  * the restart button, the hint, centred messages, toasts, section cards and the freeze-frame tip.
@@ -55,6 +63,8 @@ export class GameplayChrome {
   });
 
   private tipTarget: Vec2 | null = null;
+  private tipScreen: (() => Vec2) | null = null;
+  private readonly queuedTips: PendingTip[] = [];
   private hintVisible = true;
   /** `performance.now()` until which a sticky message (failure) keeps the message line. */
   private stickyMessageUntil = 0;
@@ -157,27 +167,56 @@ export class GameplayChrome {
    * The script, hazards and physics are all paused meanwhile.
    */
   public showTip(text: string, worldTarget: Vec2, illustration: TipIllustration | null = null): void {
+    this.openTip({ text, world: worldTarget, screen: null, illustration });
+  }
+
+  /**
+   * Like `showTip`, but the ring and tail point at a screen element (e.g. the restart button);
+   * `screenTarget` is read every frame, so it follows a relayout.
+   */
+  public showUiTip(text: string, screenTarget: () => Vec2): void {
+    this.openTip({ text, world: null, screen: screenTarget, illustration: null });
+  }
+
+  /** Tips never overlap: one asked for while another is open waits and opens when that one is closed. */
+  private openTip(req: PendingTip): void {
+    if (this.tip.isOpen) {
+      this.queuedTips.push(req);
+      return;
+    }
     this.engine.input.cancelDrag();
-    this.tipTarget = worldTarget;
+    this.tipTarget = req.world;
+    this.tipScreen = req.screen;
     this.runtime.paused = true;
-    this.tip.setTarget(this.hooks.worldToGlobal(worldTarget));
-    this.tip.show(text, () => {
-      this.tipTarget = null;
-      this.runtime.paused = false;
-    }, illustration);
+    this.tip.setTarget(req.screen ? req.screen() : this.hooks.worldToGlobal(req.world as Vec2));
+    this.tip.show(
+      req.text,
+      () => {
+        this.tipTarget = null;
+        this.tipScreen = null;
+        const next = this.queuedTips.shift();
+        if (next) this.openTip(next);
+        else this.runtime.paused = false;
+      },
+      req.illustration,
+    );
   }
 
   /** A script restart: an open tip closes and the world runs again. */
   public dismissTipForRestart(): void {
+    this.queuedTips.length = 0;
     if (!this.tip.isOpen) return;
     this.tip.dismiss(true);
     this.tipTarget = null;
+    this.tipScreen = null;
     this.runtime.paused = false;
   }
 
-  /** Per frame: the open tip's pointer follows its world target. */
+  /** Per frame: the open tip's pointer follows its target (world position or screen element). */
   public update(): void {
-    if (this.tipTarget && this.tip.isOpen) this.tip.setTarget(this.hooks.worldToGlobal(this.tipTarget));
+    if (!this.tip.isOpen) return;
+    if (this.tipScreen) this.tip.setTarget(this.tipScreen());
+    else if (this.tipTarget) this.tip.setTarget(this.hooks.worldToGlobal(this.tipTarget));
   }
 
   /** Re-reads texts that depend on settings or language. */

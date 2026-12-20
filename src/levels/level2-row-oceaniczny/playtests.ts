@@ -53,6 +53,26 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     report: 'Czy scenka jest za długa albo za krótka? Czy któryś efekt (promienie, bąbelki, fala światła) jest za mocny albo za słaby? Czy wrak jest dość dobrze widoczny?',
   },
   {
+    id: 'level2-worm-sting-tips',
+    kind: 'feature',
+    added: '2026-12-20',
+    title: 'Podpowiedź o małych meduzach (parzą) w kominie i o chodzących robakach już w rzece (a nie dopiero w maszynowni)',
+    startSection: 0,
+    startCheckpoint: 2,
+    startLabel: 'Dno komina',
+    steps: [
+      'Wspinaj się kominem. Gdy zbliżysz się do pierwszej małej meduzy (środek komina), ma się pojawić dymek, że małe meduzy parzą i że błysk atramentu je spowalnia.',
+      'Przejdź do rzeki. Gdy wejdziesz w jej głąb (po pierwszych kilku płytach), ma się pojawić dymek o chodzących robakach z czerwonymi nóżkami, które chodzą po suficie. Kółko wskazuje miejsce na suficie, gdzie robak chodzi na Łatwym.',
+      'Przejdź dalej do wraku i maszynowni: dymek o robakach NIE może pojawić się tam drugi raz w tej samej sesji.',
+      'Zacznij od punktu kontrolnego w maszynowni (zęzy wraku, punkt 4), jeśli wcześniej nie widziałeś dymku o robakach: wtedy ma się pojawić tam.',
+    ],
+    check: [
+      'Czy dymek o meduzach pojawia się, zanim dotkniesz pierwszej meduzy?',
+      'Czy dymek o robakach pojawia się, zanim dojdziesz do pierwszego robaka w rzece, i czy jest wyraźnie, o jakie stworzenie chodzi?',
+    ],
+    report: 'Czy któryś dymek wyskakuje za wcześnie albo za późno? Czy kółko wskazuje dobre miejsce (nie jest daleko od meduzy lub robaka)?',
+  },
+  {
     id: 'level2-worms-hold-tip',
     kind: 'feature',
     added: '2026-12-19',

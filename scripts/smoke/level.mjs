@@ -129,6 +129,38 @@ try {
   s = await state();
   check(!s.locked && s.lidOpen, 'prologue: lid open, control handed over');
 
+  // Start tips (once per session): the ink tip, then the restart-button tip (ringed ↻); both freeze the game.
+  const startTipState = () => page.evaluate(`({ open: window.__engine.currentScene.chrome.tip.isOpen, paused: ${RT}.paused })`);
+  await page.waitForFunction('window.__engine.currentScene.chrome.tip.isOpen', null, { timeout: 5000 });
+  let st = await startTipState();
+  check(st.open && st.paused, 'start tip 1 (ink): game frozen, bubble open');
+  const inkRingOffset = await page.evaluate(`(() => {
+    const c = window.__engine.currentScene.chrome;
+    const b = c.hud.inkBarCenter();
+    const ring = c.tip.children[1];
+    return Math.hypot(ring.position.x - b.x, ring.position.y - b.y);
+  })()`);
+  check(inkRingOffset < 1, `start tip 1: the ring sits on the ink bar (offset ${inkRingOffset.toFixed(1)} px)`);
+  await page.screenshot({ path: `${OUT}/00c-ink-tip.png` });
+  await page.waitForTimeout(800);
+  await page.mouse.click(210, 400);
+  await page.waitForTimeout(500);
+  st = await startTipState();
+  check(st.open && st.paused, 'start tip 2 (restart button) opens right after the first is closed');
+  const ringOffset = await page.evaluate(`(() => {
+    const c = window.__engine.currentScene.chrome;
+    const b = c.restartButton.getGlobalPosition();
+    const ring = c.tip.children[1];
+    return Math.hypot(ring.position.x - b.x, ring.position.y - b.y);
+  })()`);
+  check(ringOffset < 1, `start tip 2: the ring sits on the restart button (offset ${ringOffset.toFixed(1)} px)`);
+  await page.screenshot({ path: `${OUT}/00d-restart-tip.png` });
+  await page.waitForTimeout(800);
+  await page.mouse.click(210, 400);
+  await page.waitForTimeout(400);
+  st = await startTipState();
+  check(!st.open && !st.paused, 'start tips: closed, the game runs again');
+
   // First shots with real drags
   await shot(0, 140);
   const highest = await minYDuring(900);

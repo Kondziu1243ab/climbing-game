@@ -126,6 +126,12 @@ export class Hud extends Container {
     this.timeText.position.set(right, top + 46);
   }
 
+  /** Screen position of the middle of the ink bar (what the ink tip points at). */
+  public inkBarCenter(): { x: number; y: number } {
+    const p = this.inkGroup.getGlobalPosition();
+    return { x: p.x + INK_BAR_W / 2, y: p.y + INK_BAR_H / 2 };
+  }
+
   /** The run time shown live (only redrawn when the tenth changes). */
   public setRunTime(seconds: number): void {
     const text = formatTime(seconds);

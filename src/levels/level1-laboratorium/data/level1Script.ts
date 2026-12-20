@@ -38,6 +38,8 @@ export const LEVEL1_SCRIPT: ScriptTrigger[] = [
       { type: 'hint', at: 1.25 },
       // Once per session, after the first-shot hint: what the ink is and how it runs out (shrimp live here too).
       { type: 'tip', id: 'ink', target: { x: (TANK.left + TANK.right) / 2, y: TANK.top }, at: 1.4 },
+      // Then the restart button (↻): it opens once the ink tip is closed (the target is the button, not this point).
+      { type: 'tip', id: 'restart', target: { x: (TANK.left + TANK.right) / 2, y: TANK.top }, at: 1.5 },
     ],
   },
 

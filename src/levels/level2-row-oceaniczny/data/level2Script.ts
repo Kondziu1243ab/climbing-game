@@ -9,6 +9,7 @@ import {
   CHIMNEY,
   CHIMNEY_TIP_Y,
   RIVER,
+  RIVER_CEILING_X,
   FIRST_JELLY,
   RIVER_EXIT_SHELF,
   RIVER_GATE_WALL,
@@ -85,6 +86,8 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
   },
   // C. The rock chimney: a hard climb, a fall drops you to its floor.
   { id: 'chimney-tip', when: { kind: 'above', y: CHIMNEY.floor - 10 }, steps: [{ type: 'tip', id: 'chimney', target: { x: CHIMNEY.x1 - 17, y: CHIMNEY_TIP_Y } }] },
+  // The first small jellyfish (they sting) hangs in the middle of the chimney, 400 px above its floor.
+  { id: 'sting-tip', when: { kind: 'above', y: CHIMNEY.floor - 240 }, steps: [{ type: 'tip', id: 'sting', target: { x: 225, y: CHIMNEY.floor - 400 } }] },
   // D. The river. The way in: a rotten wall over a ledge. Jump up and cling to it: it crumbles, the
   // hero falls back onto the ledge and the world turns while they fall (a portrait phone is asked to
   // turn). Once the turn is done and the hero is on the ledge, a shelf grows beside it, gravity turns
@@ -132,6 +135,9 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
       { type: 'tip', id: 'river', target: { x: 230, y: RIVER.bottom - 410 }, at: 0.6 },
     ],
   },
+  // The walking worms (isopods) crawl on the river's ceiling already, so their tip belongs here (the
+  // engine-room one below stays for starts from a later checkpoint; the tip shows once per session).
+  { id: 'river-worm-tip', when: { kind: 'above', y: RIVER.bottom - 450 }, steps: [{ type: 'tip', id: 'isopod', target: { x: RIVER_CEILING_X + 25, y: RIVER.bottom - 800 } }] },
   // The way out: the hero holds the far shelf, the world turns back, and they let go and fall onto
   // the plate that grows beneath them; then the wall in front breaks apart.
   {

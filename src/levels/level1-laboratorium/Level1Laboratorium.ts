@@ -55,6 +55,8 @@ let sensorTipShown = false;
 let liftTipShown = false;
 /** The ink tip (what the ink is, how it refills and what happens when it runs out) is shown once per session. */
 let inkTipShown = false;
+/** The restart-button tip (↻ returns to the last checkpoint) is shown once per session, right after the ink tip. */
+let restartTipShown = false;
 
 /**
  * Akt I — Etap 1: Podwodne Laboratorium (3000 m - 2000 m).
@@ -348,7 +350,14 @@ export class Level1Laboratorium extends GameplayScene {
         if (action.id === 'ink') {
           if (!inkTipShown) {
             inkTipShown = true;
-            this.showTip(t('level_tip_ink'), action.target, null);
+            this.showHudTip(t('level_tip_ink'), 'ink');
+          }
+          break;
+        }
+        if (action.id === 'restart') {
+          if (!restartTipShown) {
+            restartTipShown = true;
+            this.showHudTip(t('level_tip_restart'), 'restart');
           }
           break;
         }
