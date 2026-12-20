@@ -162,7 +162,9 @@ export function openRankingsDialog(options: RankingsDialogOptions): Promise<void
       resolve();
     };
     close.addEventListener('click', done);
-    root.addEventListener('click', (e) => e.target === root && done());
+    // Close on a press on the backdrop, not on `click`: on touch the click that follows the tap which
+    // opened the window lands on this backdrop and would close it at once.
+    root.addEventListener('pointerdown', (e) => e.target === root && done());
     for (const type of ['keydown', 'keyup', 'keypress'] as const) {
       root.addEventListener(type, (e) => {
         e.stopPropagation();
