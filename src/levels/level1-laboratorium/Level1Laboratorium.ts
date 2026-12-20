@@ -10,7 +10,7 @@ import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
-import { musicLayers } from '../../audio/MusicDirector';
+import { musicLayers, SILENT_LAYERS } from '../../audio/MusicDirector';
 import { depthAtY } from '../../game/level/depthMapping';
 import { GameplayScene } from '../../scenes/gameplay/GameplayScene';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
@@ -449,9 +449,14 @@ export class Level1Laboratorium extends GameplayScene {
       this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);
     }
     // Adaptive music (N5): layers by station state, section and the hall's power.
+    // The bulkhead pursuit (CHASE) plays the composed chase theme instead of the synthesized layers.
     const r = this.runtime;
+    const chase = r.station.state === 'CHASE';
+    this.engine.audio.setChaseTheme(chase);
     this.engine.audio.setMusicLayers(
-      musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
+      chase
+        ? SILENT_LAYERS
+        : musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
     );
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.setReducedMotion(prefersReducedMotion());

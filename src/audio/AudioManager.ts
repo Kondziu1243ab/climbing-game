@@ -51,7 +51,13 @@ export class AudioManager {
 
   public stopMusic(): void {
     this.currentTrack = null;
+    this.backend.setChaseTheme(false);
     this.backend.setMusic(null);
+  }
+
+  /** The chase theme (the composed track) on or off, e.g. during the bulkhead pursuit. */
+  public setChaseTheme(on: boolean): void {
+    this.backend.setChaseTheme(on);
   }
 
   /**

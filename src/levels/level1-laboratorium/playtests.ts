@@ -8,6 +8,25 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-chase-theme',
+    kind: 'feature',
+    added: '2026-12-20',
+    title: 'Muzyka ucieczki: w czasie pościgu grodzi gra nowy utwór zamiast spokojnego tła',
+    startSection: 0,
+    startLabel: 'Start gry (zbiornik, prolog)',
+    steps: [
+      'Przejdź Poziom 1 do pościgu grodzi (do momentu, w którym grodzie zaczynają gonić, po otwarciu szybu).',
+      'Gdy pościg się zaczyna, ma wejść mocny, dramatyczny utwór, a spokojne tło ma ucichnąć. Przejście ma być płynne, bez cięcia.',
+      'Słuchaj utworu do końca pościgu. Gdy szyb się skończy (zawór), utwór ma wybrzmieć i wrócić spokojne tło.',
+    ],
+    check: [
+      'Czy utwór pasuje do dramaturgii ucieczki i nie jest wesoły?',
+      'Czy przejście do utworu i z powrotem jest płynne?',
+      'Czy utwór nie zagłusza dźwięków przeszkód (dysz, grodzi)?',
+    ],
+    report: 'Zgłoś, jeśli utwór się urywa, przeskakuje na początku pętli albo jest za głośno lub za cicho względem reszty gry.',
+  },
+  {
     id: 'level1-ink-start-tip',
     kind: 'feature',
     added: '2026-12-20',

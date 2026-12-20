@@ -1,3 +1,4 @@
+import chaseUrl from '../../assets/audio/chase.m4a?url';
 import { BASE_LAYERS, sameGains, type LayerGains } from './MusicDirector';
 import { MUSIC_TRACKS, MusicPlayer } from './musicSynth';
 import { makeNoiseBuffer, playRecipe, recipeDuration, SFX_RECIPES, startLoop, type RunningLoop } from './sfxSynth';
@@ -10,6 +11,10 @@ const ECHO_DELAY_S = 0.32;
 const ECHO_FEEDBACK = 0.4;
 /** Echo level at full muffle (bullet-time). */
 const ECHO_WET = 0.45;
+/** The chase theme (composed file) level and its fades; the file peaks at 0 dB. */
+const CHASE_LEVEL = 0.6;
+const CHASE_FADE_IN_S = 1.5;
+const CHASE_FADE_OUT_S = 1.5;
 
 /**
  * Web Audio engine under `AudioManager` (plan 03, N1). Pixi `Assets` does not load audio, so sound
@@ -42,6 +47,11 @@ export class WebAudioBackend {
   private aimGain: GainNode | null = null;
   private settings: AudioSettings;
   private musicPlayer: MusicPlayer | null = null;
+  private chaseWanted = false;
+  private chaseBuffer: AudioBuffer | null = null;
+  private chaseLoading: Promise<void> | null = null;
+  private chaseGain: GainNode | null = null;
+  private chaseSource: AudioBufferSourceNode | null = null;
   private wantedTrack: MusicTrackId | null = null;
   private layers: LayerGains = BASE_LAYERS;
 
@@ -73,6 +83,7 @@ export class WebAudioBackend {
     const start = () => {
       this.restartWantedLoops();
       this.startWantedMusic();
+      this.syncChase();
     };
     // Created inside a gesture, the context may already run (Chrome): start at once.
     if (this.ctx.state === 'running') start();
@@ -104,6 +115,16 @@ export class WebAudioBackend {
     this.musicPlayer?.stop();
     this.musicPlayer = null;
     this.startWantedMusic();
+  }
+
+  /**
+   * The chase theme (the composed file) on or off: it loops under the music bus, faded in and out.
+   * Asked for before unlock, it starts on the first gesture, like the music.
+   */
+  public setChaseTheme(on: boolean): void {
+    if (on === this.chaseWanted) return;
+    this.chaseWanted = on;
+    this.syncChase();
   }
 
   /** Adaptive layer gains of the current track (`MusicDirector`); kept for the next track too. */
@@ -218,6 +239,56 @@ export class WebAudioBackend {
     if (!ctx || !this.music || ctx.state !== 'running' || this.musicPlayer || !this.wantedTrack) return;
     const track = MUSIC_TRACKS[this.wantedTrack] ?? MUSIC_TRACKS.level1_lab;
     if (track) this.musicPlayer = new MusicPlayer(ctx, this.music, track, 3, this.layers);
+  }
+
+  /** Starts or fades out the chase loop to match `chaseWanted`; the file loads on first use. */
+  private syncChase(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.music || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    if (this.chaseWanted && !this.chaseSource) {
+      if (!this.chaseBuffer) {
+        this.loadChase();
+        return;
+      }
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(CHASE_LEVEL, t + CHASE_FADE_IN_S);
+      gain.connect(this.music);
+      const src = ctx.createBufferSource();
+      src.buffer = this.chaseBuffer;
+      src.loop = true;
+      src.connect(gain);
+      src.start(t);
+      this.chaseGain = gain;
+      this.chaseSource = src;
+    } else if (!this.chaseWanted && this.chaseSource && this.chaseGain) {
+      const gain = this.chaseGain;
+      const src = this.chaseSource;
+      this.chaseGain = null;
+      this.chaseSource = null;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + CHASE_FADE_OUT_S);
+      src.stop(t + CHASE_FADE_OUT_S + 0.05);
+      setTimeout(() => gain.disconnect(), (CHASE_FADE_OUT_S + 0.3) * 1000);
+    }
+  }
+
+  private loadChase(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.chaseLoading) return;
+    this.chaseLoading = fetch(chaseUrl)
+      .then((response) => response.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        this.chaseBuffer = buffer;
+        this.syncChase();
+      })
+      .catch(() => {
+        // Without the file the chase keeps the synthesized layers: nothing else to do.
+        this.chaseLoading = null;
+      });
   }
 
   private restartWantedLoops(): void {

@@ -25,6 +25,9 @@ export interface MusicSituation {
 
 const SILENT: LayerGains = { pad: 0, bass: 0, plinks: 0, sonar: 0, arp: 0, machines: 0, alarm: 0, pulse: 0, chase: 0 };
 
+/** Every layer off: the synthesized soundtrack is silent (the chase plays its own track). */
+export const SILENT_LAYERS: LayerGains = SILENT;
+
 /** The plain soundtrack (menus, levels without a director): pad, bass and plinks. */
 export const BASE_LAYERS: LayerGains = { ...SILENT, pad: 1, bass: 1, plinks: 1 };
 
