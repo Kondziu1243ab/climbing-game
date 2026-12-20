@@ -70,6 +70,8 @@ export type ScriptAction =
   | { type: 'timer'; seconds: number }
   /** Level 2: the moray's strikes on the wreck start (`now`: the first one right away) or stop. */
   | { type: 'quakes'; on: boolean; now?: boolean }
+  /** Level 2 (plan 11): the wreck's hidden collapse clock — a fresh budget for this stretch, 0 stops it. */
+  | { type: 'collapse'; seconds: number }
   /** Level 2: the mast starts to lean (the finale of the wreck). */
   | { type: 'mast' }
   /** Level 2: the probe of the depths comes for the hero on the ledge and carries them away (finale). */

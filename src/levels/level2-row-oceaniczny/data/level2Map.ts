@@ -500,6 +500,12 @@ export const AQUARIUM: Vec2 = { x: 205, y: -6455 };
 export const PORTHOLE_ROW: Vec2[] = [-6650, -6800, -6950, -7120].map((y) => ({ x: HULL_R - 6, y }));
 /** Climbing above this plays the moray cutscene (just past the bulkhead door). */
 export const MORAY_EYE_Y = CREW_FLOOR - 80;
+/**
+ * The wreck's hidden collapse clock (plan 11): seconds (Normal) each stretch gets before its decks
+ * cave in — from the first strike to the stairwell, from the stairwell to the bridge, from the bridge
+ * out onto the main deck. Never shown; felt through faster, harder strikes. Tune in playtests.
+ */
+export const COLLAPSE_S = { crew: 75, stairs: 160, bridge: 60 } as const;
 {
   hull(DECK_MESS, CREW_FLOOR);
   for (const p of PORTHOLE_ROW) decals.push({ kind: 'porthole', x: p.x, y: p.y, r: 13 });

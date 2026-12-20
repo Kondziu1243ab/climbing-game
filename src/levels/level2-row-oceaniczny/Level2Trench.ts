@@ -1,3 +1,4 @@
+import { vibrate } from '../../engine/haptics';
 import gsap from 'gsap';
 import { BlurFilter } from 'pixi.js';
 import type { Engine } from '../../engine/Engine';
@@ -235,7 +236,7 @@ export class Level2Trench extends GameplayScene {
       this.world.filters = [this.failBlur];
       this.failOverlay.show(
         {
-          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'fell' ? 'level2_fail_fell' : 'fail_title_hp'),
+          title: t(reason === 'caught' ? 'level2_fail_caught' : reason === 'fell' ? 'level2_fail_fell' : reason === 'collapsed' ? 'level2_fail_collapsed' : 'fail_title_hp'),
           depth: r.depthMeters,
           section: this.sectionName(r.sectionIndex),
           stageBottom: stops[0].meters,
@@ -318,11 +319,28 @@ export class Level2Trench extends GameplayScene {
   protected override onWreckEvent(kind: WreckEventKind, _floor?: CrumbleFloor): void {
     const audio = this.engine.audio;
     switch (kind) {
-      case 'quake':
-        // The moray rams the hull: a heavy shake, a boom, the lights flicker.
-        this.shake(7);
+      case 'quake': {
+        // The hull gives: a shake and a boom, heavier the further the wreck has come apart (plan 11:
+        // the time left is felt, never shown).
+        const p = this.runtime.collapse?.progress ?? 0;
+        this.shake(5 + 7 * p);
         audio.playSfx('bulkhead_slam');
         audio.playSfx('hall_down');
+        break;
+      }
+      case 'collapseGroan':
+        // The hull groans: a long jolt, everything near shakes loose, the lights stutter.
+        this.shake(12);
+        audio.playSfx('hall_down');
+        audio.playSfx('bulkhead_slam');
+        vibrate([80, 60, 120]);
+        break;
+      case 'collapseCaveIn':
+        // Time is up: the decks cave in and the light goes out.
+        this.shake(16);
+        audio.playSfx('hall_down');
+        audio.playSfx('bulkhead_slam');
+        vibrate([200, 80, 300]);
         break;
       case 'crumbleCracked':
         audio.playSfx('glass_tap' as SoundId);

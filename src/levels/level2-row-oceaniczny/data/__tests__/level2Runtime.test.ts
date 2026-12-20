@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CANYON_LEDGE, CAPTAIN_LOG, LEDGE_PERCH, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
+import { CANYON_LEDGE, CAPTAIN_LOG, COLLAPSE_S, LEDGE_PERCH, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -46,6 +46,23 @@ describe('level 2 in the runtime (plan 09)', () => {
     r.restartAtCheckpoint(crew);
     expect(r.quakes?.phase).not.toBe('off');
     r.restartAtCheckpoint(0);
+    expect(r.quakes?.phase).toBe('off');
+  });
+
+  it('the wreck caves in when its hidden time is up (plan 11); the main deck stops it', () => {
+    const fails: FailReason[] = [];
+    const r = makeRuntime(fails);
+    r.respawn();
+    r.restartAtCheckpoint(LEVEL2.checkpoints.findIndex((c) => c.id === 'cp-bridge'));
+    expect(r.collapse?.active).toBe(true);
+    expect(r.collapse?.total).toBeCloseTo(COLLAPSE_S.bridge);
+    // Stand still on the bridge: no shrimp, no light — the decks come down.
+    r.player.hp = 99;
+    steps(r, COLLAPSE_S.bridge + 3);
+    expect(fails).toContain('collapsed');
+    // From the main deck on, nothing shakes any more.
+    r.restartAtCheckpoint(LEVEL2.checkpoints.findIndex((c) => c.id === 'cp-deck'));
+    expect(r.collapse?.active).toBe(false);
     expect(r.quakes?.phase).toBe('off');
   });
 

@@ -23,6 +23,8 @@ export class Quakes {
   public next = 0;
   /** Strikes since the start (views and tests). */
   public strikes = 0;
+  /** How fast the time between strikes runs (1 = as defined; the collapsing wreck raises it). */
+  public pace = 1;
   private readonly period: number;
 
   /** `speedMultiplier`: difficulty (Easy < 1 → strikes come more rarely). */
@@ -50,7 +52,7 @@ export class Quakes {
   /** Advances; true on the step a strike lands. */
   public update(dt: number): boolean {
     if (this.phase === 'off') return false;
-    this.next -= dt;
+    this.next -= dt * this.pace;
     if (this.phase === 'calm' && this.next <= this.def.telegraph) this.phase = 'rumble';
     if (this.next > 0) return false;
     this.strikes++;
@@ -62,5 +64,6 @@ export class Quakes {
   public reset(): void {
     this.stop();
     this.strikes = 0;
+    this.pace = 1;
   }
 }

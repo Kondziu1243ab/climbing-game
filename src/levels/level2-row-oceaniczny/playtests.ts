@@ -9,6 +9,26 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-wreck-collapse',
+    kind: 'stage',
+    added: '2026-12-20',
+    title: 'Ucieczka z wraku: statek się zawala (ukryty czas, czarny ekran = przegrana)',
+    startSection: 0,
+    startCheckpoint: 6,
+    startLabel: 'Pokład załogi',
+    steps: [
+      'Idź w górę jak zwykle. Od pierwszego wstrząsu statek zaczyna się rozpadać: nie ma licznika, czas czujesz po tym, że wstrząsy przychodzą coraz częściej i mocniej, sypie się pył, lampy migają, co jakiś czas kadłub jęczy i spada więcej złomu.',
+      'Raz celowo stań w miejscu (np. na mostku, punkt 8) i czekaj: po około minucie ekran ma zgasnąć do czerni i pojawi się przegrana „Wrak zawalił się”.',
+      'Po restarcie z punktu kontrolnego odcinek zaczyna się od spokojniejszych wstrząsów (pełny czas od nowa).',
+      'Wyjdź przez okna mostka na pokład główny: wstrząsy mają ustać od razu.',
+    ],
+    check: [
+      'Czy bez licznika czujesz, że czas się kończy (coraz gorzej), zanim nastąpi przegrana?',
+      'Czy przy normalnym tempie gry zdążasz bez stresu, a czekanie w miejscu kończy się przegraną?',
+    ],
+    report: 'Który odcinek był za krótki albo za długi (korytarz załogi → klatka schodowa, klatka → mostek, mostek → pokład)? Ile mniej więcej zostało Ci zapasu?',
+  },
+  {
     id: 'level2-rescue-cutscene',
     kind: 'feature',
     added: '2026-12-19',
