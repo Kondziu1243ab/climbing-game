@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { UI_FONT } from '../../app/fonts';
 import type { DecalDef } from '../../game/level/LevelDef';
+import { tText } from '../../i18n';
 
 /** Colours of the decals: flat greybox ones by default (exempt from the palette rule), or a level's own look. */
 export interface DecalLook {
@@ -56,7 +57,7 @@ export class DecalsView {
         }
         case 'label': {
           const text = new Text({
-            text: d.text,
+            text: tText(d.text),
             style: { fontFamily: UI_FONT, fontSize: d.size ?? 14, fontWeight: '900', fill: this.look.stencil, letterSpacing: 2 },
           });
           text.anchor.set(0.5);

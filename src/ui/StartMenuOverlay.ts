@@ -4,7 +4,7 @@ import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
 import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } from '../game/entities/skins';
-import { getDifficultyDescription, getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
+import { getDifficultyDescription, getDifficultyLabel, getLanguage, getLevelName, t, toggleLanguage } from '../i18n';
 import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
 import { askNickname } from './NickDialog';
@@ -387,7 +387,7 @@ export class StartMenuOverlay extends Container {
     this.engine.audio.playSfx('ui_click');
     try {
       const { LEVELS } = await import('../levels/registry');
-      const levels = LEVELS.filter((l) => l.available).map((l) => ({ id: l.metadata.id, name: l.metadata.name }));
+      const levels = LEVELS.filter((l) => l.available).map((l) => ({ id: l.metadata.id, name: getLevelName(l.metadata.id, l.metadata.name) }));
       await openRankingsDialog({ levels, difficulty: this.engine.getDifficulty() });
     } finally {
       this.rankingsOpen = false;

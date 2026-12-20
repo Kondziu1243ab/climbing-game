@@ -207,6 +207,26 @@ const TRANSLATIONS = {
     loading_fonts: 'CZCIONKI',
     loading_textures: 'GRAFIKA LABORATORIUM',
     loading_level: 'PRZYGOTOWANIE ETAPU',
+
+    // Level names and wreck stencil labels
+    levelName_level1_laboratorium: 'Podwodne Laboratorium',
+    levelName_level2_row_oceaniczny: 'Rów Oceaniczny',
+    levelName_level3_rafa: 'Rafa Koralowa',
+    levelName_level4_statki: 'Strefa Fal i Statków',
+    decal_eels: 'ZĘZY',
+    decal_engineRoom: 'MASZYNOWNIA',
+    decal_deckC: 'POKŁAD C',
+    decal_hold2: 'ŁADOWNIA 2',
+    decal_bulkhead3: 'GRÓDŹ 3',
+    decal_captainCabin: 'KAJUTA KAPITANA',
+    decal_deckACrew: 'POKŁAD A — KAJUTY ZAŁOGI',
+    decal_mess: 'MESA',
+    decal_cabin7: 'KAJUTA 7',
+    decal_stairwell: 'KLATKA SCHODOWA',
+    decal_bulkheadCorridor: 'KORYTARZ GRODZIOWY',
+    decal_officerCabins: 'KAJUTY OFICERSKIE',
+    decal_bridge: 'MOSTEK',
+    decal_mainDeck: 'POKŁAD GŁÓWNY',
   },
   en: {
     // Start screen
@@ -410,6 +430,26 @@ const TRANSLATIONS = {
     loading_fonts: 'FONTS',
     loading_textures: 'LAB GRAPHICS',
     loading_level: 'PREPARING THE STAGE',
+
+    // Level names and wreck stencil labels
+    levelName_level1_laboratorium: 'Underwater Laboratory',
+    levelName_level2_row_oceaniczny: 'Ocean Trench',
+    levelName_level3_rafa: 'Coral Reef',
+    levelName_level4_statki: 'Shipwreck Graveyard',
+    decal_eels: 'EELS',
+    decal_engineRoom: 'ENGINE ROOM',
+    decal_deckC: 'DECK C',
+    decal_hold2: 'HOLD 2',
+    decal_bulkhead3: 'BULKHEAD 3',
+    decal_captainCabin: "CAPTAIN'S CABIN",
+    decal_deckACrew: 'DECK A — CREW QUARTERS',
+    decal_mess: 'MESS',
+    decal_cabin7: 'CABIN 7',
+    decal_stairwell: 'STAIRWELL',
+    decal_bulkheadCorridor: 'BULKHEAD CORRIDOR',
+    decal_officerCabins: "OFFICERS' CABINS",
+    decal_bridge: 'BRIDGE',
+    decal_mainDeck: 'MAIN DECK',
   },
 } as const;
 
@@ -474,6 +514,17 @@ export function translate(lang: LanguageId, key: TranslationKey): string {
 
 export function t(key: TranslationKey): string {
   return TRANSLATIONS[currentLanguage][key];
+}
+
+/** Text for a key if it is one, otherwise the text itself (level data may hold either). */
+export function tText(textOrKey: string): string {
+  return textOrKey in TRANSLATIONS[currentLanguage] ? t(textOrKey as TranslationKey) : textOrKey;
+}
+
+/** Display name of a level: translated by id, falling back to its metadata name. */
+export function getLevelName(id: string, fallback: string): string {
+  const key = `levelName_${id.replace(/-/g, '_')}`;
+  return key in TRANSLATIONS[currentLanguage] ? t(key as TranslationKey) : fallback;
 }
 
 export function getDifficultyLabel(id: DifficultyId): string {

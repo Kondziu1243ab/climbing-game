@@ -177,6 +177,7 @@ const ledgeR = (y: number, w = 110): void => void solids.push(S(HULL_R - w, y, w
 const beam = (cx: number, y: number, w = 100, h = 18): void => void solids.push(S(cx - w / 2, y, w, h));
 /** An emergency lamp (the only lights in the wreck: few, small, by the ways out). */
 const lamp = (x: number, y: number, blink = false, r = 55): void => void lights.push({ x, y, r, strength: 0.6, blink });
+/** `text` is an i18n key (`decal_*`), translated when drawn. */
 const label = (text: string, x: number, y: number, size = 15): void => void decals.push({ kind: 'label', text, x, y, size });
 
 /** A point `dist` px off a capsule, on its lower (`below`) or upper side, at `u` along it. */
@@ -369,7 +370,7 @@ export const BREACH = { x0: 197, x1: 253, y: KEEL_Y };
   deck(DECK_BILGE, [[290, 90]], { id: 'hatch-bilge' });
   valves.push({ id: 'bilge', x: HULL_R - T.VALVE_R, y: -3540, door: 'hatch-bilge' });
   lamp(HULL_R - 8, -3540, true, 40);
-  label('ZĘZY', 225, -3160);
+  label('decal_eels', 225, -3160);
   decals.push({ kind: 'porthole', x: HULL_L + 8, y: -3400 }, { kind: 'porthole', x: HULL_R - 8, y: -3250 });
   shrimps.push({ x: 300, y: -3300 });
 }
@@ -397,7 +398,7 @@ export const ENGINE_TOP = -1500 + E;
   ledgeL(-2270 + E, 90);
   deck(DECK_ENGINE, [[50, 90]]);
   lamp(95, DECK_ENGINE + 14);
-  label('MASZYNOWNIA', 225, -3760);
+  label('decal_engineRoom', 225, -3760);
   decals.push({ kind: 'pipe', points: [HULL_L + 6, -3700, HULL_L + 6, -4500, 120, -4500], w: 6 });
   shrimps.push({ x: 215, y: -1100 + E }, { x: 330, y: -1880 + E });
 }
@@ -426,7 +427,7 @@ export const BAY_VALVE: Vec2 = { x: BAY.x0 + T.VALVE_R, y: -5250 };
   ledgeL(-5330, 40);
   ledgeL(-5700, 40);
   for (const y of [-5300, -5560, -5820]) decals.push({ kind: 'porthole', x: BULKHEAD_X + BULKHEAD_W / 2, y, r: 9 });
-  label('POKŁAD C', 100, -5150, 12);
+  label('decal_deckC', 100, -5150, 12);
 
   // The lower hold, from the hole in the junction floor down to the wheel.
   hooks.push({ id: 'bay-hook-1', pivot: { x: 255, y: DECK_JUNCTION }, length: 170, amp: 16, period: 3.2 });
@@ -454,7 +455,7 @@ export const BAY_VALVE: Vec2 = { x: BAY.x0 + T.VALVE_R, y: -5250 };
   );
   // The crane lift: the wheel calls it; it carries the hero back up through the hole.
   platforms.push({ id: 'bay-lift', kind: 'lift', from: { x: 342, y: -5150 }, to: { x: 342, y: JUNCTION_FLOOR }, w: 64, h: 14, travel: 4.5 });
-  label('ŁADOWNIA 2', 300, -5960, 13);
+  label('decal_hold2', 300, -5960, 13);
   // The control pipe from the bulkhead door (route 1) down to the wheel: the only hint.
   decals.push({
     kind: 'pipe',
@@ -481,14 +482,14 @@ export const AQUARIUM: Vec2 = { x: 205, y: -6455 };
   // Route 1: the ladder to the door.
   ledgeL(-6250, 70);
   lamp(95, DECK_A + 16, true, 40);
-  label('GRÓDŹ 3', 95, DECK_A + 40, 11);
+  label('decal_bulkhead3', 95, DECK_A + 40, 11);
   // Route 2: the captain's cabin, hanging from the ceiling, a narrow porthole in its floor.
   const holeX = 222;
   const holeW = 40;
   solids.push(S(CABIN.x0, CABIN.floor, holeX - CABIN.x0, 16), S(holeX + holeW, CABIN.floor, CABIN.x1 - holeX - holeW, 16));
   solids.push(S(CABIN.x0, CABIN.top, 12, CABIN.floor - CABIN.top), S(CABIN.x1 - 12, CABIN.top, 12, CABIN.floor - CABIN.top));
   beam(300, -6220, 70);
-  label('KAJUTA KAPITANA', 240, CABIN.floor + 34, 10);
+  label('decal_captainCabin', 240, CABIN.floor + 34, 10);
   shrimps.push({ x: 200, y: -6410 }, { x: 240, y: -6490 }, { x: 285, y: -6410 });
   // Route 3: the hole down.
   label('↓', JUNCTION_HOLE.x + JUNCTION_HOLE.w / 2, JUNCTION_FLOOR - 30, 16);
@@ -516,7 +517,7 @@ export const COLLAPSE_S = { crew: 75, stairs: 160, bridge: 60 } as const;
   ledgeR(-7200, 80);
   rocks.push({ x: 150, y: DECK_MESS + 10, fall: 300, kind: 'scrap', onQuake: true });
   deck(DECK_MESS, [[300, 90]]);
-  label('POKŁAD A — KAJUTY ZAŁOGI', 225, CREW_FLOOR - 40, 11);
+  label('decal_deckACrew', 225, CREW_FLOOR - 40, 11);
   lamp(345, DECK_MESS + 14);
   shrimps.push({ x: 160, y: -6800 });
 }
@@ -532,7 +533,7 @@ export const COLLAPSE_S = { crew: 75, stairs: 160, bridge: 60 } as const;
   rocks.push({ x: 320, y: DECK_STAIRS + 10, fall: 390, kind: 'scrap', onQuake: true });
   rocks.push({ x: 110, y: DECK_STAIRS + 10, fall: 200, kind: 'scrap', onQuake: true });
   deck(DECK_STAIRS, [[60, 90]]);
-  label('MESA', 225, MESS_FLOOR - 40);
+  label('decal_mess', 225, MESS_FLOOR - 40);
   lamp(105, DECK_STAIRS + 14, true);
   shrimps.push({ x: 300, y: -7580 });
 }
@@ -552,10 +553,10 @@ const PARTITION_X = 300;
   const winBottom = -8110;
   solids.push(S(PARTITION_X, DECK_CORRIDOR, 16, winTop - DECK_CORRIDOR), S(PARTITION_X, winBottom, 16, STAIRS_FLOOR - winBottom));
   solids.push(S(330, -8000, 80, 14), S(330, -8250, 80, 14), S(330, -8480, 80, 14));
-  label('KAJUTA 7', 370, -8060, 10);
+  label('decal_cabin7', 370, -8060, 10);
   rocks.push({ x: 240, y: DECK_CORRIDOR + 10, fall: 180, kind: 'scrap', onQuake: true });
   deck(DECK_CORRIDOR, [[120, 90], [330, 80]]);
-  label('KLATKA SCHODOWA', 160, STAIRS_FLOOR - 40, 11);
+  label('decal_stairwell', 160, STAIRS_FLOOR - 40, 11);
   lamp(165, DECK_CORRIDOR + 14);
   shrimps.push({ x: 370, y: -8360 });
 }
@@ -590,7 +591,7 @@ const SIDE_X = 290;
   for (const y of [-8930, -9130, -9330, -9530]) solids.push(S(HULL_R - 40, y, 40, 14));
   isopods.push({ a: { x: HULL_R - T.ISOPOD_R, y: -9050 }, b: { x: HULL_R - T.ISOPOD_R, y: -9450 }, phase: 0.2, up: { x: -1, y: 0 } });
   deck(DECK_CABINS, [[60, 140]]);
-  label('KORYTARZ GRODZIOWY', 160, CORRIDOR_FLOOR - 40, 11);
+  label('decal_bulkheadCorridor', 160, CORRIDOR_FLOOR - 40, 11);
   lamp(130, DECK_CABINS + 14, true);
   shrimps.push({ x: 350, y: -9230 });
 }
@@ -622,7 +623,7 @@ export const TILTED: CapsuleShape[] = [
   rocks.push({ x: 300, y: -10500, fall: 180, kind: 'scrap', onQuake: true });
   beam(245, -5680 + K, 80);
   deck(DECK_BRIDGE_FLOOR, [[60, 90]]);
-  label('KAJUTY OFICERSKIE', 225, CABINS_FLOOR - 40, 11);
+  label('decal_officerCabins', 225, CABINS_FLOOR - 40, 11);
   lamp(HULL_R - 10, -10900, true);
   shrimps.push({ x: 200, y: -4610 + K }, { x: 110, y: -5560 + K });
 }
@@ -643,7 +644,7 @@ export const BRIDGE_WINDOWS = rect(160, DECK_BRIDGE_ROOF - DECK, 130, DECK);
   breakables.push({ id: 'bridge-windows', shape: BRIDGE_WINDOWS, hits: 2 });
   rocks.push({ x: 90, y: DECK_BRIDGE_ROOF + 10, fall: 250, kind: 'scrap', onQuake: true });
   rocks.push({ x: 360, y: DECK_BRIDGE_ROOF + 10, fall: 420, kind: 'scrap', onQuake: true });
-  label('MOSTEK', 225, BRIDGE_FLOOR - 40);
+  label('decal_bridge', 225, BRIDGE_FLOOR - 40);
   lamp(225, DECK_BRIDGE_ROOF + 20, true, 70);
   shrimps.push({ x: 120, y: -11830 });
 }
@@ -680,7 +681,7 @@ const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
   // A deck house on the left to stand on (the checkpoint).
   solids.push(S(HULL_L, MAIN_DECK - 40, 60, 40));
   doors.push({ id: 'bridge-hatch', shape: BRIDGE_HATCH, surface: 'SAFE_STICKY', open: true, style: 'lid' });
-  label('POKŁAD GŁÓWNY', 225, MAIN_DECK + 20, 11);
+  label('decal_mainDeck', 225, MAIN_DECK + 20, 11);
   lamp(MAST_BASE.x, MAIN_DECK - 960, true, 60);
   // Two shrimps beside the mast (Easy, Normal), one on Hard: a refill on the way up.
   shrimps.push({ x: 300, y: MAIN_DECK - 400 }, { x: 295, y: MAIN_DECK - 690, maxDifficulty: 1 });

@@ -1,6 +1,6 @@
 import { Graphics, Text } from 'pixi.js';
 import { Scene, type SceneContext } from '../engine/Scene';
-import { t } from '../i18n';
+import { getLevelName, t } from '../i18n';
 import { PillButton } from '../ui/PillButton';
 import { UI_FONT } from '../app/fonts';
 import type { LevelMetadata } from './types';
@@ -23,7 +23,7 @@ export class PlaceholderLevel extends Scene {
   }
 
   public onEnter(ctx: SceneContext): void {
-    this.title.text = `${this.metadata.name.toUpperCase()}\n${t('level_placeholder')}`;
+    this.title.text = `${getLevelName(this.metadata.id, this.metadata.name).toUpperCase()}\n${t('level_placeholder')}`;
     this.title.anchor.set(0.5);
     this.container.addChild(this.bg, this.title, this.back);
     this.onResize(ctx.width, ctx.height);
