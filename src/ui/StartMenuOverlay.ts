@@ -6,6 +6,8 @@ import type { Engine } from '../engine/Engine';
 import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } from '../game/entities/skins';
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, t, toggleLanguage } from '../i18n';
 import { UI_FONT } from '../app/fonts';
+import { getNickname, setNickname } from '../save/profile';
+import { askNickname } from './NickDialog';
 import { PillButton } from './PillButton';
 
 /** What the start menu asks of the level scene under it. */
@@ -33,6 +35,7 @@ const MARGIN = 16;
 const TITLE_MARGIN = 32;
 const LANG_BUTTON_WIDTH = 72;
 const HEADER_BADGE_Y = 30;
+const NICK_BUTTON_Y = HEADER_BADGE_Y + 114;
 const SKIN_ARROW_OFFSET = 92;
 const SKIN_ARROW_RADIUS = 18;
 const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
@@ -62,6 +65,7 @@ export class StartMenuOverlay extends Container {
   private readonly langButton = new Container();
   private readonly langLabel: Text;
   private readonly playgroundButton: PillButton;
+  private readonly nickButton: PillButton;
   private readonly titleText: Text;
   private readonly badgeText: Text;
   private readonly subtitleText: Text;
@@ -75,6 +79,7 @@ export class StartMenuOverlay extends Container {
   private readonly controlsHint: Text;
   private viewWidth = 1;
   private leaving = false;
+  private changingUser = false;
   private ctaPulse: gsap.core.Tween | null = null;
   private intro: gsap.core.Timeline | null = null;
 
@@ -119,7 +124,11 @@ export class StartMenuOverlay extends Container {
     });
     this.subtitleText.anchor.set(0.5);
     this.subtitleText.position.set(0, HEADER_BADGE_Y + 80);
-    this.header.addChild(badge, this.titleText, this.subtitleText);
+    // The player's name with the "change" option (no password; saved on this device).
+    this.nickButton = new PillButton(this.nickLabel(), () => void this.changeUser(), { width: 250, height: 28, fontSize: 11 });
+    this.nickButton.position.set(0, NICK_BUTTON_Y);
+    this.nickButton.label = 'nick-button';
+    this.header.addChild(badge, this.titleText, this.subtitleText, this.nickButton);
 
     // Top row: language (left), Playground and mute (right)
     this.langLabel = new Text({
@@ -272,6 +281,8 @@ export class StartMenuOverlay extends Container {
     this.arrows.forEach((arrow, index) => {
       gsap.to(arrow, { alpha: 0.55, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: index * 0.7 });
     });
+    // First launch on this device: ask who is playing before anything else.
+    if (!getNickname()) void this.promptFirstName();
   }
 
   /** Taps the call to action from code (tests, keyboard). */
@@ -335,6 +346,34 @@ export class StartMenuOverlay extends Container {
     return arrow;
   }
 
+  private nickLabel(): string {
+    return `${t('nick_label')}: ${getNickname() ?? '—'}  •  ${t('nick_change')}`;
+  }
+
+  private async promptFirstName(): Promise<void> {
+    const nick = await askNickname({ cancellable: false });
+    if (nick && !this.destroyed) {
+      setNickname(nick);
+      this.nickButton.setLabel(this.nickLabel());
+    }
+  }
+
+  /** "Change player": a name field over the menu; the progress and ranking follow the new name. */
+  private async changeUser(): Promise<void> {
+    if (this.leaving || this.changingUser) return;
+    this.changingUser = true;
+    this.engine.audio.playSfx('ui_click');
+    try {
+      const nick = await askNickname({ cancellable: true, initial: getNickname() });
+      if (nick && !this.destroyed) {
+        setNickname(nick);
+        this.nickButton.setLabel(this.nickLabel());
+      }
+    } finally {
+      this.changingUser = false;
+    }
+  }
+
   private openPlayground(): void {
     this.engine.audio.playSfx('ui_click');
     this.actions.playground();
@@ -346,6 +385,7 @@ export class StartMenuOverlay extends Container {
     this.titleText.text = t('gameTitle');
     this.badgeText.text = t('start_badge');
     this.subtitleText.text = t('gameSubtitle');
+    this.nickButton.setLabel(this.nickLabel());
     this.difficultyHeading.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');
     this.playgroundButton.setLabel(t('testHero'));

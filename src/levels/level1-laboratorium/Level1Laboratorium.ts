@@ -7,6 +7,7 @@ import type { RespawnPoint } from '../../game/level/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
 import { t, type TranslationKey } from '../../i18n';
+import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
 import { musicLayers } from '../../audio/MusicDirector';
@@ -391,7 +392,7 @@ export class Level1Laboratorium extends GameplayScene {
       newRecord: result.newRecord,
       bestTimeS: result.progress.levels['level1-laboratorium']?.bestTimeS ?? null,
       usedCheckpoints: !fullRun,
-    });
+    }, runRanking('level1-laboratorium', r.runTime, fullRun));
   }
 
   protected override handleExtraKey(key: string): boolean {
