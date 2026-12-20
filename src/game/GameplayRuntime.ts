@@ -216,6 +216,8 @@ export class GameplayRuntime {
   public runTime = 0;
   /** Restarts (failures, `R`, teleports) since the run started; 0 means a clean full run. */
   public restarts = 0;
+  /** The run jumped ahead (debug section teleport or a test start at a checkpoint): it cannot count as a record. */
+  public skippedAhead = false;
   private spawned = false;
   public finished = false;
   /** Debug pause; `stepOnce` advances a single fixed step. */
@@ -505,6 +507,7 @@ export class GameplayRuntime {
 
   /** Debug: make a checkpoint active and restart there. */
   public restartAtCheckpoint(index: number): void {
+    this.skippedAhead = true;
     this.checkpoints.activate(index);
     this.respawn();
   }
@@ -513,6 +516,7 @@ export class GameplayRuntime {
   public teleportToSection(index: number): void {
     const section = this.level.sections[index];
     if (!section) return;
+    this.skippedAhead = true;
     this.checkpoints.setCustom({ spawn: section.spawn, spawnNormal: section.spawnNormal });
     this.respawn();
   }
@@ -520,6 +524,7 @@ export class GameplayRuntime {
   public resetRun(): void {
     this.runTime = 0;
     this.restarts = 0;
+    this.skippedAhead = false;
     this.finished = false;
     this.player.stats.jumps = 0;
     this.player.stats.shrimps = 0;
