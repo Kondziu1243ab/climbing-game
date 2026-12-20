@@ -18,15 +18,15 @@ const base = { baseUrl: 'https://x.test', apiKey: 'key' };
 describe('leaderboard client', () => {
   it('sends the time in milliseconds to submit_score', async () => {
     const { fn, calls } = fakeFetch([{ status: 204 }]);
-    await submitScore('Ola', 'level1-laboratorium', 91.2346, { ...base, fetchImpl: fn });
+    await submitScore('Ola', 'level1-laboratorium', 'hard', 91.2346, { ...base, fetchImpl: fn });
     expect(calls[0].url).toBe('https://x.test/rest/v1/rpc/submit_score');
-    expect(calls[0].body).toEqual({ p_nick: 'Ola', p_level: 'level1-laboratorium', p_time_ms: 91235 });
+    expect(calls[0].body).toEqual({ p_nick: 'Ola', p_level: 'level1-laboratorium', p_difficulty: 'hard', p_time_ms: 91235 });
     expect(calls[0].headers.apikey).toBe('key');
   });
 
   it('maps ranking rows to seconds and numbers', async () => {
     const { fn } = fakeFetch([{ body: [{ rank: '1', nick: 'Ola', time_ms: 90500, is_me: false }, { rank: 14, nick: 'Ja', time_ms: 120000, is_me: true }] }]);
-    const rows = await fetchLeaderboard('level1-laboratorium', 'Ja', 10, { ...base, fetchImpl: fn });
+    const rows = await fetchLeaderboard('level1-laboratorium', 'easy', 'Ja', 10, { ...base, fetchImpl: fn });
     expect(rows).toEqual([
       { rank: 1, nick: 'Ola', timeS: 90.5, isMe: false },
       { rank: 14, nick: 'Ja', timeS: 120, isMe: true },
@@ -35,18 +35,18 @@ describe('leaderboard client', () => {
 
   it('rejects on an HTTP error', async () => {
     const { fn } = fakeFetch([{ status: 500 }]);
-    await expect(fetchLeaderboard('level1-laboratorium', null, 10, { ...base, fetchImpl: fn })).rejects.toThrow('HTTP 500');
+    await expect(fetchLeaderboard('level1-laboratorium', 'easy', null, 10, { ...base, fetchImpl: fn })).rejects.toThrow('HTTP 500');
   });
 
   it('saves only when asked to and only with a name', async () => {
     const a = fakeFetch([{ body: [] }]);
-    await submitAndFetch('level1-laboratorium', 'Ola', 100, false, { ...base, fetchImpl: a.fn });
+    await submitAndFetch('level1-laboratorium', 'normal', 'Ola', 100, false, { ...base, fetchImpl: a.fn });
     expect(a.calls.map((c) => c.url.split('/').pop())).toEqual(['get_leaderboard']);
     const b = fakeFetch([{ status: 204 }, { body: [] }]);
-    await submitAndFetch('level1-laboratorium', 'Ola', 100, true, { ...base, fetchImpl: b.fn });
+    await submitAndFetch('level1-laboratorium', 'normal', 'Ola', 100, true, { ...base, fetchImpl: b.fn });
     expect(b.calls.map((c) => c.url.split('/').pop())).toEqual(['submit_score', 'get_leaderboard']);
     const c = fakeFetch([{ body: [] }]);
-    await submitAndFetch('level1-laboratorium', null, 100, true, { ...base, fetchImpl: c.fn });
+    await submitAndFetch('level1-laboratorium', 'normal', null, 100, true, { ...base, fetchImpl: c.fn });
     expect(c.calls.map((x) => x.url.split('/').pop())).toEqual(['get_leaderboard']);
   });
 });

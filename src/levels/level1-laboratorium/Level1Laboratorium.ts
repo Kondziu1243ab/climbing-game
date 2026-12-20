@@ -6,7 +6,7 @@ import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
 import type { RespawnPoint } from '../../game/level/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
-import { t, type TranslationKey } from '../../i18n';
+import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -392,7 +392,7 @@ export class Level1Laboratorium extends GameplayScene {
       newRecord: result.newRecord,
       bestTimeS: result.progress.levels['level1-laboratorium']?.bestTimeS ?? null,
       usedCheckpoints: !fullRun,
-    }, runRanking('level1-laboratorium', r.runTime, fullRun));
+    }, runRanking('level1-laboratorium', this.engine.getDifficulty(), r.runTime, fullRun), getDifficultyLabel(this.engine.getDifficulty()));
   }
 
   protected override handleExtraKey(key: string): boolean {

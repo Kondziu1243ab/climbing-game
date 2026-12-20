@@ -175,4 +175,21 @@ describe('GameplayRuntime', () => {
     runtime.respawn();
     expect(runtime.player.body.position).toEqual({ x: 225, y: -816 });
   });
+
+  it('the run clock stops while the world is paused (tips, pause) or the controls are locked (turn the phone)', () => {
+    const runtime = makeRuntime();
+    steps(runtime, 1);
+    expect(runtime.runTime).toBeGreaterThan(0.9);
+    const afterPlay = runtime.runTime;
+    runtime.paused = true;
+    steps(runtime, 2);
+    expect(runtime.runTime).toBe(afterPlay);
+    runtime.paused = false;
+    runtime.controlsLocked = true;
+    steps(runtime, 2);
+    expect(runtime.runTime).toBe(afterPlay);
+    runtime.controlsLocked = false;
+    steps(runtime, 1);
+    expect(runtime.runTime).toBeGreaterThan(afterPlay + 0.9);
+  });
 });

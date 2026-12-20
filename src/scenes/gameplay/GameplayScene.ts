@@ -684,6 +684,7 @@ export abstract class GameplayScene extends Scene {
     this.vfx.update(worldDt);
     this.feedback.update(worldDt);
 
+    this.chrome.hud.setRunTime(this.runtime.runTime);
     this.chrome.hud.update(player.hp, player.ink, this.runtime.depthMeters, launch ? launch.inkCost : null, player.infiniteInk);
     this.debug.update(player, dt, this.engine.time.scale * this.engine.time.debugScale, this.debugExtra());
     this.updateExtra(worldDt);

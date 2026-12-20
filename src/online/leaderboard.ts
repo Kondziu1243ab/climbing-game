@@ -1,3 +1,4 @@
+import type { DifficultyId } from '../engine/difficulty';
 import type { LevelId } from '../levels/types';
 import { REQUEST_TIMEOUT_MS, SUPABASE_KEY, SUPABASE_URL } from './config';
 
@@ -47,13 +48,13 @@ interface RawRow {
 }
 
 /** Saves a full run (the server keeps only the player's best time for the level). */
-export async function submitScore(nick: string, level: LevelId, timeS: number, options: RankingOptions = {}): Promise<void> {
-  await rpc<null>('submit_score', { p_nick: nick, p_level: level, p_time_ms: Math.round(timeS * 1000) }, options);
+export async function submitScore(nick: string, level: LevelId, difficulty: DifficultyId, timeS: number, options: RankingOptions = {}): Promise<void> {
+  await rpc<null>('submit_score', { p_nick: nick, p_level: level, p_difficulty: difficulty, p_time_ms: Math.round(timeS * 1000) }, options);
 }
 
 /** Top of a level's ranking, plus the player's own row when they are outside the top. */
-export async function fetchLeaderboard(level: LevelId, nick: string | null, limit = 10, options: RankingOptions = {}): Promise<RankingRow[]> {
-  const rows = await rpc<RawRow[] | null>('get_leaderboard', { p_level: level, p_limit: limit, p_nick: nick }, options);
+export async function fetchLeaderboard(level: LevelId, difficulty: DifficultyId, nick: string | null, limit = 10, options: RankingOptions = {}): Promise<RankingRow[]> {
+  const rows = await rpc<RawRow[] | null>('get_leaderboard', { p_level: level, p_difficulty: difficulty, p_limit: limit, p_nick: nick }, options);
   return (rows ?? []).map((row) => ({ rank: Number(row.rank), nick: row.nick, timeS: row.time_ms / 1000, isMe: row.is_me }));
 }
 
@@ -63,13 +64,14 @@ export async function fetchLeaderboard(level: LevelId, nick: string | null, limi
  */
 export async function submitAndFetch(
   level: LevelId,
+  difficulty: DifficultyId,
   nick: string | null,
   timeS: number,
   submit: boolean,
   options: RankingOptions = {},
 ): Promise<RankingRow[]> {
-  if (submit && nick) await submitScore(nick, level, timeS, options);
-  return fetchLeaderboard(level, nick, 10, options);
+  if (submit && nick) await submitScore(nick, level, difficulty, timeS, options);
+  return fetchLeaderboard(level, difficulty, nick, 10, options);
 }
 
 /** The rows to draw in `slots` lines: the top, and the player's own row last when it is further down. */

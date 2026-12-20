@@ -8,6 +8,7 @@ import { getDifficultyDescription, getDifficultyLabel, getLanguage, t, toggleLan
 import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
 import { askNickname } from './NickDialog';
+import { openRankingsDialog } from './RankingsDialog';
 import { PillButton } from './PillButton';
 
 /** What the start menu asks of the level scene under it. */
@@ -66,6 +67,7 @@ export class StartMenuOverlay extends Container {
   private readonly langLabel: Text;
   private readonly playgroundButton: PillButton;
   private readonly nickButton: PillButton;
+  private readonly rankingsButton: PillButton;
   private readonly titleText: Text;
   private readonly badgeText: Text;
   private readonly subtitleText: Text;
@@ -80,6 +82,7 @@ export class StartMenuOverlay extends Container {
   private viewWidth = 1;
   private leaving = false;
   private changingUser = false;
+  private rankingsOpen = false;
   private ctaPulse: gsap.core.Tween | null = null;
   private intro: gsap.core.Timeline | null = null;
 
@@ -151,7 +154,9 @@ export class StartMenuOverlay extends Container {
     this.drawMuteIcon();
     this.makeButton(this.muteButton, () => this.toggleMute());
     this.playgroundButton = new PillButton(t('testHero'), () => this.openPlayground(), { width: 96, height: 28, fontSize: 10 });
-    this.topRow.addChild(this.langButton, this.playgroundButton, this.muteButton);
+    this.rankingsButton = new PillButton(t('rankings_button'), () => void this.openRankings(), { width: 92, height: 28, fontSize: 10 });
+    this.rankingsButton.label = 'rankings-button';
+    this.topRow.addChild(this.langButton, this.rankingsButton, this.playgroundButton, this.muteButton);
 
     // Skin choice around the hero in the tank
     this.skinName = new Text({
@@ -245,6 +250,7 @@ export class StartMenuOverlay extends Container {
     this.langButton.position.set(leftEdge + MARGIN + LANG_BUTTON_WIDTH / 2, topPad + 13);
     this.muteButton.position.set(right - 28, topPad + 14);
     this.playgroundButton.position.set(right - 104, topPad + 13);
+    this.rankingsButton.position.set(leftEdge + MARGIN + LANG_BUTTON_WIDTH + 12 + 46, topPad + 13);
     this.controls.position.set(cx, height - 102);
     const uiScale = stage < 380 ? stage / 380 : 1;
     this.header.scale.set(uiScale);
@@ -374,6 +380,20 @@ export class StartMenuOverlay extends Container {
     }
   }
 
+  /** "Rankings": difficulty and level pickers over the menu (the levels come from the registry). */
+  private async openRankings(): Promise<void> {
+    if (this.leaving || this.rankingsOpen) return;
+    this.rankingsOpen = true;
+    this.engine.audio.playSfx('ui_click');
+    try {
+      const { LEVELS } = await import('../levels/registry');
+      const levels = LEVELS.filter((l) => l.available).map((l) => ({ id: l.metadata.id, name: l.metadata.name }));
+      await openRankingsDialog({ levels, difficulty: this.engine.getDifficulty() });
+    } finally {
+      this.rankingsOpen = false;
+    }
+  }
+
   private openPlayground(): void {
     this.engine.audio.playSfx('ui_click');
     this.actions.playground();
@@ -389,6 +409,7 @@ export class StartMenuOverlay extends Container {
     this.difficultyHeading.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');
     this.playgroundButton.setLabel(t('testHero'));
+    this.rankingsButton.setLabel(t('rankings_button'));
     this.controlsHint.text = t('controlsHint');
     this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
     for (const pill of this.pills) pill.label.text = getDifficultyLabel(pill.id);

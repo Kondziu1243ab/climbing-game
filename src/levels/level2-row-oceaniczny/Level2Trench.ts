@@ -8,7 +8,7 @@ import type { RespawnPoint } from '../../game/level/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { LightSource } from '../../game/light/LightField';
 import { collectLights } from '../../game/light/collectLights';
-import { t, type TranslationKey } from '../../i18n';
+import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -402,7 +402,7 @@ export class Level2Trench extends GameplayScene {
       bestTimeS: result.progress.levels['level2-row-oceaniczny']?.bestTimeS ?? null,
       usedCheckpoints: !fullRun,
       secrets: { found: secrets.length, total: this.level.secrets?.length ?? 0 },
-    }, runRanking('level2-row-oceaniczny', r.runTime, fullRun));
+    }, runRanking('level2-row-oceaniczny', this.engine.getDifficulty(), r.runTime, fullRun), getDifficultyLabel(this.engine.getDifficulty()));
   }
 
   protected override handleExtraKey(key: string): boolean {
