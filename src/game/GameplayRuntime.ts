@@ -43,7 +43,7 @@ import { LureShoal } from './abyss/LureShoal';
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'fell';
+export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -64,8 +64,14 @@ export interface RuntimeEvents {
   crumbleFell?(floor: CrumbleFloor): void;
   /** The moray struck the wreck (a quake). */
   quake?(): void;
-  /** The mast struck the canyon wall and stays leaning against it. */
+  /** The mast reached its lean and holds there, groaning. */
   mastStrike?(): void;
+  /** The wreck starts to topple over with the mast. */
+  mastTopple?(): void;
+  /** The probe of the depths came to a stop beside the mast (its back can be landed on). */
+  probeReady?(): void;
+  /** The hero landed on the probe: the ride begins. */
+  probeBoarded?(): void;
   /** A secret was found. */
   secret?(id: string): void;
   /** The hero fell into the abyss and was brought back onto the last place they clung to. */
@@ -309,8 +315,8 @@ export class GameplayRuntime {
     // The script runs on real time (cutscenes are not slowed by aim slow-motion or hitstop).
     this.script?.update(dt, player.body.position, player.body.state === 'ATTACHED');
 
-    // The finale ride: the hero is carried by the scene, nothing else is simulated.
-    if (this.rescue?.active) {
+    // The finale ride: the hero is carried by the probe, nothing else is simulated.
+    if (this.rescue?.aboard) {
       this.updateRescue(dt);
       return;
     }
@@ -349,6 +355,7 @@ export class GameplayRuntime {
       this.events.contact?.(contact);
     }
     if (result.attached) this.onAttached(result.attached);
+    if (this.rescue?.phase === 'wait' && this.attachedCollider === this.rescue.collider) this.boardProbe();
     this.updateAbyssFall();
     this.updateValves(worldDt);
 
@@ -574,7 +581,11 @@ export class GameplayRuntime {
       this.pulsing.push(hazard);
       this.physics.addCollider(hazard.collider);
     });
-    for (const position of level.shrimps) this.shrimps.push(new Shrimp(position, level.shrimpRespawnS));
+    const rank = this.options.difficultyRank ?? 1;
+    for (const def of level.shrimps) {
+      if ((def.maxDifficulty ?? 2) < rank) continue;
+      this.shrimps.push(new Shrimp({ x: def.x, y: def.y }, level.shrimpRespawnS));
+    }
 
     const speed = this.options.hazardSpeedMultiplier;
     (level.jets ?? []).forEach((def, i) => {
@@ -658,7 +669,11 @@ export class GameplayRuntime {
       (this as { mast: FallingMast | null }).mast = mast;
       for (const c of mast.colliders) this.physics.addCollider(c);
     }
-    if (level.rescue) (this as { rescue: RescueRide | null }).rescue = new RescueRide(level.rescue, C.PLAYER_PHYSICS_R);
+    if (level.rescue) {
+      const rescue = new RescueRide(level.rescue, C.PLAYER_PHYSICS_R);
+      (this as { rescue: RescueRide | null }).rescue = rescue;
+      this.physics.addCollider(rescue.collider);
+    }
     (level.platforms ?? []).forEach((def, i) => {
       const platform = new MovingPlatform(def.id ?? `platform-${i}`, def, speed);
       this.platforms.push(platform);
@@ -822,7 +837,7 @@ export class GameplayRuntime {
     return true;
   }
 
-  /** The mast leans and settles against the canyon wall; a hero hanging on it rides along (turned with it). */
+  /** The mast leans, holds, then the whole wreck topples; a hero hanging on it rides along (turned with it). */
   private updateMast(dt: number): void {
     const mast = this.mast;
     if (!mast) return;
@@ -840,43 +855,47 @@ export class GameplayRuntime {
       n.x = nx;
       n.y = ny;
     }
+    if (this.rescue?.update(dt) === 'ready') this.events.probeReady?.();
     if (event === 'strike') {
       this.events.mastStrike?.();
       this.script?.signal('mastStrike');
+    } else if (event === 'topple') {
+      this.events.mastTopple?.();
+      this.script?.signal('mastTopple');
+    } else if (event === 'down') {
+      // Everyone still on the wreck is crushed under it.
+      this.fail('crushed');
+      return;
     }
     // Once it leans there is no way back down: a fall far below the last hold (a missed jump to
-    // the ledge) loses the run.
+    // the probe) loses the run.
     if (mast.state === 'standing') {
       this.mastHoldY = null;
     } else if (body.state === 'ATTACHED') {
       this.mastHoldY = body.position.y;
     } else if (this.mastHoldY !== null && body.position.y - this.mastHoldY > (mast.def.failFall ?? 360)) {
-      this.fail('fell');
+      this.fail('crushed');
     }
   }
 
-  /** The probe's ride (script `rescue`): the hero follows it, hopping on first. */
+  /** The hero rides the probe (they landed on it): the mast goes on toppling behind them. */
   private updateRescue(dt: number): void {
     const ride = this.rescue!;
     const body = this.player.body;
     ride.update(dt);
+    this.mast?.update(dt);
     // The world goes on (the darkness eases, the lights breathe) while the probe carries the hero.
     this.trench?.update(dt, dt, body.position);
-    if (ride.phase === 'approach') return;
     body.position.x = ride.hero.x;
     body.position.y = ride.hero.y;
     body.velocity.x = ride.heroVelocity.x;
     body.velocity.y = ride.heroVelocity.y;
     body.canAttach = false;
     this.attachedCollider = null;
-    if (ride.phase === 'hop') {
-      body.state = 'SWIMMING';
-    } else {
-      // Sitting on its back, like on a floor.
-      body.state = 'ATTACHED';
-      body.surfaceNormal.x = ride.heroNormal.x;
-      body.surfaceNormal.y = ride.heroNormal.y;
-    }
+    // Sitting on its back, like on a floor.
+    body.state = 'ATTACHED';
+    body.surfaceNormal.x = ride.heroNormal.x;
+    body.surfaceNormal.y = ride.heroNormal.y;
   }
 
   /** Cracking floors (standing on one, or a quake) and the moray's strikes. */
@@ -1161,8 +1180,8 @@ export class GameplayRuntime {
         if (!instant) this.mast?.start();
         break;
       case 'rescue':
-        // The ride is a finale (never replayed): it starts from where the hero stands.
-        if (!instant) this.rescue?.begin(this.player.body.position);
+        // The probe comes in (never replayed after a restart: the mast starts again anyway).
+        if (!instant) this.rescue?.arrive();
         break;
       case 'timer':
         if (instant || action.seconds <= 0) this.timer = null;
@@ -1269,6 +1288,15 @@ export class GameplayRuntime {
       this.lastNoInkAt = this.runTime;
       this.events.noInk?.();
     }
+  }
+
+  /** The hero landed on the probe's back: it takes them away from the wreck. */
+  private boardProbe(): void {
+    const ride = this.rescue!;
+    ride.board(this.player.body.position);
+    this.mastHoldY = null;
+    this.events.probeBoarded?.();
+    this.script?.signal('boarded');
   }
 
   private onAttached(contact: ContactEvent): void {

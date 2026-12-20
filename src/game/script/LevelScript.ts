@@ -36,7 +36,7 @@ export type ScriptCondition =
  * `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink;
  * `glass:<id>`: that breakable glass broke; `valve:<id>`: that valve wheel opened its hatch.
  */
-export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | `sensor:${string}` | `glass:${string}` | `valve:${string}` | `crumble:${string}`;
+export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | 'mastTopple' | 'boarded' | `sensor:${string}` | `glass:${string}` | `valve:${string}` | `crumble:${string}`;
 
 export type ScientistReaction =
   | 'idle'

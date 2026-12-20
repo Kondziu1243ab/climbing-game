@@ -51,22 +51,61 @@ describe('Quakes', () => {
 });
 
 describe('FallingMast', () => {
-  const def = { id: 'm', base: { x: 330, y: 0 }, length: 900, leanDeg: -17, yards: [{ at: 500, half: 60 }], leanS: 4 };
+  const def = { id: 'm', base: { x: 330, y: 0 }, length: 900, leanDeg: -17, fallDeg: -95, yards: [{ at: 500, half: 60 }], leanS: 4, holdS: 3, toppleS: 2 };
+  const runUntil = (m: FallingMast, event: string, max = 30) => {
+    for (let t = 0; t < max; t += 0.05) if (m.update(0.05) === event) return true;
+    return false;
+  };
 
-  it('stands until started, leans toward the wall, strikes it and stays there', () => {
+  it('stands until started, leans, holds at its lean (creaking), then topples over and lies down', () => {
     const m = new FallingMast(def);
     expect(m.update(1)).toBeNull();
     expect(m.tip.x).toBeCloseTo(330);
     m.start();
-    let event: string | null = null;
-    for (let t = 0; t < 4.05 && !event; t += 0.05) event = m.update(0.05);
-    expect(event).toBe('strike');
-    expect(m.state).toBe('down');
+    expect(m.state).toBe('leaning');
+    expect(runUntil(m, 'strike', 4.2)).toBe(true);
+    expect(m.state).toBe('holding');
     expect(m.tip.x).toBeLessThan(330 - 250);
+    expect(m.hullAngle).toBe(0);
+    // While it holds it hardly moves (a small shudder) and its parts stay grippy.
     const tip = { ...m.tip };
-    for (let t = 0; t < 5; t += 0.05) expect(m.update(0.05)).toBeNull();
-    expect(m.tip).toEqual(tip);
-    expect(m.colliders.every((c) => c.enabled)).toBe(true);
+    for (let t = 0; t < 2.5; t += 0.05) expect(m.update(0.05)).toBeNull();
+    expect(Math.hypot(m.tip.x - tip.x, m.tip.y - tip.y)).toBeLessThan(12);
+    expect(runUntil(m, 'topple', 1)).toBe(true);
+    expect(m.state).toBe('toppling');
+    // Then it falls ever faster, the whole wreck with it, and stays down.
+    let last = m.angle;
+    let fastest = 0;
+    let slowest = Infinity;
+    for (let t = 0; t < 1.9; t += 0.05) {
+      m.update(0.05);
+      const step = last - m.angle;
+      expect(step).toBeGreaterThanOrEqual(0);
+      fastest = Math.max(fastest, step);
+      slowest = Math.min(slowest, step);
+      last = m.angle;
+    }
+    expect(fastest).toBeGreaterThan(slowest * 3);
+    expect(runUntil(m, 'down', 1)).toBe(true);
+    expect(m.state).toBe('down');
+    expect(m.angle).toBeCloseTo((-95 * Math.PI) / 180, 3);
+    expect(m.hullAngle).toBeLessThan(-1);
+    for (let t = 0; t < 3; t += 0.05) expect(m.update(0.05)).toBeNull();
+    m.reset();
+    expect(m.state).toBe('standing');
+    expect(m.hullAngle).toBe(0);
+  });
+
+  it('Easy is slower and Hard faster', () => {
+    const time = (k: number) => {
+      const m = new FallingMast(def, k);
+      m.start();
+      let t = 0;
+      while (m.update(0.05) !== 'down' && t < 60) t += 0.05;
+      return t;
+    };
+    expect(time(0.75)).toBeGreaterThan(time(1));
+    expect(time(1.25)).toBeLessThan(time(1));
   });
 
   it('carries a point on it along the lean', () => {
