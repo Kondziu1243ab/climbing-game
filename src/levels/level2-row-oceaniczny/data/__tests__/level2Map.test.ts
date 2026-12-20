@@ -97,7 +97,7 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     expect(nearMast).toEqual([]);
     const mast = new FallingMast(MAP.mast!);
     mast.start();
-    for (let t = 0; t < 5; t += 0.05) mast.update(0.05);
+    for (let t = 0; t < 10 && mast.state !== 'holding'; t += 0.05) mast.update(0.05);
     expect(mast.state).toBe('holding');
     expect(MAP.rescue!.hover.y).toBeLessThan(mast.tip.y - 60);
     expect(MAP.rescue!.start.x).toBeGreaterThan(MAP.rescue!.hover.x);

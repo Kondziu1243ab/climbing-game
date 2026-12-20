@@ -113,7 +113,7 @@ describe('level 2 in the runtime (plan 09)', () => {
     r.restartAtCheckpoint(cp('cp-deck'));
     r.mast!.start();
     r.rescue!.arrive();
-    for (let t = 0; t < 3.5; t += C.FIXED_DT) {
+    for (let t = 0; t < 10 && r.mast!.state !== 'holding'; t += C.FIXED_DT) {
       r.mast!.update(C.FIXED_DT);
       r.rescue!.update(C.FIXED_DT);
     }
@@ -186,19 +186,18 @@ describe('level 2 in the runtime (plan 09)', () => {
   });
 
   it('whoever stays on the wreck when it has toppled is crushed; a short slip down to a lower yard is not', () => {
-    // A slip: the hero lets go of the top yard and drops onto the one under it (the mast still holds).
+    // A slip: the hero lets go of the top yard and drops onto the one under it, well before the wreck goes over.
     const slip: FailReason[] = [];
     const a = onTheMast(slip, { x: 0, y: 0 }, { x: 0, y: -1 });
     const top = atYardEnd(a, LEVEL2.mast!.yards.length - 1, 1, 'out');
     const r1 = onTheMast(slip, top.at, top.n);
-    steps(r1, 0.2);
+    steps(r1, 0.1);
     r1.player.body.state = 'SWIMMING';
-    steps(r1, 2);
+    steps(r1, 0.3);
     expect(slip).toEqual([]);
-    // Holding on while the wreck goes over (or just waiting on the deck): crushed, once.
+    // Clinging to the yard while the wreck goes over: crushed, once, when it lies down (about 3 s after the hold).
     const waiting: FailReason[] = [];
     const r2 = onTheMast(waiting, top.at, top.n);
-    // Really clinging to the yard (pressed against it), not hovering beside it.
     const body2 = r2.player.body;
     body2.state = 'SWIMMING';
     body2.velocity.x = -top.n.x * 80;
@@ -206,13 +205,7 @@ describe('level 2 in the runtime (plan 09)', () => {
     steps(r2, 0.4);
     expect(body2.state).toBe('ATTACHED');
     expect(body2.surfaceNormal.x * top.n.x + body2.surfaceNormal.y * top.n.y).toBeGreaterThan(0.5);
-    // The mast carries them while it creaks (nothing happens yet)...
     steps(r2, 4);
-    expect(waiting).toEqual([]);
-    expect(body2.state).toBe('ATTACHED');
-    // ...then it goes over with them: crushed, once.
-    steps(r2, 6);
-    expect(r2.mast!.state === 'down' || r2.mast!.state === 'standing').toBe(true);
     expect(waiting).toEqual(['crushed']);
     const deck: FailReason[] = [];
     const r3 = finaleRuntime(deck);
@@ -224,7 +217,7 @@ describe('level 2 in the runtime (plan 09)', () => {
     // A fall far below the last hold, toward the deck: the run is lost at once.
     const fails: FailReason[] = [];
     const r4 = onTheMast(fails, top.at, top.n);
-    steps(r4, 0.2);
+    steps(r4, 0.1);
     const body = r4.player.body;
     body.state = 'SWIMMING';
     body.canAttach = false;

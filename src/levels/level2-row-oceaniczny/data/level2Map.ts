@@ -794,7 +794,7 @@ export const LEVEL2_MAP: LevelDef = {
     ],
     fallDeg: -100,
     leanS: 3,
-    holdS: 6.5,
+    holdS: 0.5,
     toppleS: 2.4,
     failFall: 360,
   },
