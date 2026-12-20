@@ -115,7 +115,8 @@ export class FallingMast {
       this.angle = lean * this.progress ** 2.2;
       this.sync();
       if (this.progress < 1) return null;
-      this.state = 'holding';
+      // No hold at all: it goes straight over.
+      this.state = this.holdS > 0 ? 'holding' : 'toppling';
       this.time = 0;
       return 'strike';
     }
