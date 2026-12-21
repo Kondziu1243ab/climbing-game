@@ -382,9 +382,11 @@ export const BREACH = { x0: 197, x1: 253, y: KEEL_Y };
 
 const E = -2620;
 export const ENGINE_TOP = -1500 + E;
+/** The oily engine block filling the engine room (the art view draws it as such). */
+export const ENGINE_BLOCK = rect(130, ENGINE_TOP + 20, 170, -1190 + E - (ENGINE_TOP + 20));
 {
   hull(DECK_ENGINE, DECK_BILGE - DECK);
-  solids.push(G(130, ENGINE_TOP + 20, 170, -1190 + E - (ENGINE_TOP + 20)));
+  solids.push({ shape: ENGINE_BLOCK, surface: 'NON_STICKY' });
   solids.push(S(130, -1190 + E, 170, 20));
   solids.push(S(130, ENGINE_TOP, 170, 20));
   solids.push(S(300, -1330 + E, HULL_R - 300, 26));

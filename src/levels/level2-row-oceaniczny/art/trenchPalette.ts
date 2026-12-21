@@ -190,6 +190,16 @@ export const WRECK_SURF = {
   sail: 0xb8ad94,
   sailDark: 0x6a6252,
   kelp: 0x4a6a3a,
+  /** Slick surfaces (plan 11 A): oil, slime and the wet glint that says "you will not hold on". */
+  oil: 0x0a0d11,
+  iron: 0x1e252c,
+  ironLight: 0x39444e,
+  sheenViolet: 0x8a5cd0,
+  sheenTeal: 0x3ac8b0,
+  sheenGold: 0xd8b040,
+  slime: 0x4e6e52,
+  cargoDark: 0x1c2c34,
+  wet: 0xcfeaf4,
 } as const;
 
 /** Colours of the wreck's decals in the art look: stencils, ribs, portholes, pipes (plan 10 §3.1, B3). */

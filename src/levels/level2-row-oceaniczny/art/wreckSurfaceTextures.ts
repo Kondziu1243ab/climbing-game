@@ -9,6 +9,9 @@ import { WRECK_SURF as C } from './trenchPalette';
  * - Tiles (own textures, not in the atlas: `TilingSprite` switches its source to `repeat`):
  *   `wreck/plating` (64×64): the shell's overlapping strakes, rivet lines, rust runs, growth;
  *   `wreck/planks` (96×24): a weathered wooden deck (top 8 px) on a rusted steel beam.
+ * - Slick surfaces (plan 11 A): `wreck/slime` (64×64 tile: a slimed container wall) and
+ *   `wreck/engine` (the oily engine block, drawn at the block's own size). Wet slanted glints mean
+ *   "you will not hold on to this".
  * - Pieces (atlas `wreck-surfaces`): rusticles, anemones, sponges, sea fans, silt, a torn plate end,
  *   a breach in the shell, and the crew's things (barrel, life ring, bottles, cargo, chair).
  *
@@ -16,6 +19,9 @@ import { WRECK_SURF as C } from './trenchPalette';
  * in `assets/drawn/wreck/*.svg` with the same frame replaces any key.
  */
 export const PLATING_TILE = 64;
+export const SLIME_TILE = 64;
+/** The frame of the engine block drawing (the block's size on the map). */
+export const ENGINE_FRAME = { w: 170, h: 290 } as const;
 export const PLANK_TILE = { w: 96, h: 24 } as const;
 /** Height of the wooden planking on top of a deck tile. */
 export const PLANK_TOP = 8;
@@ -23,6 +29,8 @@ export const PLANK_TOP = 8;
 export interface WreckSurfaceTextures {
   plating: Texture;
   planks: Texture;
+  slime: Texture;
+  engine: Texture;
   rusticle: Texture;
   anemone: Texture;
   sponge: Texture;
@@ -308,8 +316,99 @@ function debrisLamp(): Graphics {
   return g;
 }
 
+/** A slick glint: a thin wet stroke slanting up to the right. */
+function glint(g: Graphics, x: number, y: number, len: number, alpha: number): void {
+  g.moveTo(x, y).lineTo(x + len * 0.55, y - len).stroke({ width: 1.6, color: C.wet, alpha, cap: 'round' });
+}
+
+/** A corrugated container wall under a skin of slime, dripping. Repeats both ways. */
+function slime(): Graphics {
+  const T = SLIME_TILE;
+  const g = new Graphics();
+  g.rect(0, 0, T, T).fill({ color: C.cargoDark });
+  // Corrugation: ridges every 16 px.
+  for (let x = 0; x < T; x += 16) {
+    g.rect(x + 2, 0, 5, T).fill({ color: C.cargo, alpha: 0.75 });
+    g.rect(x + 3, 0, 1.2, T).fill({ color: C.wet, alpha: 0.16 });
+    g.rect(x + 11, 0, 3, T).fill({ color: C.seam, alpha: 0.6 });
+  }
+  // Slime: a few dull, see-through runs with a wet highlight (never leafy: nothing here to hold).
+  for (let i = 0; i < 4; i++) {
+    const x = 6 + rand(i, 101) * (T - 12);
+    const y = 4 + rand(i, 102) * (T - 36);
+    const len = 14 + rand(i, 104) * 18;
+    g.ellipse(x, y, 3.4, 2).fill({ color: C.slime, alpha: 0.4 });
+    g.poly([x - 1.6, y, x + 1.6, y, x + 0.6, y + len, x - 0.6, y + len]).fill({ color: C.slime, alpha: 0.35 });
+    g.circle(x, y + len, 1.3).fill({ color: C.slime, alpha: 0.6 });
+    g.circle(x - 0.6, y + len - 0.5, 0.6).fill({ color: C.wet, alpha: 0.8 });
+  }
+  glint(g, 8, 30, 14, 0.6);
+  glint(g, 36, 58, 18, 0.5);
+  glint(g, 50, 20, 10, 0.45);
+  return g;
+}
+
+/**
+ * The engine block of the sunken ship, black with oil: cylinder heads on top, a ribbed crankcase,
+ * a flywheel, bolted flanges, an iridescent film and drips. Frame `ENGINE_FRAME`.
+ */
+function engine(): Graphics {
+  const { w, h } = ENGINE_FRAME;
+  const g = new Graphics();
+  g.rect(0, 0, w, h).fill({ color: C.oil });
+  // Cylinder heads.
+  for (const x of [12, 66, 120]) {
+    g.roundRect(x, 10, 38, 70, 7).fill({ color: C.iron });
+    for (let y = 20; y < 74; y += 9) g.rect(x + 2, y, 34, 3).fill({ color: C.oil, alpha: 0.85 });
+    g.roundRect(x + 6, 4, 26, 12, 3).fill({ color: C.ironLight });
+    for (const bx of [x + 10, x + 28]) g.circle(bx, 10, 2).fill({ color: C.seam });
+  }
+  // Manifold pipe across them.
+  g.moveTo(0, 96).lineTo(w - 30, 96).quadraticCurveTo(w - 8, 96, w - 8, 122).lineTo(w - 8, h).stroke({ width: 13, color: C.iron });
+  g.moveTo(0, 92).lineTo(w - 30, 92).quadraticCurveTo(w - 4, 92, w - 4, 122).stroke({ width: 2, color: C.ironLight, alpha: 0.7 });
+  for (const x of [34, 88]) g.rect(x, 88, 8, 17).fill({ color: C.ironLight });
+  // Crankcase with a bolted inspection hatch.
+  g.roundRect(8, 116, 130, 80, 10).fill({ color: C.iron });
+  g.roundRect(20, 128, 66, 56, 8).fill({ color: C.oil, alpha: 0.6 });
+  g.roundRect(20, 128, 66, 56, 8).stroke({ width: 2.5, color: C.ironLight, alpha: 0.8 });
+  for (const [x, y] of [[27, 135], [79, 135], [27, 177], [79, 177], [53, 135], [53, 177]]) g.circle(x, y, 2.4).fill({ color: C.ironLight });
+  // Flywheel.
+  g.circle(116, 222, 40).fill({ color: C.iron });
+  g.circle(116, 222, 31).fill({ color: C.oil });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    g.moveTo(116, 222).lineTo(116 + Math.cos(a) * 31, 222 + Math.sin(a) * 31).stroke({ width: 6, color: C.iron });
+  }
+  g.circle(116, 222, 9).fill({ color: C.ironLight });
+  g.circle(116, 222, 40).stroke({ width: 2, color: C.ironLight, alpha: 0.6 });
+  // Bed frame and feet.
+  g.rect(6, 268, w - 12, 16).fill({ color: C.iron });
+  for (let x = 16; x < w - 10; x += 24) g.circle(x, 276, 3).fill({ color: C.seam });
+  // Oil: iridescent film, pooled drips, wet glints. This is what says "slick".
+  for (let i = 0; i < 14; i++) {
+    const x = 10 + rand(i, 111) * (w - 20);
+    const y = 10 + rand(i, 112) * (h - 30);
+    const rx = 8 + rand(i, 113) * 16;
+    const color = [C.sheenViolet, C.sheenTeal, C.sheenGold][i % 3];
+    g.ellipse(x, y, rx, rx * 0.34).fill({ color, alpha: 0.14 });
+    g.ellipse(x + 2, y + 2, rx * 0.6, rx * 0.2).fill({ color, alpha: 0.18 });
+  }
+  for (let i = 0; i < 11; i++) {
+    const x = 6 + rand(i, 121) * (w - 12);
+    const y = rand(i, 122) * (h - 40);
+    const len = 14 + rand(i, 123) * 34;
+    g.poly([x - 2.2, y, x + 2.2, y, x + 1, y + len, x - 1, y + len]).fill({ color: C.seam, alpha: 0.9 });
+    g.circle(x, y + len, 2.4).fill({ color: C.oil });
+    g.circle(x - 0.8, y + len - 0.8, 0.9).fill({ color: C.wet, alpha: 0.8 });
+  }
+  for (const [x, y, len, a] of [[14, 70, 22, 0.55], [78, 60, 14, 0.4], [30, 168, 26, 0.45], [128, 160, 18, 0.5], [44, 254, 20, 0.35], [148, 40, 12, 0.45]] as const) glint(g, x, y, len, a);
+  g.rect(0.75, 0.75, w - 1.5, h - 1.5).stroke({ width: 1.5, color: C.sheenTeal, alpha: 0.55 });
+  return g;
+}
+
 export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextures {
   const t = factory.atlas('wreck-surfaces', [
+    { key: 'wreck/engine', build: engine, frame: new Rectangle(0, 0, ENGINE_FRAME.w, ENGINE_FRAME.h) },
     { key: 'wreck/rusticle', build: rusticle, frame: new Rectangle(-7, -1, 14, 40) },
     { key: 'wreck/anemone', build: anemone, frame: new Rectangle(-8, -16, 16, 17) },
     { key: 'wreck/sponge', build: sponge, frame: new Rectangle(-8, -15, 16, 16) },
@@ -333,6 +432,8 @@ export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextu
     // Own textures: `TilingSprite` switches its whole source to `repeat` sampling.
     plating: factory.bake('wreck/plating', plating, new Rectangle(0, 0, PLATING_TILE, PLATING_TILE)),
     planks: factory.bake('wreck/planks', planks, new Rectangle(0, 0, PLANK_TILE.w, PLANK_TILE.h)),
+    slime: factory.bake('wreck/slime', slime, new Rectangle(0, 0, SLIME_TILE, SLIME_TILE)),
+    engine: get('engine'),
     rusticle: get('rusticle'),
     anemone: get('anemone'),
     sponge: get('sponge'),

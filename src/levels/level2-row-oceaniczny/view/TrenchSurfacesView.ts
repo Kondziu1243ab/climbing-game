@@ -6,8 +6,8 @@ import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { WRECK_SURF, zoneAt } from '../art/trenchPalette';
-import { PLANK_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
-import { HULL_L, HULL_R } from '../data/level2Map';
+import { PLANK_TILE, SLIME_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
+import { ENGINE_BLOCK, HULL_L, HULL_R } from '../data/level2Map';
 import { rand } from './backdropLooks';
 
 /** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
@@ -103,6 +103,11 @@ export class TrenchSurfacesView implements SurfacesArt {
       this.addHull(r);
       return;
     }
+    const zone = zoneAt(r.y + r.h / 2).id;
+    if (material === 'obsidian' && (zone === 'wreck' || zone === 'deck')) {
+      this.addSlick(r);
+      return;
+    }
     const body = this.body(material, r.w, r.h);
     body.position.set(r.x, r.y);
     if (material === 'rock') body.tint = ZONE_ROCK_TINT[zoneAt(r.y + r.h / 2).id] ?? 0xffffff;
@@ -163,6 +168,30 @@ export class TrenchSurfacesView implements SurfacesArt {
 
     if (horizontal) this.dressDeck(r, seed);
     else this.dressWall(r, seed);
+  }
+
+  /**
+   * The wreck's slick surfaces (plan 11 A): the engine block black with oil, and everything else a
+   * container wall under slime. Both carry wet slanted glints; obsidian stays in the Abyss.
+   */
+  private addSlick(r: RectShape): void {
+    let view: Container;
+    if (r === ENGINE_BLOCK) {
+      const s = new Sprite({ texture: this.wreck.engine, x: r.x, y: r.y });
+      s.setSize(r.w, r.h);
+      view = s;
+    } else {
+      const t = new TilingSprite({ texture: this.wreck.slime, width: r.w, height: r.h });
+      t.position.set(r.x, r.y);
+      t.tilePosition.set(-(((r.x % SLIME_TILE) + SLIME_TILE) % SLIME_TILE), -(((r.y % SLIME_TILE) + SLIME_TILE) % SLIME_TILE));
+      const group = new Container();
+      group.addChild(t);
+      // A wet bright edge down both faces.
+      for (const x of [r.x, r.x + r.w - 1.5]) group.addChild(new Sprite({ texture: Texture.WHITE, tint: WRECK_SURF.sheenTeal, alpha: 0.5, x, y: r.y, width: 1.5, height: r.h }));
+      view = group;
+    }
+    this.bodiesLayer.addChild(view);
+    this.bodies.push({ view, top: r.y, bottom: r.y + r.h });
   }
 
   private dressDeck(r: RectShape, seed: number): void {
