@@ -30,10 +30,10 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 **Decyzja gracza (2026-12-21):** przygaszone, ale widoczne (kopia 35% nad ciemnością, `view/ghost.ts`).
 
 ### Etap B — Wnętrze stojącego wraku (największy)
-- [ ] Ściana w tle jak w leżącym odcinku, z wyposażeniem stojącym prosto i przygaszonym.
-- [ ] Charakter pomieszczeń: maszynownia (rury, tłoki, zawory), ładownia (skrzynie, sieci), mesa (lady, naczynia), klatka schodowa (poręcze), korytarz (drzwi w rzędzie), kajuty (koje, bulaje, przechylone obrazy), mostek (koło sterowe, konsole, okna).
-- [ ] Burty: kilka wariantów zamiast jednego kafla, wręgi i duże wyrwy co pewien czas.
-- [ ] Napisy na tabliczkach przykręconych do ściany, bulaje tylko w burtach.
+- [x] Ściana w tle jak w leżącym odcinku, z wyposażeniem stojącym prosto i przygaszonym.
+- [x] Charakter pomieszczeń: maszynownia (rury, tłoki, zawory), ładownia (skrzynie, sieci), mesa (lady, naczynia), klatka schodowa (poręcze), korytarz (drzwi w rzędzie), kajuty (koje, bulaje, przechylone obrazy), mostek (koło sterowe, konsole, okna).
+- [x] Burty: kilka wariantów zamiast jednego kafla, wręgi i duże wyrwy co pewien czas.
+- [x] Napisy na tabliczkach przykręconych do ściany, bulaje tylko w burtach.
 
 ### Etap C — Skały Otchłani
 - [ ] Iglice i komin jako nieregularna, porowata skała; śliskie części jako gładki czarny bazalt.

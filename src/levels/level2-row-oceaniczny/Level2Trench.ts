@@ -27,6 +27,7 @@ import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { HullCrackView } from './view/HullCrackView';
 import { LYING_TOP, LyingWreckView } from './view/LyingWreckView';
 import { TumbleView } from './view/TumbleView';
+import { UprightWreckView } from './view/UprightWreckView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { TrenchDoorArt } from './view/TrenchDoorArt';
 import { TrenchSurfacesView } from './view/TrenchSurfacesView';
@@ -101,6 +102,7 @@ export class Level2Trench extends GameplayScene {
   private readonly crack: HullCrackView;
   /** The inside of the lying wreck and the things that fly as it rolls (plan 11 D). */
   private readonly lying: LyingWreckView;
+  private readonly upright: UprightWreckView;
   private readonly tumble: TumbleView;
   /** Seconds to the next groan of the lying hull. */
   private creakIn = 3;
@@ -157,6 +159,7 @@ export class Level2Trench extends GameplayScene {
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
     this.crack = new HullCrackView(engine.textures);
     this.lying = new LyingWreckView(engine.textures);
+    this.upright = new UprightWreckView(engine.textures);
     this.tumble = new TumbleView(engine.textures);
     this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
     this.rescue = new RescueView(this.runtime, engine.textures, this.worldClock, this.vfx);
@@ -185,18 +188,18 @@ export class Level2Trench extends GameplayScene {
     this.worldBack.addChild(this.backdrop.container);
     // The far lights sit over the darkness; art only (the greybox stays plain). No contour along the
     // solids (removed 2026-12-19 at the player's request: it read as a glowing blue frame).
-    this.worldBack.addChild(this.lying.back);
+    this.worldBack.addChild(this.lying.back, this.upright.back);
     this.worldOverDark.addChild(this.backdrop.lights);
-    this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights, this.lying.back);
+    this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights, this.lying.back, this.upright.back);
     // Under the darkness: what gives no light; over it, first its faint copy, then what glows.
     this.unlitThings.addChild(this.abyssArt.body, this.wreckArt.body);
     this.worldOverDark.addChild(this.ghost.container, this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.views.register('creatures', 'art', this.unlitThings, this.ghost.container, this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.worldDecor.addChild(this.decals.container, this.decalsArt.container);
     this.views.register('surfaces', 'greybox', this.decals.container);
-    this.worldDecor.addChild(this.lying.front, this.unlitThings);
+    this.worldDecor.addChild(this.upright.shell, this.lying.front, this.unlitThings);
     this.worldOverDark.addChild(this.lying.air, this.tumble.container);
-    this.views.register('surfaces', 'art', this.decalsArt.container, this.lying.front, this.lying.air);
+    this.views.register('surfaces', 'art', this.decalsArt.container, this.upright.shell, this.lying.front, this.lying.air);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
@@ -222,6 +225,7 @@ export class Level2Trench extends GameplayScene {
     this.lying.destroy();
     this.tumble.destroy();
     this.ghost.destroy();
+    this.upright.destroy();
     this.rescue.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
@@ -494,6 +498,7 @@ export class Level2Trench extends GameplayScene {
     this.moray.update(dt);
     this.crack.update(dt, band);
     if (this.views.shown('backdrop') === 'art') this.lying.update(dt, band, prefersReducedMotion());
+    this.upright.update(band);
     this.updateCreaks(dt);
     this.rescue.update(dt, band, prefersReducedMotion());
     // The sideways stretches (the river, the lying wreck): gravity sideways on a portrait screen — ask to turn the phone.

@@ -156,7 +156,7 @@ export const GROUP_LABELS: Readonly<Record<string, string>> = {
   light: 'Światło',
   trench: 'Rów: tło, powierzchnie i światła w tle',
   abyss: 'Otchłań: meduzy, kontenery, ryby, drabina',
-  wreck: 'Wrak: lampy, haki, koła, równonogi, maszt',
+  wreck: 'Wrak: lampy, haki, koła, równonogi, maszt, pomieszczenia, burty',
   vfx: 'Cząsteczki',
   ui: 'UI',
   fx: 'Efekty ekranu',

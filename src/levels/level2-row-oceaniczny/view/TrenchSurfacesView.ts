@@ -309,15 +309,10 @@ export class TrenchSurfacesView implements SurfacesArt {
 
   private dressWall(r: RectShape, seed: number): void {
     const w = this.wreck;
-    // The shell walls (half off screen) get breaches to the open water; inner bulkheads do not.
+    // Frames, patches and gashes on the shell walls are the wreck view's (`UprightWreckView`).
     const shell = r.x < 0 || r.x + r.w > HULL_R + 1;
     const face = r.x < 0 ? r.x + r.w : r.x;
     const inward = r.x < 0 ? 1 : -1;
-    if (shell) {
-      for (let y = r.y + 200, i = 0; y < r.y + r.h - 60; y += 420 + rand(i, seed + 41) * 420, i++) {
-        this.detail(w.breach, face - inward * 20, y, rand(i, seed + 42) * 0.6 - 0.3, 0.95, 0.85, 0.85 + rand(i, seed + 43) * 0.3);
-      }
-    }
     // Growth sticking out of the faces into the rooms.
     const growth = [w.anemone, w.sponge, w.fan];
     for (let y = r.y + 60, i = 0; y < r.y + r.h - 30; y += 90 + rand(i, seed + 51) * 120, i++) {

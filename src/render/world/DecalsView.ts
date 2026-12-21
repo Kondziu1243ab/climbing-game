@@ -10,8 +10,10 @@ export interface DecalLook {
   porthole: number;
   glass: number;
   pipe: number;
-  /** Extra detail: rivet dots on ribs, a glint on portholes, a dark edge under pipes. */
+  /** Extra detail: rivet dots on ribs, a brass rim on portholes, joints and a dark edge on pipes. */
   detail?: boolean;
+  /** A bolted plate behind each written label, so the lettering does not hang in the water. */
+  plate?: { fill: number; edge: number; rivet: number };
 }
 
 export const GREYBOX_DECALS: DecalLook = { stencil: 0xe7e5e4, rib: 0x64748b, porthole: 0x94a3b8, glass: 0x0c4a6e, pipe: 0x78716c };
@@ -43,16 +45,44 @@ export class DecalsView {
         }
         case 'porthole': {
           const r = d.r ?? 11;
-          g.circle(d.x, d.y, r).fill({ color: this.look.glass, alpha: 0.6 }).stroke({ width: 3, color: this.look.porthole });
-          if (this.look.detail) g.moveTo(d.x + Math.cos(Math.PI * 1.15) * r * 0.6, d.y + Math.sin(Math.PI * 1.15) * r * 0.6).arc(d.x, d.y, r * 0.6, Math.PI * 1.15, Math.PI * 1.6).stroke({ width: 1.6, color: this.look.stencil, alpha: 0.5 });
+          if (!this.look.detail) {
+            g.circle(d.x, d.y, r).fill({ color: this.look.glass, alpha: 0.6 }).stroke({ width: 3, color: this.look.porthole });
+            break;
+          }
+          g.circle(d.x, d.y, r + 3).fill({ color: this.look.rib });
+          g.circle(d.x, d.y, r + 1).fill({ color: this.look.porthole, alpha: 0.8 });
+          g.circle(d.x, d.y, r - 3).fill({ color: this.look.glass });
+          for (let i = 0; i < 6; i++) g.circle(d.x + Math.cos((i * Math.PI) / 3) * (r - 1), d.y + Math.sin((i * Math.PI) / 3) * (r - 1), 0.9).fill({ color: this.look.rib });
+          g.moveTo(d.x + Math.cos(Math.PI * 1.15) * r * 0.45, d.y + Math.sin(Math.PI * 1.15) * r * 0.45).arc(d.x, d.y, r * 0.45, Math.PI * 1.15, Math.PI * 1.6).stroke({ width: 1.4, color: this.look.stencil, alpha: 0.5 });
           break;
         }
         case 'pipe': {
           const p = d.points;
           if (p.length < 4) break;
-          g.moveTo(p[0], p[1]);
-          for (let i = 2; i + 1 < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
-          g.stroke({ width: d.w ?? 6, color: this.look.pipe, alpha: 0.75, join: 'round' });
+          const w = d.w ?? 6;
+          const run = (width: number, color: number, alpha: number): void => {
+            g.moveTo(p[0], p[1]);
+            for (let i = 2; i + 1 < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+            g.stroke({ width, color, alpha, join: 'round' });
+          };
+          if (!this.look.detail) {
+            run(w, this.look.pipe, 0.75);
+            break;
+          }
+          run(w + 3, this.look.rib, 1);
+          run(w, this.look.pipe, 1);
+          run(1.2, this.look.porthole, 0.55);
+          // Flanges at the bends and every so often along the straight runs.
+          const flange = (x: number, y: number, upright: boolean): void => {
+            const long = w + 6;
+            g.rect(x - (upright ? long / 2 : 2), y - (upright ? 2 : long / 2), upright ? long : 4, upright ? 4 : long).fill({ color: this.look.porthole, alpha: 0.75 });
+          };
+          for (let i = 0; i + 3 < p.length; i += 2) {
+            const [ax, ay, bx, by] = [p[i], p[i + 1], p[i + 2], p[i + 3]];
+            const length = Math.hypot(bx - ax, by - ay);
+            const upright = Math.abs(by - ay) > Math.abs(bx - ax);
+            for (let at = 14; at < length - 8; at += 96) flange(ax + ((bx - ax) * at) / length, ay + ((by - ay) * at) / length, upright);
+          }
           break;
         }
         case 'label': {
@@ -64,6 +94,15 @@ export class DecalsView {
           text.alpha = 0.55;
           text.position.set(d.x, d.y);
           text.rotation = ((d.rot ?? 0) * Math.PI) / 180;
+          const plate = this.look.plate;
+          // Arrows and other single marks are painted straight on the wall.
+          if (plate && !d.rot && text.text.length > 1) {
+            const pw = text.width + 16;
+            const ph = text.height + 4;
+            g.roundRect(d.x - pw / 2, d.y - ph / 2, pw, ph, 3).fill({ color: plate.fill, alpha: 0.92 }).stroke({ width: 1.5, color: plate.edge });
+            for (const side of [-1, 1]) g.circle(d.x + side * (pw / 2 - 4), d.y, 1.3).fill({ color: plate.rivet });
+            text.alpha = 0.8;
+          }
           this.container.addChild(text);
           break;
         }

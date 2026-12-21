@@ -212,4 +212,24 @@ export const DECAL_ART = {
   glass: 0x0e2a3a,
   pipe: SURFACE_ART.hull.rust,
   detail: true,
+  plate: { fill: WRECK_SURF.plateDark, edge: WRECK_SURF.plateLight, rivet: WRECK_SURF.nail },
+} as const;
+
+/**
+ * The upright wreck's rooms (plan 12 B): the tint of each back wall gives the room its mood, and
+ * what stands against it is dimmed and cooled like the lying stretch, so it never passes for a hold.
+ */
+export const ROOM_ART = {
+  bilge: 0x56685e,
+  engine: 0x766458,
+  hold: 0x5c6e66,
+  junction: 0x687478,
+  crew: 0x6f807c,
+  mess: 0x807462,
+  stairs: 0x68788a,
+  corridor: 0x5e787e,
+  cabins: 0x6c6e8a,
+  bridge: 0x648492,
+  furniture: { tint: 0x8a9aa2, alpha: 0.6 },
+  wallAlpha: 0.42,
 } as const;
