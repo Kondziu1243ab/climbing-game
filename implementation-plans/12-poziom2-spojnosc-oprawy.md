@@ -1,9 +1,11 @@
-# Plan 12 — Poziom 2: wyrównanie oprawy do leżącego wraku
+# Plan 12 — Wyrównanie oprawy obu poziomów do leżącego wraku
 
-> **Status:** zaakceptowany 2026-12-21 (w ciemności: przygaszone, ale widoczne), w trakcie wdrażania.
+> **Status:** zaakceptowany 2026-12-21 (w ciemności: przygaszone, ale widoczne), w trakcie wdrażania. Tego samego dnia rozszerzony o Poziom 1 (część 2).
 > **Wzorzec:** leżący wrak (plan 11 D) — ściana w tle, przygaszone wyposażenie, wyraźne chwyty z drewna, rzeczy pod ciemnością.
 > **Poprzednie plany:** [`10`](10-poziom2-oprawa.md) (oprawa Poziomu 2), [`11`](11-poziom2-ucieczka-z-wraku.md) (ucieczka z wraku).
-> **Bez zmian:** mapa, kolizje, mechanika, tryb Basic. Zmieniają się widoki i tekstury.
+> **Bez zmian (oba poziomy):** mapa, kolizje, mechanika, tryb Basic. Zmieniają się widoki i tekstury.
+
+# Część 1 — Poziom 2
 
 ## Przegląd
 
@@ -55,10 +57,58 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 
 Po każdym etapie: typecheck, testy, zrzuty kontrolne w ciemności i przy świetle, wpis na liście testów, merge.
 
+# Część 2 — Poziom 1 (laboratorium)
+
+## Przegląd
+
+25 zrzutów w grafice Docelowa: start i po cztery miejsca w każdej z sześciu sekcji, na komputerze, z postacią przenoszoną po odcinkach. **Nie oceniane:** ruch, scenki z naukowcami, zaciemnienie, pościg grodzi, finał, wygląd na telefonie.
+
+**Co jest dobre i zostaje:** krewetki, bohater, zaciski, ramiona w hali, dysze z bąblami, grodzie w szybie, naukowcy w oknach, nastrój kolorów sekcji.
+
+## Co odstaje (od najważniejszego)
+
+| # | Problem | Gdzie | Przyczyna |
+| :-- | :-- | :-- | :-- |
+| 1 | Ściany i półki są te same w całym poziomie: turkusowa blacha ze świecącym rantem. Sekcje różnią się tylko kolorem tła. Najgorzej w szybie, gdzie ściany to pół ekranu i wciąż ten sam panel | Wszystkie sekcje | Jeden zestaw `surface/*` i jedna barwa `SURFACE_PALETTE.SAFE_STICKY`; `LabSurfacesView` nie zna sekcji |
+| 2 | Za półkami jest pustka: kratownice i rury ledwo widać, nie ma ścian ani sprzętu. To samo było we wraku przed etapem B | Wszystkie sekcje | `LabParallaxView` trzyma warstwy na 0,4–0,8 krycia, elementów jest ok. 80 na 25 000 px i nie ma ściany w tle |
+| 3 | Kolumna Akwariów nie ma akwariów: zbiorniki to blade kontury, a szkło to biała ramka z kreskami | Akwaria, też szkło w innych sekcjach | `aquarium` w paralaksie jako obrys; szkło jako 9-slice z rantem |
+| 4 | Strzałki prądu zasłaniają całą halę równą siatką, jak tapeta albo element interfejsu | Hala Maszyn | Widok strefy prądu rysuje regularny wzór |
+| 5 | Resztki greyboxa: rurki FEED i ekrany NOMINAL jako cienkie obrysy, wyloty rur jako czarne koła, membrany jako zielone pigułki | Różne | `LabBackdropView`, tekstury membran |
+| 6 | Lampy wiszą w wodzie bez mocowania, a stożki światła mają widoczne paski i ostre boki | Wszystkie sekcje | Tekstura stożka z kilku warstw, brak uchwytu |
+| 7 | Tabliczki są po angielsku mimo polskiej wersji gry | Końce sekcji, śluza | Teksty wpisane na sztywno w `level1Parallax.ts` i `level1Backdrop.ts` |
+
+## Etapy
+
+### Etap F — Materiały sekcji
+- [ ] Każda sekcja ma swój materiał ścian i półek: Kwarantanna — jasne, czyste panele; Akwaria — mokra stal z osadem; Filtracja — stal z miedzią i zaciekami; Hala — ciężka, rdzawa blacha; Węzeł — ciemny pancerz; Szyb — czarne żebra.
+- [ ] Bez świecącego rantu dookoła. Chwytne rozpoznaje się po jednym znaku, takim samym w całym poziomie: jasna krawędź z turkusową matą.
+- [ ] Kilka wariantów panelu i większe elementy co pewien czas (właz, kratka, rozdzielnia, łata), żeby szyb nie był jednym kaflem.
+
+### Etap G — Wnętrza sekcji
+- [ ] Ściana w tle i przygaszone wyposażenie, jak we wraku: szafki i stoły (Kwarantanna), wielkie zbiorniki (Akwaria), filtry i manometry (Filtracja), maszyny i suwnica (Hala), rozdzielnie i szlabany (Węzeł), żebra i wentylatory (Szyb).
+- [ ] Okna naukowców osadzone w ścianie, nie zawieszone w wodzie.
+
+### Etap H — Szkło, zbiorniki, membrany
+- [ ] Zbiorniki z wodą, dnem, roślinami i cieniami okazów; część pusta albo pęknięta.
+- [ ] Szkło jako gruba tafla z odblaskiem i uszczelką, wyraźnie śliska.
+- [ ] Membrany jako napięta guma w ramie zamiast pigułki.
+
+### Etap I — Prąd, lampy i drobiazgi
+- [ ] Prąd w hali jako smugi i drobiny płynące w dół zamiast siatki strzałek; kierunek ma być czytelny także przy ograniczonym ruchu.
+- [ ] Lampy z uchwytem, gładki stożek światła.
+- [ ] FEED, NOMINAL, wyloty rur i tabliczki narysowane porządnie, teksty tłumaczone.
+
+### Na koniec
+- [ ] Pomiar płynności Poziomu 1 przed i po (`npm run perf`).
+- [ ] Playtest `stage` całego Poziomu 1.
+
+Ta część zastępuje etapy 2, 3 i część 6 planu [`06`](06-poziom1-rysowana-oprawa.md). Rysunki SVG z pilota zostają tam, gdzie pasują do nowego materiału.
+
 ## Ryzyka
 
 - **Czytelność:** tło pomieszczeń nie może udawać chwytów. Obowiązuje reguła z leżącego wraku: tło ciemne i przygaszone, chwyty jasne.
-- **Wydajność:** więcej sprite’ów we wraku. Jeden atlas, ukrywanie poza kadrem, pomiar po etapie B.
+- **Czytelność w Poziomie 1:** gracz zna turkus jako „tu się przyczepię”. Znak zostaje, zmienia się reszta bloku; szkło i membrany muszą się różnić także kształtem, nie tylko kolorem.
+- **Wydajność:** więcej sprite’ów we wraku i w laboratorium. Jeden atlas, ukrywanie poza kadrem, pomiar po etapie B.
 
 ## Przy okazji (nie oprawa)
 
