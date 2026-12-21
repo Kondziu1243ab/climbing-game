@@ -102,6 +102,30 @@ export const ROOM_PALETTES: Record<SectionId, RoomPalette> = {
   shaft: { wall: 0x0e131c, wallLight: 0x1c2532, wallDark: 0x06080d, prop: 0x1a222e, propLight: 0x2d3949, propDark: 0x07090e, accent: 0x541f28 },
 };
 
+/** Tanks, feeders, status screens and portholes on the walls (plan 12, H–I). */
+export const FITTING_PALETTE = {
+  steel: 0x34495a,
+  steelLight: 0x5d7688,
+  steelDark: 0x0c1721,
+  waterDark: 0x072033,
+  water: 0x124b66,
+  shine: 0xc7ecf5,
+  sand: 0x5a6156,
+  weed: 0x1f6b57,
+  plankton: 0x7deccf,
+  hole: 0x02060b,
+  ok: 0x2dd4bf,
+  warn: 0xf59e0b,
+  label: 0x9cc4d4,
+  screen: 0x07131d,
+  feed: 0xb06a3c,
+  feedLight: 0xd9a06a,
+  feedDark: 0x3a2418,
+} as const;
+
+/** Rubber of the bouncy membranes: greener than the grip mat, so the two are never confused. */
+export const PAD_RUBBER = { base: 0x5f9e2e, light: 0xb7e36a } as const;
+
 /** The one sign of a surface you can stick to: a turquoise rubber mat along the edge. Matte, no glow. */
 export const GRIP_MAT = { base: 0x2b9a8e, edge: 0x8fe3d5, dark: 0x14524f } as const;
 
@@ -265,10 +289,10 @@ export const SHRIMP_PALETTE = {
   halo: 0xfb7185,
 } as const;
 
-/** Force currents (plan 03, K8): the hall suction's streaks and chevrons. */
+/** Force currents (plan 03, K8): the hall suction's streaks and comets. */
 export const CURRENT_PALETTE = {
   streak: 0x7dd3fc,
-  chevron: 0x7dd3fc,
+  comet: 0x7dd3fc,
   /** Bubbles pulled into the intake fans. */
   bubble: 0xbae6fd,
 } as const;

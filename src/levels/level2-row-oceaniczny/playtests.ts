@@ -9,6 +9,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-new-art-full',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Nowa oprawa całego Poziomu 2: skały Otchłani, rzeka, wnętrze wraku, pokład',
+    startSection: 0,
+    startCheckpoint: 0,
+    startLabel: 'Start poziomu, potem cały poziom do końca',
+    steps: [
+      'Wybierz grafikę Docelową i przejdź cały poziom od Otchłani do masztu.',
+      'W Otchłani patrz na skały i półki w ciemności, a w rzece (po obróceniu telefonu) na tło i kierunek nurtu.',
+      'We wraku oglądaj wnętrza: zęzy, kajuty, klatkę schodową i mostek. Bloki nie mają już świecącej obwódki.',
+      'Na końcu wyjdź na pokład i wejdź na maszt.',
+    ],
+    check: [
+      'Czy cały poziom wygląda jak jedna gra, razem z leżącym wrakiem?',
+      'Czy w ciemności tło jest przygaszone, ale nadal je widać?',
+      'Czy od razu widać, czego można się chwycić?',
+      'Czy telefon nie przycina?',
+    ],
+    report: 'Które miejsce odstaje od reszty albo jest za ciemne?',
+  },
+  {
     id: 'level2-wreck-lying-art',
     kind: 'stage',
     added: '2026-12-21',

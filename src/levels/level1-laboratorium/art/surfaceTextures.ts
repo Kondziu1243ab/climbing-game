@@ -1,6 +1,7 @@
 import { FillGradient, Graphics, Rectangle, type Texture } from 'pixi.js';
 import type { SurfaceType } from '../../../physics/types';
 import { HERO_FX, HAZARD_PALETTE, SURFACE_PALETTE } from '../../../art/palette';
+import { PAD_RUBBER, WALL_MATERIALS } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**
@@ -17,6 +18,8 @@ import type { TextureFactory } from '../../../art/TextureFactory';
  */
 export const SURFACE_TILE = 40;
 export const SURFACE_SLICE = 12;
+/** Width of the gloss texture: scaled to a pane's thickness. */
+export const GLOSS = 32;
 
 export interface SurfaceTextures {
   body: Record<Exclude<SurfaceType, 'SAFE_STICKY'>, Texture>;
@@ -35,41 +38,42 @@ export const WALL_SHADE_W = 32;
 const T = SURFACE_TILE;
 const tile = new Rectangle(0, 0, T, T);
 
+/** A thick pane: dark rubber seal, bevelled lit edge, clear body. Smooth and wet, nothing to hold. */
 function glass(): Graphics {
   const p = SURFACE_PALETTE.NON_STICKY;
-  return (
-    new Graphics()
-      .rect(0, 0, T, T)
-      .fill({ color: p.base, alpha: 0.62 })
-      // Chrome frame with an inner bevel line.
-      .rect(1, 1, T - 2, T - 2)
-      .stroke({ width: 3, color: p.rim, alpha: 0.85, alignment: 1 })
-      .rect(5, 5, T - 10, T - 10)
-      .stroke({ width: 1, color: p.detail, alpha: 0.25 })
-      .rect(5, 5, T - 10, 3)
-      .fill({ color: p.detail, alpha: 0.18 })
-      .circle(3.5, 3.5, 1.2)
-      .circle(T - 3.5, 3.5, 1.2)
-      .circle(3.5, T - 3.5, 1.2)
-      .circle(T - 3.5, T - 3.5, 1.2)
-      .fill({ color: p.dark })
-  );
+  return new Graphics()
+    .roundRect(0, 0, T, T, 3)
+    .fill({ color: p.dark })
+    .roundRect(2.5, 2.5, T - 5, T - 5, 2)
+    .cut()
+    .rect(2.5, 2.5, T - 5, T - 5)
+    .fill({ color: p.base, alpha: 0.55 })
+    // The pane's thickness: a bright upper and left bevel, a dim lower and right one.
+    .poly([2.5, 2.5, T - 2.5, 2.5, T - 5.5, 5.5, 5.5, 5.5, 5.5, T - 5.5, 2.5, T - 2.5])
+    .fill({ color: p.detail, alpha: 0.62 })
+    .poly([T - 2.5, T - 2.5, 2.5, T - 2.5, 5.5, T - 5.5, T - 5.5, T - 5.5, T - 5.5, 5.5, T - 2.5, 2.5])
+    .fill({ color: p.detail, alpha: 0.22 });
 }
+
+/** Stretched rubber between two steel clamps, drawn lying down (standing pads are turned). */
+export const PAD_SLICE = { x: 13, y: 5 } as const;
+const PAD = { w: 56, h: 16 } as const;
 
 function pad(): Graphics {
   const p = SURFACE_PALETTE.BOUNCE_PAD;
-  return (
-    new Graphics()
-      .roundRect(0, 0, T, T, 8)
-      .fill({ color: p.base })
-      // Convex highlight on top, dark band around: a cushion in a frame.
-      .roundRect(5, 4, T - 10, 8, 4)
-      .fill({ color: p.detail, alpha: 0.35 })
-      .roundRect(2, 2, T - 4, T - 4, 7)
-      .stroke({ width: 3, color: p.dark, alpha: 0.55 })
-      .roundRect(0.5, 0.5, T - 1, T - 1, 8)
-      .stroke({ width: 2, color: p.rim, alignment: 1 })
-  );
+  const m = WALL_MATERIALS.filtration;
+  const g = new Graphics()
+    .rect(6, 2, PAD.w - 12, PAD.h - 4)
+    .fill({ color: p.dark })
+    .rect(6, 2.8, PAD.w - 12, PAD.h - 6.4)
+    .fill({ color: PAD_RUBBER.base })
+    .rect(6, 2.8, PAD.w - 12, 2.2)
+    .fill({ color: PAD_RUBBER.light });
+  for (const x of [0, PAD.w - 11]) {
+    g.roundRect(x, 0, 11, PAD.h, 2.5).fill({ color: m.dark }).roundRect(x, 0, 10, PAD.h - 1.6, 2.5).fill({ color: m.light }).roundRect(x + 1, 1.2, 8.2, PAD.h - 4, 2).fill({ color: m.base });
+    g.circle(x + 5, PAD.h / 2 - 0.6, 1.8).fill({ color: m.dark });
+  }
+  return g;
 }
 
 function hazard(): Graphics {
@@ -89,18 +93,18 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
   const padP = SURFACE_PALETTE.BOUNCE_PAD;
   const t = factory.atlas('surfaces', [
     { key: 'surface/NON_STICKY', build: glass, frame: tile },
-    { key: 'surface/BOUNCE_PAD', build: pad, frame: tile },
+    { key: 'surface/BOUNCE_PAD', build: pad, frame: new Rectangle(0, 0, PAD.w, PAD.h) },
     { key: 'surface/HAZARD', build: hazard, frame: tile },
     {
-      // Vertical streak, 1 px = 1 px of pane thickness when scaled by `length / 32`.
+      // Gloss across a pane, `GLOSS` wide: its slanted ends lie flush with the pane's edges.
       key: 'surface/glint',
       build: () =>
         new Graphics()
-          .roundRect(-2.5, -16, 5, 32, 2.5)
-          .fill({ color: HERO_FX.glint, alpha: 0.22 })
-          .roundRect(-0.8, -14, 1.6, 28, 0.8)
-          .fill({ color: HERO_FX.glint, alpha: 0.5 }),
-      frame: new Rectangle(-3, -16.5, 6, 33),
+          .poly([-GLOSS / 2, 16, -GLOSS / 2, 2, GLOSS / 2, -24, GLOSS / 2, -10])
+          .fill({ color: HERO_FX.glint, alpha: 0.13 })
+          .poly([-GLOSS / 2, 22, -GLOSS / 2, 19, GLOSS / 2, -7, GLOSS / 2, -4])
+          .fill({ color: HERO_FX.glint, alpha: 0.18 }),
+      frame: new Rectangle(-GLOSS / 2, -25, GLOSS, 48),
     },
     {
       key: 'surface/droplet',
@@ -123,7 +127,7 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
           .moveTo(0, -5)
           .lineTo(7, 0)
           .lineTo(0, 5)
-          .stroke({ width: 2.2, color: padP.dark, alpha: 0.85, cap: 'round', join: 'round' }),
+          .stroke({ width: 2.2, color: padP.rim, alpha: 0.9, cap: 'round', join: 'round' }),
       frame: new Rectangle(-8, -6.5, 16.5, 13),
     },
     {

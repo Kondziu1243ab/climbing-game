@@ -2,6 +2,7 @@ import { backdropTextures } from './art/backdropTextures';
 import { doorTextures } from './art/doorTextures';
 import { faunaTextures } from './art/faunaTextures';
 import { finaleTextures } from './art/finaleTextures';
+import { fittingTextures } from './art/fittingTextures';
 import { frameTextures } from './art/frameTextures';
 import { hazardTextures } from './art/hazardTextures';
 import { materialTextures } from './art/materialTextures';
@@ -28,6 +29,7 @@ export const LEVEL1_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknow
   roomTextures,
   shaftTextures,
   frameTextures,
+  fittingTextures,
   lightTextures,
   windowTextures,
   scientistTextures,

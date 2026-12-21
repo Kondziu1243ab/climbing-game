@@ -17,11 +17,11 @@ export interface FaunaTextures {
   fanRotor: Texture;
   /** Current tiles, flowing +y: soft streaks and chevrons (white, tinted). */
   streaks: Texture;
-  chevrons: Texture;
+  comets: Texture;
 }
 
 export const STREAK_TILE = { w: 96, h: 160 };
-export const CHEVRON_TILE = 48;
+export const COMET_TILE = { w: 144, h: 190 } as const;
 export const FAN_R = 30;
 
 function shrimp(): Graphics {
@@ -112,17 +112,26 @@ export function faunaTextures(factory: TextureFactory): FaunaTextures {
     },
     new Rectangle(0, 0, STREAK_TILE.w, STREAK_TILE.h),
   );
-  const chevrons = factory.bake(
-    'fauna/current-chevrons',
+  // Comets drifting along the current: a bright head, a tail thinning out behind it. The shape alone
+  // tells the direction, so it still reads when nothing moves (reduced motion).
+  const comets = factory.bake(
+    'fauna/current-comets',
     () => {
-      const c = CHEVRON_TILE / 2;
-      return new Graphics()
-        .moveTo(c - 9, c - 5)
-        .lineTo(c, c + 4)
-        .lineTo(c + 9, c - 5)
-        .stroke({ width: 3, color: 0xffffff, cap: 'round', join: 'round' });
+      const g = new Graphics();
+      for (const [x, y, len, r] of [
+        [18, 60, 44, 2.2],
+        [66, 128, 58, 2.8],
+        [104, 34, 34, 1.8],
+        [128, 176, 50, 2.4],
+      ] as const) {
+        for (const dy of [0, COMET_TILE.h]) {
+          for (let i = 0; i < 6; i++) g.poly([x - r * (1 - i * 0.12), y - dy, x, y - dy - len * (1 - i * 0.15), x + r * (1 - i * 0.12), y - dy]).fill({ color: 0xffffff, alpha: 0.13 });
+          g.circle(x, y - dy, r).fill({ color: 0xffffff, alpha: 0.9 });
+        }
+      }
+      return g;
     },
-    new Rectangle(0, 0, CHEVRON_TILE, CHEVRON_TILE),
+    new Rectangle(0, 0, COMET_TILE.w, COMET_TILE.h),
   );
   const get = (k: string) => t.get(k)!;
   return {
@@ -131,6 +140,6 @@ export function faunaTextures(factory: TextureFactory): FaunaTextures {
     fanHousing: get('fauna/fan-housing'),
     fanRotor: get('fauna/fan-rotor'),
     streaks,
-    chevrons,
+    comets,
   };
 }

@@ -8,6 +8,29 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-new-interiors',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Nowa oprawa całego laboratorium: ściany, wnętrza, szkło, zbiorniki, lampy',
+    startSection: 0,
+    startLabel: 'Start gry, potem cały etap do końca',
+    steps: [
+      'Wybierz grafikę Docelową i przejdź cały etap. Każda część laboratorium ma mieć własne ściany i sprzęt w tle: laboratorium z półkami, akwaria, rury i zawory, maszyny, szafy z serwerami, szyb z wentylatorem.',
+      'Chwytaj się półek i ścian. Miejsca z turkusową matą trzymają, gołe ściany i sprzęt w tle to tylko dekoracja.',
+      'Skocz na szybę (gładka, z odblaskiem): masz się zsunąć. Skocz na zieloną gumę między metalowymi uchwytami: ma Cię odbić.',
+      'W hali maszyn patrz na jasne krople płynące w dół: pokazują, w którą stronę ciągnie prąd.',
+      'Zmień język w ustawieniach na angielski i wróć do gry: tabliczki i ekrany na ścianach mają też zmienić język.',
+    ],
+    check: [
+      'Czy od razu widać, czego można się chwycić, a co jest tylko tłem?',
+      'Czy szyba, zielona guma i półka z matą nigdy się ze sobą nie mylą?',
+      'Czy widać, w którą stronę ciągnie prąd w hali maszyn?',
+      'Czy w ciemnym odcinku i podczas ucieczki na końcu dalej wszystko widać?',
+      'Czy telefon nie przycina?',
+    ],
+    report: 'Która część laboratorium wygląda najsłabiej? Co pomyliło Ci się z chwytem?',
+  },
+  {
     id: 'level1-ink-start-tip',
     kind: 'feature',
     added: '2026-12-20',

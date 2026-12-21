@@ -89,14 +89,14 @@ Po każdym etapie: typecheck, testy, zrzuty kontrolne w ciemności i przy świet
 - [x] Okna naukowców osadzone w ścianie, nie zawieszone w wodzie.
 
 ### Etap H — Szkło, zbiorniki, membrany
-- [ ] Zbiorniki z wodą, dnem, roślinami i cieniami okazów; część pusta albo pęknięta.
-- [ ] Szkło jako gruba tafla z odblaskiem i uszczelką, wyraźnie śliska.
-- [ ] Membrany jako napięta guma w ramie zamiast pigułki.
+- [x] Zbiorniki z wodą, dnem, roślinami i cieniami okazów; część pusta albo pęknięta.
+- [x] Szkło jako gruba tafla z odblaskiem i uszczelką, wyraźnie śliska.
+- [x] Membrany jako napięta guma w ramie zamiast pigułki.
 
 ### Etap I — Prąd, lampy i drobiazgi
-- [ ] Prąd w hali jako smugi i drobiny płynące w dół zamiast siatki strzałek; kierunek ma być czytelny także przy ograniczonym ruchu.
-- [ ] Lampy z uchwytem, gładki stożek światła.
-- [ ] FEED, NOMINAL, wyloty rur i tabliczki narysowane porządnie, teksty tłumaczone.
+- [x] Prąd w hali jako smugi i drobiny płynące w dół zamiast siatki strzałek; kierunek ma być czytelny także przy ograniczonym ruchu.
+- [x] Lampy z uchwytem, gładki stożek światła.
+- [x] FEED, NOMINAL, wyloty rur i tabliczki narysowane porządnie, teksty tłumaczone.
 
 ### Na koniec
 - [ ] Pomiar płynności Poziomu 1 przed i po (`npm run perf`).

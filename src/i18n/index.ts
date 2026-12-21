@@ -165,6 +165,23 @@ const TRANSLATIONS = {
     'level1_section_machine-hall': 'HALA MASZYN',
     level1_section_lockdown: 'WĘZEŁ BLOKADY',
     level1_section_shaft: 'SZYB WENTYLACYJNY',
+    // Level 1: wall signs and status screens
+    level1_sign_airlock: 'ŚLUZA',
+    level1_sign_exit: 'WYLOT DO OCEANU',
+    level1_sign_feed: 'KARMA',
+    level1_panel_nominal: 'STAN: NORMA',
+    level1_panel_anomaly: 'ANOMALIA',
+    level1_panel_breach_sector_1: 'WYŁOM — SEKTOR 1',
+    level1_panel_alert: 'ALARM',
+    level1_panel_no_signal: 'BRAK SYGNAŁU',
+    level1_panel_lockdown: 'BLOKADA',
+    level1_panel_lockdown_initiated: 'BLOKADA W TOKU',
+    level1_panel_purge: 'PRZEDMUCH',
+    level1_panel_pressure_surge: 'SKOK CIŚNIENIA',
+    level1_panel_high_voltage: 'WYSOKIE NAPIĘCIE',
+    level1_panel_airlock_cycle: 'CYKL ŚLUZY',
+    level1_panel_machine_hall: 'HALA MASZYN',
+    level1_panel_emergency_power: 'ZASILANIE AWARYJNE',
     level_hint_first_shot: 'Przeciągnij i puść, żeby wystrzelić się z procy',
     level_tip_liftCall: 'Winda stoi bez zasilania. Wystrzel się tuż obok czujnika przy półce — atrament go zewrze i winda zacznie kursować.',
     level_tip_sensor: 'Ten czerwony czujnik steruje wszystkimi ramionami z siatkami w tej części laboratorium. Wystrzel się tuż obok niego — atrament go oślepi i ramiona się wyłączą.',
@@ -390,6 +407,23 @@ const TRANSLATIONS = {
     'level1_section_machine-hall': 'MACHINE HALL',
     level1_section_lockdown: 'LOCKDOWN HUB',
     level1_section_shaft: 'VENTILATION SHAFT',
+    // Level 1: wall signs and status screens
+    level1_sign_airlock: 'AIRLOCK',
+    level1_sign_exit: 'PURGE // EXT',
+    level1_sign_feed: 'FEED',
+    level1_panel_nominal: 'NOMINAL',
+    level1_panel_anomaly: 'ANOMALY',
+    level1_panel_breach_sector_1: 'BREACH — SECTOR 1',
+    level1_panel_alert: 'ALERT',
+    level1_panel_no_signal: 'NO SIGNAL',
+    level1_panel_lockdown: 'LOCKDOWN',
+    level1_panel_lockdown_initiated: 'LOCKDOWN INITIATED',
+    level1_panel_purge: 'PURGE',
+    level1_panel_pressure_surge: 'PRESSURE SURGE',
+    level1_panel_high_voltage: 'HIGH VOLTAGE',
+    level1_panel_airlock_cycle: 'AIRLOCK CYCLE',
+    level1_panel_machine_hall: 'MACHINE HALL',
+    level1_panel_emergency_power: 'EMERGENCY POWER',
     level_hint_first_shot: 'Drag and release to fling yourself',
     level_tip_liftCall: 'The lift has no power. Shoot right next to the sensor by the ledge — the ink shorts it and the lift starts running.',
     level_tip_sensor: 'This red sensor controls every net arm in this part of the lab. Shoot right next to it — the ink blinds it and the arms shut down.',
@@ -523,6 +557,11 @@ export function t(key: TranslationKey): string {
 /** Text for a key if it is one, otherwise the text itself (level data may hold either). */
 export function tText(textOrKey: string): string {
   return textOrKey in TRANSLATIONS[currentLanguage] ? t(textOrKey as TranslationKey) : textOrKey;
+}
+
+/** Text of a station status screen: translated by its English text, falling back to it. */
+export function stationPanelText(panel: string): string {
+  return tText(`level1_panel_${panel.replace(/[^A-Z0-9]+/g, '_').toLowerCase()}`).replace(/^level1_panel_.*$/, panel);
 }
 
 /** Display name of a level: translated by id, falling back to its metadata name. */

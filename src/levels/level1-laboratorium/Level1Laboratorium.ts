@@ -6,7 +6,7 @@ import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
 import type { RespawnPoint } from '../../game/level/checkpoints';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
-import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
+import { getDifficultyLabel, stationPanelText, t, type TranslationKey } from '../../i18n';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -23,6 +23,7 @@ import { LEVEL1 } from './data/level1Script';
 import { LabBackdropView } from './view/LabBackdropView';
 import { createLabHazardArt } from './view/labHazardArt';
 import { LabSurfacesView } from './view/LabSurfacesView';
+import { LabFittingsView } from './view/LabFittingsView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { LabLighting } from './view/LabLighting';
 import { LabAmbientFx } from './view/LabAmbientFx';
@@ -87,6 +88,7 @@ export class Level1Laboratorium extends GameplayScene {
   private readonly tank: TankView;
   /** Water and the three parallax layers (art look of the `backdrop` slot). */
   private readonly parallax: LabParallaxView;
+  private readonly fittings: LabFittingsView;
   /** Riveted steel beside the channel on wide screens and in the hall's zoom-out (J3). */
   private readonly frames: ShaftFramesView;
   /** Screen-space colour wash of the station state (amber warning, red alarm). */
@@ -158,6 +160,7 @@ export class Level1Laboratorium extends GameplayScene {
     if (airlockLow && airlockHigh) airlockLow.onClosed = () => airlockHigh.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
     this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH, LEVEL1_BACKDROP);
+    this.fittings = new LabFittingsView(LEVEL1_BACKDROP, engine.textures);
     if (this.runtime.chase) {
       this.useChaseArt(new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
         if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
@@ -186,10 +189,10 @@ export class Level1Laboratorium extends GameplayScene {
   public override onEnter(ctx: SceneContext): void {
     this.tint.alpha = 0;
     this.screenBack.addChild(this.tint);
-    this.worldBack.addChild(this.frames.container, this.parallax.container, this.ambient.container, this.backdrop.back, this.windows.container, this.tank.back);
+    this.worldBack.addChild(this.frames.container, this.parallax.container, this.ambient.container, this.fittings.container, this.backdrop.back, this.windows.container, this.tank.back);
     this.worldFront.addChild(this.tank.front);
-    this.views.register('backdrop', 'art', this.frames.container, this.parallax.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
-    this.views.register('backdrop', 'greybox', this.backdrop.windows);
+    this.views.register('backdrop', 'art', this.frames.container, this.parallax.container, this.fittings.container, this.ambient.container, this.windows.container, this.tank.back, this.tank.front);
+    this.views.register('backdrop', 'greybox', this.backdrop.windows, this.backdrop.fittings);
     this.worldDecor.addChild(this.backdrop.decor, this.lighting.world);
     this.screenFront.addChild(this.lighting.screen, this.finale.container);
     // Greybox light: the flat wash behind the world and the simple beacons.
@@ -234,6 +237,7 @@ export class Level1Laboratorium extends GameplayScene {
     this.backdrop.destroy();
     this.finale.destroy();
     this.parallax.destroy();
+    this.fittings.destroy();
     this.frames.destroy();
     this.windows.destroy();
     this.lighting.destroy();
@@ -456,6 +460,7 @@ export class Level1Laboratorium extends GameplayScene {
     if (this.views.shown('backdrop') === 'art') {
       this.parallax.setReducedMotion(prefersReducedMotion());
       this.parallax.update(dt, this.band, this.engine.getQualitySettings().parallaxLayers);
+      this.fittings.update(this.band);
       this.frames.update(this.band, this.sideMarginWorld);
       this.ambient.update(dt, this.band, !this.runtime.isGroupOffline(HALL_GROUP));
       this.tank.update(dt, this.band, prefersReducedMotion());
@@ -471,10 +476,19 @@ export class Level1Laboratorium extends GameplayScene {
     this.tint.alpha = this.tintState.alpha * pulse;
   }
 
+  protected override refreshTexts(): void {
+    super.refreshTexts();
+    this.parallax.refreshTexts();
+    this.fittings.setFeedLabel(t('level1_sign_feed'));
+    this.fittings.setStation(stationPanelText(this.runtime.station.panel), this.runtime.station.look.color);
+  }
+
   private applyStation(instant: boolean): void {
     const station = this.runtime.station;
     const look = station.look;
-    this.backdrop.setStation(look, station.panel);
+    const panel = stationPanelText(station.panel);
+    this.backdrop.setStation(look, panel);
+    this.fittings.setStation(panel, look.color);
     this.windows.setStation(station.state, instant);
     this.tint.tint = look.color;
     gsap.killTweensOf(this.tintState);

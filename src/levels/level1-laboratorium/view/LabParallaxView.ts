@@ -19,7 +19,7 @@ import type { SectionDef } from '../../../game/level/LevelDef';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import type { LabBackdropDef } from '../data/level1Backdrop';
 import { LabRoomsView } from './LabRoomsView';
-import { itemWorldY, layerOffset, PARALLAX_FACTOR, type ParallaxItem, type ParallaxLayerId } from '../data/level1Parallax';
+import { itemWorldY, layerOffset, PARALLAX_FACTOR, signText, type ParallaxItem, type ParallaxLayerId } from '../data/level1Parallax';
 
 const FLANGE_SPACING = 260;
 /** Marine-snow flecks per depth plane (the `low` quality preset keeps the near plane only). */
@@ -79,6 +79,7 @@ export class LabParallaxView {
   private readonly flecks: Fleck[] = [];
   private readonly atmo: AtmosphereTextures;
   private readonly rooms: LabRoomsView;
+  private readonly signSprites: { item: ParallaxItem; sprite: Sprite }[] = [];
   private reducedMotion = false;
   private readonly items: ItemView[] = [];
   private readonly tex: BackdropTextures;
@@ -87,7 +88,7 @@ export class LabParallaxView {
   constructor(
     items: readonly ParallaxItem[],
     private readonly sections: readonly SectionDef[],
-    textures: TextureFactory,
+    private readonly textures: TextureFactory,
     private readonly worldWidth: number,
     backdrop: LabBackdropDef,
   ) {
@@ -116,6 +117,11 @@ export class LabParallaxView {
       this.snow[1],
       this.signs,
     );
+  }
+
+  /** The language changed: signs show their text in it. */
+  public refreshTexts(): void {
+    for (const { item, sprite } of this.signSprites) sprite.texture = signTexture(this.textures, signText(item));
   }
 
   /** `dt` is world time; `parallaxLayers` comes from the quality preset (3 = all, 2 = no mid layer). */
@@ -360,8 +366,9 @@ export class LabParallaxView {
         return { item, view: sprite, half: 16 };
       }
       case 'sign': {
-        const sprite = new Sprite({ texture: signTexture(textures, item.text ?? ''), anchor: 0.5, x, y });
+        const sprite = new Sprite({ texture: signTexture(textures, signText(item)), anchor: 0.5, x, y });
         this.signs.addChild(sprite);
+        this.signSprites.push({ item, sprite });
         return { item, view: sprite, half: sprite.height / 2 };
       }
     }

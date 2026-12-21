@@ -38,7 +38,9 @@ export const ROOM_PROPS: Record<SectionId, readonly { name: string; w: number; h
   aquariums: [
     { name: 'pump', w: 130, h: 120 },
     { name: 'manifold', w: 170, h: 110 },
+    { name: 'tank', w: 170, h: 200 },
     { name: 'nets', w: 100, h: 130 },
+    { name: 'brokenTank', w: 150, h: 180 },
   ],
   filtration: [
     { name: 'drum', w: 130, h: 200 },

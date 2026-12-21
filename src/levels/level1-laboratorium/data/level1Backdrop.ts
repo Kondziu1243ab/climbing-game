@@ -47,6 +47,8 @@ export interface SpecimenTank {
   label: string;
   /** A faint glow of plankton (one tank is not quite empty). */
   plankton?: boolean;
+  /** Art look of a tank without plankton: empty (default), cracked, or with something inside. */
+  look?: 'cracked' | 'shadow';
 }
 
 export interface LabBackdropDef {
@@ -133,9 +135,9 @@ const RAW_BACKDROP: LabBackdropDef = {
     { x: 225, y: -14040 },
   ],
   tanks: [
-    { x: 80, y: -1010, label: '#04' },
+    { x: 80, y: -1010, label: '#04', look: 'cracked' },
     { x: 300, y: -1210, label: '#06', plankton: true },
-    { x: 70, y: -1390, label: '#07' },
+    { x: 70, y: -1390, label: '#07', look: 'shadow' },
   ],
   feeders: [
     { x: 225, y: -520 },

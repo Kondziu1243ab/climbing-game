@@ -44,6 +44,8 @@ interface ScientistView {
 export class LabBackdropView {
   public readonly back = new Container();
   public readonly decor = new Container();
+  /** Tanks, feeders, portholes, panels (greybox look; `LabFittingsView` is their art look). */
+  public readonly fittings = new Container();
   /** Observation windows with the people (greybox look; `LabWindowsView` is their art look). */
   public readonly windows = new Container();
 
@@ -60,6 +62,7 @@ export class LabBackdropView {
     private readonly def: LabBackdropDef,
     private readonly clock: AnimClock,
   ) {
+    this.back.addChild(this.fittings);
     for (const tank of def.tanks) this.drawTank(tank.x, tank.y, tank.label, Boolean(tank.plankton));
     for (const feeder of def.feeders) this.drawFeeder(feeder.x, feeder.y);
     for (const porthole of def.portholes) this.drawPorthole(porthole.x, porthole.y);
@@ -341,7 +344,7 @@ export class LabBackdropView {
     const text = new Text({ text: 'NOMINAL', style: { fontFamily: FONT_FAMILY, fontSize: 8, fontWeight: '800', fill: 0x2dd4bf, letterSpacing: 1 } });
     text.anchor.set(0.5);
     text.position.set(x, y);
-    this.back.addChild(box, text);
+    this.fittings.addChild(box, text);
     this.panels.push({ box, text });
   }
 
@@ -359,7 +362,7 @@ export class LabBackdropView {
     text.anchor.set(0.5);
     text.alpha = 0.65;
     text.position.set(x, y - 80);
-    this.back.addChild(g, text);
+    this.fittings.addChild(g, text);
   }
 
   private drawFeeder(x: number, y: number): void {
@@ -368,7 +371,7 @@ export class LabBackdropView {
     text.anchor.set(0.5);
     text.alpha = 0.7;
     text.position.set(x, y - 68);
-    this.back.addChild(g, text);
+    this.fittings.addChild(g, text);
   }
 
   private drawPorthole(x: number, y: number): void {
@@ -378,7 +381,7 @@ export class LabBackdropView {
       g.circle(x + Math.cos(a) * 24, y + Math.sin(a) * 24, 1.8);
     }
     g.fill({ color: 0x94a3b8 });
-    this.back.addChild(g);
+    this.fittings.addChild(g);
   }
 
   private drawBeacon(x: number, y: number): void {

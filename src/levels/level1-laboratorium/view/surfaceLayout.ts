@@ -15,7 +15,9 @@ export interface Placement {
 
 export const PLATE_SPACING = 170;
 export const PLATE_MIN_THICKNESS = 26;
-export const GLINT_SPACING = 64;
+export const GLINT_SPACING = 150;
+/** Seal and bevel of a pane, which the gloss leaves free. */
+export const GLASS_EDGE = 3;
 
 const horizontal = (r: RectShape) => r.w >= r.h;
 
@@ -118,18 +120,16 @@ export function shelfShadow(r: RectShape): { x: number; y: number; width: number
   return { x: r.x + r.w / 2, y: r.y + r.h, width: r.w + 12 };
 }
 
-/** Diagonal glints across a glass pane; the streak is scaled to fit the pane's thickness. */
+/** Gloss bands across a glass pane, each as wide as the pane's thickness (`length`), clear of its ends. */
 export function glints(r: RectShape): (Placement & { length: number })[] {
   const along = horizontal(r) ? r.w : r.h;
-  const across = horizontal(r) ? r.h : r.w;
-  const length = Math.max(6, across - 6);
-  return spread(along, GLINT_SPACING, 14).map((s, i) => {
-    // Alternate a long and a short streak, so the gloss does not look stamped.
-    const l = i % 2 === 0 ? length : length * 0.6;
-    return horizontal(r)
-      ? { x: r.x + s, y: r.y + across / 2, rotation: 0.5, length: l }
-      : { x: r.x + across / 2, y: r.y + s, rotation: Math.PI / 2 + 0.5, length: l };
-  });
+  const across = (horizontal(r) ? r.h : r.w) - GLASS_EDGE * 2;
+  // A band is about 1.5 times as long as the pane is thick.
+  const margin = across * 0.8 + GLASS_EDGE;
+  if (across <= 0 || along < margin * 2) return [];
+  return spread(along, Math.max(GLINT_SPACING, across * 2.4), margin).map((s) =>
+    horizontal(r) ? { x: r.x + s, y: r.y + r.h / 2, rotation: Math.PI / 2, length: across } : { x: r.x + r.w / 2, y: r.y + s, rotation: 0, length: across },
+  );
 }
 
 /** The arrow on a membrane points along its launch direction (the surface normal by default). */

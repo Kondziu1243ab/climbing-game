@@ -79,7 +79,41 @@ function gear(g: Graphics, p: RoomPalette, x: number, y: number, r: number, teet
   return g.circle(x, y, r * 0.2).fill({ color: p.propLight }).circle(x, y, r * 0.1).fill({ color: p.propDark });
 }
 
+/** A display tank set into the wall: water, bottom, weed and somebody's shadow; or cracked and drained. */
+function displayTank(p: RoomPalette, w: number, h: number, broken: boolean): Graphics {
+  const g = part(new Graphics(), p, -w / 2, -h / 2, w, h, 8);
+  const x = -w / 2 + 11;
+  const y = -h / 2 + 14;
+  const iw = w - 24;
+  const ih = h - 34;
+  const bottom = y + ih;
+  const level = broken ? bottom - ih * 0.3 : y + 8;
+  g.rect(x, y, iw, ih).fill({ color: p.wallDark }).rect(x, level, iw, bottom - level).fill({ color: p.accent, alpha: 0.6 }).rect(x, level, iw, 2).fill({ color: p.propLight });
+  g.poly([x, bottom, x, bottom - 12, x + iw * 0.3, bottom - 20, x + iw * 0.65, bottom - 10, x + iw, bottom - 18, x + iw, bottom]).fill({ color: p.propLight, alpha: 0.7 });
+  if (broken) {
+    const cx = x + iw * 0.6;
+    const cy = y + ih * 0.4;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + seeded(i, 81) * 0.4;
+      const l = 24 + seeded(i, 82) * 34;
+      g.moveTo(cx, cy).lineTo(cx + Math.cos(a) * l * 0.5 + 3, cy + Math.sin(a) * l * 0.5).lineTo(cx + Math.cos(a + 0.15) * l * 0.86, cy + Math.sin(a + 0.15) * l * 0.86);
+    }
+    g.stroke({ width: 1.6, color: p.propLight });
+    return g.poly([cx - 13, cy - 6, cx - 2, cy - 16, cx + 12, cy - 5, cx + 8, cy + 11, cx - 6, cy + 13]).fill({ color: p.propDark });
+  }
+  for (const [u, l] of [[0.14, 74], [0.24, 48], [0.82, 88], [0.92, 40]]) {
+    const wx = x + iw * u;
+    g.moveTo(wx, bottom - 12).bezierCurveTo(wx + 12, bottom - l * 0.4, wx - 12, bottom - l * 0.7, wx + 5, bottom - l).stroke({ width: 4, color: p.prop, cap: 'round' });
+  }
+  // A long fish with a tail.
+  g.ellipse(x + iw * 0.5, y + ih * 0.42, 30, 11).poly([x + iw * 0.5 - 24, y + ih * 0.42, x + iw * 0.5 - 46, y + ih * 0.42 - 13, x + iw * 0.5 - 40, y + ih * 0.42 + 12]).fill({ color: p.propDark });
+  g.poly([x + 10, y, x + 34, y, x, y + 70, x, y + 26]).fill({ color: p.propLight, alpha: 0.3 });
+  return bolts(g, p, [[-w / 2 + 20, h / 2 - 9], [w / 2 - 20, h / 2 - 9]]);
+}
+
 const PROPS: Record<string, Draw> = {
+  tank: (p) => displayTank(p, 168, 198, false),
+  brokenTank: (p) => displayTank(p, 148, 178, true),
   bench: (p) => {
     const g = part(new Graphics(), p, -72, 8, 144, 10, 2);
     part(g, p, -66, 18, 40, 36);

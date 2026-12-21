@@ -1,6 +1,6 @@
 import { Container, NineSliceSprite, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
-import { SURFACE_SLICE, surfaceTextures, type SurfaceTextures } from '../art/surfaceTextures';
+import { GLOSS, PAD_SLICE, SURFACE_SLICE, surfaceTextures, type SurfaceTextures } from '../art/surfaceTextures';
 import { MAT_LENGTH, MATERIAL_SLICE, materialTextures, MODULE_W, SHELF_SLICE_X, SHELF_SLICE_Y, type MaterialSet, type MaterialTextures } from '../art/materialTextures';
 import { WALL_MATERIALS, type SectionId } from '../art/labPalette';
 import { seeded } from './atmosphereLooks';
@@ -13,7 +13,6 @@ import { chunkOf, darkPanels, glints, gripRuns, padArrow, padSize, plates, seams
 
 /** World px of Y per detail chunk (rivets, plates, glints): one visibility switch per chunk. */
 const CHUNK_PX = 512;
-const GLINT_TEXTURE_LENGTH = 32;
 /** Lengths of the textures scaled to a solid (`surface/seam`, `surface/shadow`). */
 const SEAM_TEXTURE_LENGTH = 40;
 const SHADOW_TEXTURE_WIDTH = 40;
@@ -93,7 +92,8 @@ export class LabSurfacesView implements SurfacesArt {
       pad.arrow.visible = on;
       if (!on) continue;
       const size = padSize(pad.rect, this.time, pad.state.squash, pad.phase);
-      pad.body.setSize(size.width, size.height);
+      if (pad.body.rotation === 0) pad.body.setSize(size.width, size.height);
+      else pad.body.setSize(size.height, size.width);
       pad.arrow.alpha = 0.7 + 0.2 * Math.sin(((this.time + pad.phase) / 2.4) * Math.PI * 2);
     }
   }
@@ -159,7 +159,7 @@ export class LabSurfacesView implements SurfacesArt {
 
     this.addShadow(r);
     if (surface === 'NON_STICKY') {
-      for (const p of glints(r)) this.detail(this.tex.glint, p.x, p.y, p.rotation, p.length / GLINT_TEXTURE_LENGTH);
+      for (const p of glints(r)) this.detail(this.tex.glint, p.x, p.y, p.rotation, p.length / GLOSS, 1, p.length / GLOSS);
       // A few droplets, placed by a fixed pattern so the look is the same on every run.
       const horizontal = r.w >= r.h;
       const along = horizontal ? r.w : r.h;
@@ -300,14 +300,16 @@ export class LabSurfacesView implements SurfacesArt {
   private addPad(solid: SolidDef, r: RectShape): void {
     const body = new NineSliceSprite({
       texture: this.tex.body.BOUNCE_PAD,
-      leftWidth: SURFACE_SLICE,
-      topHeight: SURFACE_SLICE,
-      rightWidth: SURFACE_SLICE,
-      bottomHeight: SURFACE_SLICE,
-      width: r.w,
-      height: r.h,
+      leftWidth: PAD_SLICE.x,
+      topHeight: PAD_SLICE.y,
+      rightWidth: PAD_SLICE.x,
+      bottomHeight: PAD_SLICE.y,
+      width: Math.max(r.w, r.h),
+      height: Math.min(r.w, r.h),
       anchor: 0.5,
     });
+    // Drawn lying down: a pad on a wall is turned.
+    if (r.h > r.w) body.rotation = Math.PI / 2;
     body.position.set(r.x + r.w / 2, r.y + r.h / 2);
     const a = padArrow(r, solid.bounceDirection, this.worldWidth);
     const arrow = new Sprite({ texture: this.tex.padArrow, anchor: 0.5, x: a.x, y: a.y, rotation: a.rotation });
