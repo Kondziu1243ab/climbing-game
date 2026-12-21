@@ -1,121 +1,121 @@
 # Plan 11 — Poziom 2: ucieczka z rozpadającego się wraku
 
-> **Decyzje gracza (2026-12-20) — mają pierwszeństwo przed resztą planu:**
-> - **Bez fali goniącej i bez widocznego zegara.** Statek się zawala; czas jest ukryty i czuć go tylko
->   przez rozpadający się statek (coraz częstsze i mocniejsze wstrząsy, dalszy zasięg, jęki kadłuba,
->   pył, gasnące lampy). Gdy zawali się do końca: **czarny ekran i przegrana**.
-> - **Wyjście na pokład główny = ucieczka ukończona**, koniec trzęsień.
-> - **Maszt to osobna sprawa (poza zakresem tego planu).**
-> - Etap C (bokiem) zostaje bez fali; presją są spadające fragmenty i ten sam ukryty czas.
->   Śliski blok (§3 E) i start zegara (§6.4): bez odpowiedzi — przyjęte propozycje.
->
-> **Zrobione:** ukryty zegar `WreckCollapse` (odcinki: od pierwszego wstrząsu do klatki schodowej
-> 75 s, od klatki do mostka 160 s, od mostka do pokładu 60 s — Normalny; Łatwy dłużej, Trudny krócej;
-> punkt kontrolny daje odcinkowi pełny czas od nowa), przyspieszające wstrząsy, jęki kadłuba przy
-> 50/75/90%, zgaśnięcie i przegrana „WRAK ZAWALIŁ SIĘ — NIE ZDĄŻYŁEŚ UCIEC!”, koniec trzęsień po
-> wyjściu przez okna mostka. Czasy do strojenia w playteście.
+Stan na 2026-12-21, wersja po przeglądzie. **Gotowe jest tylko ukryte zawalanie (§3) i oprawa szczątków;
+reszta czeka na sygnał gracza.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
+ucieczka i etap z obróconym ekranem, w którym unikamy spadających fragmentów statku.
 
-Stan na 2026-12-19. Prośba gracza: „więcej rzeczy się rozwala, musimy walczyć z czasem, żeby uciec;
-przedłużyć etap; dodać etap z odwróconym ekranem, w którym unikamy spadających fragmentów statku;
-jak nie zdążymy — przegrana”. Murena przechodzi do Poziomu 3, więc wstrząsy nie mogą już być jej
-uderzeniami: **statek rozpada się sam** (kadłub pęka pod własnym ciężarem, zsuwa się po zboczu rowu).
+## 1. Decyzje gracza
 
-## 1. Co jest teraz (punkt wyjścia)
+- **Bez fali goniącej i bez licznika ucieczki.** Czas jest ukryty, czuć go przez rozpadający się statek.
+  Gdy statek zawali się do końca: czarny ekran i przegrana. (Zwykły zegar przebiegu w HUD, ten do
+  rankingu, zostaje: nie pokazuje, ile czasu do zawalenia.)
+- **Wyjście na pokład główny kończy ucieczkę**, trzęsienia ustają.
+- **Maszt, sonda i finał są poza zakresem.** Dotyczy to też mureny przy maszcie: zostaje.
+- **Etap bokiem jest między mostkiem a pokładem głównym.** Na końcu statek **wraca do pionu**, bo zaraz
+  potem gracz wspina się po stojącym maszcie.
+- **Oko mureny w bulajach znika**, ucieczka zaczyna się od pęknięcia kadłuba.
+- **Ranking Poziomu 2 dostaje nową tabelę**, gdy etap bokiem wydłuży poziom.
+- **Śliskie bloki:** silnik z olejem w maszynowni, kontener ze szlamem w ładowni.
+- Boty przejezdności i smoke Poziomu 2 robi gracz.
 
-- Pokłady A1–A6 (korytarz załogi, mesa, klatka schodowa, korytarz grodzi, przechylone kajuty, mostek):
-  wstrząsy co 7 s (`Quakes`, sygnał `quake`), złom z sufitów (`FallingRock` kind `scrap`, teraz ze
-  szczątkami statku jako oprawą), pękające kładki (`CrumbleFloor`), stoły w mesie, okna mostka.
-  **Nie ma limitu czasu**: można stać i czekać.
-- Pokład główny i maszt (finał z sesji gracza, d07ef51): maszt opiera się o skałę, skok z czubka na
-  półkę, sonda ratunkowa. Zostaje bez zmian logiki, tylko dostaje presję czasu z etapu przed nim.
-- Gotowe klocki do użycia: obrót grawitacji i kamery z rzeki (`gravity` +X, `viewTurned`, monit
-  „Obróć telefon”), pościg grodzi z Poziomu 1 (`BulkheadChase`, slot `chase`), dysze bąbli
-  (`BubbleJet`), spadające kamienie z ostrzeżeniem (trójkąt + przerywana linia).
-
-## 2. Pomysł w skrócie
+## 2. Przebieg po zmianach
 
 ```
-A1–A4  Pękający wrak        (jak teraz + więcej rzeczy się rozwala, bez limitu czasu: nauka)
-A5–A6  Zegar startuje        („Kadłub pęka!”: licznik, podłogi zapadają się za plecami)
-  ↓    Scenka: statek łamie się w pół i przewraca na burtę → ekran obraca się (jak w rzece)
-NOWE   Bokiem przez burtę    (ok. 2500 px: biegniemy wzdłuż leżącego statku, z „góry” sypią się
-                              fragmenty, za nami goni fala zawalenia — dogoni = przegrana)
-  ↓    Wyjście przez wyrwę w dziobie → ekran wraca do pionu
-Finał  Pokład i maszt        (jak teraz; zegar biegnie dalej aż do skoku na półkę)
+Korytarz załogi   pęka kadłub (nowa scenka zamiast oka mureny) → rusza ukryty czas
+A1–A6             jak teraz, ale więcej się sypie
+Mostek            wybite okna → statek przewraca się na burtę → ekran się obraca
+NOWE: bokiem      ok. 2500 px przez leżącą nadbudówkę, fragmenty lecą z góry ekranu
+Koniec bokiem     statek osuwa się na skałę i z hukiem wraca do pionu → ekran wraca
+Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
 ```
 
-## 3. Etapy
+## 3. Zrobione
 
-### Etap A — „Więcej rzeczy się rozwala” (pokłady A1–A6)
-- Wstrząsy zostają, ale ich źródłem jest kadłub: skrzypienie, pękające nity, przechył kamery
-  (bez mureny w oknach; jej oczy z `ZoneFxView` i scenki znikają przy przenosinach do Poziomu 3).
-- Nowe rzeczy, które się sypią (logika istnieje, potrzebne dane + oprawa):
-  - **płyty sufitu** spadające w pas (jak złom, ale szersze: 2–3 pasy obok siebie, ostrzeżenie dłuższe);
-  - **pęknięte rury** pryskające bąblami w bok (`BubbleJet` z Poziomu 1, odpychają, nie ranią);
-  - **zapadające się podłogi za plecami** (`CrumbleFloor` z `goneAbove`: po przejściu wyżej
-    pokład pod nami pęka i znika — nie ma odwrotu);
-  - **przewracające się szafy / grodzie** blokujące jedną z dwóch dróg (decyzja na szybko).
-- Oprawa: animacja pęknięcia (rysa rośnie po płycie, sypie się rdza), pył przy każdym wstrząsie.
+- `WreckCollapse`: ukryty czas na odcinki (Normalny): pierwszy wstrząs → klatka schodowa 75 s, klatka →
+  mostek 160 s, mostek → pokład 60 s. Łatwy dłużej, Trudny krócej. Restart daje odcinkowi pełny czas.
+- Wstrząsy coraz częstsze, mocniejsze i o większym zasięgu; jęki kadłuba przy 50/75/90%; pył, migające lampy.
+- Koniec czasu: wygaszenie do czerni i „WRAK ZAWALIŁ SIĘ — NIE ZDĄŻYŁEŚ UCIEC!”.
+- Złom z sufitów ma oprawę: dźwigar, bulaj, deski, wywietrznik, lampa.
 
-### Etap B — Zegar ucieczki
-- Start przy wejściu do kajut oficerskich (A5): napis „KADŁUB PĘKA — UCIEKAJ!”, licznik w HUD
-  (pod głębokością), pulsuje na czerwono w ostatnich 10 s.
-- Czas na przejście: A5 + A6 + etap bokiem + maszt. Wartości startowe (do strojenia w playteście):
-  Łatwy 150 s, Normalny 120 s, Trudny 100 s. Krewetka / punkt kontrolny **nie** zatrzymują zegara,
-  ale punkt kontrolny zapisuje stan zegara z chwili przejścia (+15 s zapasu).
-- Koniec czasu = przegrana („Wrak runął w otchłań”), restart z ostatniego punktu.
+## 4. Etapy do zrobienia
 
-### Etap C — Bokiem przez przewracający się statek (nowy, ok. 2500 px)
-- Scenka (ok. 2 s, gracz nie steruje): huk, kamera trzęsie się, statek przełamuje się za mostkiem
-  i kładzie na burcie; grawitacja skręca w +X, widok obraca się o 90° (mechanizm z rzeki).
-- Plansza: wnętrze nadbudówki leżące na boku — korytarze stają się szybami, sufity ścianami, okna
-  podłogą. Trasa z przyczepnych krawędzi (boty muszą ją przejść bez krewetek).
-- **Fragmenty statku spadają „na głowę”** (wzdłuż grawitacji, czyli z góry obróconego ekranu):
-  dźwigary, bulaje, skrzynie konwoju, lampy. Każdy z ostrzeżeniem (trójkąt + przerywana linia),
-  rytm coraz gęstszy. Trafienie = utrata serca (jak złom), nie natychmiastowa porażka.
-- **Fala zawalenia za plecami**: ściana gruzu i wody idzie za graczem (`BulkheadChase` przerobiony
-  na „front zawalenia”: kierunek wzdłuż osi trasy, prędkość wg trudności). Dogoni = przegrana.
-  Front jest widoczny (pył, iskry, odgłos), żeby było jasne, przed czym uciekamy.
-- Wyjście: wyrwa w dziobie → przelot w otwartą wodę → widok wraca do pionu, lądujemy na pokładzie
-  głównym (punkt kontrolny tuż przed obrotem z powrotem).
-- HUD przy zablokowanym obrocie telefonu: licznik zegara i serca obracają się z widokiem
-  (zaległy punkt z planu 10 §9 — robimy go tu, bo bez tego zegar będzie bokiem).
+### Etap A — Śliskie bloki (oprawa)
+- [ ] Maszynownia: czarny blok silnika, olej z tęczowym połyskiem, zacieki.
+- [ ] Ładownia: śliska gródź i burta jako kontener / blacha oblepiona szlamem.
+- [ ] Wspólny znak śliskości: mokry połysk z ukośnymi refleksami. W Otchłani zostaje obsydian.
+- [ ] Sprawdzić czytelność w ciemności: niebieskiego konturu już nie ma. Odbijanie bez zmian.
 
-### Etap D — Finał pod presją
-- Maszt i skok na półkę jak teraz; zegar biegnie, w ostatnich sekundach statek osuwa się pod masztem
-  (oprawa: pokład pęka, maszt drży). Skok na półkę zatrzymuje zegar.
+### Etap B — Więcej rzeczy się sypie (A1–A6)
+- [ ] **Pęknięcie kadłuba** zamiast scenki `moray-eye`: huk, rysa biegnie po ścianie, gasną lampy, pierwszy
+      wstrząs. Poprawić komentarze i playtesty, które mówią o uderzeniach mureny.
+- [ ] **Płyty sufitu:** szersze niż złom (2–3 tory), dłuższe ostrzeżenie, zawsze zostaje wolny tor.
+- [ ] **Pęknięte rury:** `BubbleJet` już umie dmuchać w bok i nie rani. Nowe jest włączanie dyszy wstrząsem.
+- [ ] **Podłogi zapadające się za plecami:** nowa logika. `goneAbove` działa dziś tylko przy restarcie;
+      potrzebne jest pęknięcie, gdy gracz minie daną wysokość.
+      Zasada: nic nie znika pod graczem ani na jedynej drodze w górę, a spadek kończy się na
+      całym pokładzie albo powrotem na ostatni chwyt. Nigdy w miejscu bez wyjścia.
+- [ ] Oprawa: rosnące rysy, pył, odłamki.
+- Wycięte: szafy i grodzie zasłaniające drogę. Przy ukrytym czasie byłyby niesprawiedliwe.
 
-### Etap E — Oprawa i dźwięk
-- Nowe tekstury: płyta sufitu, szafa, front zawalenia (pył + gruz + bąble), pęknięcia rosnące po
-  płytach, scenka łamania statku (sylwetka w tle przełamuje się w pół).
-- Śliski blok w maszynowni (ten duży prostokąt): zamiast obsydianu **blok silnika** — czarny, pokryty
-  olejem z tęczowym połyskiem i zaciekami (kod „śliskie” = mokry połysk, ukośne refleksy). Te same
-  zasady dla śliskich grodzi w ładowni (kontener oblepiony szlamem). Do potwierdzenia — §6.
+### Etap C — Etap bokiem, najpierw w Basic
+**Wejście i wyjście**
+- [ ] Wejście po wybiciu okien mostka: wstrząs, przewrót, obrót widoku i grawitacji (+X) według wzoru z
+      rzeki: `turnView`, sygnał `viewTurned`, zamknięcie drogi powrotnej i siatka bezpieczeństwa dla
+      gracza, który przeleci wyzwalacz.
+- [ ] Wyjście: statek osuwa się na skałę i wraca do pionu, grawitacja i widok też, gracz ląduje pod pokładem
+      głównym. Dopiero wyjście na pokład zatrzymuje wstrząsy i ukryty czas (`wreck-escaped`).
+- [ ] Monit obrotu telefonu jest dziś związany z `river-exit`: uogólnić go na dowolny etap bokiem.
 
-### Etap F — Testy
-- Testy jednostkowe: zegar (start, zapis przy punkcie, przegrana), front zawalenia, spadające
-  fragmenty w widoku bokiem, obrót tam i z powrotem.
-- Boty przejezdności i smoke — **po stronie gracza** (ustalenie z planu 08); mapa ma zostawić zapas
-  czasu, żeby boty dało się dopisać.
-- Wpisy w `playtests.ts`: każdy etap osobno + cała ucieczka od A5 do sondy (oba tryby grafiki).
+**Mapa**
+- [ ] Ok. 2500 px między mostkiem a pokładem. Pokład, maszt i sonda są liczone od `MAIN_DECK`, więc przesuną
+      się same. `LEVEL_TOP` (−13600) i strefy oprawy trzeba przesunąć ręcznie, a głębokości sprawdzić.
+- [ ] Leżąca nadbudówka: korytarze, drzwi i okna obrócone o 90°. Trasa z samych przyczepnych półek.
+- [ ] Punkt kontrolny na początku etapu, już po obrocie. Własny pas ratunkowy z `side: true`: spadek cofa
+      na ostatni chwyt, a nie na początek etapu.
 
-## 4. Kolejność prac
-1. B (zegar + przegrana) i A (więcej rozpadu) — od razu czuć walkę z czasem w istniejącej trasie.
-2. C (etap bokiem) — mapa, scenka obrotu, spadające fragmenty, front zawalenia, HUD bokiem.
-3. D (presja w finale), E (oprawa), F (testy) na bieżąco przy każdym kroku.
+**Fragmenty lecące na głowę**
+- [ ] `FallingRock` spada dziś tylko w dół mapy. Dodać kierunek zgodny z grawitacją: ruch, tor ostrzeżenia,
+      odrzut i oba widoki (Basic i Docelowa).
+- [ ] Ostrzeżenie co najmniej 0,8 s, rytm gęstnieje z ukrytym czasem, zawsze jest bezpieczne miejsce.
+      Trafienie zabiera serce.
 
-## 5. Ryzyka
-- Sesja gracza zmienia teraz finał (maszt, sonda): etap C wchodzi **przed** pokład główny, a finał
-  dostaje tylko zegar — bez ruszania jego logiki.
-- Zegar + front naraz mogą być za ostre: front jest główną presją, zegar to tylko bezpiecznik
-  na czekanie w miejscu (do decyzji w §6).
-- Przy obrocie ekranu: te same pułapki co w rzece (bezpieczne przejście, `river-skip` jako wzór).
+**Ukryty czas**
+- [ ] Osobny odcinek z pełnym czasem od punktu kontrolnego (start: 90 s Normalny, do strojenia); odcinek
+      „mostek → pokład” skraca się do „mostek → przewrót”.
+- [ ] Ukryty czas i wstrząsy stoją podczas scenek i czekania na obrót telefonu. Dziś płyną.
 
-## 6. Decyzje do podjęcia (gracz)
-1. Gdzie wstawić etap bokiem: **między mostkiem a pokładem głównym** (proponuję) / zamiast części
-   pokładów A / po maszcie.
-2. Co oznacza „nie zdążysz”: **widoczny front zawalenia + zegar jako bezpiecznik** (proponuję) /
-   tylko zegar / tylko front.
-3. Śliski blok: **blok silnika z olejem w maszynowni, kontener ze szlamem w ładowni** (proponuję) /
-   wszędzie jedna tekstura (np. zaślimaczona blacha) / inny pomysł.
-4. Czy zegar ma startować wcześniej (od korytarza załogi A1), czyli cały wrak na czas?
+**Telefon z blokadą obrotu**
+- [ ] Etap musi dać się przejść bez obrotu ekranu, jak rzeka. Obrócić tylko głębokość i serca
+      (zaległość z planu 10 §9).
+
+### Etap D — Oprawa i dźwięk etapu bokiem
+- [ ] Wnętrze leżącej nadbudówki, większe fragmenty statku, pył, bąble, skrzypienie kadłuba.
+- [ ] Scenki przewrotu i powrotu do pionu, ze spokojniejszą wersją przy ograniczonym ruchu.
+
+### Etap E — Ranking
+- [ ] Razem z publikacją etapu C: nowy klucz Poziomu 2 (np. z dopiskiem `-v2`). Obecny format w bazie na to
+      pozwala, więc stare wyniki zostają nietknięte w starej tabeli.
+- [ ] Tak samo lokalny rekord czasu, bez cofania ukończenia poziomu i odblokowań.
+
+## 5. Kolejność
+
+1. A — śliskie bloki.
+2. B — więcej rozpadu.
+3. C — etap bokiem w Basic. Na `main` razem z E, bo `main` od razu trafia do graczy.
+4. D — oprawa, po akceptacji mechaniki przez gracza.
+
+## 6. Testy
+
+- Jednostkowe: podłogi za plecami (także po restarcie), dysza włączana wstrząsem, fragmenty przy grawitacji
+  w bok, wejście i wyjście z obrotu, postój ukrytego czasu, start z nowego punktu kontrolnego, klucz rankingu.
+- Przed mergem: `npm run typecheck`, `npm test`, a przy zmianach mapy lub fizyki `npm run test:slow`.
+  Dwa testy botów Poziomu 2 już wcześniej nie przechodziły.
+- `playtests.ts`: wpis dla każdego etapu i jeden dla całej ucieczki, z pytaniem o długość odcinków.
+- Po stronie gracza: boty, `scripts/smoke/level2.mjs`, próba na telefonie z blokadą obrotu i bez.
+
+## 7. Ryzyka
+
+- Poziom będzie miał dwa etapy bokiem, czyli do czterech obrotów telefonu. Jeśli to męczy, etap można
+  skrócić albo grać go bez obracania telefonu.
+- Ukryty czas może zaskakiwać. Ostatnie 10% musi być wyraźnie gorsze od reszty.
+- Dużo spadających rzeczy naraz obciąża telefon: ograniczyć liczbę widocznych fragmentów i pyłu.
