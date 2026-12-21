@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../../../anim/killTweens';
 import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../../anim/AnimClock';
 import { hazardTextures } from '../../art/hazardTextures';
@@ -170,7 +171,7 @@ export class LabWindowsView {
       room.flash.a = 0;
       room.on = false;
       for (const ring of room.rings) {
-        gsap.killTweensOf([ring, ring.scale]);
+        killTweens([ring, ring.scale]);
         ring.destroy();
       }
       room.rings.length = 0;

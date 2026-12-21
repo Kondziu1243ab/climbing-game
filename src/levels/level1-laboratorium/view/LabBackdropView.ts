@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../../anim/killTweens';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import type { ScientistReaction } from '../../../game/script/LevelScript';
@@ -240,7 +241,7 @@ export class LabBackdropView {
 
   public destroy(): void {
     for (const s of this.scientists.values()) this.kill(s);
-    gsap.killTweensOf([...this.props.values()]);
+    killTweens([...this.props.values()]);
     this.back.destroy({ children: true });
     this.decor.destroy({ children: true });
   }
@@ -248,7 +249,7 @@ export class LabBackdropView {
   // ---------------------------------------------------------------------------
 
   private kill(s: ScientistView): void {
-    gsap.killTweensOf([s.figure, s.figure.scale, s.arm, s.head]);
+    killTweens([s.figure, s.figure.scale, s.arm, s.head]);
   }
 
   private drawWindow(w: ObservationWindow): void {

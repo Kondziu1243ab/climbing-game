@@ -17,6 +17,7 @@
  *   --compare=<file>   compare with an earlier report; exit 1 when a scenario's CPU p95 grew by more
  *                      than 35 % and 1 ms (regression guard on the same machine)
  *   --strict           also exit 1 when a scenario breaks the budget (frame p95 > 20 ms or hitches)
+ *   --debug            readable build and full stack traces of page errors (not for timing)
  *
  * Without a GPU (cloud containers, CI) Chromium rasterizes WebGL in software (SwiftShader, shown as
  * `gpu` in the report): the frame time then measures that rasterizer, not the game, and does not
@@ -47,6 +48,7 @@ const CPU = Number(arg('cpu', 4));
 const SECONDS = Number(arg('seconds', 4));
 const COMPARE = arg('compare', null);
 const STRICT = Boolean(arg('strict', false));
+const DEBUG = Boolean(arg('debug', false));
 const BUDGET = { frameP95: 20, spikes: 0 };
 
 const OUT = 'perf-output';
@@ -54,7 +56,7 @@ const DIST = `${OUT}/dist`;
 mkdirSync(OUT, { recursive: true });
 
 console.log('Building (mode perf)…');
-await build({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST, emptyOutDir: true } });
+await build({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST, emptyOutDir: true, ...(DEBUG ? { minify: false } : {}) } });
 const server = await preview({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST }, preview: { port: 4179, strictPort: false } });
 const url = server.resolvedUrls.local[0];
 
@@ -72,7 +74,7 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+page.on('pageerror', (e) => errors.push(DEBUG ? String(e.stack) : String(e)));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
 });

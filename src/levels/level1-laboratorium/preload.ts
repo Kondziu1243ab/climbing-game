@@ -4,6 +4,7 @@ import { faunaTextures } from './art/faunaTextures';
 import { finaleTextures } from './art/finaleTextures';
 import { frameTextures } from './art/frameTextures';
 import { hazardTextures } from './art/hazardTextures';
+import { materialTextures } from './art/materialTextures';
 import { platformTextures } from './art/platformTextures';
 import { lightTextures } from '../../art/lightTextures';
 import { scientistTextures } from './art/scientistTextures';
@@ -21,6 +22,7 @@ import { wireTextures } from './art/wireTextures';
  */
 export const LEVEL1_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknown)[] = [
   surfaceTextures,
+  materialTextures,
   backdropTextures,
   shaftTextures,
   frameTextures,

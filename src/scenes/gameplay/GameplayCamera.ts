@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import type { Container } from 'pixi.js';
 import type { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -122,7 +123,7 @@ export class GameplayCamera {
 
   /** A restart replays the script: zoom and lean go back to normal. */
   public resetScripted(): void {
-    gsap.killTweensOf([this.zoomState, this.beatCam]);
+    killTweens([this.zoomState, this.beatCam]);
     Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
     this.zoomState.zoom = 1;
   }

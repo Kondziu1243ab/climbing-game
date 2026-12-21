@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
@@ -107,7 +108,7 @@ export class PlaygroundScene extends Scene {
   }
 
   public onExit(): void {
-    gsap.killTweensOf([
+    killTweens([
       this.contentLayer,
       this.backButton,
       this.settingsButton,

@@ -6,12 +6,11 @@ import type { TextureFactory } from '../../../art/TextureFactory';
 /**
  * Surface textures of the lab (plan 03, J1, §3.2), one atlas `surfaces`, so every solid and
  * detail batches into one draw call. Keys (replaceable by drawn art, Etap Q):
- * - `surface/<type>`: 9-slice body (`SURFACE_SLICE` px borders: rim, corner bolts, edge shading);
+ * - `surface/<type>`: 9-slice body of slick, bouncy and deadly solids (steel: `materialTextures.ts`) (`SURFACE_SLICE` px borders: rim, corner bolts, edge shading);
  *   the middle is plain, so stretching it never smears a pattern;
- * - `surface/rivet`, `surface/plate` (ribbed plate), `surface/glint` (glass streak),
- *   `surface/droplet`, `surface/pad-arrow`; wall modules (plan 06, P2): `surface/seam` (a panel joint
- *   across the solid, 40 px long, scaled to its thickness), `surface/hatch` (access hatch, in place
- *   of every third ribbed plate), `surface/shadow` (soft contact shadow under a shelf, 40 px wide,
+ * - `surface/glint` (glass streak), `surface/droplet`, `surface/pad-arrow`, `surface/seam` (a panel
+ *   joint across the solid, 40 px long, scaled to its thickness),
+ *   `surface/shadow` (soft contact shadow under a shelf, 40 px wide,
  *   origin at the middle of its top edge, scaled to the shelf); `surface/wall-shade` (its own
  *   texture: shading across a thick wall, lit on the channel side, plan 06 etap 2); `surface/hazard-stripes` is a texture of its own
  *   (tiled: `TilingSprite` switches its source to `repeat`, which must not touch the atlas).
@@ -20,15 +19,12 @@ export const SURFACE_TILE = 40;
 export const SURFACE_SLICE = 12;
 
 export interface SurfaceTextures {
-  body: Record<SurfaceType, Texture>;
-  rivet: Texture;
-  plate: Texture;
+  body: Record<Exclude<SurfaceType, 'SAFE_STICKY'>, Texture>;
   glint: Texture;
   droplet: Texture;
   padArrow: Texture;
   stripes: Texture;
   seam: Texture;
-  hatch: Texture;
   shadow: Texture;
   /** Shading across a wall: clear on the left, dark on the right (stretched and flipped by the view). */
   wallShade: Texture;
@@ -38,28 +34,6 @@ export const WALL_SHADE_W = 32;
 
 const T = SURFACE_TILE;
 const tile = new Rectangle(0, 0, T, T);
-
-function steel(): Graphics {
-  const p = SURFACE_PALETTE.SAFE_STICKY;
-  return (
-    new Graphics()
-      .roundRect(0, 0, T, T, 5)
-      .fill({ color: p.base })
-      // Inner plate, a shade lighter, and a dark lower lip: reads as a thick, matte slab.
-      .roundRect(4, 4, T - 8, T - 9, 3)
-      .fill({ color: p.detail, alpha: 0.28 })
-      .rect(3, T - 5, T - 6, 3)
-      .fill({ color: p.dark, alpha: 0.7 })
-      // Light "rubber" rim: the playable edge you stick to.
-      .roundRect(0.5, 0.5, T - 1, T - 1, 5)
-      .stroke({ width: 2, color: p.rim, alpha: 0.75, alignment: 1 })
-      .circle(7, 7, 1.6)
-      .circle(T - 7, 7, 1.6)
-      .circle(7, T - 8, 1.6)
-      .circle(T - 7, T - 8, 1.6)
-      .fill({ color: p.rim, alpha: 0.45 })
-  );
-}
 
 function glass(): Graphics {
   const p = SURFACE_PALETTE.NON_STICKY;
@@ -114,31 +88,9 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
   const glassP = SURFACE_PALETTE.NON_STICKY;
   const padP = SURFACE_PALETTE.BOUNCE_PAD;
   const t = factory.atlas('surfaces', [
-    { key: 'surface/SAFE_STICKY', build: steel, frame: tile },
     { key: 'surface/NON_STICKY', build: glass, frame: tile },
     { key: 'surface/BOUNCE_PAD', build: pad, frame: tile },
     { key: 'surface/HAZARD', build: hazard, frame: tile },
-    {
-      key: 'surface/rivet',
-      build: () =>
-        new Graphics()
-          .circle(0, 0, 2.4)
-          .fill({ color: steelP.dark })
-          .circle(-0.3, -0.4, 1.7)
-          .fill({ color: steelP.detail })
-          .circle(-0.8, -0.9, 0.6)
-          .fill({ color: steelP.rim, alpha: 0.7 }),
-      frame: new Rectangle(-3, -3, 6, 6),
-    },
-    {
-      key: 'surface/plate',
-      build: () => {
-        const g = new Graphics().roundRect(-14, -6, 28, 12, 2).fill({ color: steelP.dark, alpha: 0.55 });
-        for (let x = -11; x <= 11; x += 4) g.rect(x - 0.8, -4, 1.6, 8);
-        return g.fill({ color: steelP.detail, alpha: 0.8 });
-      },
-      frame: new Rectangle(-15, -7, 30, 14),
-    },
     {
       // Vertical streak, 1 px = 1 px of pane thickness when scaled by `length / 32`.
       key: 'surface/glint',
@@ -182,24 +134,8 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
           .rect(-20, -1.5, 40, 3)
           .fill({ color: steelP.dark, alpha: 0.85 })
           .rect(-20, 1.5, 40, 1)
-          .fill({ color: steelP.detail, alpha: 0.9 })
-          .circle(-16, 0, 1.6)
-          .circle(16, 0, 1.6)
-          .fill({ color: steelP.detail }),
+          .fill({ color: HERO_FX.glint, alpha: 0.22 }),
       frame: new Rectangle(-20, -3, 40, 6),
-    },
-    {
-      // Access hatch: a recessed square with a handle bar.
-      key: 'surface/hatch',
-      build: () =>
-        new Graphics()
-          .roundRect(-12, -9, 24, 18, 2.5)
-          .fill({ color: steelP.dark, alpha: 0.6 })
-          .roundRect(-12, -9, 24, 18, 2.5)
-          .stroke({ width: 1, color: steelP.detail, alpha: 0.9 })
-          .roundRect(-6, -1.5, 12, 3, 1.5)
-          .fill({ color: steelP.rim, alpha: 0.5 }),
-      frame: new Rectangle(-13, -10, 26, 20),
     },
     {
       key: 'surface/shadow',
@@ -214,18 +150,14 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
   const get = (k: string) => t.get(k)!;
   return {
     body: {
-      SAFE_STICKY: get('surface/SAFE_STICKY'),
       NON_STICKY: get('surface/NON_STICKY'),
       BOUNCE_PAD: get('surface/BOUNCE_PAD'),
       HAZARD: get('surface/HAZARD'),
     },
-    rivet: get('surface/rivet'),
-    plate: get('surface/plate'),
     glint: get('surface/glint'),
     droplet: get('surface/droplet'),
     padArrow: get('surface/pad-arrow'),
     seam: get('surface/seam'),
-    hatch: get('surface/hatch'),
     shadow: get('surface/shadow'),
     // Own texture: stretched across whole walls, it must not sample a neighbour in the atlas.
     wallShade: factory.bake(
@@ -244,8 +176,8 @@ export function surfaceTextures(factory: TextureFactory): SurfaceTextures {
         const sheen = new FillGradient({
           end: { x: 1, y: 0 },
           colorStops: [
-            { offset: 0, color: '#5eead433' },
-            { offset: 1, color: '#5eead400' },
+            { offset: 0, color: '#e2f1f526' },
+            { offset: 1, color: '#e2f1f500' },
           ],
         });
         return g.rect(0, 0, WALL_SHADE_W, 8).fill(dark).rect(0, 0, WALL_SHADE_W * 0.3, 8).fill(sheen);

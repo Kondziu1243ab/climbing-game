@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
@@ -70,7 +71,7 @@ export class FailOverlay extends Container {
     this.sectionText.text = summary.section;
     this.visible = true;
     this.layout(this.w, this.h);
-    gsap.killTweensOf([this, this.reveal, this.retryButton.scale]);
+    killTweens([this, this.reveal, this.retryButton.scale]);
     gsap.fromTo(this, { alpha: 0 }, { alpha: 1, duration: 0.35, ease: 'power1.out' });
     // The route bar fills up to the spot reached ("so close!").
     if (reduced) this.reveal.k = 1;
@@ -79,7 +80,7 @@ export class FailOverlay extends Container {
   }
 
   public hide(): void {
-    gsap.killTweensOf([this, this.reveal]);
+    killTweens([this, this.reveal]);
     this.visible = false;
   }
 
@@ -106,7 +107,7 @@ export class FailOverlay extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([this, this.reveal]);
+    killTweens([this, this.reveal]);
     super.destroy({ children: true });
   }
 

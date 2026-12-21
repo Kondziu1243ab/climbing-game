@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { BitmapFont, BitmapText, Container, NineSliceSprite, Sprite, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import type { TextureFactory } from '../art/TextureFactory';
@@ -230,7 +231,7 @@ export class Hud extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([this.inkGroup, ...this.hp.map((h) => h.icon.scale)]);
+    killTweens([this.inkGroup, ...this.hp.map((h) => h.icon.scale)]);
     super.destroy({ children: true });
   }
 

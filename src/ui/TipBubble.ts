@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
 import { prefersReducedMotion } from '../anim/motion';
 import { HAZARD_PALETTE, UI_PALETTE } from '../art/palette';
@@ -74,7 +75,7 @@ export class TipBubble extends Container {
     this.visible = true;
     this.redraw();
 
-    gsap.killTweensOf([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont]);
+    killTweens([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont]);
     gsap.fromTo(this.shade, { alpha: 0 }, { alpha: 1, duration: 0.25 });
     gsap.fromTo(this.ring, { alpha: 0 }, { alpha: 1, duration: 0.25 });
     // The ring breathes so the eye finds the object at once.
@@ -99,7 +100,7 @@ export class TipBubble extends Container {
     if (!this.visible) return;
     if (!silent && performance.now() - this.openedAt < MIN_OPEN_MS) return;
     this.visible = false;
-    gsap.killTweensOf([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont, this.illuState]);
+    killTweens([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont, this.illuState]);
     const done = this.onClose;
     this.onClose = null;
     if (!silent) done?.();
@@ -120,7 +121,7 @@ export class TipBubble extends Container {
   }
 
   public override destroy(options?: Parameters<Container['destroy']>[0]): void {
-    gsap.killTweensOf([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont, this.illuState]);
+    killTweens([this.shade, this.ring, this.ring.scale, this.bubbleGroup, this.bubbleGroup.scale, this.cont, this.illuState]);
     super.destroy(options);
   }
 

@@ -1,8 +1,8 @@
 import type { RectShape } from '../../../physics/types';
 
 /**
- * Layout of the surface details (plan 03, J1), as pure functions: where rivets, ribbed plates,
- * glass glints and the pad arrow go on a solid, and how a membrane breathes and squashes.
+ * Layout of the surface details (plan 03, J1), as pure functions: where fittings, seams, grip
+ * mats, glass glints and the pad arrow go on a solid, and how a membrane breathes and squashes.
  * Everything follows the solid's long axis, so walls, shelves and posts get the same language.
  */
 
@@ -13,10 +13,6 @@ export interface Placement {
   rotation: number;
 }
 
-export const RIVET_SPACING = 46;
-export const RIVET_INSET = 5;
-/** Below this thickness a solid gets one row of rivets along its middle. */
-export const TWO_ROWS_FROM = 24;
 export const PLATE_SPACING = 170;
 export const PLATE_MIN_THICKNESS = 26;
 export const GLINT_SPACING = 64;
@@ -35,19 +31,7 @@ export function spread(length: number, spacing: number, margin: number): number[
   return out;
 }
 
-/** Rivets along both long edges (one middle row on thin solids). */
-export function rivets(r: RectShape): Placement[] {
-  const along = horizontal(r) ? r.w : r.h;
-  const across = horizontal(r) ? r.h : r.w;
-  const rows = across >= TWO_ROWS_FROM ? [RIVET_INSET, across - RIVET_INSET] : [across / 2];
-  const out: Placement[] = [];
-  for (const s of spread(along, RIVET_SPACING, 12)) {
-    for (const c of rows) out.push(horizontal(r) ? { x: r.x + s, y: r.y + c, rotation: 0 } : { x: r.x + c, y: r.y + s, rotation: 0 });
-  }
-  return out;
-}
-
-/** Ribbed plates on thick steel, centred across, rotated with the long axis. */
+/** Fittings set into thick steel, one per panel, centred across, rotated with the long axis. */
 export function plates(r: RectShape): Placement[] {
   const along = horizontal(r) ? r.w : r.h;
   const across = horizontal(r) ? r.h : r.w;
@@ -59,8 +43,6 @@ export function plates(r: RectShape): Placement[] {
 }
 
 export const SEAM_MIN_LENGTH = 200;
-/** How many ribbed plates come before an access hatch (wall modules, plan 06 P2). */
-export const HATCH_EVERY = 3;
 
 export interface Seam extends Placement {
   /** Length of the seam across the solid (the texture is scaled to it). */
@@ -68,8 +50,8 @@ export interface Seam extends Placement {
 }
 
 /**
- * Panel seams across long thick steel (plan 06, P2): the wall reads as bolted modules, one plate
- * (or hatch) per panel, instead of one slab. A seam sits halfway between two neighbouring plates,
+ * Panel seams across long thick steel (plan 06, P2): the wall reads as bolted modules, one fitting
+ * per panel, instead of one slab. A seam sits halfway between two neighbouring plates,
  * so it never cuts through one.
  */
 export function seams(r: RectShape): Seam[] {
@@ -125,11 +107,6 @@ export function darkPanels(r: RectShape): { from: number; to: number }[] {
   const out: { from: number; to: number }[] = [];
   for (let i = 1; i < bounds.length - 1; i += 2) out.push({ from: bounds[i], to: bounds[i + 1] });
   return out;
-}
-
-/** Which module goes in a plate's place: every `HATCH_EVERY`-th (from the second) is a hatch. */
-export function plateVariant(index: number): 'plate' | 'hatch' {
-  return index % HATCH_EVERY === 1 ? 'hatch' : 'plate';
 }
 
 /**
@@ -188,4 +165,58 @@ export function padSize(r: RectShape, time: number, squash: number, phase = 0): 
 /** Index of the detail chunk (`size` px of world Y) a point belongs to. */
 export function chunkOf(y: number, size: number): number {
   return Math.floor(y / size);
+}
+
+/** A run of a solid's edge you can touch: the mat lies along it, `rotation` turns its +y into the solid. */
+export interface GripRun {
+  x: number;
+  y: number;
+  length: number;
+  rotation: number;
+}
+
+/** Edges shorter than this get no mat. */
+export const GRIP_MIN = 10;
+
+/** `[from, to]` minus the given spans. */
+export function subtractSpans(from: number, to: number, spans: readonly (readonly [number, number])[]): [number, number][] {
+  let runs: [number, number][] = [[from, to]];
+  for (const [a, b] of spans) {
+    runs = runs.flatMap(([p, q]): [number, number][] => {
+      if (b <= p || a >= q) return [[p, q]];
+      const out: [number, number][] = [];
+      if (a > p) out.push([p, a]);
+      if (b < q) out.push([b, q]);
+      return out;
+    });
+  }
+  return runs;
+}
+
+/**
+ * The parts of a solid's edges that face open water inside `world` (plan 12, F): what another solid
+ * covers, or what looks out of the level, is no place to stick to, so it gets no mat.
+ */
+export function gripRuns(r: RectShape, others: readonly RectShape[], world: { left: number; right: number; top: number; bottom: number }): GripRun[] {
+  const out: GripRun[] = [];
+  const right = r.x + r.w;
+  const bottom = r.y + r.h;
+  const spansX = (y: number) => others.filter((o) => o !== r && o.y < y && o.y + o.h > y).map((o) => [o.x, o.x + o.w] as const);
+  const spansY = (x: number) => others.filter((o) => o !== r && o.x < x && o.x + o.w > x).map((o) => [o.y, o.y + o.h] as const);
+  const long = ([a, b]: [number, number]) => b - a >= GRIP_MIN;
+  if (r.y > world.top) for (const [a, b] of subtractSpans(r.x, right, spansX(r.y - 1)).filter(long)) out.push({ x: a, y: r.y, length: b - a, rotation: 0 });
+  if (bottom < world.bottom) for (const [a, b] of subtractSpans(r.x, right, spansX(bottom + 1)).filter(long)) out.push({ x: b, y: bottom, length: b - a, rotation: Math.PI });
+  if (r.x > world.left) for (const [a, b] of subtractSpans(r.y, bottom, spansY(r.x - 1)).filter(long)) out.push({ x: r.x, y: b, length: b - a, rotation: -Math.PI / 2 });
+  if (right < world.right) for (const [a, b] of subtractSpans(r.y, bottom, spansY(right + 1)).filter(long)) out.push({ x: right, y: a, length: b - a, rotation: Math.PI / 2 });
+  return out;
+}
+
+/** Cuts a tall solid at the section borders, so each piece wears its own section's material. */
+export function splitBySections(r: RectShape, sections: readonly { id: string; bottom: number; top: number }[]): { id: string; rect: RectShape }[] {
+  const mid = r.y + r.h / 2;
+  const at = (y: number) => (sections.find((s) => y <= s.bottom && y > s.top) ?? (sections.length ? (y > sections[0].bottom ? sections[0] : sections[sections.length - 1]) : undefined))?.id ?? '';
+  if (horizontal(r)) return [{ id: at(mid), rect: r }];
+  const cuts = sections.map((s) => s.top).filter((y) => y > r.y && y < r.y + r.h).sort((a, b) => a - b);
+  const bounds = [r.y, ...cuts, r.y + r.h];
+  return bounds.slice(1).map((end, i) => ({ id: at((bounds[i] + end) / 2), rect: { ...r, y: bounds[i], h: end - bounds[i] } }));
 }

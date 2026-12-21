@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkOf, darkPanels, glints, padArrow, padSize, plateVariant, plates, rivets, seams, SHADE_INSET, shelfShadow, spread, wallShade } from '../surfaceLayout';
+import { chunkOf, darkPanels, glints, gripRuns, padArrow, padSize, plates, seams, SHADE_INSET, shelfShadow, splitBySections, spread, subtractSpans, wallShade } from '../surfaceLayout';
 
 describe('surfaceLayout', () => {
   it('spreads evenly inside the margins', () => {
@@ -8,18 +8,9 @@ describe('surfaceLayout', () => {
     expect(spread(0, 40, 10)).toEqual([]);
   });
 
-  it('puts rivets in two rows on thick solids and one on thin ones', () => {
-    const thick = rivets({ kind: 'rect', x: 0, y: 0, w: 200, h: 40 });
-    expect(new Set(thick.map((p) => p.y))).toEqual(new Set([5, 35]));
-    const thin = rivets({ kind: 'rect', x: 0, y: 0, w: 200, h: 14 });
-    expect(new Set(thin.map((p) => p.y))).toEqual(new Set([7]));
-    const wall = rivets({ kind: 'rect', x: 0, y: -1000, w: 20, h: 1000 });
-    expect(wall.every((p) => p.x === 10 && p.y > -1000 && p.y < 0)).toBe(true);
-  });
-
   it('keeps every detail inside its solid', () => {
     const r = { kind: 'rect' as const, x: 30, y: -500, w: 60, h: 400 };
-    for (const p of [...rivets(r), ...plates(r), ...glints(r)]) {
+    for (const p of [...plates(r), ...glints(r)]) {
       expect(p.x).toBeGreaterThanOrEqual(r.x);
       expect(p.x).toBeLessThanOrEqual(r.x + r.w);
       expect(p.y).toBeGreaterThanOrEqual(r.y);
@@ -72,8 +63,33 @@ describe('wall modules (plan 06, P2)', () => {
     expect(seams({ kind: 'rect', x: 0, y: 0, w: 300, h: 14 })).toEqual([]);
   });
 
-  it('makes every third plate (from the second) a hatch', () => {
-    expect([0, 1, 2, 3, 4].map(plateVariant)).toEqual(['plate', 'hatch', 'plate', 'plate', 'hatch']);
+  it('puts grip mats only on edges that face open water', () => {
+    const world = { left: -20, right: 470, top: -1020, bottom: 20 };
+    const wall = { kind: 'rect' as const, x: -40, y: -1000, w: 80, h: 1000 };
+    const shelf = { kind: 'rect' as const, x: 40, y: -500, w: 110, h: 18 };
+    const floor = { kind: 'rect' as const, x: -40, y: 0, w: 530, h: 80 };
+    const all = [wall, shelf, floor];
+    // The wall's channel side is broken by the shelf; its outer side and its foot get nothing.
+    const side = gripRuns(wall, all, world).filter((g) => g.rotation === Math.PI / 2);
+    expect(side.map((g) => [g.x, g.y, g.length])).toEqual([[40, -1000, 500], [40, -482, 482]]);
+    expect(gripRuns(wall, all, world).some((g) => g.rotation === Math.PI || g.rotation < 0)).toBe(false);
+    // The shelf: top, underside and its free end (the end at the wall is covered).
+    expect(gripRuns(shelf, all, world).map((g) => g.rotation)).toEqual([0, Math.PI, Math.PI / 2]);
+    // The floor starts where the wall ends.
+    expect(gripRuns(floor, all, world).map((g) => [g.x, g.length, g.rotation])).toEqual([[40, 450, 0]]);
+  });
+
+  it('subtracts overlapping spans', () => {
+    expect(subtractSpans(0, 100, [[20, 40], [30, 50], [90, 200]])).toEqual([[0, 20], [50, 90]]);
+    expect(subtractSpans(0, 100, [[-5, 105]])).toEqual([]);
+  });
+
+  it('cuts a tall wall at section borders and leaves shelves whole', () => {
+    const sections = [{ id: 'a', bottom: 0, top: -100 }, { id: 'b', bottom: -100, top: -300 }];
+    const parts = splitBySections({ kind: 'rect', x: 0, y: -200, w: 20, h: 200 }, sections);
+    expect(parts.map((p) => [p.id, p.rect.y, p.rect.h])).toEqual([['b', -200, 100], ['a', -100, 100]]);
+    expect(splitBySections({ kind: 'rect', x: 0, y: -110, w: 80, h: 18 }, sections)).toHaveLength(1);
+    expect(splitBySections({ kind: 'rect', x: 0, y: 0, w: 80, h: 40 }, sections)[0].id).toBe('a');
   });
 
   it('casts a shadow only under shelves', () => {

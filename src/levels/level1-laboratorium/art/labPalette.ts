@@ -46,6 +46,44 @@ export const SECTION_PALETTES: Record<SectionId, SectionPalette> = {
   shaft: { bgTop: 0x07142a, bgBottom: 0x140308, far: 0x0a1426, mid: 0x111a2c, near: 0x1a1d29, accent: 0x38bdf8, accent2: 0xdc2626, structure: 0x2a2f3d },
 };
 
+export const SECTION_IDS = Object.keys(SECTION_PALETTES) as SectionId[];
+
+/** What the walls and shelves of a section are made of (plan 12, F). */
+export interface WallMaterial {
+  base: number;
+  /** Lit lips, bolts, handles. */
+  light: number;
+  /** Grooves and shaded lips. */
+  dark: number;
+  /** Surface of fittings set into the wall. */
+  inset: number;
+  /** Second material: copper, paint, labels. */
+  trim: number;
+  trimLight: number;
+  /** Deposit, rust, grime. */
+  stain: number;
+  /** Face of a pressure gauge. */
+  gauge: number;
+}
+
+export const WALL_MATERIALS: Record<SectionId, WallMaterial> = {
+  // Clean, light panels.
+  quarantine: { base: 0x5f7888, light: 0x9db4c0, dark: 0x263845, inset: 0x6d8796, trim: 0x67b8c9, trimLight: 0xa5dbe5, stain: 0x344a57, gauge: 0xdbe7ec },
+  // Wet steel under a green mineral deposit.
+  aquariums: { base: 0x2f5160, light: 0x5d8592, dark: 0x11262f, inset: 0x284653, trim: 0x4c8c86, trimLight: 0x86bdb2, stain: 0x6f9f8d, gauge: 0xc9d8d2 },
+  // Grey steel, copper pipes, limescale streaks.
+  filtration: { base: 0x414d58, light: 0x74828e, dark: 0x1a2229, inset: 0x36414b, trim: 0xa0623a, trimLight: 0xd09a68, stain: 0x8f8f7e, gauge: 0xd9d4c0 },
+  // Heavy plate eaten by rust.
+  'machine-hall': { base: 0x54433a, light: 0x8a7060, dark: 0x211814, inset: 0x473830, trim: 0xb5622a, trimLight: 0xd98a4a, stain: 0x9a4f26, gauge: 0xd8c8b0 },
+  // Dark armour with worn warning paint.
+  lockdown: { base: 0x373446, light: 0x625e78, dark: 0x14121c, inset: 0x2d2a3a, trim: 0xb58f2a, trimLight: 0xdcbc62, stain: 0x1a1724, gauge: 0xc9c4d8 },
+  // Black ribs, soot.
+  shaft: { base: 0x232833, light: 0x464f60, dark: 0x0a0c12, inset: 0x2b3140, trim: 0x6b2b34, trimLight: 0x94505a, stain: 0x0a0c12, gauge: 0xb8bfcc },
+};
+
+/** The one sign of a surface you can stick to: a turquoise rubber mat along the edge. Matte, no glow. */
+export const GRIP_MAT = { base: 0x2b9a8e, edge: 0x8fe3d5, dark: 0x14524f } as const;
+
 /** World px over which one section's palette fades into the next. */
 export const SECTION_BLEND_PX = 400;
 

@@ -1,5 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
-import { HAZARD_PALETTE, SHAFT_PALETTE, SURFACE_PALETTE } from '../../../art/palette';
+import { HAZARD_PALETTE, SHAFT_PALETTE } from '../../../art/palette';
+import { GRIP_MAT } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**
@@ -51,12 +52,11 @@ function plate(): Graphics {
 }
 
 export function doorTextures(factory: TextureFactory): DoorTextures {
-  const sticky = SURFACE_PALETTE.SAFE_STICKY;
   const t = factory.atlas('door', [
     { key: 'door/plate', build: plate, frame: new Rectangle(0, 0, 24, 24) },
     {
       key: 'door/gasket',
-      build: () => new Graphics().roundRect(1.5, 1.5, 17, 17, 4).stroke({ width: 3, color: sticky.rim }),
+      build: () => new Graphics().roundRect(1.5, 1.5, 17, 17, 4).stroke({ width: 3, color: GRIP_MAT.base }),
       frame: new Rectangle(0, 0, 20, 20),
     },
     {

@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import { Color, FillGradient, Graphics, Text } from 'pixi.js';
 import { prefersReducedMotion } from '../../anim/motion';
 import { UI_PALETTE } from '../../art/palette';
@@ -272,7 +273,7 @@ export class GameplayChrome {
   }
 
   public stopTweens(): void {
-    gsap.killTweensOf([this.messageText, this.hintText]);
+    killTweens([this.messageText, this.hintText]);
   }
 
   public destroy(): void {

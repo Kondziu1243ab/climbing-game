@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { PatrolEnemy } from '../../game/enemies/PatrolEnemy';
 import type { PulsingHazard } from '../../game/enemies/PulsingHazard';
@@ -222,7 +223,7 @@ export class GreyboxWorldView extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([...this.padViews.values()]);
+    killTweens([...this.padViews.values()]);
     this.lit.destroy({ children: true });
     this.channel.destroy();
     super.destroy({ children: true });

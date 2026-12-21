@@ -80,9 +80,9 @@ Po każdym etapie: typecheck, testy, zrzuty kontrolne w ciemności i przy świet
 ## Etapy
 
 ### Etap F — Materiały sekcji
-- [ ] Każda sekcja ma swój materiał ścian i półek: Kwarantanna — jasne, czyste panele; Akwaria — mokra stal z osadem; Filtracja — stal z miedzią i zaciekami; Hala — ciężka, rdzawa blacha; Węzeł — ciemny pancerz; Szyb — czarne żebra.
-- [ ] Bez świecącego rantu dookoła. Chwytne rozpoznaje się po jednym znaku, takim samym w całym poziomie: jasna krawędź z turkusową matą.
-- [ ] Kilka wariantów panelu i większe elementy co pewien czas (właz, kratka, rozdzielnia, łata), żeby szyb nie był jednym kaflem.
+- [x] Każda sekcja ma swój materiał ścian i półek: Kwarantanna — jasne, czyste panele; Akwaria — mokra stal z osadem; Filtracja — stal z miedzią i zaciekami; Hala — ciężka, rdzawa blacha; Węzeł — ciemny pancerz; Szyb — czarne żebra.
+- [x] Bez świecącego rantu dookoła. Chwytne rozpoznaje się po jednym znaku, takim samym w całym poziomie: jasna krawędź z turkusową matą.
+- [x] Kilka wariantów panelu i większe elementy co pewien czas (właz, kratka, rozdzielnia, łata), żeby szyb nie był jednym kaflem.
 
 ### Etap G — Wnętrza sekcji
 - [ ] Ściana w tle i przygaszone wyposażenie, jak we wraku: szafki i stoły (Kwarantanna), wielkie zbiorniki (Akwaria), filtry i manometry (Filtracja), maszyny i suwnica (Hala), rozdzielnie i szlabany (Węzeł), żebra i wentylatory (Szyb).

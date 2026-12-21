@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Circle, Container, Graphics, Text } from 'pixi.js';
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
@@ -313,7 +314,7 @@ export class StartMenuOverlay extends Container {
   public override destroy(): void {
     this.intro?.kill();
     this.ctaPulse?.kill();
-    gsap.killTweensOf([this.header, this.topRow, this.controls, this.skinSelector, this.shade, this.ctaGlow, this.cta.scale, ...this.arrows]);
+    killTweens([this.header, this.topRow, this.controls, this.skinSelector, this.shade, this.ctaGlow, this.cta.scale, ...this.arrows]);
     for (const arrow of this.arrows) gsap.killTweensOf(arrow.scale);
     super.destroy({ children: true });
   }
