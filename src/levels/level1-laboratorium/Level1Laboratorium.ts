@@ -464,7 +464,7 @@ export class Level1Laboratorium extends GameplayScene {
       this.frames.update(this.band, this.sideMarginWorld);
       this.ambient.update(dt, this.band, !this.runtime.isGroupOffline(HALL_GROUP));
       this.tank.update(dt, this.band, prefersReducedMotion());
-      this.windows.update(dt, this.band, prefersReducedMotion());
+      this.windows.update(dt, this.band, prefersReducedMotion(), this.runtime.player.body.position);
     }
     if (this.views.shown('lighting') === 'art') {
       this.lighting.update(dt, this.band, this.runtime.station.state, prefersReducedMotion(), this.lightDip);

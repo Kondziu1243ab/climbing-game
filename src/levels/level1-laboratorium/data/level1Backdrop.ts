@@ -104,7 +104,7 @@ const RAW_BACKDROP: LabBackdropDef = {
     // Machine hall control room (right wall, level with the sensor at 2/3 of the hall): the
     // operator slams the console when ink shorts the sensor, then spreads his arms helplessly.
     { x: 220, y: -9690, w: 125, h: 75, scientists: [{ id: 'hall-operator', kind: 'technician', x: 35, look: 0.7, idle: 'desk' }], prop: 'console', propX: 92 },
-    { x: 160, y: -11550, w: 130, h: 80, scientists: [{ id: 'operator', kind: 'scientist', x: 45, look: 0.5 }], prop: 'lever', propX: 95 },
+    { x: 272, y: -11550, w: 130, h: 80, scientists: [{ id: 'operator', kind: 'scientist', x: 45, look: 0.5 }], prop: 'lever', propX: 95 },
     // S4 safe pocket: lockdown control (the chief and the young researcher)
     {
       x: 150,

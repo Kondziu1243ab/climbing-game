@@ -245,6 +245,14 @@ export const SCIENTIST_PALETTE = {
   glasses: 0x94a3b8,
   mug: 0xe2e8f0,
   notes: 0xfef3c7,
+  skinLight: 0xfbe3d2,
+  mouth: 0x5b2a2a,
+  coatLight: 0xffffff,
+  coverallLight: 0xfbbf24,
+  helmetLight: 0xfef08a,
+  shirt: 0x7ea3b8,
+  trousersShade: 0x1e293b,
+  hairGreyLight: 0xc7ced8,
 } as const;
 
 /** Observation windows: rooms behind armoured glass, their props and the glass itself. */
@@ -279,6 +287,17 @@ export const WINDOW_PALETTE = {
   /** Light running along the cable from the gallery panel to the net housings. */
   cableLight: 0xef4444,
   breath: 0xe0f2fe,
+  /** Furnished back wall of the rooms (plan 12). */
+  wallTop: 0x1f3a52,
+  wallMid: 0x16293d,
+  seam: 0x0a1522,
+  trim: 0x2f4a63,
+  lamp: 0xe6f6ff,
+  paper: 0xd8d2b8,
+  ink: 0x2b3a4a,
+  marker: 0xd9534f,
+  furniture: 0x24394f,
+  furnitureLight: 0x3f5d78,
 } as const;
 
 /** Shrimps to collect (plan 03, K8): warm coral against the cold lab, with a soft halo. */

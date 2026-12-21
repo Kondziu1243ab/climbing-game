@@ -16,6 +16,8 @@ import { surfaceTextures } from './art/surfaceTextures';
 import type { TextureFactory } from '../../art/TextureFactory';
 import { uiTextures } from '../../art/uiTextures';
 import { windowTextures } from './art/windowTextures';
+import { LEVEL1_BACKDROP } from './data/level1Backdrop';
+import { windowRoomTextures } from './art/windowRoomTextures';
 import { wireTextures } from './art/wireTextures';
 
 /**
@@ -32,6 +34,7 @@ export const LEVEL1_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknow
   fittingTextures,
   lightTextures,
   windowTextures,
+  (factory) => windowRoomTextures(factory, LEVEL1_BACKDROP.windows),
   scientistTextures,
   hazardTextures,
   platformTextures,
