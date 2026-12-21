@@ -38,9 +38,9 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 - [x] Napisy na tabliczkach przykręconych do ściany, bulaje tylko w burtach.
 
 ### Etap C — Skały Otchłani
-- [ ] Iglice i komin jako nieregularna, porowata skała; śliskie części jako gładki czarny bazalt.
-- [ ] Bez niebieskiego rantu (uwaga gracza o świecących obramówkach); chwytne rozróżnia jasna, chropowata góra.
-- [ ] Występy komina w 3–4 kształtach, słabe żyły na ścianach.
+- [x] Iglice i komin jako nieregularna, porowata skała; śliskie części jako gładki czarny bazalt.
+- [x] Bez niebieskiego rantu (uwaga gracza o świecących obramówkach); chwytne rozróżnia jasna, chropowata góra.
+- [x] Występy komina w 3–4 kształtach, słabe żyły na ścianach.
 
 ### Etap D — Rzeka i drabina
 - [ ] Brzegi, strop ze skał i wyraźna tafla solanki.

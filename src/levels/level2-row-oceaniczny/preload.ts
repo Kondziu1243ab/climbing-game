@@ -3,6 +3,7 @@ import type { TextureFactory } from '../../art/TextureFactory';
 import { uiTextures } from '../../art/uiTextures';
 import { abyssTextures } from './art/abyssTextures';
 import { lyingTextures } from './art/lyingTextures';
+import { rockTextures } from './art/rockTextures';
 import { roomTextures } from './art/roomTextures';
 import { trenchSurfaceTextures } from './art/surfaceTextures';
 import { wreckSurfaceTextures } from './art/wreckSurfaceTextures';
@@ -22,6 +23,7 @@ export const LEVEL2_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknow
   lyingTextures,
   roomTextures,
   trenchSurfaceTextures,
+  rockTextures,
   trenchGradientTexture,
   lightTextures,
   uiTextures,

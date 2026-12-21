@@ -149,7 +149,8 @@ export const WRECK_ART = {
 
 /** Material colours of Level 2's surfaces (plan 10 §3.1). They sit under the darkness: light reveals them. */
 export const SURFACE_ART = {
-  rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c },
+  rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c, crust: 0x64748c, grain: 0x97a6ba },
+  basalt: { base: 0x0a0e15, facet: 0x151c28, sheen: 0x2b364a, seam: 0x04060a, vein: 0x3e5c72 },
   obsidian: { base: 0x111b2b, light: 0x1d2c43, dark: 0x070c15, glint: 0x6ec6e8 },
   hull: { base: 0x2f3b38, light: 0x4a5a52, dark: 0x121816, rim: 0x6f8a7c, rust: 0x9a4a22, rivet: 0xa89478 },
   hazard: { base: 0x4a1f18, light: 0x7a3022, dark: 0x1e0c09, rim: LIGHT_CODE.sting, spike: 0xff5a36 },

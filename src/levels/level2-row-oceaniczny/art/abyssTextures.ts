@@ -170,7 +170,7 @@ function rockShape(w: number): Graphics {
     const r = w * (0.78 + 0.22 * ((i * 37) % 5) / 4);
     pts.push(Math.cos(a) * r, Math.sin(a) * r);
   }
-  g.poly(pts).fill({ color: SURFACE_ART.rock.base }).stroke({ width: 2, color: SURFACE_ART.rock.rim });
+  g.poly(pts).fill({ color: SURFACE_ART.rock.base });
   g.poly([-w * 0.4, -w * 0.3, 0, -w * 0.55, w * 0.1, -w * 0.15]).fill({ color: SURFACE_ART.rock.light, alpha: 0.6 });
   return g;
 }
