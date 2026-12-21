@@ -128,44 +128,63 @@ export class TrenchGreyboxView {
   private drawRock(g: Graphics, r: FallingRock, band: WorldBand): void {
     const lane = r.lane;
     if (!inBand(band, lane.top - 30, lane.bottom + 30)) return;
-    const x = r.def.x;
+    const { from, to } = lane;
+    const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    // Down the lane and across it: a lying wreck drops its pieces toward +X.
+    const d = { x: (to.x - from.x) / len, y: (to.y - from.y) / len };
+    const p = { x: Math.abs(d.y), y: Math.abs(d.x) };
+    const at = (origin: Vec2, along: number, across: number): Vec2 => ({ x: origin.x + d.x * along + p.x * across, y: origin.y + d.y * along + p.y * across });
+    const poly = (...pts: Vec2[]): number[] => pts.flatMap((v) => [v.x, v.y]);
+    const half = r.width / 2;
+    const scrap = r.kind === 'scrap';
     if (r.warning) {
-      const p = r.timeline.progress;
+      const progress = r.timeline.progress;
       const blink = 0.55 + 0.45 * Math.sin(this.elapsed * 22);
-      // Dashed lane and a pulsing triangle at the top: visible through the darkness.
+      // Dashed lane and a pulsing triangle at its mouth: visible through the darkness.
       // A plate: a lane at each edge and a crack growing along the ceiling between them.
-      const half = r.width / 2;
-      for (const lx of half ? [x - half, x + half] : [x]) dashed(g, lx, lane.top + 14, lx, lane.bottom);
-      g.stroke({ width: 2, color: WARN, alpha: 0.35 + 0.4 * p });
-      g.poly([x - 12, lane.top - 8, x + 12, lane.top - 8, x, lane.top + 12]).fill({ color: WARN, alpha: blink }).stroke({ width: 2, color: 0x000000, alpha: 0.5 });
+      for (const across of half ? [-half, half] : [0]) {
+        const a = at(from, 14, across);
+        const b = at(from, len, across);
+        dashed(g, a.x, a.y, b.x, b.y);
+      }
+      g.stroke({ width: 2, color: WARN, alpha: 0.35 + 0.4 * progress });
+      g.poly(poly(at(from, -8, -12), at(from, -8, 12), at(from, 12, 0))).fill({ color: WARN, alpha: blink }).stroke({ width: 2, color: 0x000000, alpha: 0.5 });
       if (half) {
-        g.moveTo(x - half, lane.top);
-        const steps = Math.ceil(8 * p);
-        for (let i = 1; i <= steps; i++) g.lineTo(x - half + (i / 8) * r.width, lane.top + (i % 2 ? 5 : -3));
+        const start = at(from, 0, -half);
+        g.moveTo(start.x, start.y);
+        const steps = Math.ceil(8 * progress);
+        for (let i = 1; i <= steps; i++) {
+          const v = at(from, i % 2 ? 5 : -3, -half + (i / 8) * r.width);
+          g.lineTo(v.x, v.y);
+        }
         g.stroke({ width: 3, color: WARN, alpha: blink });
       }
       // Falling dust.
       const spread = half || 12;
-      for (let i = 0; i < (half ? 12 : 5); i++) g.circle(x + Math.sin(i * 7.3 + this.elapsed * 4) * spread, lane.top + 14 + ((this.elapsed * 60 + i * 23) % 70), 1.8).fill({ color: r.kind === 'scrap' ? SCRAP : ROCK, alpha: 0.8 });
+      for (let i = 0; i < (half ? 12 : 5); i++) {
+        const v = at(from, 14 + ((this.elapsed * 60 + i * 23) % 70), Math.sin(i * 7.3 + this.elapsed * 4) * spread);
+        g.circle(v.x, v.y, 1.8).fill({ color: scrap ? SCRAP : ROCK, alpha: 0.8 });
+      }
     } else if (r.falling) {
-      const { x: rx, y: ry } = r.position;
-      if (r.width) {
-        const half = r.width / 2;
-        const tilt = Math.sin(this.elapsed * 3 + x) * 4;
-        g.poly([rx - half, ry - 9 + tilt, rx + half, ry - 9 - tilt, rx + half, ry + 9 - tilt, rx - half, ry + 9 + tilt])
+      const c = r.position;
+      if (half) {
+        const tilt = Math.sin(this.elapsed * 3 + c.x + c.y) * 4;
+        g.poly(poly(at(c, -9 + tilt, -half), at(c, -9 - tilt, half), at(c, 9 - tilt, half), at(c, 9 + tilt, -half)))
           .fill({ color: SCRAP })
           .stroke({ width: 2, color: 0xfb923c, alpha: 0.9 });
         return;
       }
-      const a = this.elapsed * 1.4;
+      const spin = this.elapsed * 1.4;
       const pts: number[] = [];
       for (let i = 0; i < 6; i++) {
-        const ang = a + (i * Math.PI) / 3;
+        const ang = spin + (i * Math.PI) / 3;
         const rad = (i % 2 ? 0.75 : 1.1) * (T.ROCK_HURT_R + 4);
-        pts.push(rx + Math.cos(ang) * rad, ry + Math.sin(ang) * rad);
+        pts.push(c.x + Math.cos(ang) * rad, c.y + Math.sin(ang) * rad);
       }
-      g.poly(pts).fill({ color: r.kind === 'scrap' ? SCRAP : ROCK }).stroke({ width: 2, color: r.kind === 'scrap' ? 0xfb923c : 0xcbd5e1, alpha: 0.9 });
-      g.moveTo(rx, ry - 6).lineTo(rx, ry - 38).stroke({ width: 2, color: WARN, alpha: 0.25 });
+      g.poly(pts).fill({ color: scrap ? SCRAP : ROCK }).stroke({ width: 2, color: scrap ? 0xfb923c : 0xcbd5e1, alpha: 0.9 });
+      const tail = at(c, -38, 0);
+      const head = at(c, -6, 0);
+      g.moveTo(head.x, head.y).lineTo(tail.x, tail.y).stroke({ width: 2, color: WARN, alpha: 0.25 });
     }
   }
 

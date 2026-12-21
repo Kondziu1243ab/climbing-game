@@ -37,6 +37,27 @@ describe('progress', () => {
     expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, bestTimeS: null });
   });
 
+  it('drops a Level 2 time from the old course but keeps completion and unlocks (plan 11 E)', () => {
+    const store = memoryStore();
+    store.data.set(
+      'ucieczka_z_glebin_progress',
+      JSON.stringify({
+        levels: { 'level1-laboratorium': { completed: true, bestTimeS: 90 }, 'level2-row-oceaniczny': { completed: true, bestTimeS: 200, secrets: ['log'] } },
+        unlocked: ['level1-laboratorium', 'level2-row-oceaniczny', 'level3-rafa'],
+      }),
+    );
+    const loaded = loadProgress(store);
+    expect(loaded.levels['level2-row-oceaniczny']).toEqual({ completed: true, bestTimeS: null, secrets: ['log'] });
+    expect(loaded.levels['level1-laboratorium']?.bestTimeS).toBe(90);
+    expect(loaded.unlocked).toContain('level3-rafa');
+
+    const run = recordCompletion('level2-row-oceaniczny', 320, { store });
+    expect(run.newRecord).toBe(true);
+    expect(run.previousBestS).toBeNull();
+    // The new record is kept from then on.
+    expect(recordCompletion('level2-row-oceaniczny', 330, { store }).previousBestS).toBe(320);
+  });
+
   it('survives broken or missing storage', () => {
     const store = memoryStore();
     store.data.set('ucieczka_z_glebin_progress', '{not json');

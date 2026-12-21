@@ -207,44 +207,55 @@ export class CreaturesArtView {
     it.dashes.forEach((d) => (d.visible = false));
     it.dust.forEach((d) => (d.visible = false));
     if (!visible) return;
-    const x = r.def.x;
+    const { from, to } = lane;
+    const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    // Down the lane (d) and across it (p): a lying wreck drops its pieces toward +X.
+    const d = { x: (to.x - from.x) / len, y: (to.y - from.y) / len };
+    const p = { x: Math.abs(d.y), y: Math.abs(d.x) };
+    const put = (s: Sprite, origin: { x: number; y: number }, along: number, across: number): void => {
+      s.position.set(origin.x + d.x * along + p.x * across, origin.y + d.y * along + p.y * across);
+    };
+    /** Sprites drawn for a downward fall turn a quarter for a sideways one. */
+    const turn = r.def.side ? -Math.PI / 2 : 0;
+    const half = r.width / 2;
     if (r.warning) {
-      const p = r.timeline.progress;
-      const span = lane.bottom - (lane.top + 14);
-      const half = r.width / 2;
+      const progress = r.timeline.progress;
+      const span = len - 14;
       if (it.crack) {
         it.crack.visible = true;
-        it.crack.position.set(x, lane.top);
-        it.crack.scale.set((r.width / 128) * (0.25 + 0.75 * p), 1);
+        put(it.crack, from, 0, 0);
+        it.crack.rotation = -turn;
+        it.crack.scale.set((r.width / 128) * (0.25 + 0.75 * progress), 1);
         it.crack.alpha = 0.6 + 0.4 * Math.sin(this.elapsed * 22);
       }
-      it.dashes.forEach((d, k) => {
-        d.visible = k % 2 === 0;
-          // A plate's lanes run along its two edges (the visible dashes alternate sides).
-        const side = r.width ? (k % 4 === 0 ? -half : half) : 0;
+      it.dashes.forEach((dash, k) => {
+        dash.visible = k % 2 === 0;
+        // A plate's lanes run along its two edges (the visible dashes alternate sides).
+        const across = r.width ? (k % 4 === 0 ? -half : half) : 0;
         const along = r.width ? (Math.floor(k / 4) + 0.5) / (it.dashes.length / 4) : (k + 0.5) / it.dashes.length;
-        d.position.set(x + side, lane.top + 14 + along * span);
-        d.alpha = 0.35 + 0.4 * p;
+        put(dash, from, 14 + along * span, across);
+        dash.rotation = turn;
+        dash.alpha = 0.35 + 0.4 * progress;
       });
       it.tri.visible = true;
-      it.tri.position.set(x, lane.top);
+      put(it.tri, from, 0, 0);
       it.tri.alpha = 0.55 + 0.45 * Math.sin(this.elapsed * 22);
-      it.dust.forEach((d, k) => {
-        d.visible = true;
-        d.position.set(x + Math.sin(k * 7.3 + this.elapsed * 4) * (half || 12), lane.top + 14 + ((this.elapsed * 60 + k * 23) % 70));
-        d.alpha = 0.7;
+      it.dust.forEach((dot, k) => {
+        dot.visible = true;
+        put(dot, from, 14 + ((this.elapsed * 60 + k * 23) % 70), Math.sin(k * 7.3 + this.elapsed * 4) * (half || 12));
+        dot.alpha = 0.7;
       });
     } else if (r.falling) {
       it.rock.visible = true;
       const at = r.position;
       it.rock.position.set(at.x, at.y);
       // A plate only rocks on its way down; small pieces tumble.
-      it.rock.rotation = r.width ? Math.sin(this.elapsed * 3 + x) * 0.06 : this.elapsed * 1.4;
+      it.rock.rotation = r.width ? -turn + Math.sin(this.elapsed * 3 + from.x + from.y) * 0.06 : this.elapsed * 1.4;
       // A trail of rust flakes and silt shaken loose behind it.
-      it.dust.forEach((d, k) => {
-        d.visible = true;
-        d.position.set(at.x + Math.sin(k * 5.1 + this.elapsed * 6) * (r.width / 2 || 6), at.y - 14 - k * 9);
-        d.alpha = 0.6 * (1 - k / it.dust.length);
+      it.dust.forEach((dot, k) => {
+        dot.visible = true;
+        put(dot, at, -14 - k * 9, Math.sin(k * 5.1 + this.elapsed * 6) * (half || 6));
+        dot.alpha = 0.6 * (1 - k / it.dust.length);
       });
     }
   }

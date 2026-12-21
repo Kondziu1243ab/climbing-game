@@ -23,6 +23,21 @@ export interface FallingRockDef {
   w?: number;
   /** Seconds of warning before it drops (default: the standard rock's). */
   warn?: number;
+  /**
+   * Falls toward +X instead of +Y: the lying stretch of the wreck, where gravity pulls sideways
+   * (plan 11 C). A plate then lies along Y.
+   */
+  side?: boolean;
+  /** Quake pieces only: seconds after the strike before the warning starts (staggers a volley). */
+  delay?: number;
+}
+
+/** The lane a piece falls through: from where it hangs to where it ends, and its world Y extent. */
+export interface FallLane {
+  from: Vec2;
+  to: Vec2;
+  top: number;
+  bottom: number;
 }
 
 /** Half the thickness of a falling plate (its hitbox). */
@@ -30,7 +45,7 @@ export const PLATE_HALF_H = 9;
 
 /**
  * Falling rock or wreck scrap (`opis-przeciwnikow.md` §4): hangs hidden at the overhang, sheds
- * dust and shows a dashed lane for 0.8 s, then drops straight down (a small HAZARD circle).
+ * dust and shows a dashed lane for 0.8 s, then drops along gravity (a small HAZARD circle).
  * Rides a `CycleTimeline` (rest → telegraph → fall); the fall speed follows the difficulty.
  */
 export class FallingRock {
@@ -47,7 +62,7 @@ export class FallingRock {
     this.fall = def.fall ?? 800;
     this.kind = def.kind ?? 'rock';
     const timing: CycleTiming = {
-      rest: def.onQuake ? 0.01 : (def.rest ?? T.ROCK_TIMING.rest),
+      rest: def.onQuake ? 0.01 + (def.delay ?? 0) : (def.rest ?? T.ROCK_TIMING.rest),
       telegraph: def.warn ?? T.ROCK_TIMING.telegraph,
       active: this.fall / T.ROCK_SPEED,
       recover: 0,
@@ -55,16 +70,18 @@ export class FallingRock {
     };
     this.timeline = new CycleTimeline(timing, speedMultiplier);
     const reach = Math.max(0, (def.w ?? 0) / 2 - PLATE_HALF_H);
+    const across = def.side ? { x: 0, y: reach } : { x: reach, y: 0 };
     this.shape = def.w
-      ? { kind: 'capsule', ax: def.x - reach, ay: def.y, bx: def.x + reach, by: def.y, r: PLATE_HALF_H }
+      ? { kind: 'capsule', ax: def.x - across.x, ay: def.y - across.y, bx: def.x + across.x, by: def.y + across.y, r: PLATE_HALF_H }
       : { kind: 'circle', x: def.x, y: def.y, r: T.ROCK_HURT_R };
-    this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: false, tag: 'rock', knockback: { kind: 'sideways' } };
+    this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: false, tag: 'rock', knockback: { kind: def.side ? 'sideways-y' : 'sideways' } };
     this.sync();
   }
 
   /** Centre of the piece. */
   public get position(): Vec2 {
-    return { x: this.def.x, y: this.shape.kind === 'circle' ? this.shape.y : this.shape.ay };
+    const s = this.shape;
+    return s.kind === 'circle' ? { x: s.x, y: s.y } : { x: (s.ax + s.bx) / 2, y: (s.ay + s.by) / 2 };
   }
 
   /** Width of a plate (0 for a small piece). */
@@ -82,9 +99,11 @@ export class FallingRock {
     return this.timeline.phase === 'telegraph';
   }
 
-  /** The lane the piece falls through: top and bottom Y. */
-  public get lane(): { top: number; bottom: number } {
-    return { top: this.def.y, bottom: this.def.y + this.fall };
+  public get lane(): FallLane {
+    const { x, y, side } = this.def;
+    const to = side ? { x: x + this.fall, y } : { x, y: y + this.fall };
+    const reach = Math.max(this.width / 2, T.ROCK_HURT_R);
+    return { from: { x, y }, to, top: side ? y - reach : y, bottom: side ? y + reach : to.y };
   }
 
   /** A quake struck near it: a quake piece starts its warning and falls (no effect on others). */
@@ -115,8 +134,20 @@ export class FallingRock {
   private sync(): void {
     const active = this.timeline.phase === 'active';
     this.collider.enabled = active;
-    const y = active ? this.def.y + this.fall * this.timeline.progress : this.def.y;
-    if (this.shape.kind === 'circle') this.shape.y = y;
-    else this.shape.ay = this.shape.by = y;
+    const travel = active ? this.fall * this.timeline.progress : 0;
+    const x = this.def.x + (this.def.side ? travel : 0);
+    const y = this.def.y + (this.def.side ? 0 : travel);
+    const s = this.shape;
+    if (s.kind === 'circle') {
+      s.x = x;
+      s.y = y;
+      return;
+    }
+    const dx = x - (s.ax + s.bx) / 2;
+    const dy = y - (s.ay + s.by) / 2;
+    s.ax += dx;
+    s.bx += dx;
+    s.ay += dy;
+    s.by += dy;
   }
 }

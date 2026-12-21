@@ -20,7 +20,7 @@ export interface Route {
 export function resolveRoute(hash: string, engine: Engine, toPlayground: () => void): Route {
   const studio = /^#(?:studio|art-gallery)(?:-([a-z]+))?$/.exec(hash);
   const level1 = /^#level1(?:-s([1-6]))?$/.exec(hash);
-  const level2 = /^#level2(?:-s([1-9])|-cp([1-9]))?$/.exec(hash);
+  const level2 = /^#level2(?:-s([1-9])|-cp([1-9]\d?))?$/.exec(hash);
   const tests = /^#tests(?:-(level\d+))?$/.exec(hash);
   const findLevelId = (slug: string) => LEVELS.find((level) => level.metadata.id.startsWith(slug))?.metadata.id;
   const isLevel = !studio && !tests && hash !== '#sandbox' && hash !== '#lab-sandbox';

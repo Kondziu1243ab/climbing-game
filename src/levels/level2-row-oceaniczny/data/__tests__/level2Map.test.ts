@@ -18,7 +18,7 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     expect(depthAtY(MAP.depth, MAP.sections[1].top)).toBeCloseTo(1350);
   });
 
-  it('has 10 checkpoints in climbing order, the last one on the main deck', () => {
+  it('has 11 checkpoints in climbing order, the last one on the main deck', () => {
     expect(MAP.checkpoints.map((c) => c.id)).toEqual([
       'start',
       'cp-shoal',
@@ -29,6 +29,7 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
       'cp-crew',
       'cp-stairs',
       'cp-bridge',
+      'cp-side',
       'cp-deck',
     ]);
     const ys = MAP.checkpoints.map((c) => c.spawn.y);
@@ -55,12 +56,12 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     const river = bands.find((b) => b.side);
     expect(river?.top).toBe(RIVER.top);
     expect(river?.deep).toBeLessThan(RIVER.floorX);
-    // The river starts with gravity turning sideways and ends turning it back.
+    // Twice sideways and back: the river, then the lying wreck.
     const steps = (MAP.script ?? []).flatMap((t) => t.steps);
-    expect(steps.filter((s) => s.type === 'gravity').map((s) => (s as { side: boolean }).side)).toEqual([true, false]);
+    expect(steps.filter((s) => s.type === 'gravity').map((s) => (s as { side: boolean }).side)).toEqual([true, false, true, false]);
     // The view turns before gravity does, and turns back after it.
     const order = (MAP.script ?? []).flatMap((t) => t.steps).filter((s) => s.type === 'gravity' || s.type === 'turnView').map((s) => s.type + ':' + JSON.stringify(s.type === 'gravity' ? s.side : (s as { on: boolean }).on));
-    expect(order).toEqual(['turnView:true', 'turnView:true', 'gravity:true', 'gravity:false', 'turnView:false']);
+    expect(order).toEqual(['turnView:true', 'turnView:true', 'gravity:true', 'gravity:false', 'turnView:false', 'turnView:true', 'gravity:true', 'gravity:false', 'turnView:false']);
   });
 
   it('every valve opens an existing closed door', () => {
@@ -76,8 +77,8 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
   });
 
   it('has abyss bands for the Abyss and the lower hold', () => {
-    expect(MAP.abyss?.length).toBe(4);
-    const bay = MAP.abyss![3];
+    expect(MAP.abyss?.length).toBe(5);
+    const bay = MAP.abyss![4];
     expect(bay.bottom).toBe(BAY.bottom);
     expect(bay.top).toBeLessThan(BAY.top);
   });

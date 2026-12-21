@@ -652,10 +652,12 @@ export abstract class GameplayScene extends Scene {
     this.camera.setTurn(this.wantsTurn(), false);
     // The script waits for the turn to finish before it changes gravity.
     // A portrait screen gets a few seconds to be turned; a phone locked in portrait plays the
-    // river unturned (down = the screen's side) instead of waiting forever.
+    // sideways stretch unturned (down = the screen's side) instead of waiting forever.
     const portraitWait = this.runtime.viewTurned && this.viewWidth <= this.viewHeight;
     this.turnWaitS = portraitWait ? this.turnWaitS + dt : 0;
-    if ((this.wantsTurn() && this.camera.turn.u >= 0.999) || this.turnWaitS > TURN_WAIT_S) this.runtime.script?.signal('viewTurned');
+    const unturned = this.turnWaitS > TURN_WAIT_S;
+    if ((this.wantsTurn() && this.camera.turn.u >= 0.999) || unturned) this.runtime.script?.signal('viewTurned');
+    this.chrome.hud.setSideways(unturned);
     this.camera.update(dt, launch);
     this.effects.update();
     this.hitFlash.update();

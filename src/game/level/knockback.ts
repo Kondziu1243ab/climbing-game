@@ -21,6 +21,10 @@ export function knockbackDirection(rule: KnockbackRule | undefined, contactNorma
       const side = Math.sign(contactNormal.x) || towardCenter;
       return normalize(side, -0.45);
     }
+    case 'sideways-y': {
+      const along = Math.sign(contactNormal.y) || -1;
+      return normalize(-0.45, along);
+    }
     case 'fixed':
       return normalize((rule as { dir: Vec2 }).dir.x, (rule as { dir: Vec2 }).dir.y);
     default:

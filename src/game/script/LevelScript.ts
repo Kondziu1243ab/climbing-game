@@ -241,6 +241,8 @@ export class LevelScript {
 
   private fire(trigger: ScriptTrigger): void {
     this.fired.set(trigger.id, this.time);
+    // A new turn of the view is asked for: forget an earlier `viewTurned` (a level may turn twice).
+    if (trigger.steps.some((s) => s.type === 'turnView')) this.signals.delete('viewTurned');
     for (const step of trigger.steps) {
       this.pending.push({ due: this.time + (step.at ?? 0), order: this.order++, action: stripAt(step) });
     }

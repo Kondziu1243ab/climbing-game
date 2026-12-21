@@ -5,9 +5,53 @@ import type { Playtest } from '../types';
  * "Lista testów" → Poziom 2. New entries go on top of their category. Written in Polish: the tester
  * plays in Polish. `startCheckpoint`: 0 = start, 1 = ogród meduz (przed ławicą), 2 = dno komina,
  * 3 = podwodna rzeka (bokiem), 4 = zęzy wraku, 5 = rozwidlenie, 6 = pokład załogi, 7 = klatka
- * schodowa, 8 = mostek, 9 = pokład główny.
+ * schodowa, 8 = mostek, 9 = leżący wrak (bokiem), 10 = pokład główny.
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
+  {
+    id: 'level2-wreck-escape-full',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Cała ucieczka z wraku jednym ciągiem (długość i trudność odcinków)',
+    startSection: 0,
+    startCheckpoint: 6,
+    startLabel: 'Pokład załogi',
+    steps: [
+      'Przejdź całą ucieczkę bez zatrzymywania: rozdarcie kadłuba, klatka schodowa, mostek, leżący wrak i pokład główny.',
+      'Zwróć uwagę, ile mniej więcej trwa każdy z tych kawałków.',
+      'Leżący odcinek nie ma jeszcze docelowej oprawy: to następny krok, po Twojej ocenie tego, jak się w nim gra.',
+    ],
+    check: [
+      'Czy napięcie trzyma od początku do końca, bez nudnych fragmentów?',
+      'Czy na każdym kawałku czasu wystarcza z niewielkim zapasem?',
+      'Czy dwa obracania telefonu w poziomie na jednym poziomie (rzeka i leżący wrak) nie męczą?',
+    ],
+    report: 'Który kawałek jest za długi, a który za krótki? Gdzie skończył Ci się czas albo było zdecydowanie za łatwo?',
+  },
+  {
+    id: 'level2-wreck-lying',
+    kind: 'feature',
+    added: '2026-12-21',
+    title: 'Leżący wrak: statek przewraca się na bok i uciekasz w prawo, a części lecą na głowę',
+    startSection: 0,
+    startCheckpoint: 8,
+    startLabel: 'Mostek',
+    steps: [
+      'Wybij okna mostka (dwa mocne uderzenia w szybę) i przeleć przez nie. Wstrząs, statek przewraca się, okna za Tobą się zamykają, a widok obraca się na bok. Na telefonie obróć go poziomo, gdy gra o to poprosi.',
+      'Idź w prawo z półki na półkę. Ściany wystają raz z podłogi, raz z sufitu i trzeba je obejść.',
+      'Po wstrząsach z sufitu lecą kawałki statku i szerokie płyty. Najpierw widać przerywany tor z trójkątem. Trafienie zabiera serce.',
+      'W podłodze są dwie dziury. Wpadnij celowo do jednej: gra ma Cię cofnąć na ostatni chwyt, a nie na początek.',
+      'Zgiń raz w środku i sprawdź restart: zaczynasz na początku leżącego odcinka, już obróconego.',
+      'Na końcu statek osuwa się i wraca do pionu. Obróć telefon z powrotem i wejdź przez właz na pokład główny: wstrząsy mają ustać.',
+      'Jeśli masz w telefonie blokadę obrotu: przejdź ten odcinek bez obracania. Po kilku sekundach gra rusza, a licznik głębokości i serca przeskakują na lewą krawędź, żeby dało się je czytać po przechyleniu telefonu.',
+    ],
+    check: [
+      'Czy po przewróceniu od razu wiesz, dokąd iść, i czy celowanie działa tak, jak się spodziewasz?',
+      'Czy spadające części widać na tyle wcześnie, żeby uciec, i czy zawsze jest gdzie się schować?',
+      'Czy przejście w pion na końcu i powrót na mostek po restarcie nie gubią orientacji?',
+    ],
+    report: 'Co było niesprawiedliwe, niezrozumiałe albo męczące? Czy odcinek jest za długi czy za krótki?',
+  },
   {
     id: 'level2-wreck-falling-apart',
     kind: 'stage',
@@ -61,13 +105,13 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
       'Idź w górę jak zwykle. Od pierwszego wstrząsu statek zaczyna się rozpadać: nie ma licznika, czas czujesz po tym, że wstrząsy przychodzą coraz częściej i mocniej, sypie się pył, lampy migają, co jakiś czas kadłub jęczy i spada więcej złomu.',
       'Raz celowo stań w miejscu (np. na mostku, punkt 8) i czekaj: po około minucie ekran ma zgasnąć do czerni i pojawi się przegrana „Wrak zawalił się”.',
       'Po restarcie z punktu kontrolnego odcinek zaczyna się od spokojniejszych wstrząsów (pełny czas od nowa).',
-      'Wyjdź przez okna mostka na pokład główny: wstrząsy mają ustać od razu.',
+      'Przeleć przez wybite okna mostka: statek przewraca się na bok i zaczyna się leżący odcinek z własnym, świeżym czasem. Wstrząsy ustają dopiero na pokładzie głównym.',
     ],
     check: [
       'Czy bez licznika czujesz, że czas się kończy (coraz gorzej), zanim nastąpi przegrana?',
       'Czy przy normalnym tempie gry zdążasz bez stresu, a czekanie w miejscu kończy się przegraną?',
     ],
-    report: 'Który odcinek był za krótki albo za długi (korytarz załogi → klatka schodowa, klatka → mostek, mostek → pokład)? Ile mniej więcej zostało Ci zapasu?',
+    report: 'Który odcinek był za krótki albo za długi (korytarz załogi → klatka schodowa, klatka → mostek, mostek → przewrót, leżący wrak)? Ile mniej więcej zostało Ci zapasu?',
   },
   {
     id: 'level2-rescue-cutscene',
@@ -75,7 +119,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     added: '2026-12-20',
     title: 'Koniec poziomu: skok z masztu na sondę, jazda w górę, wrak w dole, w oddali rafa (nowa, ładniejsza animacja)',
     startSection: 0,
-    startCheckpoint: 9,
+    startCheckpoint: 10,
     startLabel: 'Pokład główny (ostatni punkt kontrolny)',
     steps: [
       'Wspinaj się po maszcie. Gdy murena owinie się wokół jego podstawy, z prawej wpłynie sonda: najpierw jej lampa migocze i zapala się jak zepsuty neon, potem sonda zatrzymuje się nad czubkiem masztu i lekko buja się w miejscu.',
@@ -427,7 +471,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     added: '2026-12-20',
     title: 'Pokład główny: tylko maszt, wrak się przewraca, trzeba doskoczyć do sondy albo giniesz',
     startSection: 0,
-    startCheckpoint: 9,
+    startCheckpoint: 10,
     startLabel: 'Pokład główny (ostatni punkt kontrolny)',
     steps: [
       'Wspinaj się po maszcie (drąg i poprzeczki). Po bokach nie ma już żadnych skalnych ścian, tylko otwarta woda. Po drodze, tuż obok masztu, są krewetki: na łatwym i średnim dwie, na trudnym jedna (sprawdź na każdym poziomie trudności).',

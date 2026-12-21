@@ -1,4 +1,5 @@
 import type { DifficultyId } from '../engine/difficulty';
+import { rankingKey } from '../levels/courseVersion';
 import type { LevelId } from '../levels/types';
 import { REQUEST_TIMEOUT_MS, SUPABASE_KEY, SUPABASE_URL } from './config';
 
@@ -49,12 +50,12 @@ interface RawRow {
 
 /** Saves a full run (the server keeps only the player's best time for the level). */
 export async function submitScore(nick: string, level: LevelId, difficulty: DifficultyId, timeS: number, options: RankingOptions = {}): Promise<void> {
-  await rpc<null>('submit_score', { p_nick: nick, p_level: level, p_difficulty: difficulty, p_time_ms: Math.round(timeS * 1000) }, options);
+  await rpc<null>('submit_score', { p_nick: nick, p_level: rankingKey(level), p_difficulty: difficulty, p_time_ms: Math.round(timeS * 1000) }, options);
 }
 
 /** Top of a level's ranking, plus the player's own row when they are outside the top. */
 export async function fetchLeaderboard(level: LevelId, difficulty: DifficultyId, nick: string | null, limit = 10, options: RankingOptions = {}): Promise<RankingRow[]> {
-  const rows = await rpc<RawRow[] | null>('get_leaderboard', { p_level: level, p_difficulty: difficulty, p_limit: limit, p_nick: nick }, options);
+  const rows = await rpc<RawRow[] | null>('get_leaderboard', { p_level: rankingKey(level), p_difficulty: difficulty, p_limit: limit, p_nick: nick }, options);
   return (rows ?? []).map((row) => ({ rank: Number(row.rank), nick: row.nick, timeS: row.time_ms / 1000, isMe: row.is_me }));
 }
 

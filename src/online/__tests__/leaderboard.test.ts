@@ -24,6 +24,15 @@ describe('leaderboard client', () => {
     expect(calls[0].headers.apikey).toBe('key');
   });
 
+  it('Level 2 has a new ranking since the lying wreck lengthened it (plan 11 E); old results stay under the old name', async () => {
+    const { fn, calls } = fakeFetch([{ status: 204 }, { body: [] }]);
+    await submitAndFetch('level2-row-oceaniczny', 'normal', 'Ola', 300, true, { ...base, fetchImpl: fn });
+    const levels = calls.map((c) => (c.body as { p_level: string }).p_level);
+    expect(levels).toEqual(['level2-row-oceaniczny-v2', 'level2-row-oceaniczny-v2']);
+    // The server's format for a level name.
+    for (const level of levels) expect(level).toMatch(/^level[0-9]+-[a-z0-9-]{1,40}$/);
+  });
+
   it('maps ranking rows to seconds and numbers', async () => {
     const { fn } = fakeFetch([{ body: [{ rank: '1', nick: 'Ola', time_ms: 90500, is_me: false }, { rank: 14, nick: 'Ja', time_ms: 120000, is_me: true }] }]);
     const rows = await fetchLeaderboard('level1-laboratorium', 'easy', 'Ja', 10, { ...base, fetchImpl: fn });

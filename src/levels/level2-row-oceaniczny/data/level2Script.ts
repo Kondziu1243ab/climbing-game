@@ -26,6 +26,9 @@ import {
   KEEL_Y,
   LEVEL2_MAP,
   MAIN_DECK,
+  SIDE_EXIT,
+  SIDE_PERCH,
+  SIDE_START,
   MAST_BASE,
   MAST_FALL_Y,
   MESS_FLOOR,
@@ -246,6 +249,53 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
   { id: 'bridge-windows', when: { kind: 'signal', name: 'glass:bridge-windows' }, steps: [{ type: 'shake', amount: 4 }, { type: 'sfx', sound: 'section_sting' }] },
+
+  // Out through the bridge windows the wreck rolls onto its side (plan 11 C): the hero is caught on
+  // the roof, the view turns, and only then gravity pulls toward the hull's side.
+  {
+    id: 'side-enter',
+    when: { kind: 'above', y: SIDE_START - 20 },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'catch', pos: SIDE_PERCH, normal: { x: 0, y: -1 } },
+      { type: 'door', id: 'side-seal', open: false },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 10 },
+      { type: 'flicker', at: 0.2 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 0.3 },
+      { type: 'turnView', on: true, at: 0.4 },
+    ],
+  },
+  {
+    id: 'side-turned',
+    when: { kind: 'signal', name: 'viewTurned', after: 'side-enter' },
+    steps: [
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'shake', amount: 8 },
+      { type: 'gravity', side: true, drop: true, at: 0.4 },
+      { type: 'collapse', seconds: COLLAPSE_S.side, at: 0.4 },
+      { type: 'controls', locked: false, at: 1.6 },
+    ],
+  },
+  // The far ledge: the wreck slides onto a rock and rights itself; the hero drops onto the plate that
+  // shuts beneath them, and the hatch of the main deck opens above.
+  {
+    id: 'side-exit',
+    when: { kind: 'perched', after: 'side-turned', rect: { kind: 'rect', x: SIDE_EXIT.x - 40, y: SIDE_EXIT.y - 10, w: SIDE_EXIT.w + 80, h: SIDE_EXIT.h + 20 } },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 8 },
+      { type: 'door', id: 'side-exit-seal', open: false, at: 0.3 },
+      { type: 'gravity', side: false, drop: true, at: 0.6 },
+      { type: 'turnView', on: false, at: 0.6 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 1.5 },
+      { type: 'shake', amount: 16, at: 1.5 },
+      { type: 'flicker', at: 1.6 },
+      { type: 'door', id: 'bridge-hatch', open: true, at: 2.0 },
+      { type: 'controls', locked: false, at: 2.6 },
+    ],
+  },
 
   // The main deck: open water. Halfway up the mast the moray coils round its foot — no words.
   // The mast leans and holds while the probe of the depths glides in above its tip; then the whole wreck

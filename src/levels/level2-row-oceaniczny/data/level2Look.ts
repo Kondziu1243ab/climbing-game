@@ -22,5 +22,5 @@ export const LEVEL2_ZONES: readonly ZoneDef[] = [
   { id: 'river', label: 'Podwodna rzeka', bottom: RIVER.bottom + 80, top: RIVER.top },
   { id: 'ladder', label: 'Żywa drabina', bottom: RIVER.top, top: KEEL_Y },
   { id: 'wreck', label: 'Wrak', bottom: KEEL_Y, top: MAIN_DECK - 120 },
-  { id: 'deck', label: 'Pokład i maszt', bottom: MAIN_DECK - 120, top: -14000 },
+  { id: 'deck', label: 'Pokład i maszt', bottom: MAIN_DECK - 120, top: MAIN_DECK - 2200 },
 ];

@@ -252,7 +252,7 @@ export class GameplayChrome {
       ],
     });
     this.hudBg.clear().rect(0, 0, width, hudBottom + 26).fill(shade);
-    this.hud.layout(width, top);
+    this.hud.layout(width, height, top);
     this.toasts.layout(width, hudBottom + 34);
     this.sectionCard.layout(width, height * 0.28);
     this.backButton.position.set(52, top + 16);

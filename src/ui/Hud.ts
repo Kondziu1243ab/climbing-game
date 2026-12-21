@@ -51,6 +51,14 @@ interface HpIcon {
 export class Hud extends Container {
   private readonly tex: UiTextures;
   private readonly hp: HpIcon[] = [];
+  /** The depth pill with its texts; origin = the middle of the pill's top edge. */
+  private readonly depthGroup = new Container();
+  /** The HP icons; origin = the last (rightmost) one. */
+  private readonly hpGroup = new Container();
+  private sideways = false;
+  private viewW = 0;
+  private viewH = 0;
+  private rowTop = 0;
   private readonly pill: NineSliceSprite;
   private readonly inkGroup = new Container();
   private readonly inkTrack: NineSliceSprite;
@@ -89,7 +97,10 @@ export class Hud extends Container {
       glow.anchor.set(0.5);
       const icon = new Sprite({ texture: this.tex.octopus, tint: P.hp });
       this.hp.push({ icon, glow });
-      this.addChild(glow, icon);
+      const x = -(maxHp - 1 - i) * HP_STEP;
+      icon.position.set(x, 0);
+      glow.position.set(x, 0);
+      this.hpGroup.addChild(glow, icon);
     }
 
     this.inkTrack = bar(this.tex.barTrack);
@@ -106,24 +117,48 @@ export class Hud extends Container {
     this.depthText.anchor.set(0.5, 0);
     this.sectionText.anchor.set(0.5, 0);
     this.timeText.anchor.set(1, 0);
-    this.addChild(this.pill, this.depthLabel, this.depthText, this.sectionText, this.inkGroup, this.timeText);
+    this.pill.position.set(-PILL_W / 2, 0);
+    this.depthLabel.position.set(0, 7);
+    this.depthText.position.set(0, 19);
+    this.sectionText.position.set(0, PILL_H + 4);
+    this.depthGroup.addChild(this.pill, this.depthLabel, this.depthText, this.sectionText);
+    this.addChild(this.hpGroup, this.depthGroup, this.inkGroup, this.timeText);
   }
 
   /** @param top the top edge of the HUD row (the back and restart buttons sit on its left). */
-  public layout(width: number, top: number): void {
-    const cx = width / 2;
-    this.pill.position.set(cx - PILL_W / 2, top);
-    this.depthLabel.position.set(cx, top + 7);
-    this.depthText.position.set(cx, top + 19);
-    this.sectionText.position.set(cx, top + PILL_H + 4);
+  public layout(width: number, height: number, top: number): void {
+    this.viewW = width;
+    this.viewH = height;
+    this.rowTop = top;
     const right = width - EDGE;
-    this.hp.forEach(({ icon, glow }, i) => {
-      const x = right - 9 - (this.hp.length - 1 - i) * HP_STEP;
-      icon.position.set(x, top + 12);
-      glow.position.set(x, top + 12);
-    });
     this.inkGroup.position.set(right - INK_BAR_W, top + 30);
     this.timeText.position.set(right, top + 46);
+    this.placeCounters();
+  }
+
+  /**
+   * A phone locked in portrait plays a sideways stretch unturned (plan 11): the player holds it
+   * turned clockwise, so the screen's left edge is up. The depth counter and HP move there.
+   */
+  public setSideways(on: boolean): void {
+    if (on === this.sideways) return;
+    this.sideways = on;
+    this.placeCounters();
+  }
+
+  private placeCounters(): void {
+    const turn = this.sideways ? -Math.PI / 2 : 0;
+    this.depthGroup.rotation = turn;
+    this.hpGroup.rotation = turn;
+    if (this.sideways) {
+      this.depthGroup.position.set(EDGE, this.viewH / 2);
+      // Past the pill towards the screen's top (the player's right), clear of the buttons.
+      const fromPill = this.viewH / 2 - PILL_W / 2 - 16 - (this.hp.length - 1) * HP_STEP;
+      this.hpGroup.position.set(EDGE + 12, Math.max(this.rowTop + 56, fromPill));
+    } else {
+      this.depthGroup.position.set(this.viewW / 2, this.rowTop);
+      this.hpGroup.position.set(this.viewW - EDGE - 9, this.rowTop + 12);
+    }
   }
 
   /** Screen position of the middle of the ink bar (what the ink tip points at). */

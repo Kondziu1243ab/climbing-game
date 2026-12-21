@@ -1,6 +1,6 @@
 # Plan 11 — Poziom 2: ucieczka z rozpadającego się wraku
 
-Stan na 2026-12-21, wersja po przeglądzie. **Gotowe: ukryte zawalanie (§3), oprawa szczątków i etapy A i B; etapy C–E w toku.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
+Stan na 2026-12-21, wersja po przeglądzie. **Gotowe: ukryte zawalanie (§3), oprawa szczątków i etapy A, B, C i E; etap D po ocenie gracza.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
 ucieczka i etap z obróconym ekranem, w którym unikamy spadających fragmentów statku.
 
 ## 1. Decyzje gracza
@@ -58,33 +58,34 @@ Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
 
 ### Etap C — Etap bokiem, najpierw w Basic
 **Wejście i wyjście**
-- [ ] Wejście po wybiciu okien mostka: wstrząs, przewrót, obrót widoku i grawitacji (+X) według wzoru z
+- [x] Wejście po wybiciu okien mostka: wstrząs, przewrót, obrót widoku i grawitacji (+X) według wzoru z
       rzeki: `turnView`, sygnał `viewTurned`, zamknięcie drogi powrotnej i siatka bezpieczeństwa dla
       gracza, który przeleci wyzwalacz.
-- [ ] Wyjście: statek osuwa się na skałę i wraca do pionu, grawitacja i widok też, gracz ląduje pod pokładem
+- [x] Wyjście: statek osuwa się na skałę i wraca do pionu, grawitacja i widok też, gracz ląduje pod pokładem
       głównym. Dopiero wyjście na pokład zatrzymuje wstrząsy i ukryty czas (`wreck-escaped`).
-- [ ] Monit obrotu telefonu jest dziś związany z `river-exit`: uogólnić go na dowolny etap bokiem.
+- [x] Monit obrotu telefonu jest dziś związany z `river-exit`: uogólnić go na dowolny etap bokiem.
 
 **Mapa**
-- [ ] Ok. 2500 px między mostkiem a pokładem. Pokład, maszt i sonda są liczone od `MAIN_DECK`, więc przesuną
+- [x] Ok. 2500 px między mostkiem a pokładem. Pokład, maszt i sonda są liczone od `MAIN_DECK`, więc przesuną
       się same. `LEVEL_TOP` (−13600) i strefy oprawy trzeba przesunąć ręcznie, a głębokości sprawdzić.
-- [ ] Leżąca nadbudówka: korytarze, drzwi i okna obrócone o 90°. Trasa z samych przyczepnych półek.
-- [ ] Punkt kontrolny na początku etapu, już po obrocie. Własny pas ratunkowy z `side: true`: spadek cofa
+- [x] Leżąca nadbudówka: leżące grodzie i przyczepne półki, trasa z samych półek. Okna i drzwi leżących
+      pomieszczeń dojdą z oprawą (etap D).
+- [x] Punkt kontrolny na początku etapu, już po obrocie. Własny pas ratunkowy z `side: true`: spadek cofa
       na ostatni chwyt, a nie na początek etapu.
 
 **Fragmenty lecące na głowę**
-- [ ] `FallingRock` spada dziś tylko w dół mapy. Dodać kierunek zgodny z grawitacją: ruch, tor ostrzeżenia,
+- [x] `FallingRock` spada dziś tylko w dół mapy. Dodać kierunek zgodny z grawitacją: ruch, tor ostrzeżenia,
       odrzut i oba widoki (Basic i Docelowa).
-- [ ] Ostrzeżenie co najmniej 0,8 s, rytm gęstnieje z ukrytym czasem, zawsze jest bezpieczne miejsce.
+- [x] Ostrzeżenie co najmniej 0,8 s, rytm gęstnieje z ukrytym czasem, zawsze jest bezpieczne miejsce.
       Trafienie zabiera serce.
 
 **Ukryty czas**
-- [ ] Osobny odcinek z pełnym czasem od punktu kontrolnego (start: 90 s Normalny, do strojenia); odcinek
+- [x] Osobny odcinek z pełnym czasem od punktu kontrolnego (start: 90 s Normalny, do strojenia); odcinek
       „mostek → pokład” skraca się do „mostek → przewrót”.
-- [ ] Ukryty czas i wstrząsy stoją podczas scenek i czekania na obrót telefonu. Dziś płyną.
+- [x] Ukryty czas i wstrząsy stoją podczas scenek i czekania na obrót telefonu. Dziś płyną.
 
 **Telefon z blokadą obrotu**
-- [ ] Etap musi dać się przejść bez obrotu ekranu, jak rzeka. Obrócić tylko głębokość i serca
+- [x] Etap musi dać się przejść bez obrotu ekranu, jak rzeka. Obrócić tylko głębokość i serca
       (zaległość z planu 10 §9).
 
 ### Etap D — Oprawa i dźwięk etapu bokiem
@@ -92,9 +93,9 @@ Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
 - [ ] Scenki przewrotu i powrotu do pionu, ze spokojniejszą wersją przy ograniczonym ruchu.
 
 ### Etap E — Ranking
-- [ ] Razem z publikacją etapu C: nowy klucz Poziomu 2 (np. z dopiskiem `-v2`). Obecny format w bazie na to
+- [x] Razem z publikacją etapu C: nowy klucz Poziomu 2 (np. z dopiskiem `-v2`). Obecny format w bazie na to
       pozwala, więc stare wyniki zostają nietknięte w starej tabeli.
-- [ ] Tak samo lokalny rekord czasu, bez cofania ukończenia poziomu i odblokowań.
+- [x] Tak samo lokalny rekord czasu, bez cofania ukończenia poziomu i odblokowań.
 
 ## 5. Kolejność
 

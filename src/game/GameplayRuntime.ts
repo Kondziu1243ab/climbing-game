@@ -935,6 +935,8 @@ export class GameplayRuntime {
         this.attachedCollider = null;
       }
     }
+    // The wreck waits out cutscenes (and the wait for the phone to be turned): no clock, no strikes.
+    if (this.controlsLocked) return;
     const collapse = this.updateCollapse(dt);
     if (!this.quakes?.update(dt)) return;
     // A strike: what is near the hero reacts (floors crack, scrap drops, tables slide). The further
@@ -950,7 +952,7 @@ export class GameplayRuntime {
       floor.shake();
       if (whole && floor.state === 'cracking') this.events.crumbleCracked?.(floor);
     }
-    for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && near(rock.def.y, rock.def.y + rock.fall)) rock.trigger();
+    for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && near(rock.lane.top, rock.lane.bottom)) rock.trigger();
     for (const jet of this.jets) {
       const { y: jy } = jet.zone.origin;
       if (jet.def.quake && near(jy, jy) && jet.burst()) this.events.pipeBurst?.(jet);
@@ -1201,12 +1203,14 @@ export class GameplayRuntime {
         // Without `drop` the hero holds on to their shelf while gravity turns, so nothing moves; with it
         // they let go and fall onto the shelf that is now under them.
         const body = this.player.body;
-        if (action.drop && !instant && body.state === 'ATTACHED') {
-          body.state = 'SWIMMING';
+        if (action.drop && !instant) {
           body.velocity.x = 0;
           body.velocity.y = 0;
-          this.player.reattachCooldown = 0;
-          this.attachedCollider = null;
+          if (body.state === 'ATTACHED') {
+            body.state = 'SWIMMING';
+            this.player.reattachCooldown = 0;
+            this.attachedCollider = null;
+          }
         }
         break;
       }

@@ -135,6 +135,9 @@ export class AbyssGreyboxView {
   /** The river (plan 10): streaks of current flowing along gravity across the view. */
   private drawCurrent(g: Graphics, band: WorldBand): void {
     if (!this.runtime.sideways || !Number.isFinite(band.top + band.bottom)) return;
+    // Only the river flows; the lying wreck is also sideways, but still water.
+    const river = this.runtime.level.abyss?.find((b) => b.side && b.restartAt);
+    if (!river || band.bottom < river.top || band.top > river.bottom) return;
     for (let i = 0; i < 26; i++) {
       const t = (this.elapsed * (0.5 + hash(i) * 0.4) + hash(i + 13)) % 1;
       const y = band.top + hash(i + 29) * (band.bottom - band.top);
