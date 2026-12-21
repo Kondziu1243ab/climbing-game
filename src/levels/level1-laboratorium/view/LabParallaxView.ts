@@ -17,6 +17,8 @@ import { seeded, SNOW_PLANES, snowY } from './atmosphereLooks';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { SectionDef } from '../../../game/level/LevelDef';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
+import type { LabBackdropDef } from '../data/level1Backdrop';
+import { LabRoomsView } from './LabRoomsView';
 import { itemWorldY, layerOffset, PARALLAX_FACTOR, type ParallaxItem, type ParallaxLayerId } from '../data/level1Parallax';
 
 const FLANGE_SPACING = 260;
@@ -54,6 +56,8 @@ interface ItemView {
  *   blended across section borders; it replaces the greybox channel;
  * - `far` / `mid` / `near` layers moving at 0.18 / 0.5 / 1 of the camera, each tinted with its
  *   palette token, so the white pieces of the `backdrop` atlas take the colour of the section;
+ * - the rooms (`LabRoomsView`, plan 12 G): the back wall standing still over `far` and `mid`, which
+ *   show through its openings; the deep glows light it;
  * - signs (own textures, untinted) on top.
  *
  * Low contrast on purpose: the route and the wall edges must stay the brightest thing on screen.
@@ -74,6 +78,7 @@ export class LabParallaxView {
   private readonly snow = [new Container({ label: 'snow-far' }), new Container({ label: 'snow-near' })];
   private readonly flecks: Fleck[] = [];
   private readonly atmo: AtmosphereTextures;
+  private readonly rooms: LabRoomsView;
   private reducedMotion = false;
   private readonly items: ItemView[] = [];
   private readonly tex: BackdropTextures;
@@ -84,10 +89,13 @@ export class LabParallaxView {
     private readonly sections: readonly SectionDef[],
     textures: TextureFactory,
     private readonly worldWidth: number,
+    backdrop: LabBackdropDef,
   ) {
     this.tex = backdropTextures(textures);
     this.waterTop = new Sprite(this.tex.gradient);
     this.signs.alpha = 0.75;
+    // The glows wash over the back wall: softer than they were in open water.
+    this.glows.alpha = 0.5;
     // Three planes of depth: the further, the fainter (the route must stay the brightest thing).
     this.layers.far.alpha = 0.4;
     this.layers.mid.alpha = 0.55;
@@ -95,13 +103,15 @@ export class LabParallaxView {
     for (const item of items) this.items.push(this.build(item, textures));
     this.atmo = atmosphereTextures(textures);
     this.buildAtmosphere();
+    this.rooms = new LabRoomsView(sections, backdrop, items, textures, worldWidth);
     this.container.addChild(
       this.waterBase,
       this.waterTop,
-      this.glows,
       this.layers.far,
       this.snow[0],
       this.layers.mid,
+      this.rooms.container,
+      this.glows,
       this.layers.near,
       this.snow[1],
       this.signs,
@@ -134,6 +144,7 @@ export class LabParallaxView {
     for (const id of ['far', 'mid', 'near'] as const) this.layers[id].y = layerOffset(cameraY, PARALLAX_FACTOR[id]);
     this.signs.y = this.layers.near.y;
 
+    this.rooms.update(band);
     this.updateAtmosphere(band, cameraY, palette.accent, parallaxLayers);
 
     for (const v of this.items) {

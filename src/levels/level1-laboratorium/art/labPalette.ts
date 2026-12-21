@@ -81,6 +81,27 @@ export const WALL_MATERIALS: Record<SectionId, WallMaterial> = {
   shaft: { base: 0x232833, light: 0x464f60, dark: 0x0a0c12, inset: 0x2b3140, trim: 0x6b2b34, trimLight: 0x94505a, stain: 0x0a0c12, gauge: 0xb8bfcc },
 };
 
+/** Back wall and equipment of a section's interior (plan 12, G): dim, close to the water's tone. */
+export interface RoomPalette {
+  wall: number;
+  wallLight: number;
+  wallDark: number;
+  prop: number;
+  propLight: number;
+  propDark: number;
+  /** A muted second colour: guide lines, copper, worn paint. */
+  accent: number;
+}
+
+export const ROOM_PALETTES: Record<SectionId, RoomPalette> = {
+  quarantine: { wall: 0x10283a, wallLight: 0x1b3c50, wallDark: 0x081826, prop: 0x1b3547, propLight: 0x2c4b5e, propDark: 0x0a1926, accent: 0x265362 },
+  aquariums: { wall: 0x0d2233, wallLight: 0x173348, wallDark: 0x06131e, prop: 0x182f43, propLight: 0x29465c, propDark: 0x081521, accent: 0x24505a },
+  filtration: { wall: 0x17222b, wallLight: 0x263642, wallDark: 0x0b1218, prop: 0x273743, propLight: 0x3f5463, propDark: 0x0d161d, accent: 0x4c3424 },
+  'machine-hall': { wall: 0x201814, wallLight: 0x35281f, wallDark: 0x100b09, prop: 0x34281f, propLight: 0x523e2f, propDark: 0x140e0b, accent: 0x68401f },
+  lockdown: { wall: 0x1b1628, wallLight: 0x2e2740, wallDark: 0x0d0a15, prop: 0x2c2540, propLight: 0x463c5e, propDark: 0x100c1a, accent: 0x642638 },
+  shaft: { wall: 0x0e131c, wallLight: 0x1c2532, wallDark: 0x06080d, prop: 0x1a222e, propLight: 0x2d3949, propDark: 0x07090e, accent: 0x541f28 },
+};
+
 /** The one sign of a surface you can stick to: a turquoise rubber mat along the edge. Matte, no glow. */
 export const GRIP_MAT = { base: 0x2b9a8e, edge: 0x8fe3d5, dark: 0x14524f } as const;
 

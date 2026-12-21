@@ -157,7 +157,7 @@ export class Level1Laboratorium extends GameplayScene {
     const airlockHigh = doorArts.get('airlock-high');
     if (airlockLow && airlockHigh) airlockLow.onClosed = () => airlockHigh.cycle([AIRLOCK.left, AIRLOCK.right], AIRLOCK.top, AIRLOCK.bottom);
     this.frames = new ShaftFramesView(engine.textures, LEVEL1.sections, C.WORLD_WIDTH);
-    this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+    this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH, LEVEL1_BACKDROP);
     if (this.runtime.chase) {
       this.useChaseArt(new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
         if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);

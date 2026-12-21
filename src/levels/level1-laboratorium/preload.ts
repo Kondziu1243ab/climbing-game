@@ -7,6 +7,7 @@ import { hazardTextures } from './art/hazardTextures';
 import { materialTextures } from './art/materialTextures';
 import { platformTextures } from './art/platformTextures';
 import { lightTextures } from '../../art/lightTextures';
+import { roomTextures } from './art/roomTextures';
 import { scientistTextures } from './art/scientistTextures';
 import { sensorTextures } from './art/sensorTextures';
 import { shaftTextures } from './art/shaftTextures';
@@ -24,6 +25,7 @@ export const LEVEL1_TEXTURE_BAKES: readonly ((factory: TextureFactory) => unknow
   surfaceTextures,
   materialTextures,
   backdropTextures,
+  roomTextures,
   shaftTextures,
   frameTextures,
   lightTextures,

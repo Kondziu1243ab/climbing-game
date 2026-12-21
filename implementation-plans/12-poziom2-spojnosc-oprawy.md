@@ -85,8 +85,8 @@ Po każdym etapie: typecheck, testy, zrzuty kontrolne w ciemności i przy świet
 - [x] Kilka wariantów panelu i większe elementy co pewien czas (właz, kratka, rozdzielnia, łata), żeby szyb nie był jednym kaflem.
 
 ### Etap G — Wnętrza sekcji
-- [ ] Ściana w tle i przygaszone wyposażenie, jak we wraku: szafki i stoły (Kwarantanna), wielkie zbiorniki (Akwaria), filtry i manometry (Filtracja), maszyny i suwnica (Hala), rozdzielnie i szlabany (Węzeł), żebra i wentylatory (Szyb).
-- [ ] Okna naukowców osadzone w ścianie, nie zawieszone w wodzie.
+- [x] Ściana w tle i przygaszone wyposażenie, jak we wraku: szafki i stoły (Kwarantanna), wielkie zbiorniki (Akwaria), filtry i manometry (Filtracja), maszyny i suwnica (Hala), rozdzielnie i szlabany (Węzeł), żebra i wentylatory (Szyb).
+- [x] Okna naukowców osadzone w ścianie, nie zawieszone w wodzie.
 
 ### Etap H — Szkło, zbiorniki, membrany
 - [ ] Zbiorniki z wodą, dnem, roślinami i cieniami okazów; część pusta albo pęknięta.

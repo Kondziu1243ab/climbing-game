@@ -95,7 +95,7 @@ function bakeAssets(factory: TextureFactory): void {
 
 function backdrop(engine: Parameters<LevelStudio['backdrop']>[0], sectionIndex: number, width: number, height: number) {
   const section = LEVEL1.sections[sectionIndex] ?? LEVEL1.sections[0];
-  const view = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+  const view = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH, LEVEL1_BACKDROP);
   const scale = width / C.WORLD_WIDTH;
   const worldH = height / scale;
   const centre = (section.top + section.bottom) / 2;

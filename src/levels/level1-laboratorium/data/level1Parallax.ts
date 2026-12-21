@@ -79,8 +79,6 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'catwalk', x: 225, y: -380, w: 450 },
   { layer: 'mid', piece: 'catwalk', x: 225, y: -1150, w: 450 },
   { layer: 'mid', piece: 'centrifuge', x: 360, y: -760 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -900, h: 1720 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -1000, h: 1560 },
   { layer: 'near', piece: 'sign', x: 240, y: -1580, text: '3000 m · QUARANTINE' },
   { layer: 'near', piece: 'placard', x: 150, y: -1660, icon: 'bolt' },
 
@@ -97,8 +95,6 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'aquarium', x: 350, y: -4350, flip: true },
   { layer: 'mid', piece: 'centrifuge', x: 240, y: -3300 },
   { layer: 'mid', piece: 'catwalk', x: 225, y: -4000, w: 450 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -3300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -3300, h: 2900 },
   { layer: 'near', piece: 'sign', x: 120, y: -4650, text: '2850 m · AQUARIUM COLUMN' },
   { layer: 'near', piece: 'placard', x: 120, y: -3180, icon: 'warning' },
 
@@ -114,10 +110,6 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'gaugeTank', x: 120, y: -7050 },
   { layer: 'mid', piece: 'steam', x: 300, y: -5500 },
   { layer: 'mid', piece: 'steam', x: 140, y: -6650 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -6300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -6300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 150, y: -5900, h: 440, angle: 0.5 },
-  { layer: 'near', piece: 'pipe', x: 300, y: -6950, h: 420, angle: -0.45 },
   { layer: 'near', piece: 'porthole', x: 70, y: -5450 },
   { layer: 'near', piece: 'porthole', x: 380, y: -6550 },
   { layer: 'near', piece: 'sign', x: 300, y: -7600, text: '2350 m · FILTRATION' },
