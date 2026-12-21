@@ -40,10 +40,10 @@ Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
 ## 4. Etapy do zrobienia
 
 ### Etap A — Śliskie bloki (oprawa)
-- [ ] Maszynownia: czarny blok silnika, olej z tęczowym połyskiem, zacieki.
-- [ ] Ładownia: śliska gródź i burta jako kontener / blacha oblepiona szlamem.
-- [ ] Wspólny znak śliskości: mokry połysk z ukośnymi refleksami. W Otchłani zostaje obsydian.
-- [ ] Sprawdzić czytelność w ciemności: niebieskiego konturu już nie ma. Odbijanie bez zmian.
+- [x] Maszynownia: czarny blok silnika, olej z tęczowym połyskiem, zacieki.
+- [x] Ładownia: śliska gródź i burta jako kontener / blacha oblepiona szlamem.
+- [x] Wspólny znak śliskości: mokry połysk z ukośnymi refleksami. W Otchłani zostaje obsydian.
+- [x] Sprawdzić czytelność w ciemności: niebieskiego konturu już nie ma. Odbijanie bez zmian.
 
 ### Etap B — Więcej rzeczy się sypie (A1–A6)
 - [ ] **Pęknięcie kadłuba** zamiast scenki `moray-eye`: huk, rysa biegnie po ścianie, gasną lampy, pierwszy

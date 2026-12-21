@@ -9,6 +9,25 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-slick-blocks',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Śliskie bloki we wraku: silnik w oleju i ściany ładowni w szlamie',
+    startSection: 0,
+    startCheckpoint: 4,
+    startLabel: 'Zęzy wraku',
+    steps: [
+      'Idź w górę do maszynowni. Duży czarny blok to teraz silnik: głowice, rura, koło zamachowe i tęczowa plama oleju z zaciekami. Spróbuj się go chwycić: ma się nie dać.',
+      'Na rozwidleniu zejdź w dół do ładowni. Śliskie ściany to teraz blacha kontenera oblepiona szlamem, z mokrymi refleksami.',
+      'Zgaś i zapal światło (klawisz L) i obejrzyj oba miejsca w ciemności.',
+    ],
+    check: [
+      'Czy od razu widać, że tych powierzchni nie da się chwycić, zanim spróbujesz?',
+      'Czy w ciemności da się je odróżnić od przyczepnych blach?',
+    ],
+    report: 'Które miejsce wygląda nieczytelnie albo jak coś, czego można się złapać?',
+  },
+  {
     id: 'level2-wreck-collapse',
     kind: 'stage',
     added: '2026-12-20',
