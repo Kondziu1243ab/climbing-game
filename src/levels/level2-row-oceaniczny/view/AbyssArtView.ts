@@ -353,6 +353,9 @@ export class AbyssArtView {
   /** Cracking: the cracks glow and shake; fallen: pieces tumble along gravity and fade. */
   private shelfState(it: PlankItem, floor: PlankLike, w: number, h: number, sideways: boolean, stairs = false): void {
     const fallen = floor.state === 'fallen';
+    // A weak stretch of deck (plan 11 B) is as dim as the deck around it until it cracks.
+    const dim = floor.def.behindY !== undefined && floor.state === 'whole' ? ABYSS_ART.weakDeck : 0xffffff;
+    it.plank.tint = dim;
     it.plank.visible = !fallen;
     const cracking = floor.state === 'cracking';
     it.crack.alpha = cracking ? 0.4 + 0.6 * floor.progress : 0;

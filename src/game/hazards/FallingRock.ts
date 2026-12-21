@@ -1,6 +1,6 @@
 import { CycleTimeline, type CycleTiming } from './CycleTimeline';
 import { TRENCH_CONSTANTS as T } from './trenchConstants';
-import type { CircleShape, Collider, Vec2 } from '../../physics/types';
+import type { CapsuleShape, CircleShape, Collider, Vec2 } from '../../physics/types';
 
 export interface FallingRockDef {
   /** Where the piece hangs (top of its path); the warning shows here. */
@@ -16,7 +16,17 @@ export interface FallingRockDef {
   offset?: number;
   /** Falls only when a quake strikes near it (once per strike), not on its own cycle (plan 09). */
   onQuake?: boolean;
+  /**
+   * A ceiling plate (plan 11 B) this wide (px) instead of a small piece: it covers two or three
+   * lanes, so the map always leaves a free way past it.
+   */
+  w?: number;
+  /** Seconds of warning before it drops (default: the standard rock's). */
+  warn?: number;
 }
+
+/** Half the thickness of a falling plate (its hitbox). */
+export const PLATE_HALF_H = 9;
 
 /**
  * Falling rock or wreck scrap (`opis-przeciwnikow.md` §4): hangs hidden at the overhang, sheds
@@ -25,7 +35,8 @@ export interface FallingRockDef {
  */
 export class FallingRock {
   public readonly collider: Collider;
-  public readonly shape: CircleShape;
+  /** A circle (rock, scrap) or a flat capsule (plate). */
+  public readonly shape: CircleShape | CapsuleShape;
   public readonly timeline: CycleTimeline;
   public readonly fall: number;
   public readonly kind: 'rock' | 'scrap';
@@ -37,19 +48,28 @@ export class FallingRock {
     this.kind = def.kind ?? 'rock';
     const timing: CycleTiming = {
       rest: def.onQuake ? 0.01 : (def.rest ?? T.ROCK_TIMING.rest),
-      telegraph: T.ROCK_TIMING.telegraph,
+      telegraph: def.warn ?? T.ROCK_TIMING.telegraph,
       active: this.fall / T.ROCK_SPEED,
       recover: 0,
       offset: def.onQuake ? 0 : (def.offset ?? 0),
     };
     this.timeline = new CycleTimeline(timing, speedMultiplier);
-    this.shape = { kind: 'circle', x: def.x, y: def.y, r: T.ROCK_HURT_R };
+    const reach = Math.max(0, (def.w ?? 0) / 2 - PLATE_HALF_H);
+    this.shape = def.w
+      ? { kind: 'capsule', ax: def.x - reach, ay: def.y, bx: def.x + reach, by: def.y, r: PLATE_HALF_H }
+      : { kind: 'circle', x: def.x, y: def.y, r: T.ROCK_HURT_R };
     this.collider = { id, shape: this.shape, surface: 'HAZARD', enabled: false, tag: 'rock', knockback: { kind: 'sideways' } };
     this.sync();
   }
 
+  /** Centre of the piece. */
   public get position(): Vec2 {
-    return { x: this.shape.x, y: this.shape.y };
+    return { x: this.def.x, y: this.shape.kind === 'circle' ? this.shape.y : this.shape.ay };
+  }
+
+  /** Width of a plate (0 for a small piece). */
+  public get width(): number {
+    return this.def.w ?? 0;
   }
 
   /** Whether the piece is on its way down. */
@@ -95,7 +115,8 @@ export class FallingRock {
   private sync(): void {
     const active = this.timeline.phase === 'active';
     this.collider.enabled = active;
-    this.shape.x = this.def.x;
-    this.shape.y = active ? this.def.y + this.fall * this.timeline.progress : this.def.y;
+    const y = active ? this.def.y + this.fall * this.timeline.progress : this.def.y;
+    if (this.shape.kind === 'circle') this.shape.y = y;
+    else this.shape.ay = this.shape.by = y;
   }
 }

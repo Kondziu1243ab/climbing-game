@@ -16,6 +16,11 @@ export interface BubbleJetDef {
   pulse?: boolean | CycleTiming;
   /** Start offset of a pulsed jet (s). */
   offset?: number;
+  /**
+   * A pipe of the collapsing wreck (plan 11 B): quiet until a quake strikes near it, then it bursts
+   * and keeps blowing (pulsed, so there is always a gap to cross in).
+   */
+  quake?: boolean;
 }
 
 /**
@@ -26,6 +31,8 @@ export interface BubbleJetDef {
 export class BubbleJet {
   public readonly zone: JetForceZone;
   public readonly timeline: CycleTimeline | null;
+  /** A quake pipe that has burst. */
+  private burstOpen = false;
 
   constructor(id: string, public readonly def: BubbleJetDef, speedMultiplier = 1) {
     const axis = def.axis ?? { x: 0, y: -1 };
@@ -54,17 +61,33 @@ export class BubbleJet {
     return this.timeline !== null;
   }
 
+  /** Still an intact pipe: nothing to see but the pipe, nothing pushes. */
+  public get intact(): boolean {
+    return !!this.def.quake && !this.burstOpen;
+  }
+
+  /** A quake strikes near a pipe: it bursts (true on the step it does). */
+  public burst(): boolean {
+    if (!this.intact) return false;
+    this.burstOpen = true;
+    this.timeline?.reset();
+    this.sync();
+    return true;
+  }
+
   public update(dt: number): void {
+    if (this.intact) return;
     this.timeline?.update(dt);
     this.sync();
   }
 
   public reset(): void {
+    this.burstOpen = false;
     this.timeline?.reset();
     this.sync();
   }
 
   private sync(): void {
-    this.zone.enabled = this.timeline ? this.timeline.phase === 'active' : true;
+    this.zone.enabled = !this.intact && (this.timeline ? this.timeline.phase === 'active' : true);
   }
 }

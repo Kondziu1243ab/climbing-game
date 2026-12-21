@@ -168,6 +168,8 @@ export class HazardsGreyboxView {
   private drawStatic(): void {
     let g = this.staticG.jets;
     for (const jet of this.runtime.jets) {
+      // A wreck pipe is drawn live: nothing shows its stream until it has burst.
+      if (jet.def.quake) continue;
       const { origin, axis, halfWidth, length } = jet.zone;
       const px = -axis.y;
       const py = axis.x;
@@ -292,6 +294,16 @@ export class HazardsGreyboxView {
     const t = this.elapsed;
     const phase = jet.timeline?.phase ?? 'active';
 
+    if (jet.def.quake) {
+      // The pipe: a stub out of the wall, capped while whole, torn open once burst.
+      const back = { x: origin.x - axis.x * 24, y: origin.y - axis.y * 24 };
+      g.moveTo(back.x, back.y).lineTo(origin.x, origin.y).stroke({ width: 18, color: STEEL_DARK });
+      g.moveTo(back.x, back.y).lineTo(origin.x, origin.y).stroke({ width: 2, color: 0x7dd3fc });
+      if (jet.intact) {
+        g.moveTo(origin.x - px * 12, origin.y - py * 12).lineTo(origin.x + px * 12, origin.y + py * 12).stroke({ width: 5, color: 0x94a3b8 });
+        return;
+      }
+    }
     if (enabled) {
       // Steady stream: two sizes of bubbles accelerating along the axis.
       const count = Math.round(length / 22);

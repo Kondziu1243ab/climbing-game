@@ -45,6 +45,12 @@ export interface WreckSurfaceTextures {
   chair: Texture;
   /** Pieces of the ship that fall when it shakes (centred, ~36 across: the hurt circle is r 15). */
   debris: Texture[];
+  /** A fallen ceiling plate (plan 11 B), drawn `PLATE_W` wide and stretched to the piece. */
+  plate: Texture;
+  /** The crack along a ceiling before a plate drops (white, tinted by the view). */
+  ceilingCrack: Texture;
+  /** A torn pipe stub pointing +X from its mouth at (0, 0). */
+  pipe: Texture;
 }
 
 function plating(): Graphics {
@@ -406,6 +412,44 @@ function engine(): Graphics {
   return g;
 }
 
+export const PLATE_W = 150;
+
+/** A rusted deck plate torn off the ceiling: riveted, bent at one corner, a broken stiffener below. */
+function plate(): Graphics {
+  const g = new Graphics();
+  const h = PLATE_W / 2;
+  g.poly([-h, -8, h - 14, -10, h, -5, h - 4, 8, -h + 8, 10, -h - 1, 3]).fill({ color: C.rust }).stroke({ width: 1.5, color: C.seam });
+  g.rect(-h + 2, -7, PLATE_W - 18, 3).fill({ color: C.rustLight, alpha: 0.7 });
+  g.rect(-h + 8, 3, PLATE_W - 24, 5).fill({ color: C.ironLight });
+  for (let x = -h + 8; x < h - 6; x += 17) g.circle(x, -1.5, 2).fill({ color: C.seam }).circle(x - 0.6, -2.1, 0.9).fill({ color: C.rustLight });
+  g.moveTo(-18, -9).lineTo(-8, -1).lineTo(-14, 9).stroke({ width: 1.5, color: C.seam });
+  g.moveTo(34, -10).lineTo(30, -2).lineTo(39, 4).stroke({ width: 1.2, color: C.seam });
+  return g;
+}
+
+/** A jagged crack, 128 px wide (the view stretches it over the plate). */
+function ceilingCrack(): Graphics {
+  const g = new Graphics();
+  g.moveTo(-64, 0);
+  for (let i = 1; i <= 12; i++) g.lineTo(-64 + (i * 128) / 12, i % 2 ? 4 : -3);
+  g.stroke({ width: 2.5, color: 0xffffff });
+  for (const [x, y] of [[-32, 4], [10, -3], [42, 4]] as const) g.moveTo(x, y).lineTo(x + 6, y + (y > 0 ? 5 : -5));
+  g.stroke({ width: 1.2, color: 0xffffff });
+  return g;
+}
+
+/** A burst pipe: flange against the wall, the mouth torn open at (0, 0). */
+function pipe(): Graphics {
+  const g = new Graphics();
+  g.rect(-30, -13, 6, 26).fill({ color: C.ironLight });
+  g.rect(-25, -9, 23, 18).fill({ color: C.iron }).stroke({ width: 1.2, color: C.seam });
+  g.rect(-25, -7, 23, 3).fill({ color: C.ironLight });
+  g.rect(-13, -11, 4, 22).fill({ color: C.rust });
+  g.poly([-2, -10, 4, -12, 1, -5, 6, -2, 0, 2, 5, 8, -2, 10]).fill({ color: C.ironLight });
+  g.ellipse(-1, 0, 2.5, 7).fill({ color: C.seam });
+  return g;
+}
+
 export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextures {
   const t = factory.atlas('wreck-surfaces', [
     { key: 'wreck/engine', build: engine, frame: new Rectangle(0, 0, ENGINE_FRAME.w, ENGINE_FRAME.h) },
@@ -426,6 +470,9 @@ export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextu
     { key: 'wreck/debris-planks', build: debrisPlanks, frame: new Rectangle(-20, -11, 40, 20) },
     { key: 'wreck/debris-vent', build: debrisVent, frame: new Rectangle(-13, -18, 28, 37) },
     { key: 'wreck/debris-lamp', build: debrisLamp, frame: new Rectangle(-13, -17, 26, 27) },
+    { key: 'wreck/plate', build: plate, frame: new Rectangle(-77, -12, 154, 24) },
+    { key: 'wreck/ceiling-crack', build: ceilingCrack, frame: new Rectangle(-66, -10, 132, 20) },
+    { key: 'wreck/pipe', build: pipe, frame: new Rectangle(-31, -14, 39, 28) },
   ]);
   const get = (k: string) => t.get(`wreck/${k}`)!;
   return {
@@ -447,5 +494,8 @@ export function wreckSurfaceTextures(factory: TextureFactory): WreckSurfaceTextu
     cargo: get('cargo'),
     chair: get('chair'),
     debris: ['girder', 'porthole', 'planks', 'vent', 'lamp'].map((k) => get(`debris-${k}`)),
+    plate: get('plate'),
+    ceilingCrack: get('ceiling-crack'),
+    pipe: get('pipe'),
   };
 }

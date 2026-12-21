@@ -207,7 +207,7 @@ export interface LevelDef {
   isopods?: IsopodDef[];
   /** Level 2, the wreck (plan 09): floors that crack under the hero or in a quake. */
   crumbles?: CrumbleFloorDef[];
-  /** Level 2, the wreck: rhythm of the moray's strikes (started and stopped by the script). */
+  /** Level 2, the wreck: rhythm of the wreck's quakes (started and stopped by the script). */
   quake?: QuakeDef;
   /** Level 2, the finale of the wreck: the mast that leans, holds and topples the wreck. */
   mast?: FallingMastDef;

@@ -24,6 +24,7 @@ import { AbyssGreyboxView } from '../../render/world/AbyssGreyboxView';
 import { DecalsView } from '../../render/world/DecalsView';
 import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
+import { HullCrackView } from './view/HullCrackView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { TrenchDoorArt } from './view/TrenchDoorArt';
 import { TrenchSurfacesView } from './view/TrenchSurfacesView';
@@ -69,8 +70,8 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
  * Rebuilt after plans 08 and 09 (`implementation-plans/09-poziom2-otchlan-wrak-murena.md`): section 1
  * the Abyss (open black water, living platforms: giant jellyfish, sinking containers, the living
  * ladder) and section 2 the wreck of the ABYSS convoy, deck by deck — the three-way junction (the
- * lower hold's wheel opens the bulkhead door, the captain's cabin hides a secret), then the moray's
- * strikes (quakes) through the crew decks up to the main deck, where the mast leans and the wreck topples
+ * lower hold's wheel opens the bulkhead door, the captain's cabin hides a secret), then the hull
+ * tears and the quakes run through the crew decks up to the main deck, where the mast leans and the wreck topples
  * while the probe of the depths carries the hero away to the reef. Section 3 (the
  * moray) comes later. Darkness works in both graphics modes (key `L` toggles it).
  */
@@ -91,6 +92,8 @@ export class Level2Trench extends GameplayScene {
   private readonly decalsArt: DecalsView;
   private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
+  /** The hull tearing open at the start of the escape (plan 11 B). */
+  private readonly crack: HullCrackView;
   private readonly rotatePrompt = new RotatePhonePrompt();
   /** The art look of the backdrop (plan 10): water, silhouettes, snow and the far lights. */
   private readonly backdrop: TrenchBackdropView;
@@ -142,6 +145,7 @@ export class Level2Trench extends GameplayScene {
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
+    this.crack = new HullCrackView(engine.textures);
     this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
     this.rescue = new RescueView(this.runtime, engine.textures, this.worldClock, this.vfx);
     this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
@@ -177,7 +181,7 @@ export class Level2Trench extends GameplayScene {
     this.views.register('surfaces', 'greybox', this.decals.container);
     this.views.register('surfaces', 'art', this.decalsArt.container);
     this.worldDark.addChild(this.darkness.container);
-    this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.rescue.container);
+    this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
     super.onEnter(ctx);
     if (this.startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(this.startCheckpoint, this.level.checkpoints.length - 1));
@@ -197,6 +201,7 @@ export class Level2Trench extends GameplayScene {
     this.creaturesArt.destroy();
     this.flashMemory.destroy();
     this.moray.destroy();
+    this.crack.destroy();
     this.rescue.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
@@ -306,6 +311,10 @@ export class Level2Trench extends GameplayScene {
           this.showTip(t(key), action.target, null);
         }
         break;
+      case 'hullCrack':
+        if (instant) this.crack.show(action.from, action.to);
+        else this.crack.play(action.from, action.to, action.duration);
+        break;
       case 'moray':
         if (!instant) this.moray.play(action.look, action.at0, action.at1, action.duration);
         break;
@@ -347,6 +356,11 @@ export class Level2Trench extends GameplayScene {
       case 'crumbleCracked':
         audio.playSfx('glass_tap' as SoundId);
         break;
+      case 'pipeBurst':
+        audio.playSfx('lock_hiss');
+        audio.playSfx('jet_burst');
+        this.shake(3);
+        break;
       case 'crumbleFell':
         audio.playSfx('glass_bump' as SoundId);
         this.shake(2);
@@ -384,6 +398,7 @@ export class Level2Trench extends GameplayScene {
     this.wreckArt.reset();
     this.creaturesArt.reset();
     this.moray.clear();
+    this.crack.clear();
     this.rescue.reset();
   }
 
@@ -452,6 +467,7 @@ export class Level2Trench extends GameplayScene {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, prefersReducedMotion());
     }
     this.moray.update(dt);
+    this.crack.update(dt, band);
     this.rescue.update(dt, band, prefersReducedMotion());
     // The river (plan 10): gravity sideways on a portrait screen — ask to turn the phone.
     // ...and after it (the exit has played, the view is upright again) a wide screen is asked to go back.
@@ -475,8 +491,8 @@ export class Level2Trench extends GameplayScene {
     const player = this.runtime.player.body.position;
     const near = (y: number) => Math.abs(y - player.y) < 700;
     trench.rocks.forEach((rock, i) => {
-      if (rock.warning && !this.rockWarn[i] && near(rock.shape.y)) audio.playSfx('net_warning' as SoundId);
-      if (rock.falling && !this.rockFall[i] && near(rock.shape.y)) audio.playSfx('glass_bump' as SoundId);
+      if (rock.warning && !this.rockWarn[i] && near(rock.position.y)) audio.playSfx('net_warning' as SoundId);
+      if (rock.falling && !this.rockFall[i] && near(rock.position.y)) audio.playSfx('glass_bump' as SoundId);
       this.rockWarn[i] = rock.warning;
       this.rockFall[i] = rock.falling;
     });

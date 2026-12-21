@@ -1,7 +1,6 @@
 # Plan 11 — Poziom 2: ucieczka z rozpadającego się wraku
 
-Stan na 2026-12-21, wersja po przeglądzie. **Gotowe jest tylko ukryte zawalanie (§3) i oprawa szczątków;
-reszta czeka na sygnał gracza.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
+Stan na 2026-12-21, wersja po przeglądzie. **Gotowe: ukryte zawalanie (§3), oprawa szczątków i etapy A i B; etapy C–E w toku.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
 ucieczka i etap z obróconym ekranem, w którym unikamy spadających fragmentów statku.
 
 ## 1. Decyzje gracza
@@ -46,15 +45,15 @@ Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
 - [x] Sprawdzić czytelność w ciemności: niebieskiego konturu już nie ma. Odbijanie bez zmian.
 
 ### Etap B — Więcej rzeczy się sypie (A1–A6)
-- [ ] **Pęknięcie kadłuba** zamiast scenki `moray-eye`: huk, rysa biegnie po ścianie, gasną lampy, pierwszy
+- [x] **Pęknięcie kadłuba** zamiast scenki `moray-eye`: huk, rysa biegnie po ścianie, gasną lampy, pierwszy
       wstrząs. Poprawić komentarze i playtesty, które mówią o uderzeniach mureny.
-- [ ] **Płyty sufitu:** szersze niż złom (2–3 tory), dłuższe ostrzeżenie, zawsze zostaje wolny tor.
-- [ ] **Pęknięte rury:** `BubbleJet` już umie dmuchać w bok i nie rani. Nowe jest włączanie dyszy wstrząsem.
-- [ ] **Podłogi zapadające się za plecami:** nowa logika. `goneAbove` działa dziś tylko przy restarcie;
+- [x] **Płyty sufitu:** szersze niż złom (2–3 tory), dłuższe ostrzeżenie, zawsze zostaje wolny tor.
+- [x] **Pęknięte rury:** `BubbleJet` już umie dmuchać w bok i nie rani. Nowe jest włączanie dyszy wstrząsem.
+- [x] **Podłogi zapadające się za plecami:** nowa logika. `goneAbove` działa dziś tylko przy restarcie;
       potrzebne jest pęknięcie, gdy gracz minie daną wysokość.
       Zasada: nic nie znika pod graczem ani na jedynej drodze w górę, a spadek kończy się na
       całym pokładzie albo powrotem na ostatni chwyt. Nigdy w miejscu bez wyjścia.
-- [ ] Oprawa: rosnące rysy, pył, odłamki.
+- [x] Oprawa: rosnące rysy, pył, odłamki.
 - Wycięte: szafy i grodzie zasłaniające drogę. Przy ukrytym czasie byłyby niesprawiedliwe.
 
 ### Etap C — Etap bokiem, najpierw w Basic

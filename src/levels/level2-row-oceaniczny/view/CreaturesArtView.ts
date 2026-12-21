@@ -6,7 +6,7 @@ import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { abyssTextures, type AbyssTextures } from '../art/abyssTextures';
 import { trenchBackdropTextures } from '../art/backdropTextures';
 import { ABYSS_ART, LIGHT_CODE } from '../art/trenchPalette';
-import { wreckSurfaceTextures } from '../art/wreckSurfaceTextures';
+import { PLATE_W, wreckSurfaceTextures } from '../art/wreckSurfaceTextures';
 
 const ADD = 'add' as BLEND_MODES;
 const STRANDS = 5;
@@ -29,6 +29,8 @@ interface AnglerItem {
 }
 interface RockItem {
   rock: Sprite;
+  /** Plates only: the crack opening along the ceiling while it warns. */
+  crack: Sprite | null;
   dashes: Sprite[];
   tri: Sprite;
   dust: Sprite[];
@@ -58,8 +60,11 @@ export class CreaturesArtView {
     const trench = runtime.trench;
     for (const _ of trench?.jellyfish ?? []) this.jellies.push(this.makeJelly());
     for (const _ of trench?.anglers ?? []) this.anglers.push(this.makeAngler());
-    const debris = wreckSurfaceTextures(textures).debris;
-    (trench?.rocks ?? []).forEach((r, i) => this.rocks.push(this.makeRock(r.kind === 'scrap' ? debris[i % debris.length] : null)));
+    const wreck = wreckSurfaceTextures(textures);
+    (trench?.rocks ?? []).forEach((r, i) => {
+      if (r.width) this.rocks.push(this.makeRock(wreck.plate, { texture: wreck.ceilingCrack, width: r.width }));
+      else this.rocks.push(this.makeRock(r.kind === 'scrap' ? wreck.debris[i % wreck.debris.length] : null));
+    });
   }
 
   private tinted(texture: Texture, tint: number, blend = false): Sprite {
@@ -104,17 +109,20 @@ export class CreaturesArtView {
   }
 
   /** `debris`: a piece of the ship (wreck scrap), else a rock of the Abyss. */
-  private makeRock(debris: Texture | null): RockItem {
+  private makeRock(debris: Texture | null, plate?: { texture: Texture; width: number }): RockItem {
     const rock = this.tinted(debris ?? this.tex.rock, 0xffffff);
-    if (debris) rock.scale.set(1.15);
+    if (plate) rock.scale.set(plate.width / PLATE_W, 1);
+    else if (debris) rock.scale.set(1.15);
+    const crack = plate ? this.tinted(plate.texture, LIGHT_CODE.alarm) : null;
     const dashes = Array.from({ length: DASHES * 3 }, () => this.tinted(Texture.WHITE, LIGHT_CODE.alarm));
     dashes.forEach((d) => d.setSize(2.5, 7));
     const tri = this.tinted(this.soft, LIGHT_CODE.alarm, true);
     tri.scale.set(0.5);
-    const dust = Array.from({ length: 5 }, () => this.tinted(this.soft, ABYSS_ART.plank, true));
+    const dust = Array.from({ length: plate ? 10 : 5 }, () => this.tinted(this.soft, ABYSS_ART.plank, true));
     dust.forEach((d) => d.scale.set(0.06));
     this.container.addChild(rock, ...dashes, tri, ...dust);
-    return { rock, dashes, tri, dust };
+    if (crack) this.container.addChild(crack);
+    return { rock, crack, dashes, tri, dust };
   }
 
   public reset(): void {
@@ -195,6 +203,7 @@ export class CreaturesArtView {
     const visible = inBand(band, lane.top - 30, lane.bottom + 30);
     it.rock.visible = false;
     it.tri.visible = false;
+    if (it.crack) it.crack.visible = false;
     it.dashes.forEach((d) => (d.visible = false));
     it.dust.forEach((d) => (d.visible = false));
     if (!visible) return;
@@ -202,9 +211,19 @@ export class CreaturesArtView {
     if (r.warning) {
       const p = r.timeline.progress;
       const span = lane.bottom - (lane.top + 14);
+      const half = r.width / 2;
+      if (it.crack) {
+        it.crack.visible = true;
+        it.crack.position.set(x, lane.top);
+        it.crack.scale.set((r.width / 128) * (0.25 + 0.75 * p), 1);
+        it.crack.alpha = 0.6 + 0.4 * Math.sin(this.elapsed * 22);
+      }
       it.dashes.forEach((d, k) => {
         d.visible = k % 2 === 0;
-        d.position.set(x, lane.top + 14 + ((k + 0.5) / it.dashes.length) * span);
+          // A plate's lanes run along its two edges (the visible dashes alternate sides).
+        const side = r.width ? (k % 4 === 0 ? -half : half) : 0;
+        const along = r.width ? (Math.floor(k / 4) + 0.5) / (it.dashes.length / 4) : (k + 0.5) / it.dashes.length;
+        d.position.set(x + side, lane.top + 14 + along * span);
         d.alpha = 0.35 + 0.4 * p;
       });
       it.tri.visible = true;
@@ -212,17 +231,19 @@ export class CreaturesArtView {
       it.tri.alpha = 0.55 + 0.45 * Math.sin(this.elapsed * 22);
       it.dust.forEach((d, k) => {
         d.visible = true;
-        d.position.set(x + Math.sin(k * 7.3 + this.elapsed * 4) * 12, lane.top + 14 + ((this.elapsed * 60 + k * 23) % 70));
+        d.position.set(x + Math.sin(k * 7.3 + this.elapsed * 4) * (half || 12), lane.top + 14 + ((this.elapsed * 60 + k * 23) % 70));
         d.alpha = 0.7;
       });
     } else if (r.falling) {
       it.rock.visible = true;
-      it.rock.position.set(r.shape.x, r.shape.y);
-      it.rock.rotation = this.elapsed * 1.4;
+      const at = r.position;
+      it.rock.position.set(at.x, at.y);
+      // A plate only rocks on its way down; small pieces tumble.
+      it.rock.rotation = r.width ? Math.sin(this.elapsed * 3 + x) * 0.06 : this.elapsed * 1.4;
       // A trail of rust flakes and silt shaken loose behind it.
       it.dust.forEach((d, k) => {
         d.visible = true;
-        d.position.set(r.shape.x + Math.sin(k * 5.1 + this.elapsed * 6) * 6, r.shape.y - 14 - k * 9);
+        d.position.set(at.x + Math.sin(k * 5.1 + this.elapsed * 6) * (r.width / 2 || 6), at.y - 14 - k * 9);
         d.alpha = 0.6 * (1 - k / it.dust.length);
       });
     }

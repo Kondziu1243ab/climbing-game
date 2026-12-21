@@ -42,7 +42,7 @@ const hash = (n: number): number => {
 /**
  * Greybox views of the Level 2 moving parts added in plan 09: the Abyss's living platforms (giant
  * jellyfish, sinking containers, the living ladder, lanternfish schools) and the wreck's collapse
- * (cracking floors, the falling mast, dust shaken off the ceilings while the moray strikes). Drawn
+ * (cracking floors, the falling mast, dust shaken off the ceilings while the wreck quakes). Drawn
  * above the darkness: what moves, carries or hurts must always be readable.
  */
 export class AbyssGreyboxView {

@@ -9,6 +9,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-wreck-falling-apart',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Więcej się sypie: pęknięcie kadłuba, płyty z sufitu, pękające rury, podłogi za plecami',
+    startSection: 0,
+    startCheckpoint: 6,
+    startLabel: 'Pokład załogi',
+    steps: [
+      'Idź w górę. Zamiast oka mureny zobaczysz, jak po prawej ścianie biegnie rozdarcie w kadłubie, gasną lampy i przychodzi pierwszy wstrząs.',
+      'Obserwuj sufity: szeroka płyta najpierw rysuje pęknięcie i dwa przerywane tory (ostrzeżenie), potem spada. Zawsze da się ją ominąć z boku.',
+      'Ze ścian po wstrząsach pękają rury i dmuchają w poprzek bąblami, z przerwami. Przeleć w czasie przerwy albo daj się znieść.',
+      'Po przejściu przez kolejne pokłady obejrzyj się: kawałek podłogi za Tobą pęka i spada. Raz celowo spadnij w dół przez tę dziurę i wróć na górę.',
+      'Zgiń raz na klatce schodowej i sprawdź restart: podłogi pod Tobą mają już nie istnieć, a te wyżej są całe.',
+    ],
+    check: [
+      'Czy płyty, rury i pękające podłogi widać w ciemności na tyle wcześnie, żeby zareagować?',
+      'Czy po spadnięciu przez zawaloną podłogę zawsze da się wrócić na górę?',
+      'Czy rzeczy naraz nie jest za dużo (na telefonie nic nie przycina)?',
+    ],
+    report: 'Co było niesprawiedliwe albo niezauważalne? Gdzie czegoś jest za dużo, a gdzie za spokojnie?',
+  },
+  {
     id: 'level2-slick-blocks',
     kind: 'stage',
     added: '2026-12-21',
@@ -325,7 +347,7 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
       'Zacznij od początku. Pod Tobą zatrzaśnie się zawór stacji i zrobi się naprawdę ciemno.',
       'Otchłań: kontenery i wielkie meduzy, potem ławica ryb z lampkami, wysoki komin skalny, podwodna rzeka (świat kładzie się na bok) i świecąca „żywa drabina”.',
       'Wrak: od zęz w górę, przez maszynownię, do rozwidlenia z trzema drogami. Drzwi po lewej są zamknięte — trzeba je otworzyć kołem na dole ładowni (dziura po prawej).',
-      'Za drzwiami pojawi się murena i zacznie walić w kadłub. Uciekaj w górę przez mesę, klatkę schodową, korytarz z grodziami, kajuty i mostek aż na pokład.',
+      'Za drzwiami pęknie kadłub i statek zacznie się rozpadać. Uciekaj w górę przez mesę, klatkę schodową, korytarz z grodziami, kajuty i mostek aż na pokład.',
       'Na pokładzie jedyna droga to maszt. Klawisz L wyłącza i włącza ciemność (do porównania).',
     ],
     check: [

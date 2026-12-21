@@ -1,3 +1,4 @@
+import type { BubbleJetDef } from '../../../game/hazards/BubbleJet';
 import type {
   AnglerDef,
   CheckpointDef,
@@ -133,6 +134,7 @@ const doors: DoorDef[] = [];
 const shrimps: ShrimpDef[] = [];
 const lights: LightDef[] = [];
 const rocks: FallingRockDef[] = [];
+const jets: BubbleJetDef[] = [];
 const isopods: IsopodDef[] = [];
 const jellyfish: JellyfishDef[] = [];
 const anglers: AnglerDef[] = [];
@@ -158,10 +160,35 @@ function hull(top: number, bottom: number): void {
  * A deck between two rooms: a slab whose bottom face is `bottom`, with openings (`[x, w]` pairs).
  * `door` closes the first opening (a valve opens it).
  */
-function deck(bottom: number, openings: [number, number][], door?: { id: string; style?: DoorDef['style'] }): void {
+/**
+ * A ceiling plate shaken loose (plan 11 B): wide, with a longer warning; it covers part of the room
+ * and always leaves a way past. `y` is the ceiling it hangs from.
+ */
+const plate = (x: number, y: number, w: number, fall: number): void =>
+  void rocks.push({ x, y: y + 10, w, fall, warn: 1.4, kind: 'scrap', onQuake: true });
+/** A pipe out of a wall that a quake bursts (plan 11 B): it blows across the room in pulses. */
+const pipe = (y: number, side: 'left' | 'right', length: number): void =>
+  void jets.push({
+    origin: { x: side === 'left' ? HULL_L : HULL_R, y },
+    axis: { x: side === 'left' ? 1 : -1, y: 0 },
+    length,
+    halfWidth: 34,
+    strength: 900,
+    centering: 3,
+    pulse: { rest: 1.6, telegraph: 0.8, active: 1.4, recover: 0 },
+    quake: true,
+  });
+
+/** How far above a weak floor the hero must climb before it gives way behind them. */
+export const BEHIND_MARGIN = 220;
+
+/** `weak` ([x, width]): a stretch of the deck that falls once the hero has left it behind (plan 11 B). */
+function deck(bottom: number, openings: [number, number][], door?: { id: string; style?: DoorDef['style'] }, weak?: [number, number]): void {
   const y = bottom - DECK;
   let x = HULL_L;
-  for (const [ox, ow] of [...openings].sort((a, b) => a[0] - b[0])) {
+  const gaps = weak ? [...openings, weak] : openings;
+  if (weak) crumbles.push({ id: `weak-deck-${bottom}`, shape: rect(weak[0], y, weak[1], DECK), behindY: y - BEHIND_MARGIN });
+  for (const [ox, ow] of [...gaps].sort((a, b) => a[0] - b[0])) {
     if (ox > x) solids.push(S(x, y, ox - x, DECK));
     x = ox + ow;
   }
@@ -499,11 +526,13 @@ export const AQUARIUM: Vec2 = { x: 205, y: -6455 };
 }
 
 // --- A1: crew corridor (CREW_FLOOR → DECK_MESS) -------------------------------------------------
-// A row of portholes in the right wall: the moray's eye passes by outside, and it strikes.
+// The wreck starts to give: the hull tears open along a row of portholes, then the first strike.
 
-export const PORTHOLE_ROW: Vec2[] = [-6650, -6800, -6950, -7120].map((y) => ({ x: HULL_R - 6, y }));
-/** Climbing above this plays the moray cutscene (just past the bulkhead door). */
-export const MORAY_EYE_Y = CREW_FLOOR - 80;
+const PORTHOLE_ROW: Vec2[] = [-6650, -6800, -6950, -7120].map((y) => ({ x: HULL_R - 6, y }));
+/** Climbing above this cracks the hull and starts the escape (just past the bulkhead door). */
+export const HULL_CRACK_Y = CREW_FLOOR - 80;
+/** The tear up the right wall, past the portholes. */
+export const HULL_CRACK = { from: { x: HULL_R - 22, y: CREW_FLOOR - 90 }, to: { x: HULL_R - 64, y: DECK_MESS + 60 } } as const;
 /**
  * The wreck's hidden collapse clock (plan 11): seconds (Normal) each stretch gets before its decks
  * cave in — from the first strike to the stairwell, from the stairwell to the bridge, from the bridge
@@ -517,8 +546,9 @@ export const COLLAPSE_S = { crew: 75, stairs: 160, bridge: 60 } as const;
   ledgeL(-6900, 100);
   beam(250, -7080, 100);
   ledgeR(-7200, 80);
-  rocks.push({ x: 150, y: DECK_MESS + 10, fall: 300, kind: 'scrap', onQuake: true });
-  deck(DECK_MESS, [[300, 90]]);
+  plate(180, DECK_MESS, 150, 300);
+  pipe(-6990, 'left', 230);
+  deck(DECK_MESS, [[300, 90]], undefined, [200, 100]);
   label('decal_deckACrew', 225, CREW_FLOOR - 40, 11);
   lamp(345, DECK_MESS + 14);
   shrimps.push({ x: 160, y: -6800 });
@@ -532,9 +562,10 @@ export const COLLAPSE_S = { crew: 75, stairs: 160, bridge: 60 } as const;
   platforms.push({ id: 'table-2', kind: 'lift', quake: true, from: { x: 70, y: -7660 }, to: { x: 190, y: -7690 }, w: 100, h: 14, travel: 0.9 });
   ledgeR(-7700, 80);
   ledgeL(-7840, 90);
-  rocks.push({ x: 320, y: DECK_STAIRS + 10, fall: 390, kind: 'scrap', onQuake: true });
+  plate(250, DECK_STAIRS, 150, 390);
+  pipe(-7590, 'right', 220);
   rocks.push({ x: 110, y: DECK_STAIRS + 10, fall: 200, kind: 'scrap', onQuake: true });
-  deck(DECK_STAIRS, [[60, 90]]);
+  deck(DECK_STAIRS, [[60, 90]], undefined, [244, 56]);
   label('decal_mess', 225, MESS_FLOOR - 40);
   lamp(105, DECK_STAIRS + 14, true);
   shrimps.push({ x: 300, y: -7580 });
@@ -557,7 +588,7 @@ const PARTITION_X = 300;
   solids.push(S(330, -8000, 80, 14), S(330, -8250, 80, 14), S(330, -8480, 80, 14));
   label('decal_cabin7', 370, -8060, 10);
   rocks.push({ x: 240, y: DECK_CORRIDOR + 10, fall: 180, kind: 'scrap', onQuake: true });
-  deck(DECK_CORRIDOR, [[120, 90], [330, 80]]);
+  deck(DECK_CORRIDOR, [[120, 90], [330, 80]], undefined, [230, 80]);
   label('decal_stairwell', 160, STAIRS_FLOOR - 40, 11);
   lamp(165, DECK_CORRIDOR + 14);
   shrimps.push({ x: 370, y: -8360 });
@@ -592,6 +623,7 @@ const SIDE_X = 290;
   // The side column.
   for (const y of [-8930, -9130, -9330, -9530]) solids.push(S(HULL_R - 40, y, 40, 14));
   isopods.push({ a: { x: HULL_R - T.ISOPOD_R, y: -9050 }, b: { x: HULL_R - T.ISOPOD_R, y: -9450 }, phase: 0.2, up: { x: -1, y: 0 } });
+  plate(140, DECK_CABINS, 130, 320);
   deck(DECK_CABINS, [[60, 140]]);
   label('decal_bulkheadCorridor', 160, CORRIDOR_FLOOR - 40, 11);
   lamp(130, DECK_CABINS + 14, true);
@@ -621,10 +653,11 @@ export const TILTED: CapsuleShape[] = [
   // Cracking planks: shortcuts across two gaps (they come back after a while).
   crumbles.push({ id: 'plank-1', shape: rect(330, -10120, 70, 12), quake: true, backS: 6 });
   crumbles.push({ id: 'plank-2', shape: rect(50, -10650, 70, 12), quake: true, backS: 6 });
-  rocks.push({ x: 200, y: DECK_BRIDGE_FLOOR + 10, fall: 160, kind: 'scrap', onQuake: true });
+  plate(220, DECK_BRIDGE_FLOOR, 130, 160);
+  pipe(-10500, 'right', 230);
   rocks.push({ x: 300, y: -10500, fall: 180, kind: 'scrap', onQuake: true });
   beam(245, -5680 + K, 80);
-  deck(DECK_BRIDGE_FLOOR, [[60, 90]]);
+  deck(DECK_BRIDGE_FLOOR, [[60, 90]], undefined, [290, 90]);
   label('decal_officerCabins', 225, CABINS_FLOOR - 40, 11);
   lamp(HULL_R - 10, -10900, true);
   shrimps.push({ x: 200, y: -4610 + K }, { x: 110, y: -5560 + K });
@@ -776,6 +809,7 @@ export const LEVEL2_MAP: LevelDef = {
   jellyfish,
   anglers,
   rocks,
+  jets,
   isopods,
   hooks,
   valves,

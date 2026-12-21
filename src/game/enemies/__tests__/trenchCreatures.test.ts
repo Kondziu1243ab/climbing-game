@@ -128,8 +128,8 @@ describe('FallingRock', () => {
       seen.add(r.timeline.phase);
       if (r.warning && r.collider.enabled) hurtWhileWarning = true;
       if (r.falling) {
-        maxY = Math.max(maxY, r.shape.y);
-        expect(r.shape.x).toBe(200);
+        maxY = Math.max(maxY, r.position.y);
+        expect(r.position.x).toBe(200);
       }
     });
     expect(hurtWhileWarning).toBe(false);

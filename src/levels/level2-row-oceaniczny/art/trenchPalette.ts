@@ -114,6 +114,8 @@ export const ABYSS_ART = {
   plank: 0x6b5a48,
   plankDark: 0x2e2620,
   plankCrack: 0xff6b35,
+  /** Tint of a weak deck piece before it cracks: as dim as the deck beside it. */
+  weakDeck: 0x56605c,
   fishBody: 0x0d1420,
   fishEdge: 0x4a5a70,
   fishTooth: 0xe8f0f8,

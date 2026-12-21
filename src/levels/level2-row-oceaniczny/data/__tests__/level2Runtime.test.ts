@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime, type FailReason } from '../../../../game/GameplayRuntime';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
-import { CAPTAIN_LOG, COLLAPSE_S, MAIN_DECK, MORAY_EYE_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
+import { CAPTAIN_LOG, COLLAPSE_S, MAIN_DECK, HULL_CRACK_Y, RIVER, RIVER_CEILING_X, RIVER_EXIT_SEAL, RIVER_EXIT_SHELF, RIVER_GATE_WALL, RIVER_LEDGE, RIVER_START_SHELF } from '../level2Map';
 import { TRENCH_CONSTANTS as T } from '../../../../game/hazards/trenchConstants';
 import { FallingMast } from '../../../../game/wreck/FallingMast';
 import { LEVEL2 } from '../level2Script';
@@ -38,11 +38,11 @@ describe('level 2 in the runtime (plan 09)', () => {
     });
   });
 
-  it('a restart past the moray keeps the quakes going; the start has none', () => {
+  it('a restart past the hull crack keeps the quakes going; the start has none', () => {
     const r = makeRuntime();
     r.respawn();
     expect(r.quakes?.phase).toBe('off');
-    const crew = LEVEL2.checkpoints.findIndex((c) => c.spawn.y < MORAY_EYE_Y);
+    const crew = LEVEL2.checkpoints.findIndex((c) => c.spawn.y < HULL_CRACK_Y);
     r.restartAtCheckpoint(crew);
     expect(r.quakes?.phase).not.toBe('off');
     r.restartAtCheckpoint(0);

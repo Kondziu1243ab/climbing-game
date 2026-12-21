@@ -133,13 +133,30 @@ export class TrenchGreyboxView {
       const p = r.timeline.progress;
       const blink = 0.55 + 0.45 * Math.sin(this.elapsed * 22);
       // Dashed lane and a pulsing triangle at the top: visible through the darkness.
-      dashed(g, x, lane.top + 14, x, lane.bottom);
+      // A plate: a lane at each edge and a crack growing along the ceiling between them.
+      const half = r.width / 2;
+      for (const lx of half ? [x - half, x + half] : [x]) dashed(g, lx, lane.top + 14, lx, lane.bottom);
       g.stroke({ width: 2, color: WARN, alpha: 0.35 + 0.4 * p });
       g.poly([x - 12, lane.top - 8, x + 12, lane.top - 8, x, lane.top + 12]).fill({ color: WARN, alpha: blink }).stroke({ width: 2, color: 0x000000, alpha: 0.5 });
+      if (half) {
+        g.moveTo(x - half, lane.top);
+        const steps = Math.ceil(8 * p);
+        for (let i = 1; i <= steps; i++) g.lineTo(x - half + (i / 8) * r.width, lane.top + (i % 2 ? 5 : -3));
+        g.stroke({ width: 3, color: WARN, alpha: blink });
+      }
       // Falling dust.
-      for (let i = 0; i < 5; i++) g.circle(x + Math.sin(i * 7.3 + this.elapsed * 4) * 12, lane.top + 14 + ((this.elapsed * 60 + i * 23) % 70), 1.8).fill({ color: r.kind === 'scrap' ? SCRAP : ROCK, alpha: 0.8 });
+      const spread = half || 12;
+      for (let i = 0; i < (half ? 12 : 5); i++) g.circle(x + Math.sin(i * 7.3 + this.elapsed * 4) * spread, lane.top + 14 + ((this.elapsed * 60 + i * 23) % 70), 1.8).fill({ color: r.kind === 'scrap' ? SCRAP : ROCK, alpha: 0.8 });
     } else if (r.falling) {
-      const { x: rx, y: ry } = r.shape;
+      const { x: rx, y: ry } = r.position;
+      if (r.width) {
+        const half = r.width / 2;
+        const tilt = Math.sin(this.elapsed * 3 + x) * 4;
+        g.poly([rx - half, ry - 9 + tilt, rx + half, ry - 9 - tilt, rx + half, ry + 9 - tilt, rx - half, ry + 9 + tilt])
+          .fill({ color: SCRAP })
+          .stroke({ width: 2, color: 0xfb923c, alpha: 0.9 });
+        return;
+      }
       const a = this.elapsed * 1.4;
       const pts: number[] = [];
       for (let i = 0; i < 6; i++) {
