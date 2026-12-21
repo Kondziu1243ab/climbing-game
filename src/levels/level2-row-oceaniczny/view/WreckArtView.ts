@@ -198,7 +198,9 @@ export class WreckArtView {
       d.visible = i < n;
       if (i >= n) return;
       const fall = (this.elapsed * (0.6 + hash(i) * 0.5) * speed + hash(i + 7)) % 1;
-      d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
+      // With the ship on its side the flakes fall across it, toward what is now the floor.
+      if (this.runtime.sideways) d.position.set(40 + fall * 370, band.top + hash(i + 3) * (band.bottom - band.top));
+      else d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
       d.alpha = 0.7 * rumble * (1 - fall);
     });
   }

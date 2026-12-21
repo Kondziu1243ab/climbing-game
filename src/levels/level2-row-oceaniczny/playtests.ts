@@ -9,6 +9,29 @@ import type { Playtest } from '../types';
  */
 export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level2-wreck-lying-art',
+    kind: 'stage',
+    added: '2026-12-21',
+    title: 'Oprawa leżącego wraku: statek na boku, lecące graty przy przewrocie, skrzypienie kadłuba',
+    startSection: 0,
+    startCheckpoint: 8,
+    startLabel: 'Mostek',
+    steps: [
+      'Wybierz grafikę Docelową i włącz dźwięk.',
+      'Wybij okna mostka i przeleć przez nie. Przy przewrocie przez ekran lecą graty, pył i bąble, a kadłub skrzypi.',
+      'Idź w prawo. W tle leżą kajuty: drzwi i koje stoją bokiem, kable zwisają w dół, mijasz szalupę, komin i kotwicę. Półki z jasnych desek to chwyty, ciemne tło nie.',
+      'Zapal światło (klawisz L) i przejdź jeszcze raz, żeby obejrzeć rysunki, potem zgaś i sprawdź w ciemności.',
+      'Na końcu statek wraca do pionu: z boku wchodzi skała, unosi się pył i graty opadają w dół.',
+    ],
+    check: [
+      'Czy wygląda to na wrak leżący na boku, a nie na zwykłe pomieszczenie?',
+      'Czy od razu widać, czego można się chwycić, a co jest tylko tłem?',
+      'Czy w ciemności widać dziury w podłodze (z dziur lecą bąble)?',
+      'Czy scenki przewrotu i powrotu nie są za długie i telefon nie przycina?',
+    ],
+    report: 'Co wygląda słabo, myli się z chwytem albo czego brakuje?',
+  },
+  {
     id: 'level2-wreck-escape-full',
     kind: 'stage',
     added: '2026-12-21',
@@ -19,7 +42,6 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     steps: [
       'Przejdź całą ucieczkę bez zatrzymywania: rozdarcie kadłuba, klatka schodowa, mostek, leżący wrak i pokład główny.',
       'Zwróć uwagę, ile mniej więcej trwa każdy z tych kawałków.',
-      'Leżący odcinek nie ma jeszcze docelowej oprawy: to następny krok, po Twojej ocenie tego, jak się w nim gra.',
     ],
     check: [
       'Czy napięcie trzyma od początku do końca, bez nudnych fragmentów?',

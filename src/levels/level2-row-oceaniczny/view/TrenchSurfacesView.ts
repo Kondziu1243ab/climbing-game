@@ -4,11 +4,13 @@ import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
+import { lyingTextures, type LyingTextures } from '../art/lyingTextures';
 import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { WRECK_SURF, zoneAt } from '../art/trenchPalette';
 import { PLANK_TILE, SLIME_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
-import { ENGINE_BLOCK, HULL_L, HULL_R } from '../data/level2Map';
+import { ENGINE_BLOCK, HULL_L, HULL_R, SIDE_EXIT, SIDE_LEDGES, SIDE_START } from '../data/level2Map';
 import { rand } from './backdropLooks';
+import { LYING_TOP } from './LyingWreckView';
 
 /** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
 const ZONE_ROCK_TINT: Partial<Record<string, number>> = { chimney: 0xe0b8a0, river: 0xa8d8cc, shoal: 0xc8d4ff, garden: 0xd8c8ff };
@@ -25,6 +27,15 @@ export function materialOf(solid: SolidDef, centreY: number): TrenchMaterial {
   const zone = zoneAt(centreY).id;
   return zone === 'wreck' || zone === 'deck' ? 'hull' : 'rock';
 }
+
+/** A grippy piece of the lying wreck (plan 11): it is seen with the world turned. */
+export function isLying(solid: SolidDef, r: RectShape): boolean {
+  if (solid.surface !== 'SAFE_STICKY') return false;
+  return r === SIDE_EXIT || (r.y >= LYING_TOP && r.y + r.h <= SIDE_START);
+}
+
+/** What hangs under a lying ledge, in turn along the way (nothing that looks like another hold). */
+const UNDER_LEDGE = ['mattress', 'legs', 'crate', 'hatch', null] as const;
 
 interface Body {
   view: Container;
@@ -46,10 +57,12 @@ export class TrenchSurfacesView implements SurfacesArt {
   private readonly chunks = new Map<number, Container>();
   private readonly tex: TrenchSurfaceTextures;
   private readonly wreck: WreckSurfaceTextures;
+  private readonly lying: LyingTextures;
 
   constructor(level: LevelDef, textures: TextureFactory) {
     this.tex = trenchSurfaceTextures(textures);
     this.wreck = wreckSurfaceTextures(textures);
+    this.lying = lyingTextures(textures);
     for (const solid of level.solids) {
       const s = solid.shape;
       if (s.kind === 'rect') this.addRect(solid, s);
@@ -99,6 +112,11 @@ export class TrenchSurfacesView implements SurfacesArt {
 
   private addRect(solid: SolidDef, r: RectShape): void {
     const material = materialOf(solid, r.y + r.h / 2);
+    if (material === 'hull' && isLying(solid, r)) {
+      if (r.h > r.w) this.addLyingLedge(r);
+      else this.addLyingBulkhead(r);
+      return;
+    }
     if (material === 'hull') {
       this.addHull(r);
       return;
@@ -168,6 +186,67 @@ export class TrenchSurfacesView implements SurfacesArt {
 
     if (horizontal) this.dressDeck(r, seed);
     else this.dressWall(r, seed);
+  }
+
+  /**
+   * A foothold of the lying wreck: a stretch of planking and steel, level on the turned screen,
+   * with rust under it and something from a cabin dangling below. Drawn in its own frame turned
+   * −90°: x = along the ledge, y = down (the new gravity).
+   */
+  private addLyingLedge(r: RectShape): void {
+    const len = r.h;
+    const thick = r.w;
+    const seed = Math.round(r.x * 7 + r.y * 13);
+    const group = new Container();
+    group.position.set(r.x, r.y + r.h);
+    group.rotation = -Math.PI / 2;
+    const under = new Container();
+    const top = new TilingSprite({ texture: this.wreck.planks, width: len, height: thick });
+    group.addChild(under, top);
+    const hang = (texture: Texture, x: number, scale = 1, alpha = 0.85): void => {
+      const s = new Sprite({ texture, x, y: thick - 1, alpha });
+      s.scale.set(scale);
+      under.addChild(s);
+    };
+    for (let x = 8, i = 0; x < len - 6; x += 17 + rand(i, seed + 61) * 14, i++) {
+      if (rand(i, seed + 62) < 0.55) continue;
+      hang(this.wreck.rusticle, x, 0.3 + rand(i, seed + 63) * 0.3, 0.75);
+    }
+    const index = SIDE_LEDGES.indexOf(r);
+    const kind = index < 0 ? null : UNDER_LEDGE[index % UNDER_LEDGE.length];
+    if (kind) hang(this.lying[kind], len * (0.35 + rand(1, seed) * 0.3));
+    // Torn ends.
+    for (const [x, side] of [[3, -1], [len - 3, 1]] as const) {
+      const end = new Sprite({ texture: this.wreck.tear, anchor: 0.5, x, y: thick / 2 });
+      end.scale.set(side * 0.7, thick / 24);
+      group.addChild(end);
+    }
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 60, bottom: r.y + r.h + 60 });
+  }
+
+  /**
+   * A bulkhead standing across the lying stretch: once a deck, so its planking faces the way on
+   * (right on the turned screen). Its free end is torn.
+   */
+  private addLyingBulkhead(r: RectShape): void {
+    const length = r.w;
+    const thick = r.h;
+    const group = new Container();
+    group.position.set(r.x, r.y + r.h);
+    group.rotation = -Math.PI / 2;
+    // Planks running down the wall, the wooden face on the right.
+    const deck = new TilingSprite({ texture: this.wreck.planks, width: length, height: thick });
+    deck.rotation = Math.PI / 2;
+    deck.position.set(thick, 0);
+    group.addChild(deck);
+    const fromFloor = r.x + r.w >= HULL_R - 2;
+    const end = new Sprite({ texture: this.wreck.tear, anchor: 0.5, x: thick / 2, y: fromFloor ? 3 : length - 3 });
+    end.rotation = fromFloor ? -Math.PI / 2 : Math.PI / 2;
+    end.scale.set(0.7, thick / 24);
+    group.addChild(end);
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 20, bottom: r.y + r.h + 20 });
   }
 
   /**

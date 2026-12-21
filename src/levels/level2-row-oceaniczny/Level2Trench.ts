@@ -25,6 +25,8 @@ import { DecalsView } from '../../render/world/DecalsView';
 import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { HullCrackView } from './view/HullCrackView';
+import { LYING_TOP, LyingWreckView } from './view/LyingWreckView';
+import { TumbleView } from './view/TumbleView';
 import { RotatePhonePrompt } from '../../ui/RotatePhonePrompt';
 import { TrenchDoorArt } from './view/TrenchDoorArt';
 import { TrenchSurfacesView } from './view/TrenchSurfacesView';
@@ -94,6 +96,11 @@ export class Level2Trench extends GameplayScene {
   private readonly moray = new MorayCutsceneView();
   /** The hull tearing open at the start of the escape (plan 11 B). */
   private readonly crack: HullCrackView;
+  /** The inside of the lying wreck and the things that fly as it rolls (plan 11 D). */
+  private readonly lying: LyingWreckView;
+  private readonly tumble: TumbleView;
+  /** Seconds to the next groan of the lying hull. */
+  private creakIn = 3;
   private readonly rotatePrompt = new RotatePhonePrompt();
   /** The art look of the backdrop (plan 10): water, silhouettes, snow and the far lights. */
   private readonly backdrop: TrenchBackdropView;
@@ -146,6 +153,8 @@ export class Level2Trench extends GameplayScene {
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
     this.crack = new HullCrackView(engine.textures);
+    this.lying = new LyingWreckView(engine.textures);
+    this.tumble = new TumbleView(engine.textures);
     this.creaturesArt = new CreaturesArtView(this.runtime, engine.textures);
     this.rescue = new RescueView(this.runtime, engine.textures, this.worldClock, this.vfx);
     this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
@@ -173,13 +182,16 @@ export class Level2Trench extends GameplayScene {
     this.worldBack.addChild(this.backdrop.container);
     // The far lights sit over the darkness; art only (the greybox stays plain). No contour along the
     // solids (removed 2026-12-19 at the player's request: it read as a glowing blue frame).
+    this.worldBack.addChild(this.lying.back);
     this.worldOverDark.addChild(this.backdrop.lights);
-    this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights);
+    this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights, this.lying.back);
     this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.worldDecor.addChild(this.decals.container, this.decalsArt.container);
     this.views.register('surfaces', 'greybox', this.decals.container);
-    this.views.register('surfaces', 'art', this.decalsArt.container);
+    this.worldDecor.addChild(this.lying.front);
+    this.worldOverDark.addChild(this.lying.air, this.tumble.container);
+    this.views.register('surfaces', 'art', this.decalsArt.container, this.lying.front, this.lying.air);
     this.worldDark.addChild(this.darkness.container);
     this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt, this.shotHintView, this.failOverlay, this.overlay);
@@ -202,6 +214,8 @@ export class Level2Trench extends GameplayScene {
     this.flashMemory.destroy();
     this.moray.destroy();
     this.crack.destroy();
+    this.lying.destroy();
+    this.tumble.destroy();
     this.rescue.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
@@ -315,6 +329,9 @@ export class Level2Trench extends GameplayScene {
         if (instant) this.crack.show(action.from, action.to);
         else this.crack.play(action.from, action.to, action.duration);
         break;
+      case 'tumble':
+        if (!instant && this.views.mode === 'art') this.tumble.play(action.way, this.runtime.player.body.position, prefersReducedMotion());
+        break;
       case 'moray':
         if (!instant) this.moray.play(action.look, action.at0, action.at1, action.duration);
         break;
@@ -399,6 +416,7 @@ export class Level2Trench extends GameplayScene {
     this.creaturesArt.reset();
     this.moray.clear();
     this.crack.clear();
+    this.tumble.clear();
     this.rescue.reset();
   }
 
@@ -468,6 +486,9 @@ export class Level2Trench extends GameplayScene {
     }
     this.moray.update(dt);
     this.crack.update(dt, band);
+    if (this.views.shown('backdrop') === 'art') this.lying.update(dt, band, prefersReducedMotion());
+    this.tumble.update(dt);
+    this.updateCreaks(dt);
     this.rescue.update(dt, band, prefersReducedMotion());
     // The sideways stretches (the river, the lying wreck): gravity sideways on a portrait screen — ask to turn the phone.
     // ...and after it (the exit has played, the view is upright again) a wide screen is asked to go back.
@@ -484,6 +505,17 @@ export class Level2Trench extends GameplayScene {
       const p = this.world.toGlobal(r.player.body.position);
       this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);
     }
+  }
+
+  /** The hull of the lying wreck groans now and then, more often the further it has come apart. */
+  private updateCreaks(dt: number): void {
+    const r = this.runtime;
+    const y = r.player.body.position.y;
+    if (!r.sideways || y < LYING_TOP - 200 || r.isFailing) return;
+    this.creakIn -= dt;
+    if (this.creakIn > 0) return;
+    this.creakIn = (4 + Math.random() * 5) / (1 + 1.5 * (r.collapse?.progress ?? 0));
+    this.engine.audio.playSfx('hull_creak');
   }
 
   private playCreatureSounds(trench: NonNullable<GameplayScene['runtime']['trench']>): void {

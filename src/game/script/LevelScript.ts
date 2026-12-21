@@ -88,6 +88,8 @@ export type ScriptAction =
    * lock the controls around it). Lasting effects only: not replayed after a restart.
    */
   | { type: 'cameraPan'; target: Vec2; duration: number; hold: number }
+  /** Loose things fly as the wreck rolls onto its side or rights itself (plan 11 D; scene-side). */
+  | { type: 'tumble'; way: 'over' | 'upright' }
   /** A crack runs along the hull from `from` to `to` (plan 11 B); replayed whole on restarts. */
   | { type: 'hullCrack'; from: Vec2; to: Vec2; duration: number }
   /** The moray shows itself for a moment (cutscene look; scene-side): its collar, coil or head. */
@@ -154,6 +156,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'cameraPan',
   'moray',
   'rescue',
+  'tumble',
 ]);
 
 interface PendingStep {

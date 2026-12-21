@@ -1,6 +1,6 @@
 # Plan 11 — Poziom 2: ucieczka z rozpadającego się wraku
 
-Stan na 2026-12-21, wersja po przeglądzie. **Gotowe: ukryte zawalanie (§3), oprawa szczątków i etapy A, B, C i E; etap D po ocenie gracza.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
+Stan na 2026-12-21, wersja po przeglądzie. **Gotowe: ukryte zawalanie (§3), oprawa szczątków i etapy A–E; zostaje strojenie po testach gracza.** Prośba gracza: więcej rzeczy się rozwala, walka z czasem, dłuższa
 ucieczka i etap z obróconym ekranem, w którym unikamy spadających fragmentów statku.
 
 ## 1. Decyzje gracza
@@ -89,8 +89,8 @@ Pokład główny     cisza, koniec ucieczki; dalej maszt i sonda bez zmian
       (zaległość z planu 10 §9).
 
 ### Etap D — Oprawa i dźwięk etapu bokiem
-- [ ] Wnętrze leżącej nadbudówki, większe fragmenty statku, pył, bąble, skrzypienie kadłuba.
-- [ ] Scenki przewrotu i powrotu do pionu, ze spokojniejszą wersją przy ograniczonym ruchu.
+- [x] Wnętrze leżącej nadbudówki, większe fragmenty statku, pył, bąble, skrzypienie kadłuba.
+- [x] Scenki przewrotu i powrotu do pionu, ze spokojniejszą wersją przy ograniczonym ruchu.
 
 ### Etap E — Ranking
 - [x] Razem z publikacją etapu C: nowy klucz Poziomu 2 (np. z dopiskiem `-v2`). Obecny format w bazie na to
