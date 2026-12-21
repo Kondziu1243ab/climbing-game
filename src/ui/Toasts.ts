@@ -87,6 +87,8 @@ export class ToastStack extends Container {
       onComplete: () => {
         const i = this.items.indexOf(item);
         if (i >= 0) this.items.splice(i, 1);
+        // A restack may still be moving it.
+        gsap.killTweensOf([item, item.scale]);
         item.destroy({ children: true });
       },
     });

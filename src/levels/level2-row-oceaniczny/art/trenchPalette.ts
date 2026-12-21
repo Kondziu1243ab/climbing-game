@@ -242,5 +242,7 @@ export const ROOM_ART = {
   cabins: 0x6c6e8a,
   bridge: 0x648492,
   furniture: { tint: 0x8a9aa2, alpha: 0.6 },
+  /** The deckhouse stands farther back than the gear on the deck. */
+  farDeck: { tint: 0x6c7c86, alpha: 0.5 },
   wallAlpha: 0.42,
 } as const;

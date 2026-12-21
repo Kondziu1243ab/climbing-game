@@ -312,8 +312,8 @@ export class TrenchSurfacesView implements SurfacesArt {
       t.tilePosition.set(-(((r.x % SLIME_TILE) + SLIME_TILE) % SLIME_TILE), -(((r.y % SLIME_TILE) + SLIME_TILE) % SLIME_TILE));
       const group = new Container();
       group.addChild(t);
-      // A wet bright edge down both faces.
-      for (const x of [r.x, r.x + r.w - 1.5]) group.addChild(new Sprite({ texture: Texture.WHITE, tint: WRECK_SURF.sheenTeal, alpha: 0.5, x, y: r.y, width: 1.5, height: r.h }));
+      // The faces fall into shade: wet, but never outlined.
+      for (const x of [r.x, r.x + r.w - 1.5]) group.addChild(new Sprite({ texture: Texture.WHITE, tint: WRECK_SURF.seam, alpha: 0.6, x, y: r.y, width: 1.5, height: r.h }));
       view = group;
     }
     this.bodiesLayer.addChild(view);

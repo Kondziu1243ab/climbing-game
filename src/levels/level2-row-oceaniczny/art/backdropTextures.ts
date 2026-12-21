@@ -31,6 +31,8 @@ export interface TrenchBackdropTextures {
 }
 
 const W = 0xffffff;
+/** Grey of a tinted silhouette: the same colour, in shade. */
+const SHADE = 0x8a8a8a;
 
 /** A jagged skyline `w` wide: a band that rises and falls, seeded so it is the same every run. */
 function skyline(w: number, h: number, seed: number, steps: number, spike: number): Graphics {
@@ -41,14 +43,42 @@ function skyline(w: number, h: number, seed: number, steps: number, spike: numbe
     pts.push(x, h / 2 - h * (0.18 + 0.82 * lift * spike));
   }
   pts.push(w / 2, h / 2);
-  return new Graphics().poly(pts).fill({ color: W });
+  const g = new Graphics().poly(pts).fill({ color: W });
+  // Faces turned away from the light and cracks running down: rock, not a paper cut-out.
+  for (let i = 1; i < steps; i++) {
+    const [x, y] = [pts[2 + i * 2], pts[3 + i * 2]];
+    const nx = pts[4 + i * 2];
+    const ny = pts[5 + i * 2];
+    g.poly([x, y, nx, ny, nx - 4, ny + (h / 2 - ny) * 0.8, x + 3, y + (h / 2 - y) * (0.4 + 0.4 * rand(i, seed + 1))]).fill({ color: SHADE, alpha: 0.35 + 0.35 * rand(i, seed + 2) });
+  }
+  return g;
+}
+
+/** A leaning pinnacle on `y = 150`: ragged sides, one face in shade, ledges across it. */
+function pinnacle(g: Graphics, x: number, top: number, half: number, seed: number): void {
+  const left: number[] = [];
+  const right: number[] = [];
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const y = top + (150 - top) * u;
+    const w = half * (0.12 + 0.88 * u ** 1.4);
+    const cx = x + Math.sin(u * 3 + seed) * half * 0.22 * (1 - u);
+    left.push(cx - w * (0.8 + 0.4 * rand(i, seed)), y);
+    right.unshift(cx + w * (0.8 + 0.4 * rand(i, seed + 1)), y + 4);
+  }
+  g.poly([...left, ...right]).fill({ color: W });
+  const middle: number[] = [];
+  for (let i = n; i >= 0; i--) middle.push(x + (rand(i, seed + 2) - 0.4) * half * 0.35, top + ((150 - top) * i) / n);
+  g.poly([...right.slice(-2), ...right.slice(0, -2).reverse().reduce<number[]>((all, _v, i, a) => (i % 2 ? [...all, a[i], a[i - 1]] : all), []), ...middle]).fill({ color: SHADE, alpha: 0.5 });
+  for (let i = 3; i < n; i += 2) g.moveTo(left[i * 2] + 2, left[i * 2 + 1]).lineTo(x, left[i * 2 + 1] + 6 + rand(i, seed + 3) * 6).stroke({ width: 1.6, color: SHADE, alpha: 0.7 });
 }
 
 function spire(): Graphics {
   const g = new Graphics();
-  g.poly([-26, 150, -14, 20, -6, -90, 0, -150, 6, -88, 15, 24, 28, 150]).fill({ color: W });
-  g.poly([-52, 150, -34, 70, -22, 150]).fill({ color: W, alpha: 0.7 });
-  g.poly([22, 150, 38, 90, 54, 150]).fill({ color: W, alpha: 0.7 });
+  pinnacle(g, -34, 62, 18, 23);
+  pinnacle(g, 36, 84, 18, 29);
+  pinnacle(g, 0, -148, 30, 11);
   return g;
 }
 
@@ -57,6 +87,9 @@ function boulders(): Graphics {
   g.poly([-70, 45, -58, 5, -30, -22, 6, -26, 36, -6, 46, 45]).fill({ color: W });
   g.poly([28, 45, 38, 14, 62, 2, 78, 20, 80, 45]).fill({ color: W, alpha: 0.85 });
   g.poly([-96, 45, -88, 22, -72, 14, -62, 45]).fill({ color: W, alpha: 0.7 });
+  g.poly([6, -26, 36, -6, 46, 45, 14, 45, 20, 8]).fill({ color: SHADE, alpha: 0.6 });
+  g.poly([62, 2, 78, 20, 80, 45, 62, 45]).fill({ color: SHADE, alpha: 0.6 });
+  g.moveTo(-30, -22).lineTo(-22, 8).lineTo(-34, 30).stroke({ width: 1.8, color: SHADE });
   return g;
 }
 
@@ -70,6 +103,13 @@ function hull(): Graphics {
   // Holes torn in the plating: cut out by drawing the hole as a gap.
   g.poly([-40, -2, -20, -2, -26, 22, -48, 20]).cut();
   g.poly([60, 4, 84, 2, 78, 26, 56, 24]).cut();
+  // The belly in shade, strakes, portholes, bent rails.
+  g.poly([-158, 16, 158, 16, 120, 44, -150, 36]).fill({ color: SHADE, alpha: 0.55 });
+  for (const y of [-14, 6]) g.moveTo(-160, y).lineTo(166, y - 2);
+  g.stroke({ width: 1.6, color: SHADE });
+  for (let i = 0; i < 9; i++) g.circle(-130 + i * 30, -21, 3).fill({ color: SHADE });
+  for (const x of [-50, -24, 2]) g.rect(x, -54, 16, 11).fill({ color: SHADE });
+  g.moveTo(40, -30).lineTo(40, -46).lineTo(140, -44).moveTo(74, -30).lineTo(74, -45).moveTo(108, -30).lineTo(110, -44).stroke({ width: 2, color: W, alpha: 0.8 });
   return g;
 }
 

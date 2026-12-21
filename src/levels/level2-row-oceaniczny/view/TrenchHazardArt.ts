@@ -4,6 +4,7 @@ import type { GameplayRuntime } from '../../../game/GameplayRuntime';
 import type { HazardArt, HazardKind } from '../../../render/contracts/hazardArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { trenchBackdropTextures } from '../art/backdropTextures';
+import { deckTextures } from '../art/deckTextures';
 import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { LIGHT_CODE, SURFACE_ART } from '../art/trenchPalette';
 import { wreckSurfaceTextures } from '../art/wreckSurfaceTextures';
@@ -13,8 +14,7 @@ const STREAM = 14;
 
 interface PlatformItem {
   rail: Sprite;
-  body: NineSliceSprite;
-  glint: Sprite;
+  body: Sprite;
 }
 interface PipeItem {
   pipe: Sprite;
@@ -28,8 +28,8 @@ interface GlassItem {
 }
 
 /**
- * Art look of Level 2's moving tables and breakable bridge windows (plan 10 §3.7, F4): hull-plank
- * tops on a thin rail that tremble before they slide, and armoured glass that cracks with every hit
+ * Art look of Level 2's moving tables and breakable bridge windows (plan 10 §3.7, F4): wooden
+ * mess tables on a thin rail that tremble before they slide, and armoured glass that cracks with every hit
  * and bursts into a stream of bubbles. Solid world geometry, so it sits under the darkness like the
  * surfaces (`unlit`). The wreck's bursting pipes (plan 11 B) are here too: their bubbles are in
  * `lit`, above the darkness, so the warning is never hidden.
@@ -50,13 +50,12 @@ export class TrenchHazardArt implements HazardArt {
   ) {
     this.tex = trenchSurfaceTextures(textures);
     const soft = trenchBackdropTextures(textures).soft;
+    const tables = deckTextures(textures);
     for (const p of runtime.platforms) {
       const rail = new Sprite({ texture: Texture.WHITE, tint: SURFACE_ART.hull.light, alpha: 0.35, anchor: { x: 0, y: 0.5 } });
-      const body = this.slab('hull', p.def.w, p.def.h);
-      const glint = new Sprite({ texture: Texture.WHITE, tint: SURFACE_ART.hull.rivet, alpha: 0.5 });
-      glint.setSize(Math.max(1, p.def.w - 6), 2);
-      this.unlit.addChild(rail, body, glint);
-      this.platforms.push({ rail, body, glint });
+      const body = new Sprite({ texture: tables.table(p.def.w, p.def.h) });
+      this.unlit.addChild(rail, body);
+      this.platforms.push({ rail, body });
     }
     for (const g of runtime.breakables) {
       const pane = this.slab('obsidian', g.shape.w, g.shape.h);
@@ -100,7 +99,7 @@ export class TrenchHazardArt implements HazardArt {
       const it = this.platforms[i];
       const { def, shape } = p;
       const visible = inBand(band, Math.min(def.from.y, def.to.y), Math.max(def.from.y, def.to.y) + def.h);
-      it.rail.visible = it.body.visible = it.glint.visible = visible;
+      it.rail.visible = it.body.visible = visible;
       if (!visible) return;
       const a = { x: def.from.x + def.w / 2, y: def.from.y + def.h / 2 };
       const b = { x: def.to.x + def.w / 2, y: def.to.y + def.h / 2 };
@@ -113,8 +112,6 @@ export class TrenchHazardArt implements HazardArt {
       const x = shape.x + (horizontal ? 0 : shake);
       const y = shape.y + (horizontal ? shake : 0);
       it.body.position.set(x, y);
-      it.body.setSize(Math.max(shape.w, TRENCH_SLICE * 2), Math.max(shape.h, TRENCH_SLICE * 2));
-      it.glint.position.set(x + 3, y + 2);
     });
     r.jets.forEach((jet, i) => {
       const it = this.pipes[i];

@@ -2,6 +2,7 @@ import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { CapsuleShape } from '../../../physics/types';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
+import { deckTextures } from '../art/deckTextures';
 import { lyingTextures, type LyingTextures } from '../art/lyingTextures';
 import { roomTextures, type RoomTextures } from '../art/roomTextures';
 import { ROOM_ART, WRECK_SURF } from '../art/trenchPalette';
@@ -62,6 +63,13 @@ export class UprightWreckView {
     for (const room of ROOMS) {
       const view = this.chunk(this.back, room.ceiling, room.floor);
       const height = room.floor - room.ceiling;
+      // The shell goes on past the decks (the walls of the map stop at each one).
+      for (const x of [HULL_L - 80, HULL_R]) {
+        const side = new TilingSprite({ texture: plating, width: 80, height: height + DECK * 2 });
+        side.position.set(x, room.ceiling - DECK);
+        side.tilePosition.set(-(((x % PLATING_TILE) + PLATING_TILE) % PLATING_TILE), -((((room.ceiling - DECK) % PLATING_TILE) + PLATING_TILE) % PLATING_TILE));
+        view.addChild(side);
+      }
       const wall = new TilingSprite({ texture: plating, width: HULL_R - HULL_L, height });
       wall.position.set(HULL_L, room.ceiling);
       wall.tileScale.set(1.6);
@@ -76,6 +84,7 @@ export class UprightWreckView {
       this.furnish(view, room);
     }
     this.dressShell();
+    this.dressMainDeck(deckTextures(textures));
   }
 
   private chunk(parent: Container, top: number, bottom: number): Container {
@@ -229,6 +238,27 @@ export class UprightWreckView {
   }
 
   /** Frames every so often and something between them, down both hull walls. */
+  /** The open deck (plan 12 E): a torn deckhouse behind, railings, and the gear the crew worked with. */
+  private dressMainDeck(t: ReturnType<typeof deckTextures>): void {
+    const view = this.chunk(this.back, MAIN_DECK - 220, MAIN_DECK + 10);
+    const add = (texture: Texture, x: number, up = 0, scale = 1, rotation = 0, far = false): void => {
+      const dim = far ? ROOM_ART.farDeck : ROOM_ART.furniture;
+      const s = new Sprite({ texture, x, y: MAIN_DECK - up, rotation, tint: dim.tint, alpha: dim.alpha });
+      s.scale.set(scale, Math.abs(scale));
+      view.addChild(s);
+    };
+    add(t.funnel, 262, 0, 1.15, 0.16, true);
+    add(t.house, 150, 0, 1, 0, true);
+    add(t.line, 206, 150, 0.9, 0, true);
+    add(t.line, 92, 176, -0.7, 0, true);
+    for (const x of [-6, 54, 114, 294, 414]) add(t.rail, x);
+    add(t.railTorn, 354);
+    add(t.railTorn, 234, 0, -1);
+    add(t.davit, 20);
+    add(t.capstan, 308);
+    add(t.coil, 346, 0, 0.9);
+  }
+
   private dressShell(): void {
     const t = this.tex;
     const stretches = [

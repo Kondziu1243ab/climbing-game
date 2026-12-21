@@ -41,10 +41,11 @@ const RECIPES: Record<ZoneId, Partial<Record<TrenchLayerId, readonly [Silhouette
   garden: { far: ['ridge', 900], mid: ['boulder', 1500] },
   shoal: { far: ['ridge', 800], mid: ['spire', 700] },
   chimney: { far: ['ridge', 900], mid: ['boulder', 900] },
-  river: { far: ['ridge', 1000], mid: ['boulder', 1300] },
+  // The river has its own bed and ceiling rocks, drawn for the turned view (`RiverView`).
+  river: {},
   ladder: { far: ['ridge', 1200] },
   wreck: { far: ['hull', 1100], mid: ['rib', 900], near: ['chain', 1500] },
-  deck: { far: ['hull', 1400], mid: ['spire', 1000] },
+  deck: { far: ['hull', 420], mid: ['spire', 620] },
 };
 
 /** Where on X the silhouettes may stand (world px; the channel is 0..450, the screen shows more). */

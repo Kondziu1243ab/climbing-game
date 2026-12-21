@@ -48,8 +48,8 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 - [x] Drabina jako żywy łańcuch: dzwony i czułki zamiast kulek.
 
 ### Etap E — Pokład i drobiazgi
-- [ ] Reling, kabestan, zerwane liny, resztki nadbudówki; sylwetki w tle z fakturą.
-- [ ] Stoły, silnik, ładownia i rura-podpowiedź narysowane porządnie.
+- [x] Reling, kabestan, zerwane liny, resztki nadbudówki; sylwetki w tle z fakturą.
+- [x] Stoły, silnik, ładownia i rura-podpowiedź narysowane porządnie.
 
 ### Na koniec
 - [ ] Pomiar wydajności Poziomu 2 (`npm run perf`, zaległe A1/J1 z planu 10).
