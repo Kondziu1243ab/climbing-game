@@ -31,6 +31,8 @@ interface JellyItem {
 }
 interface CrateItem {
   root: Container;
+  /** The container itself, under the darkness; `root` keeps its lamp and bubbles over it. */
+  solid: Container;
   body: Sprite;
   lamp: Sprite;
   glow: Sprite;
@@ -46,7 +48,10 @@ interface FishItem {
   bulb: Sprite;
 }
 interface PlankItem {
+  /** The boards, under the darkness. */
   root: Container;
+  /** The glowing cracks, over it: a warning is never hidden. */
+  warn: Container;
   plank: Sprite;
   crack: Sprite;
   glow: Sprite;
@@ -56,13 +61,14 @@ interface PlankItem {
 /**
  * Art look of the Abyss's living platforms (plan 10 §3.2, Etap D): giant jellyfish, containers, the
  * living ladder, lure-fish shoals, shoals of small fish and the cracking shelves. Reads state from
- * the runtime, owns sprites only (no per-frame Graphics) and sits over the darkness like the
- * greybox view it replaces: what moves, carries or hurts must stay readable. Lights are additive
- * glows in the colour code of `LIGHT_CODE`; every body is drawn without an "up", so the river's
+ * the runtime, owns sprites only (no per-frame Graphics). What gives light (jellies, the ladder,
+ * fish, lamps, warnings) is in `container`, over the darkness; what does not (containers, boards)
+ * is in `body`, under it (plan 12 A). Lights are additive glows in the colour code of `LIGHT_CODE`; every body is drawn without an "up", so the river's
  * quarter turn needs no special case beyond the jelly's own side flag.
  */
 export class AbyssArtView {
   public readonly container = new Container({ label: 'abyss-art' });
+  public readonly body = new Container({ label: 'abyss-body' });
   private readonly tex: AbyssTextures;
   private readonly soft: import('pixi.js').Texture;
   private readonly jellies: JellyItem[] = [];
@@ -134,9 +140,12 @@ export class AbyssArtView {
     const glow = this.glow(ABYSS_ART.crateLamp, 0.9);
     glow.position.copyFrom(lamp.position);
     const bubbles = Array.from({ length: 3 }, () => new Sprite({ texture: this.soft, anchor: 0.5, alpha: 0, tint: LIGHT_CODE.probe }));
-    root.addChild(body, glow, lamp, ...bubbles);
+    const solid = new Container({ visible: false });
+    solid.addChild(body);
+    this.body.addChild(solid);
+    root.addChild(glow, lamp, ...bubbles);
     this.container.addChild(root);
-    return { root, body, lamp, glow, bubbles };
+    return { root, solid, body, lamp, glow, bubbles };
   }
 
   private makeLadder(n: number): LadderItem {
@@ -172,10 +181,13 @@ export class AbyssArtView {
     const glow = this.glow(ABYSS_ART.plankCrack, 1.2);
     glow.alpha = 0;
     const pieces = Array.from({ length: FRAGMENTS }, () => new Sprite({ texture: this.tex.plank, visible: false }));
-    root.addChild(plank, crack, glow, ...pieces);
+    root.addChild(plank, ...pieces);
     root.label = stairs ? 'stairs' : 'plank';
-    this.container.addChild(root);
-    return { root, plank, crack, glow, pieces };
+    this.body.addChild(root);
+    const warn = new Container({ visible: false });
+    warn.addChild(crack, glow);
+    this.container.addChild(warn);
+    return { root, warn, plank, crack, glow, pieces };
   }
 
   public reset(): void {
@@ -230,9 +242,10 @@ export class AbyssArtView {
   private updateCrate(it: CrateItem, c: CrateLike, band: WorldBand): void {
     const s = c.shape;
     const visible = inBand(band, s.y - 60, s.y + s.h + 20);
-    it.root.visible = visible;
+    it.root.visible = it.solid.visible = visible;
     if (!visible) return;
     it.root.position.set(s.x, s.y);
+    it.solid.position.set(s.x, s.y);
     it.glow.alpha = 0.35 + (c.drop > 1 ? 0.25 * Math.sin(this.elapsed * 8) : 0);
     it.bubbles.forEach((b, k) => {
       if (c.drop <= 1) {
@@ -323,11 +336,12 @@ export class AbyssArtView {
     const s = floor.collider.shape;
     if (s.kind === 'rect') {
       const visible = inBand(band, s.y - 10, s.y + s.h + 200);
-      it.root.visible = visible;
+      it.root.visible = it.warn.visible = visible;
       if (!visible) return;
       const gx = this.runtime.sideways;
       it.root.position.set(s.x, s.y);
-      it.root.rotation = 0;
+      it.warn.position.set(s.x, s.y);
+      it.root.rotation = it.warn.rotation = 0;
       it.plank.scale.set(s.w / 48, s.h / 16);
       it.crack.scale.set(s.w / 48, s.h / 16);
       it.glow.position.set(s.w / 2, s.h / 2);
@@ -335,23 +349,24 @@ export class AbyssArtView {
       this.shelfState(it, floor, s.w, s.h, gx);
     } else if (s.kind === 'capsule') {
       const visible = inBand(band, Math.min(s.ay, s.by) - 20, Math.max(s.ay, s.by) + 200) && floor.state !== 'fallen';
-      it.root.visible = visible;
+      it.root.visible = it.warn.visible = visible;
       if (!visible) return;
       const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
       it.root.position.set(s.ax, s.ay);
-      it.root.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      it.warn.position.set(s.ax, s.ay);
+      it.root.rotation = it.warn.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);
       it.plank.position.set(0, -s.r);
       it.plank.scale.set(len / 48, (s.r * 2) / 16);
       it.crack.position.set(0, -s.r);
       it.crack.scale.set(len / 48, (s.r * 2) / 16);
       it.glow.position.set(len / 2, 0);
       it.glow.scale.set(len / 40);
-      this.shelfState(it, floor, len, s.r * 2, false, true);
+      this.shelfState(it, floor, len, s.r * 2, false);
     }
   }
 
   /** Cracking: the cracks glow and shake; fallen: pieces tumble along gravity and fade. */
-  private shelfState(it: PlankItem, floor: PlankLike, w: number, h: number, sideways: boolean, stairs = false): void {
+  private shelfState(it: PlankItem, floor: PlankLike, w: number, h: number, sideways: boolean): void {
     const fallen = floor.state === 'fallen';
     // A weak stretch of deck (plan 11 B) is as dim as the deck around it until it cracks.
     const dim = floor.def.behindY !== undefined && floor.state === 'whole' ? ABYSS_ART.weakDeck : 0xffffff;
@@ -360,7 +375,7 @@ export class AbyssArtView {
     const cracking = floor.state === 'cracking';
     it.crack.alpha = cracking ? 0.4 + 0.6 * floor.progress : 0;
     it.glow.alpha = cracking ? 0.25 + 0.5 * floor.progress : 0;
-    it.plank.x = (cracking ? Math.sin(this.elapsed * 50) * 1.5 : 0) + (stairs ? 0 : 0);
+    it.plank.x = cracking ? Math.sin(this.elapsed * 50) * 1.5 : 0;
     const t = Math.min(1, floor.fallenFor / 0.9);
     it.pieces.forEach((p, k) => {
       p.visible = fallen && t < 1;
@@ -376,6 +391,7 @@ export class AbyssArtView {
   }
 
   public destroy(): void {
+    this.body.destroy({ children: true });
     this.container.destroy({ children: true });
   }
 }

@@ -1,6 +1,6 @@
 # Plan 12 — Poziom 2: wyrównanie oprawy do leżącego wraku
 
-> **Status:** propozycja po przeglądzie z 2026-12-21, czeka na akceptację. Nic z planu nie jest jeszcze zrobione.
+> **Status:** zaakceptowany 2026-12-21 (w ciemności: przygaszone, ale widoczne), w trakcie wdrażania.
 > **Wzorzec:** leżący wrak (plan 11 D) — ściana w tle, przygaszone wyposażenie, wyraźne chwyty z drewna, rzeczy pod ciemnością.
 > **Poprzednie plany:** [`10`](10-poziom2-oprawa.md) (oprawa Poziomu 2), [`11`](11-poziom2-ucieczka-z-wraku.md) (ucieczka z wraku).
 > **Bez zmian:** mapa, kolizje, mechanika, tryb Basic. Zmieniają się widoki i tekstury.
@@ -23,11 +23,11 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 ## Etapy
 
 ### Etap A — Jedno światło dla całego poziomu
-- [ ] Rozdzielić widoki na **ciało** (pod ciemnością) i **świecenie** (nad): meduzy, ryby, wabiki, lampy i ostrzeżenia świecą dalej; maszt, schody, kładki, łańcuchy, haki, stoły, kontenery przestają.
-- [ ] Rysy pękających kładek zostają widoczne nad ciemnością (ostrzeżenie).
-- [ ] Lampki grodzi: mała oprawka z poświatą zamiast kwadracika.
+- [x] Rozdzielić widoki na **ciało** (pod ciemnością) i **świecenie** (nad): meduzy, ryby, wabiki, lampy i ostrzeżenia świecą dalej; maszt, schody, kładki, łańcuchy, haki, stoły, kontenery przestają.
+- [x] Rysy pękających kładek zostają widoczne nad ciemnością (ostrzeżenie).
+- [x] Lampki grodzi: mała oprawka z poświatą zamiast kwadracika.
 
-**Decyzja gracza:** w ciemności te rzeczy mają być **przygaszone, ale widoczne** (rekomendacja: trudność bez zmian) albo **niewidoczne poza poświatą i błyskiem**, jak reszta półek (trudniej).
+**Decyzja gracza (2026-12-21):** przygaszone, ale widoczne (kopia 35% nad ciemnością, `view/ghost.ts`).
 
 ### Etap B — Wnętrze stojącego wraku (największy)
 - [ ] Ściana w tle jak w leżącym odcinku, z wyposażeniem stojącym prosto i przygaszonym.

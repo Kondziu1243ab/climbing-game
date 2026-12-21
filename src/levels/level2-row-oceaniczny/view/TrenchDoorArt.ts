@@ -6,6 +6,7 @@ import type { DoorArt } from '../../../render/contracts/doorArt';
 import { trenchSurfaceTextures, TRENCH_SLICE } from '../art/surfaceTextures';
 import { wreckTextures } from '../art/wreckTextures';
 import { LIGHT_CODE, SURFACE_ART } from '../art/trenchPalette';
+import { trenchBackdropTextures } from '../art/backdropTextures';
 import { materialOf } from './TrenchSurfacesView';
 
 const OPEN_S = 0.9;
@@ -71,10 +72,15 @@ export class TrenchDoorArt implements DoorArt {
       this.view.addChild(part);
       this.parts.push(part);
     }
-    this.lamp = new Sprite({ texture: Texture.WHITE, anchor: 0.5, blendMode: 'add' });
-    this.lamp.setSize(6, 6);
-    this.lamp.position.set(x + w - 8, y - 6);
-    this.view.addChild(this.lamp);
+    // A small warning lamp on a steel collar above the far end of the door.
+    const soft = trenchBackdropTextures(textures).soft;
+    const collar = new Sprite({ texture: soft, anchor: 0.5, tint: SURFACE_ART.hull.dark });
+    collar.setSize(14, 14);
+    this.lamp = new Sprite({ texture: soft, anchor: 0.5, blendMode: 'add' });
+    this.lamp.setSize(18, 18);
+    collar.position.set(x + w - 8, y - 5);
+    this.lamp.position.copyFrom(collar.position);
+    this.view.addChild(collar, this.lamp);
     this.apply(this.isOpen, true);
   }
 

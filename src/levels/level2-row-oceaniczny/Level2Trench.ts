@@ -1,6 +1,6 @@
 import { vibrate } from '../../engine/haptics';
 import gsap from 'gsap';
-import { BlurFilter } from 'pixi.js';
+import { BlurFilter, Container } from 'pixi.js';
 import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
@@ -37,6 +37,7 @@ import { WreckArtView } from './view/WreckArtView';
 import { RescueView } from './view/RescueView';
 import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
+import { Ghost } from './view/ghost';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
 import type { CrumbleFloor } from '../../game/wreck/CrumbleFloor';
@@ -94,6 +95,8 @@ export class Level2Trench extends GameplayScene {
   private readonly decalsArt: DecalsView;
   private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
+  private readonly unlitThings = new Container({ label: 'unlit-things' });
+  private readonly ghost = new Ghost(this.unlitThings);
   /** The hull tearing open at the start of the escape (plan 11 B). */
   private readonly crack: HullCrackView;
   /** The inside of the lying wreck and the things that fly as it rolls (plan 11 D). */
@@ -185,11 +188,13 @@ export class Level2Trench extends GameplayScene {
     this.worldBack.addChild(this.lying.back);
     this.worldOverDark.addChild(this.backdrop.lights);
     this.views.register('backdrop', 'art', this.backdrop.container, this.backdrop.lights, this.lying.back);
-    this.worldOverDark.addChild(this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
-    this.views.register('creatures', 'art', this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
+    // Under the darkness: what gives no light; over it, first its faint copy, then what glows.
+    this.unlitThings.addChild(this.abyssArt.body, this.wreckArt.body);
+    this.worldOverDark.addChild(this.ghost.container, this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
+    this.views.register('creatures', 'art', this.unlitThings, this.ghost.container, this.abyssArt.container, this.zoneFx.container, this.wreckArt.container, this.creaturesArt.container);
     this.worldDecor.addChild(this.decals.container, this.decalsArt.container);
     this.views.register('surfaces', 'greybox', this.decals.container);
-    this.worldDecor.addChild(this.lying.front);
+    this.worldDecor.addChild(this.lying.front, this.unlitThings);
     this.worldOverDark.addChild(this.lying.air, this.tumble.container);
     this.views.register('surfaces', 'art', this.decalsArt.container, this.lying.front, this.lying.air);
     this.worldDark.addChild(this.darkness.container);
@@ -216,6 +221,7 @@ export class Level2Trench extends GameplayScene {
     this.crack.destroy();
     this.lying.destroy();
     this.tumble.destroy();
+    this.ghost.destroy();
     this.rescue.destroy();
     this.failBlur.destroy();
     this.shotHintView.destroy();
@@ -479,6 +485,7 @@ export class Level2Trench extends GameplayScene {
     if (creaturesArt) {
       this.abyssArt.update(dt, band, prefersReducedMotion());
       this.zoneFx.update(dt, band, prefersReducedMotion());
+      this.ghost.sync();
     }
     this.flashMemory.update(band);
     if (this.views.shown('backdrop') === 'art') {
