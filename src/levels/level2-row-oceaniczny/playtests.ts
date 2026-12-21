@@ -18,10 +18,10 @@ export const LEVEL2_PLAYTESTS: readonly Playtest[] = [
     startLabel: 'Mostek',
     steps: [
       'Wybierz grafikę Docelową i włącz dźwięk.',
-      'Wybij okna mostka i przeleć przez nie. Przy przewrocie przez ekran lecą graty, pył i bąble, a kadłub skrzypi.',
+      'Wybij okna mostka i przeleć przez nie, potem obróć telefon. Po obrocie przez ekran lecą graty, pył i bąble, a kadłub skrzypi.',
       'Idź w prawo. W tle leżą kajuty: drzwi i koje stoją bokiem, kable zwisają w dół, mijasz szalupę, komin i kotwicę. Półki z jasnych desek to chwyty, ciemne tło nie.',
-      'Zapal światło (klawisz L) i przejdź jeszcze raz, żeby obejrzeć rysunki, potem zgaś i sprawdź w ciemności.',
-      'Na końcu statek wraca do pionu: z boku wchodzi skała, unosi się pył i graty opadają w dół.',
+      'Na komputerze możesz zapalić światło klawiszem L, żeby obejrzeć rysunki; potem zgaś i sprawdź w ciemności.',
+      'Na końcu statek wraca do pionu. Obróć telefon z powrotem: z boku wchodzi skała, unosi się pył i graty opadają w dół.',
     ],
     check: [
       'Czy wygląda to na wrak leżący na boku, a nie na zwykłe pomieszczenie?',

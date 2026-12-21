@@ -12,6 +12,8 @@ const PIECES = 16;
 const PUFFS = 22;
 const BUBBLES = 18;
 const ADD = 'add' as BLEND_MODES;
+/** Longest the tumble waits for the phone to be turned (s); a locked screen then sees it unturned. */
+const HOLD_MAX_S = 2.5;
 
 interface Item {
   s: Sprite;
@@ -34,6 +36,7 @@ export class TumbleView {
   private readonly rock: Sprite;
   private way: TumbleWay = 'over';
   private t = -1;
+  private held = 0;
   private centre: Vec2 = { x: 225, y: 0 };
 
   constructor(textures: TextureFactory) {
@@ -59,6 +62,7 @@ export class TumbleView {
     this.way = way;
     this.centre = { ...centre };
     this.t = 0;
+    this.held = 0;
     const seed = way === 'over' ? 0 : 40;
     // Over: the things come from the whole room around; upright: from what was the floor.
     const at = (i: number, salt: number, spreadY: number): Vec2 => ({
@@ -93,8 +97,15 @@ export class TumbleView {
     this.container.visible = false;
   }
 
-  public update(dt: number): void {
+  /** `turning` = the player is being asked to turn the phone: wait, so the moment is not missed. */
+  public update(dt: number, turning: boolean): void {
     if (this.t < 0) return;
+    const hold = turning && this.held < HOLD_MAX_S;
+    this.container.visible = !hold;
+    if (hold) {
+      this.held += dt;
+      return;
+    }
     this.t += dt;
     if (this.t >= TUMBLE_S + 0.8) {
       this.clear();

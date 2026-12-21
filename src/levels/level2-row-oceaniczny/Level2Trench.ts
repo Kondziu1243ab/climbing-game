@@ -487,7 +487,6 @@ export class Level2Trench extends GameplayScene {
     this.moray.update(dt);
     this.crack.update(dt, band);
     if (this.views.shown('backdrop') === 'art') this.lying.update(dt, band, prefersReducedMotion());
-    this.tumble.update(dt);
     this.updateCreaks(dt);
     this.rescue.update(dt, band, prefersReducedMotion());
     // The sideways stretches (the river, the lying wreck): gravity sideways on a portrait screen — ask to turn the phone.
@@ -495,6 +494,7 @@ export class Level2Trench extends GameplayScene {
     const wide = this.viewWidth > this.viewHeight;
     const riverPrompt = r.isFailing ? null : r.viewTurned && !wide ? 'landscape' : !r.viewTurned && wide && (r.script?.hasFired('river-exit') || r.script?.hasFired('side-exit')) ? 'portrait' : null;
     this.rotatePrompt.update(dt, riverPrompt);
+    this.tumble.update(dt, riverPrompt !== null);
     if (trench) {
       const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
       this.rescue.addLights(lights);
