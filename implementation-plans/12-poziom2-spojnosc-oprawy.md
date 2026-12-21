@@ -43,9 +43,9 @@ Zrzuty w grafice Docelowa z całej trasy (przy zapalonym świetle i w ciemności
 - [x] Występy komina w 3–4 kształtach, słabe żyły na ścianach.
 
 ### Etap D — Rzeka i drabina
-- [ ] Brzegi, strop ze skał i wyraźna tafla solanki.
-- [ ] Kładki jako skalne płyty, bujające się meduzy o miękkim kształcie, spójne z meduzami z ogrodu.
-- [ ] Drabina jako żywy łańcuch: dzwony i czułki zamiast kulek.
+- [x] Brzegi, strop ze skał i wyraźna tafla solanki.
+- [x] Kładki jako skalne płyty, bujające się meduzy o miękkim kształcie, spójne z meduzami z ogrodu.
+- [x] Drabina jako żywy łańcuch: dzwony i czułki zamiast kulek.
 
 ### Etap E — Pokład i drobiazgi
 - [ ] Reling, kabestan, zerwane liny, resztki nadbudówki; sylwetki w tle z fakturą.

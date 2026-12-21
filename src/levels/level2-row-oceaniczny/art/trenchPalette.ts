@@ -101,7 +101,7 @@ export const ABYSS_ART = {
   jellyBody: 0x8f6bd8,
   jellyRim: 0xe3d3ff,
   /** The river's jellies (a different animal: slick, glassy, barbed all along the underside). */
-  slickBody: 0x3fd0c0,
+  slickBody: 0x4cc4bc,
   slickSheen: 0xe8fffb,
   slickGlow: 0x14b8a6,
   sting: LIGHT_CODE.sting,
@@ -109,11 +109,12 @@ export const ABYSS_ART = {
   crateEdge: 0x2e1c10,
   crateStripe: 0xd9a441,
   crateLamp: LIGHT_CODE.goal,
-  siphonRope: 0x2a5a78,
   siphonNode: 0xbfe4ff,
   plank: 0x6b5a48,
   plankDark: 0x2e2620,
   plankCrack: 0xff6b35,
+  /** Tint of the river's slabs (the green-grey rock of the zone). */
+  slab: 0xa8d8cc,
   /** Tint of a weak deck piece before it cracks: as dim as the deck beside it. */
   weakDeck: 0x56605c,
   fishBody: 0x0d1420,
@@ -121,6 +122,15 @@ export const ABYSS_ART = {
   fishTooth: 0xe8f0f8,
   lure: LIGHT_CODE.lure,
   school: 0xffe9a8,
+} as const;
+
+/** The brine river (plan 12 D): far rock, always dimmer than anything to hold, and the heavy brine. */
+export const RIVER_ART = {
+  bank: 0x0b1a24,
+  bankLit: 0x14303c,
+  bankDark: 0x050d14,
+  brine: 0x1c5a5c,
+  brineLight: ZONE_LOOKS.river.accent,
 } as const;
 
 /** Body colours of the wreck's moving parts (plan 10 §3.7, Etap F). Glows come from `LIGHT_CODE`. */

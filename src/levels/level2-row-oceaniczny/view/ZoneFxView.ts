@@ -5,12 +5,11 @@ import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { trenchBackdropTextures } from '../art/backdropTextures';
 import { ZONE_LOOKS, LIGHT_CODE } from '../art/trenchPalette';
 import { LEVEL2_ZONES } from '../data/level2Look';
-import { CHIMNEY, RIVER } from '../data/level2Map';
+import { CHIMNEY } from '../data/level2Map';
 
 const ADD = 'add' as BLEND_MODES;
 const VEIN_STEP = 120;
 const DUST_N = 18;
-const BRINE_STEP = 64;
 const CURRENT_N = 26;
 /** The current pulls harder for a moment after the world turns (the river's entry scene). */
 const BOOST_S = 3;
@@ -25,7 +24,7 @@ const zone = (id: string) => LEVEL2_ZONES.find((z) => z.id === id)!;
 
 /**
  * Zone effects of Level 2 (plan 10, Etap E): glowing mineral veins and falling dust in the chimney,
- * the brine surface and the streaming current in the river (replaces the greybox streaks), and the
+ * the streaming current in the river (replaces the greybox streaks; the brine is `RiverView`'s), and the
  * far moray in the silence of the ladder — two green eyes, nothing else. Everything is a sprite
  * over the darkness at low brightness (§3.11: lonely and gloomy). The current speeds up for a
  * moment after the world turns, which is the river's entry beat.
@@ -34,7 +33,6 @@ export class ZoneFxView {
   public readonly container = new Container({ label: 'zone-fx' });
   private readonly veins: Sprite[] = [];
   private readonly dust: Sprite[] = [];
-  private readonly brine: Sprite[] = [];
   private readonly streaks: Sprite[] = [];
   private readonly eyes: [Sprite, Sprite];
   private readonly trail: Sprite;
@@ -65,13 +63,6 @@ export class ZoneFxView {
       }
     }
     for (let i = 0; i < DUST_N; i++) this.dust.push(mk(tex.soft, 0xb8a58c));
-    const rv = zone('river');
-    for (let y = rv.top; y < rv.bottom; y += BRINE_STEP) {
-      const b = mk(tex.soft, ZONE_LOOKS.river.accent);
-      b.position.set(RIVER.floorX - 10, y + BRINE_STEP / 2);
-      b.scale.set(0.45, 1.1);
-      this.brine.push(b);
-    }
     for (let i = 0; i < CURRENT_N; i++) this.streaks.push(mk(tex.soft, LIGHT_CODE.safe));
     this.trail = mk(tex.soft, LIGHT_CODE.moray);
     this.eyes = [mk(tex.soft, LIGHT_CODE.moray), mk(tex.soft, LIGHT_CODE.moray)];
@@ -118,10 +109,6 @@ export class ZoneFxView {
 
   private updateRiver(band: WorldBand, anim: number): void {
     const rv = zone('river');
-    this.brine.forEach((b, i) => {
-      b.visible = inBand(band, b.y - 40, b.y + 40);
-      if (b.visible) b.alpha = 0.18 + 0.1 * Math.sin(this.elapsed * 1.2 * anim + i * 0.9);
-    });
     const on = this.runtime.sideways && band.bottom > rv.top && band.top < rv.bottom && Number.isFinite(band.top + band.bottom);
     const speed = 1 + (this.boost > 0 ? 1.6 * (this.boost / BOOST_S) : 0);
     this.streaks.forEach((s, i) => {
