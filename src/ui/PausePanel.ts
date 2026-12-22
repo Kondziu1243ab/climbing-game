@@ -28,6 +28,9 @@ export interface PauseActions {
   /** Label of the current quality preset; `nextQuality` cycles it. */
   qualityLabel(): string;
   nextQuality(): void;
+  /** Which recorded runs are shown; null = none here (row hidden). */
+  getGhosts(): { own: boolean; leader: boolean } | null;
+  setGhosts(settings: { own: boolean; leader: boolean }): void;
   /** Label of the graphic mode; `toggleGraphics` switches Basic / Target. */
   graphicsLabel(): string;
   toggleGraphics(): void;
@@ -47,6 +50,10 @@ interface Stepper {
  */
 export class PausePanel extends Container {
   private readonly shade = new Graphics();
+  /** Everything but the shade: shrunk as one when the screen is too low for it (a phone lying). */
+  private readonly body = new Container();
+  private readonly ownGhostButton: PillButton;
+  private readonly leaderGhostButton: PillButton;
   private readonly card = new Graphics();
   private readonly title = new Text({ text: '', style: { fontFamily: FONT, fontSize: 22, fontWeight: '900', fill: P.text, letterSpacing: 3 } });
   private readonly resumeButton: PillButton;
@@ -77,9 +84,15 @@ export class PausePanel extends Container {
     this.qualityButton = new PillButton('', tap(() => actions.nextQuality()), { width: 240, height: ROW_H, fontSize: 13 });
     this.graphicsButton = new PillButton('', tap(() => actions.toggleGraphics()), { width: 240, height: ROW_H, fontSize: 13 });
     this.graphicsButton.visible = DEBUG_TOOLS;
+    const ghost = (key: 'own' | 'leader') =>
+      new PillButton('', tap(() => {
+        const now = actions.getGhosts();
+        if (now) actions.setGhosts({ ...now, [key]: !now[key] });
+      }), { width: 116, height: ROW_H, fontSize: 12 });
+    this.ownGhostButton = ghost('own');
+    this.leaderGhostButton = ghost('leader');
     this.title.anchor.set(0.5);
-    this.addChild(
-      this.shade,
+    this.body.addChild(
       this.card,
       this.title,
       this.resumeButton,
@@ -88,8 +101,11 @@ export class PausePanel extends Container {
       this.vibrationButton,
       this.qualityButton,
       this.graphicsButton,
+      this.ownGhostButton,
+      this.leaderGhostButton,
       this.menuButton,
     );
+    this.addChild(this.shade, this.body);
     this.eventMode = 'static';
     this.hitArea = this.hit;
     this.visible = false;
@@ -128,6 +144,14 @@ export class PausePanel extends Container {
     if (vib !== null) this.vibrationButton.setLabel(`${t('setting_vibration')}: ${vib ? t('soundOnShort') : t('soundOffShort')}`);
     this.qualityButton.setLabel(`${t('setting_quality')}: ${a.qualityLabel()}`);
     this.graphicsButton.setLabel(`${t('settingGraphics')}: ${a.graphicsLabel()}`);
+    const ghosts = a.getGhosts();
+    this.ownGhostButton.visible = this.leaderGhostButton.visible = ghosts !== null;
+    if (ghosts) {
+      this.ownGhostButton.setLabel(t('ghost_own'));
+      this.ownGhostButton.setActive(ghosts.own);
+      this.leaderGhostButton.setLabel(t('ghost_leader'));
+      this.leaderGhostButton.setActive(ghosts.leader);
+    }
   }
 
   public layout(width: number, height: number): void {
@@ -137,10 +161,14 @@ export class PausePanel extends Container {
     this.hit.height = height;
     this.shade.clear().rect(0, 0, width, height).fill({ color: P.panel, alpha: 0.7 });
     const cx = width / 2;
-    const rows = 6 + (this.vibrationButton.visible ? 1 : 0) + (this.graphicsButton.visible ? 1 : 0);
+    const rows = 6 + (this.vibrationButton.visible ? 1 : 0) + (this.graphicsButton.visible ? 1 : 0) + (this.ownGhostButton.visible ? 1 : 0);
     const cardH = 60 + rows * (ROW_H + GAP) + 30;
     const cardW = Math.min(320, width - 24);
-    const top = Math.max(20, (height - cardH) / 2);
+    const scale = Math.min(1, (height - 16) / cardH);
+    const top = (height - cardH) / 2;
+    this.body.pivot.set(cx, height / 2);
+    this.body.position.set(cx, height / 2);
+    this.body.scale.set(scale);
     this.card.clear().roundRect(cx - cardW / 2, top, cardW, cardH, 18).fill({ color: P.panel, alpha: 0.94 }).stroke({ width: 1.5, color: P.pillStroke, alpha: 0.4 });
     this.title.position.set(cx, top + 32);
     let y = top + 70;
@@ -161,6 +189,12 @@ export class PausePanel extends Container {
     if (this.vibrationButton.visible) row((ry) => this.vibrationButton.position.set(cx, ry));
     row((ry) => this.qualityButton.position.set(cx, ry));
     if (this.graphicsButton.visible) row((ry) => this.graphicsButton.position.set(cx, ry));
+    if (this.ownGhostButton.visible) {
+      row((ry) => {
+        this.ownGhostButton.position.set(cx - 62, ry);
+        this.leaderGhostButton.position.set(cx + 62, ry);
+      });
+    }
     row((ry) => this.menuButton.position.set(cx, ry));
   }
 

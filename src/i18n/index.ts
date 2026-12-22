@@ -149,6 +149,9 @@ const TRANSLATIONS = {
     skin_locked_level3: 'Ukończ Etap 3',
     skin_locked_hard: 'Ukończ etap na trudnym',
     skin_locked_secrets: 'Znajdź wszystkie sekrety',
+    ghost_title: 'Duch',
+    ghost_own: 'Mój rekord',
+    ghost_leader: 'Lider',
 
     // Player name and ranking
     nick_label: 'GRACZ',
@@ -349,6 +352,9 @@ const TRANSLATIONS = {
     skin_locked_level3: 'Finish Stage 3',
     skin_locked_hard: 'Finish a stage on hard',
     skin_locked_secrets: 'Find every secret',
+    ghost_title: 'Ghost',
+    ghost_own: 'My best',
+    ghost_leader: 'Leader',
 
     // Player name and ranking
     nick_label: 'PLAYER',

@@ -1,3 +1,4 @@
+import type { GhostSettings } from '../../save/ghosts';
 import { SecretsView } from '../../render/world/SecretsView';
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
@@ -207,6 +208,8 @@ export abstract class GameplayScene extends Scene {
       mainMenu: () => this.handleBack(),
       toggleGraphics: () => engine.setViewMode(this.views.toggle()),
       graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
+      ghosts: () => this.ghostSettings(),
+      setGhosts: (settings) => this.chooseGhosts(settings),
       worldToGlobal: (p) => this.world.toGlobal(p),
     });
     this.art = new ArtHost(this.views);
@@ -276,6 +279,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   private secretsView: SecretsView | null = null;
+  /** Recorded runs, under the hero (a stage fills it). */
+  protected readonly ghostLayer = new Container();
 
   /** How long the level has waited for a portrait screen to turn (see `TURN_WAIT_S`). */
   private turnWaitS = 0;
@@ -434,6 +439,13 @@ export abstract class GameplayScene extends Scene {
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}
 
+  /** The ghosts picked in the pause panel; null = the scene has none. */
+  protected ghostSettings(): GhostSettings | null {
+    return null;
+  }
+
+  protected chooseGhosts(_settings: GhostSettings): void {}
+
   /** Secrets this player found in earlier runs: shown faint. */
   protected knownSecrets(): ReadonlySet<string> {
     return new Set();
@@ -577,6 +589,7 @@ export abstract class GameplayScene extends Scene {
       this.aim.trajectoryArt,
       this.vfx.container,
       this.heroFx,
+      this.ghostLayer,
       this.playerView,
       this.worldFront,
       this.debug.world,

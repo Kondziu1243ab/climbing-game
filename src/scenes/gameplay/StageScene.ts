@@ -19,6 +19,9 @@ import { foundSecrets, hardKey, recordAchievements, secretKey } from '../../save
 import { loadProgress, recordCompletion } from '../../save/progress';
 import { unlockedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
+import { GhostRunnerView } from '../../render/world/GhostRunnerView';
+import type { GhostSettings } from '../../save/ghosts';
+import { StageGhosts } from './StageGhosts';
 import { SkinRewardOverlay } from '../../ui/SkinRewardOverlay';
 import { FailOverlay } from '../../ui/FailOverlay';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
@@ -64,6 +67,8 @@ export abstract class StageScene extends GameplayScene {
   private failCall: gsap.core.Tween | null = null;
   private shotHint = false;
   private readonly shotHintView = new ShotHintView();
+  private readonly ghostView: GhostRunnerView;
+  private readonly ghosts: StageGhosts;
 
   constructor(
     engine: Engine,
@@ -79,6 +84,11 @@ export abstract class StageScene extends GameplayScene {
       background: stage.background,
       holdOnFail: true,
     });
+    this.ghostView = new GhostRunnerView(engine.textures);
+    this.ghostLayer.addChild(this.ghostView.art, this.ghostView.greybox);
+    this.views.register('ghosts', 'art', this.ghostView.art);
+    this.views.register('ghosts', 'greybox', this.ghostView.greybox);
+    this.ghosts = new StageGhosts(stage.metadata.id, engine.getDifficulty(), this.ghostView);
     this.failOverlay = new FailOverlay(
       () => {
         engine.audio.playSfx('ui_click');
@@ -122,6 +132,8 @@ export abstract class StageScene extends GameplayScene {
     this.failOverlay.destroy();
     this.overlay.destroy();
     this.rewardOverlay.destroy();
+    this.ghosts.destroy();
+    this.ghostView.destroy();
     super.destroy();
   }
 
@@ -215,6 +227,14 @@ export abstract class StageScene extends GameplayScene {
     return true;
   }
 
+  protected override ghostSettings(): GhostSettings {
+    return this.ghosts.choice;
+  }
+
+  protected override chooseGhosts(settings: GhostSettings): void {
+    this.ghosts.choose(settings);
+  }
+
   protected override knownSecrets(): ReadonlySet<string> {
     return foundSecrets(this.stage.metadata.id, loadProgress());
   }
@@ -252,6 +272,7 @@ export abstract class StageScene extends GameplayScene {
     const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
     const progress = difficulty === 'hard' ? recordAchievements([hardKey(metadata.id)]) : result.progress;
     this.pendingRewards = unlockedSkins(progress).filter((skin) => !this.hadSkins.has(skin.id));
+    if (fullRun) this.ghosts.finish(r.runTime);
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});
     const total = SECRET_IDS[metadata.id].length;
@@ -287,6 +308,7 @@ export abstract class StageScene extends GameplayScene {
 
   protected override updateExtra(dt: number): void {
     this.rewardOverlay.update(dt);
+    this.ghosts.update(this.runtime);
     if (!this.shotHintView.visible) return;
     const p = this.world.toGlobal(this.runtime.player.body.position);
     this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);

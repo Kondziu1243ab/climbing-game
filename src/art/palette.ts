@@ -220,3 +220,6 @@ export const SECRET_PALETTE = {
 
 /** Medal colours (level tiles). */
 export const MEDAL_PALETTE = { gold: 0xfacc15, silver: 0xcbd5e1, bronze: 0xd08b4c } as const;
+
+/** The ghosts of recorded runs (`render/world/GhostRunnerView`). */
+export const GHOST_PALETTE = { own: 0x5eead4, leader: 0xfacc15 } as const;
