@@ -18,7 +18,8 @@ export async function syncCompletions(options: RankingOptions = {}, store?: Prog
   if (getNickname(store) !== nick) return false;
   // Read again: a level may have been finished while the requests were out.
   const progress = loadProgress(store);
-  progress.done = server;
+  // What was just sent counts too, even if the list does not show it yet.
+  progress.done = [...new Set([...server, ...waiting])];
   progress.pending = (progress.pending ?? []).filter((level) => !waiting.includes(level) && !server.includes(level));
   saveProgress(progress, store);
   return true;

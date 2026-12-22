@@ -7,7 +7,7 @@ import type { LevelId, LevelModule } from '../levels/types';
 import { fetchOwnTimes, type OwnTimes } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
 import { syncCompletions } from '../online/completionSync';
-import { doneLevels, loadProgress, unlockedLevels, unlockLevels } from '../save/progress';
+import { loadProgress, unlockedLevels } from '../save/progress';
 import { css } from './css';
 import { formatTime } from './formatTime';
 import { levelTileArt } from './levelTileArt';
@@ -21,8 +21,8 @@ export interface LevelSelectOptions {
 
 /**
  * The level select after "Start": a tile per level. Locked ones are greyed out like an undiscovered
- * character: a dark silhouette, "???" and a padlock. What is open comes from this device's progress
- * at once, and from the ranking when it answers (the same name on another phone). An HTML layer like
+ * character: a dark silhouette, "???" and a padlock. What is open comes from the finished levels:
+ * those known on this device at once, the server's list when it answers (`online/completionSync`). An HTML layer like
  * the other menu windows. Resolves with the picked level, or null when closed.
  */
 export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Promise<LevelId | null> {
@@ -164,7 +164,7 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     const offBack = onBackClose(() => done(null));
     render(unlockedLevels(list, loadProgress()));
 
-    // What was finished under this name elsewhere (and the times): ask the ranking.
+    // What was finished under this name (the server's list), and the times from the ranking.
     const nick = getNickname();
     if (nick) {
       status.textContent = t('levels_checking');
@@ -173,9 +173,7 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
           if (closed) return;
           status.textContent = '';
           ranked = times;
-          const progress = loadProgress();
-          const open = unlockedLevels(list, progress, new Set([...times.keys(), ...doneLevels(progress)]));
-          unlockLevels(open);
+          const open = unlockedLevels(list, loadProgress());
           render(open);
         },
         () => !closed && (status.textContent = t('levels_offline')),

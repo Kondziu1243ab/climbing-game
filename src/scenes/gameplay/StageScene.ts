@@ -35,7 +35,7 @@ export interface StageConfig {
   level: LevelDef;
   /** Background gradient (top, bottom). */
   background: [number, number];
-  /** The level unlocked by finishing this one; none = the end of the game. */
+  /** The level after this one; none = the end of the game. */
   next?: LevelId;
   /** Key prefix of the level's own texts: `<prefix>_section_<id>`, `<prefix>_complete`. */
   textPrefix: string;
@@ -234,7 +234,7 @@ export abstract class StageScene extends GameplayScene {
     const secrets = [...r.secretsFound];
     const total = this.level.secrets?.length ?? 0;
     const had = new Set(unlockedSkins().map((skin) => skin.id));
-    const result = recordCompletion(metadata.id, r.runTime, { difficulty, next, fullRun, secrets });
+    const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
     this.pendingReward = unlockedSkins(result.progress).find((skin) => !had.has(skin.id)) ?? null;
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});

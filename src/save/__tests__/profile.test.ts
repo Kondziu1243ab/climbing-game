@@ -26,9 +26,9 @@ describe('profile', () => {
   it('keeps separate progress for each player', () => {
     const store = memoryStore();
     setNickname('Ola', store);
-    recordCompletion('level1-laboratorium', 100, { next: 'level2-row-oceaniczny', store });
+    recordCompletion('level1-laboratorium', 100, { store });
     setNickname('Ala', store);
-    expect(loadProgress(store).unlocked).toEqual(['level1-laboratorium']);
+    expect(loadProgress(store).levels).toEqual({});
     setNickname('ola', store);
     expect(loadProgress(store).levels['level1-laboratorium']?.best?.normal).toBe(100);
     expect(progressStorageKey(store)).toBe(progressStorageKey(store));
@@ -36,7 +36,7 @@ describe('profile', () => {
 
   it('gives the first chosen name the progress saved before names existed', () => {
     const store = memoryStore();
-    recordCompletion('level1-laboratorium', 80, { next: 'level2-row-oceaniczny', store });
+    recordCompletion('level1-laboratorium', 80, { store });
     setNickname('Dominik', store);
     expect(loadProgress(store).levels['level1-laboratorium']?.best?.normal).toBe(80);
     setNickname('Ola', store);

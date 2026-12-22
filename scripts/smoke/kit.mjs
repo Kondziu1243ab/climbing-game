@@ -56,9 +56,14 @@ export async function runSmoke(body) {
   const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
   await seedStorage(page);
   // The ranking backend is not called from tests: the summary gets an empty ranking.
-  await page.route('**/rest/v1/rpc/**', (route) =>
-    route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '[]' }),
-  );
+  // Finished levels are remembered, as the server does: what opens next follows from them.
+  const finished = new Set();
+  await page.route('**/rest/v1/rpc/**', (route) => {
+    const request = route.request();
+    if (request.url().endsWith('/complete_level')) finished.add(request.postDataJSON().p_level);
+    const rows = request.url().endsWith('/get_completions') ? [...finished].map((level) => ({ level })) : [];
+    route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(rows) });
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());

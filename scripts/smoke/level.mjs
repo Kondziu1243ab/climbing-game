@@ -202,8 +202,8 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   check(s.overlay, 'summary overlay shown');
   await snap('31-summary');
   const progress = await page.evaluate(`JSON.parse(localStorage.getItem('ucieczka_z_glebin_progress:smoke') || 'null')`);
-  check(progress?.levels?.['level1-laboratorium']?.completed === true && progress.unlocked.includes('level2-row-oceaniczny'),
-    'progress saved: level 1 completed, level 2 unlocked');
+  check(progress?.levels?.['level1-laboratorium']?.completed === true && [...(progress.done ?? []), ...(progress.pending ?? [])].includes('level1-laboratorium'),
+    'progress saved: level 1 completed (waiting for the server or confirmed)');
 
   // Replay from the summary
   await tap(`${SCENE}.overlay.replayButton`);

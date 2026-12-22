@@ -21,9 +21,9 @@ describe('skins', () => {
 
   it('starts with Oktuś only and adds one skin per finished stage', () => {
     expect(ids(store)).toEqual(['oktus']);
-    recordCompletion('level1-laboratorium', 100, { next: 'level2-row-oceaniczny', store });
+    recordCompletion('level1-laboratorium', 100, { store });
     expect(ids(store)).toEqual(['oktus', 'runaway']);
-    recordCompletion('level2-row-oceaniczny', 100, { next: 'level3-rafa', store });
+    recordCompletion('level2-row-oceaniczny', 100, { store });
     expect(ids(store)).toEqual(['oktus', 'runaway', 'captain']);
     recordCompletion('level3-rafa', 100, { store });
     expect(ids(store)).toEqual(['oktus', 'runaway', 'captain', 'reef']);
@@ -38,7 +38,7 @@ describe('skins', () => {
 
   it('remembers the worn skin per player', () => {
     setNickname('Ala', store);
-    recordCompletion('level1-laboratorium', 100, { next: 'level2-row-oceaniczny', store });
+    recordCompletion('level1-laboratorium', 100, { store });
     wearSkin('runaway', store);
     setNickname('Ola', store);
     applySavedSkin(store);

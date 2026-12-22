@@ -4,7 +4,7 @@ import type { LevelId } from '../levels/types';
 import { progressStorageKey } from './profile';
 
 /**
- * Saved progress (localStorage): completed levels, unlocked levels and best run times.
+ * Saved progress (localStorage): completed levels and best run times.
  * Pure functions over a `Storage`-like object, so they are testable without a browser.
  * Each player (`save/profile`) has their own progress; with no name chosen the old shared key is used.
  */
@@ -21,7 +21,6 @@ export interface LevelRecord {
 
 export interface Progress {
   levels: Partial<Record<LevelId, LevelRecord>>;
-  unlocked: LevelId[];
   /** Levels the server knows this player finished (`online/completionSync`); skins follow from it. */
   done?: LevelId[];
   /** Finished on this device and not yet confirmed by the server. */
@@ -51,7 +50,7 @@ function defaultStore(): ProgressStore | null {
 }
 
 function emptyProgress(): Progress {
-  return { levels: {}, unlocked: ['level1-laboratorium'] };
+  return { levels: {} };
 }
 
 export function loadProgress(store: ProgressStore | null = defaultStore()): Progress {
@@ -69,9 +68,6 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     for (const [id, record] of Object.entries(progress.levels)) {
       if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) delete record.best;
     }
-    if (Array.isArray(parsed.unlocked)) {
-      for (const id of parsed.unlocked) if (!progress.unlocked.includes(id)) progress.unlocked.push(id);
-    }
     return progress;
   } catch {
     return emptyProgress();
@@ -88,29 +84,14 @@ export function saveProgress(progress: Progress, store: ProgressStore | null = d
 }
 
 /**
- * The levels the player may pick (in play order): the first one, those opened on this device and
- * those the ranking vouches for (the player is on the board of the level or of the one before it).
- * A level that is not built yet stays locked.
+ * The levels the player may pick (in play order): the first one, and every one they have finished or
+ * whose predecessor they have finished (`doneLevels`, the server's list). A level that is not built
+ * yet stays locked.
  */
-export function unlockedLevels(
-  levels: ReadonlyArray<{ id: LevelId; available: boolean }>,
-  progress: Progress,
-  ranked: ReadonlySet<LevelId> = new Set(),
-): Set<LevelId> {
-  const open = levels.filter(({ id, available }, i) => {
-    if (!available) return false;
-    return i === 0 || progress.unlocked.includes(id) || ranked.has(id) || ranked.has(levels[i - 1].id);
-  });
+export function unlockedLevels(levels: ReadonlyArray<{ id: LevelId; available: boolean }>, progress: Progress): Set<LevelId> {
+  const done = doneLevels(progress);
+  const open = levels.filter(({ id, available }, i) => available && (i === 0 || done.has(id) || done.has(levels[i - 1].id)));
   return new Set(open.map((level) => level.id));
-}
-
-/** Remembers on this device levels opened another way (the ranking), so they stay open offline. */
-export function unlockLevels(ids: Iterable<LevelId>, store: ProgressStore | null = defaultStore()): void {
-  const progress = loadProgress(store);
-  const added = [...ids].filter((id) => !progress.unlocked.includes(id));
-  if (added.length === 0) return;
-  progress.unlocked.push(...added);
-  saveProgress(progress, store);
 }
 
 /** The levels the player has finished, as far as the server (or a send still waiting) says. */
@@ -119,14 +100,14 @@ export function doneLevels(progress: Progress): Set<LevelId> {
 }
 
 /**
- * Records a completed level: marks it completed, unlocks `next` and keeps the best time.
+ * Records a completed level: marks it completed and keeps the best time.
  * `fullRun` is false for runs that used a checkpoint restart or a debug teleport: they count as
  * completions but never as time records.
  */
 export function recordCompletion(
   level: LevelId,
   timeS: number,
-  options: { difficulty?: DifficultyId; next?: LevelId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
+  options: { difficulty?: DifficultyId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
 ): CompletionResult {
   const store = options.store === undefined ? defaultStore() : options.store;
   const progress = loadProgress(store);
@@ -142,7 +123,6 @@ export function recordCompletion(
     ...(courseVersion(level) > 1 ? { course: courseVersion(level) } : {}),
     ...(secrets.length > 0 ? { secrets } : {}),
   };
-  if (options.next && !progress.unlocked.includes(options.next)) progress.unlocked.push(options.next);
   if (!doneLevels(progress).has(level)) progress.pending = [...(progress.pending ?? []), level];
   saveProgress(progress, store);
   return { progress, newRecord, previousBestS };
