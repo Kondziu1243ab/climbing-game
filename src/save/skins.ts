@@ -45,7 +45,7 @@ export function markFinishedElsewhere(levels: Iterable<LevelId>, store?: Progres
   let changed = false;
   for (const level of levels) {
     if (progress.levels[level]?.completed) continue;
-    progress.levels[level] = { bestTimeS: null, ...progress.levels[level], completed: true };
+    progress.levels[level] = { ...progress.levels[level], completed: true };
     changed = true;
   }
   if (changed) saveProgress(progress, store);

@@ -1,8 +1,10 @@
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
-import { getLevelName, t } from '../i18n';
+import { onBackClose } from '../app/backButton';
+import type { DifficultyId } from '../engine/difficulty';
+import { getDifficultyLabel, getLevelName, t } from '../i18n';
 import type { LevelId, LevelModule } from '../levels/types';
-import { fetchRankedLevels } from '../online/leaderboard';
+import { fetchOwnTimes, type OwnTimes } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
 import { loadProgress, unlockedLevels, unlockLevels } from '../save/progress';
 import { css } from './css';
@@ -12,6 +14,8 @@ import { levelTileArt } from './levelTileArt';
 export interface LevelSelectOptions {
   /** Every level of the game, in play order (the registry). */
   levels: readonly LevelModule[];
+  /** The difficulty picked in the menu: the tiles show its records. */
+  difficulty: DifficultyId;
 }
 
 /**
@@ -20,7 +24,7 @@ export interface LevelSelectOptions {
  * at once, and from the ranking when it answers (the same name on another phone). An HTML layer like
  * the other menu windows. Resolves with the picked level, or null when closed.
  */
-export function openLevelSelect({ levels }: LevelSelectOptions): Promise<LevelId | null> {
+export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Promise<LevelId | null> {
   return new Promise((resolve) => {
     const list = levels.map((l) => ({ id: l.metadata.id, available: l.available }));
     let closed = false;
@@ -51,12 +55,17 @@ export function openLevelSelect({ levels }: LevelSelectOptions): Promise<LevelId
       overflowY: 'auto', minHeight: '0', touchAction: 'pan-y', padding: '2px',
     } satisfies Partial<CSSStyleDeclaration>);
 
+    const mode = document.createElement('p');
+    mode.textContent = `${t('rankings_difficulty')}: ${getDifficultyLabel(difficulty)}`;
+    Object.assign(mode.style, { fontSize: '11px', fontWeight: '700', letterSpacing: '1.5px', textAlign: 'center', color: css(P.badgeText) });
+
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     Object.assign(status.style, { fontSize: '11px', minHeight: '15px', textAlign: 'center', color: css(UI_PALETTE.textMuted) });
 
     const done = (id: LevelId | null): void => {
       closed = true;
+      offBack();
       root.remove();
       resolve(id);
     };
@@ -109,23 +118,23 @@ export function openLevelSelect({ levels }: LevelSelectOptions): Promise<LevelId
       };
       const caption = document.createElement('span');
       Object.assign(caption.style, { display: 'flex', flexDirection: 'column', gap: '2px', padding: '8px 6px 10px', flex: '1' });
-      const best = open ? loadProgress().levels[id]?.bestTimeS : null;
+      // This device's record or the ranking's (the same name on another phone): the better one.
+      const times = open ? [loadProgress().levels[id]?.best?.[difficulty], ranked.get(id)?.[difficulty]].filter((s) => s !== undefined) : [];
       caption.append(
         text(open ? getLevelName(id, name) : '???', '14px', '800'),
         open
           ? text(`${startDepthMeters} → ${endDepthMeters} m`, '11px', '600', css(P.badgeText))
           : text(level.available ? t('levels_locked_hint') : t('levels_soon'), '11px', '600'),
       );
-      if (best != null) caption.append(text(`${t('levels_best')} ${formatTime(best)}`, '11px', '700', css(UI_PALETTE.gold)));
+      if (times.length > 0) caption.append(text(`${t('levels_best')} ${formatTime(Math.min(...times))}`, '11px', '700', css(UI_PALETTE.gold)));
       b.setAttribute('aria-label', open ? getLevelName(id, name) : `${index + 1}. ${t('levels_locked')}`);
       b.append(picture, caption);
       press(b, () => done(id));
       return b;
     };
 
-    let shown = new Set<LevelId>();
+    let ranked = new Map<LevelId, OwnTimes>();
     const render = (open: Set<LevelId>): void => {
-      shown = open;
       grid.replaceChildren(...levels.map((level, i) => tile(level, i, open.has(level.metadata.id))));
     };
 
@@ -139,7 +148,7 @@ export function openLevelSelect({ levels }: LevelSelectOptions): Promise<LevelId
     } satisfies Partial<CSSStyleDeclaration>);
     press(back, () => done(null));
 
-    card.append(title, grid, status, back);
+    card.append(title, mode, grid, status, back);
     root.append(card);
     root.addEventListener('pointerdown', (e) => e.target === root && done(null));
     for (const type of ['keydown', 'keyup', 'keypress'] as const) {
@@ -149,18 +158,19 @@ export function openLevelSelect({ levels }: LevelSelectOptions): Promise<LevelId
       });
     }
     document.body.append(root);
+    const offBack = onBackClose(() => done(null));
     render(unlockedLevels(list, loadProgress()));
 
-    // Anything still locked may have been finished under this name elsewhere: ask the ranking.
+    // What was finished under this name elsewhere (and the times): ask the ranking.
     const nick = getNickname();
-    if (nick && list.some((l) => l.available && !shown.has(l.id))) {
+    if (nick) {
       status.textContent = t('levels_checking');
-      fetchRankedLevels(nick, list.filter((l) => l.available).map((l) => l.id)).then(
-        (ranked) => {
+      fetchOwnTimes(nick, list.filter((l) => l.available).map((l) => l.id)).then(
+        (times) => {
           if (closed) return;
           status.textContent = '';
-          const open = unlockedLevels(list, loadProgress(), ranked);
-          if (open.size === shown.size) return;
+          ranked = times;
+          const open = unlockedLevels(list, loadProgress(), new Set(times.keys()));
           unlockLevels(open);
           render(open);
         },

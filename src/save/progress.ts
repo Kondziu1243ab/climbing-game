@@ -1,3 +1,4 @@
+import type { DifficultyId } from '../engine/difficulty';
 import { courseVersion } from '../levels/courseVersion';
 import type { LevelId } from '../levels/types';
 import { progressStorageKey } from './profile';
@@ -10,9 +11,9 @@ import { progressStorageKey } from './profile';
 
 export interface LevelRecord {
   completed: boolean;
-  /** Best full-run time in seconds (null until a full run on the current course). */
-  bestTimeS: number | null;
-  /** The course `bestTimeS` was run on (`levels/courseVersion`); missing = the first one. */
+  /** Best full-run time in seconds on each difficulty, like the ranking. */
+  best?: Partial<Record<DifficultyId, number>>;
+  /** The course the times were run on (`levels/courseVersion`); missing = the first one. */
   course?: number;
   /** Secrets ever found in this level (plan 09: the captain's log). */
   secrets?: string[];
@@ -60,7 +61,7 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     if (typeof parsed.skin === 'string') progress.skin = parsed.skin;
     // A time from an older course is not a record any more.
     for (const [id, record] of Object.entries(progress.levels)) {
-      if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) record.bestTimeS = null;
+      if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) delete record.best;
     }
     if (Array.isArray(parsed.unlocked)) {
       for (const id of parsed.unlocked) if (!progress.unlocked.includes(id)) progress.unlocked.push(id);
@@ -114,18 +115,19 @@ export function unlockLevels(ids: Iterable<LevelId>, store: ProgressStore | null
 export function recordCompletion(
   level: LevelId,
   timeS: number,
-  options: { next?: LevelId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
+  options: { difficulty?: DifficultyId; next?: LevelId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
 ): CompletionResult {
   const store = options.store === undefined ? defaultStore() : options.store;
   const progress = loadProgress(store);
   const previous = progress.levels[level];
-  const previousBestS = previous?.bestTimeS ?? null;
+  const difficulty = options.difficulty ?? 'normal';
+  const previousBestS = previous?.best?.[difficulty] ?? null;
   const fullRun = options.fullRun ?? true;
   const newRecord = fullRun && (previousBestS === null || timeS < previousBestS);
   const secrets = [...new Set([...(previous?.secrets ?? []), ...(options.secrets ?? [])])];
   progress.levels[level] = {
     completed: true,
-    bestTimeS: newRecord ? timeS : previousBestS,
+    best: { ...previous?.best, ...(newRecord ? { [difficulty]: timeS } : {}) },
     ...(courseVersion(level) > 1 ? { course: courseVersion(level) } : {}),
     ...(secrets.length > 0 ? { secrets } : {}),
   };

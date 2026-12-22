@@ -13,12 +13,14 @@ export class PlaceholderLevel extends Scene {
     style: { fontFamily: UI_FONT, fontSize: 20, fontWeight: '800', fill: 0x7dd3fc, align: 'center', lineHeight: 30 },
   });
   private readonly back: PillButton;
+  private readonly goBack: () => void;
 
   constructor(
     private readonly metadata: LevelMetadata,
     onBack: () => void,
   ) {
     super();
+    this.goBack = onBack;
     this.back = new PillButton(t('playgroundBack'), onBack, { width: 120, height: 38, fontSize: 12 });
   }
 
@@ -27,6 +29,11 @@ export class PlaceholderLevel extends Scene {
     this.title.anchor.set(0.5);
     this.container.addChild(this.bg, this.title, this.back);
     this.onResize(ctx.width, ctx.height);
+  }
+
+  public override onBackButton(): boolean {
+    this.goBack();
+    return true;
   }
 
   public override onResize(width: number, height: number): void {

@@ -243,6 +243,8 @@ export class LevelCompleteOverlay extends Container {
   }
 
   public override destroy(): void {
+    // A ranking that answers after the scene is gone must not draw.
+    this.rankToken++;
     this.seq?.kill();
     super.destroy({ children: true });
   }

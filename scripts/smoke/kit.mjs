@@ -27,7 +27,7 @@ export function loadChromium() {
   }
 }
 
-/** Fixed quality (without a GPU the auto preset would lower the resolution mid-run) and a saved player name (the first launch asks for one). */
+/** Fixed quality and a saved player name (the first launch asks for one). */
 export const seedStorage = (target) =>
   target.addInitScript(() => {
     try {

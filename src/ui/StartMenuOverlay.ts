@@ -6,7 +6,7 @@ import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
 import { getOctopusSkinName, getSelectedOctopusSkin, PLAYABLE_SKINS, type OctopusSkin } from '../game/entities/skins';
-import { fetchRankedLevels } from '../online/leaderboard';
+import { fetchOwnTimes } from '../online/leaderboard';
 import { loadProgress } from '../save/progress';
 import { applySavedSkin, isSkinUnlocked, markFinishedElsewhere, wearSkin } from '../save/skins';
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, getLevelName, t, toggleLanguage } from '../i18n';
@@ -350,10 +350,10 @@ export class StartMenuOverlay extends Container {
     const progress = loadProgress();
     const locked = PLAYABLE_SKINS.flatMap((skin) => (skin.unlockedBy && !isSkinUnlocked(skin, progress) ? [skin.unlockedBy] : []));
     if (!nick || locked.length === 0) return;
-    fetchRankedLevels(nick, locked).then(
+    fetchOwnTimes(nick, locked).then(
       (ranked) => {
         if (ranked.size === 0 || this.destroyed || this.leaving || getNickname() !== nick) return;
-        markFinishedElsewhere(ranked);
+        markFinishedElsewhere(ranked.keys());
         applySavedSkin();
         this.showWornSkin();
       },
@@ -391,7 +391,7 @@ export class StartMenuOverlay extends Container {
     this.engine.audio.playSfx('ui_click');
     try {
       const { LEVELS } = await import('../levels/registry');
-      const id = await openLevelSelect({ levels: LEVELS });
+      const id = await openLevelSelect({ levels: LEVELS, difficulty: this.engine.getDifficulty() });
       if (!id || this.destroyed) return;
       // The first level is the one the menu lies over.
       if (id === LEVELS[0].metadata.id) return this.start();

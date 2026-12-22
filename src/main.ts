@@ -1,5 +1,6 @@
 import './style.css';
 import './anim/gsapSetup';
+import { installBackButton } from './app/backButton';
 import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
@@ -22,6 +23,7 @@ import { applySavedSkin } from './save/skins';
   const preloader = new Preloader();
   const engine = new Engine();
   await engine.init(mount);
+  installBackButton(() => engine.handleBackButton());
   // Debug builds (dev and `perf`) expose the engine and the performance monitor for the browser
   // smoke and perf scripts and for console debugging; `F` toggles the performance overlay.
   if (DEBUG_TOOLS) {
@@ -32,7 +34,7 @@ import { applySavedSkin } from './save/skins';
       if (e.repeat) return;
       const key = e.key.toLowerCase();
       if (key === 'f') engine.perf.setVisible(!engine.perf.visible);
-      // Q cycles the graphics quality (auto → high → low), shown in the performance overlay.
+      // Q switches the graphics quality (high / low), shown in the performance overlay.
       if (key === 'q') engine.setQuality(nextQuality(engine.getQuality()));
     });
   }

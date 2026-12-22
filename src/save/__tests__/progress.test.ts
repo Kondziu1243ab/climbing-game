@@ -26,7 +26,7 @@ describe('progress', () => {
     const faster = recordCompletion('level1-laboratorium', 95.5, { store });
     expect(faster.newRecord).toBe(true);
     const saved = loadProgress(store);
-    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, bestTimeS: 95.5 });
+    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, best: { normal: 95.5 } });
     expect(saved.unlocked).toEqual(['level1-laboratorium', 'level2-row-oceaniczny']);
   });
 
@@ -34,7 +34,7 @@ describe('progress', () => {
     const store = memoryStore();
     const result = recordCompletion('level1-laboratorium', 50, { fullRun: false, store });
     expect(result.newRecord).toBe(false);
-    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, bestTimeS: null });
+    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, best: {} });
   });
 
   it('drops a Level 2 time from the old course but keeps completion and unlocks (plan 11 E)', () => {
@@ -42,13 +42,13 @@ describe('progress', () => {
     store.data.set(
       'ucieczka_z_glebin_progress',
       JSON.stringify({
-        levels: { 'level1-laboratorium': { completed: true, bestTimeS: 90 }, 'level2-row-oceaniczny': { completed: true, bestTimeS: 200, secrets: ['log'] } },
+        levels: { 'level1-laboratorium': { completed: true, best: { normal: 90 } }, 'level2-row-oceaniczny': { completed: true, best: { normal: 200 }, secrets: ['log'] } },
         unlocked: ['level1-laboratorium', 'level2-row-oceaniczny', 'level3-rafa'],
       }),
     );
     const loaded = loadProgress(store);
-    expect(loaded.levels['level2-row-oceaniczny']).toEqual({ completed: true, bestTimeS: null, secrets: ['log'] });
-    expect(loaded.levels['level1-laboratorium']?.bestTimeS).toBe(90);
+    expect(loaded.levels['level2-row-oceaniczny']).toEqual({ completed: true, secrets: ['log'] });
+    expect(loaded.levels['level1-laboratorium']?.best?.normal).toBe(90);
     expect(loaded.unlocked).toContain('level3-rafa');
 
     const run = recordCompletion('level2-row-oceaniczny', 320, { store });
@@ -94,5 +94,16 @@ describe('level select', () => {
     const store = memoryStore();
     unlockLevels(['level3-rafa'], store);
     expect(unlockedLevels(levels, loadProgress(store), new Set(['level2-row-oceaniczny'])).has('level3-rafa')).toBe(false);
+  });
+});
+
+describe('records per difficulty', () => {
+  it('keeps a separate best time for each difficulty, like the ranking', () => {
+    const store = memoryStore();
+    recordCompletion('level1-laboratorium', 100, { difficulty: 'easy', store });
+    const hard = recordCompletion('level1-laboratorium', 150, { difficulty: 'hard', store });
+    expect(hard.newRecord).toBe(true);
+    expect(hard.previousBestS).toBeNull();
+    expect(loadProgress(store).levels['level1-laboratorium']?.best).toEqual({ easy: 100, hard: 150 });
   });
 });

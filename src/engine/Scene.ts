@@ -16,6 +16,10 @@ export abstract class Scene {
   public onFixedUpdate(_dt: number): void {}
   public onUpdate(_dt: number): void {}
   public onExit(): void {}
+  /** The phone's "back" button; true = handled (see `app/backButton`). */
+  public onBackButton(): boolean {
+    return false;
+  }
 
   public destroy(): void {
     this.container.destroy({ children: true });

@@ -1,5 +1,5 @@
 import { Application } from 'pixi.js';
-import { AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
+import { loadSavedQuality, QUALITY_PRESETS, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
 import { TextureFactory } from '../art/TextureFactory';
 import { FrameGate } from './FrameGate';
 import { AudioManager } from '../audio/AudioManager';
@@ -37,8 +37,6 @@ export class Engine {
   public textures!: TextureFactory;
 
   private quality: QualityId = loadSavedQuality();
-  private readonly autoQuality = new AutoQuality();
-  private qualityTimer = 0;
 
   private difficulty: DifficultyId = loadSavedDifficulty();
   private viewMode: ViewMode = loadSavedViewMode();
@@ -74,15 +72,14 @@ export class Engine {
     return this.quality;
   }
 
-  /** Current graphics settings (for `auto`: its current step). */
+  /** Current graphics settings. */
   public getQualitySettings(): QualitySettings {
-    return qualitySettings(this.quality, this.autoQuality);
+    return QUALITY_PRESETS[this.quality];
   }
 
   public setQuality(quality: QualityId): void {
     this.quality = quality;
     saveQuality(quality);
-    this.autoQuality.reset();
     this.applyQuality();
   }
 
@@ -114,12 +111,17 @@ export class Engine {
     };
     requestAnimationFrame(loop);
     this.perf = new PerfMonitor(this.app);
-    this.perf.info = () => `quality ${this.quality}${this.quality === 'auto' ? ` #${this.autoQuality.level}` : ''}`;
+    this.perf.info = () => `quality ${this.quality}`;
     this.textures = new TextureFactory(this.app.renderer);
     this.applyQuality();
 
+    // A resize (the phone's address bar, a rotation) clears the canvas: lay out and draw at once,
+    // otherwise the screen blinks empty until the next frame.
     this.app.renderer.on('resize', (width: number, height: number) => {
-      this.currentScene?.onResize(width, height);
+      if (!this.currentScene) return;
+      this.currentScene.onResize(width, height);
+      this.currentScene.onUpdate(0);
+      this.app.render();
     });
 
     this.app.ticker.add((ticker) => {
@@ -132,15 +134,6 @@ export class Engine {
       }
 
       this.currentScene?.onUpdate(frameDt);
-
-      // Auto quality judges the recent frame times once a second.
-      this.qualityTimer += ticker.deltaMS / 1000;
-      if (this.qualityTimer >= 1) {
-        if (this.quality === 'auto' && this.autoQuality.update(this.qualityTimer, this.perf.frameSummary().frameP95)) {
-          this.applyQuality();
-        }
-        this.qualityTimer = 0;
-      }
     });
   }
 
@@ -160,5 +153,10 @@ export class Engine {
       width: this.app.screen.width,
       height: this.app.screen.height,
     });
+  }
+
+  /** The phone's "back": the scene on screen handles it; false = nothing to go back from. */
+  public handleBackButton(): boolean {
+    return this.currentScene?.onBackButton() ?? false;
   }
 }

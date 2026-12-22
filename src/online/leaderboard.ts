@@ -59,15 +59,21 @@ export async function fetchLeaderboard(level: LevelId, difficulty: DifficultyId,
   return (rows ?? []).map((row) => ({ rank: Number(row.rank), nick: row.nick, timeS: row.time_ms / 1000, isMe: row.is_me }));
 }
 
-/** The levels (of `levels`) whose ranking holds this player, on any difficulty. Rejects when the network fails. */
-export async function fetchRankedLevels(nick: string, levels: readonly LevelId[], options: RankingOptions = {}): Promise<Set<LevelId>> {
-  const found = await Promise.all(
-    levels.map(async (level) => {
-      const boards = await Promise.all(DIFFICULTY_ORDER.map((difficulty) => fetchLeaderboard(level, difficulty, nick, 1, options)));
-      return boards.some((rows) => rows.some((row) => row.isMe)) ? level : null;
-    }),
+/** The player's ranking times per difficulty. */
+export type OwnTimes = Partial<Record<DifficultyId, number>>;
+
+/** The levels (of `levels`) whose ranking holds this player, with the player's times. Rejects when the network fails. */
+export async function fetchOwnTimes(nick: string, levels: readonly LevelId[], options: RankingOptions = {}): Promise<Map<LevelId, OwnTimes>> {
+  const found = new Map<LevelId, OwnTimes>();
+  await Promise.all(
+    levels.flatMap((level) =>
+      DIFFICULTY_ORDER.map(async (difficulty) => {
+        const mine = (await fetchLeaderboard(level, difficulty, nick, 1, options)).find((row) => row.isMe);
+        if (mine) found.set(level, { ...found.get(level), [difficulty]: mine.timeS });
+      }),
+    ),
   );
-  return new Set(found.filter((level) => level !== null));
+  return found;
 }
 
 /**

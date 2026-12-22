@@ -200,6 +200,13 @@ export abstract class StageScene extends GameplayScene {
     this.world.filters = null;
   }
 
+  /** On the failure screen and the summary "back" leaves the level. */
+  public override onBackButton(): boolean {
+    if (!this.failOverlay.visible && !this.overlay.visible) return super.onBackButton();
+    this.handleBack();
+    return true;
+  }
+
   protected override onCheckpoint(index: number): void {
     if (index === 0) return;
     this.engine.audio.playSfx('checkpoint');
@@ -225,7 +232,7 @@ export abstract class StageScene extends GameplayScene {
     const secrets = [...r.secretsFound];
     const total = this.level.secrets?.length ?? 0;
     const had = new Set(unlockedSkins().map((skin) => skin.id));
-    const result = recordCompletion(metadata.id, r.runTime, { next, fullRun, secrets });
+    const result = recordCompletion(metadata.id, r.runTime, { difficulty, next, fullRun, secrets });
     this.pendingReward = unlockedSkins(result.progress).find((skin) => !had.has(skin.id)) ?? null;
     this.overlay.show(
       {
@@ -235,7 +242,7 @@ export abstract class StageScene extends GameplayScene {
         shrimps,
         hits,
         newRecord: result.newRecord,
-        bestTimeS: result.progress.levels[metadata.id]?.bestTimeS ?? null,
+        bestTimeS: result.progress.levels[metadata.id]?.best?.[difficulty] ?? null,
         usedCheckpoints: !fullRun,
         ...(total > 0 ? { secrets: { found: secrets.length, total } } : {}),
       },

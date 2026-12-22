@@ -211,6 +211,11 @@ export class StudioScene extends Scene implements TabHost {
 
   // ---------------------------------------------------------------------------
 
+  public override onBackButton(): boolean {
+    this.onBack();
+    return true;
+  }
+
   private nextLevel(): void {
     const available = LEVELS.filter((l) => l.studio);
     if (available.length < 2) return;
