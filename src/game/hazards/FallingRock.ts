@@ -8,8 +8,10 @@ export interface FallingRockDef {
   y: number;
   /** How far it falls (px). */
   fall?: number;
-  /** Rock or rusty scrap (only the look differs). */
-  kind?: 'rock' | 'scrap';
+  /** Rock, rusty scrap or a crab (only the look differs). */
+  kind?: 'rock' | 'scrap' | 'crab';
+  /** px/s (default: the standard rock's). */
+  speed?: number;
   /** Seconds the emitter rests between falls. */
   rest?: number;
   /** Start offset (s) into the cycle. */
@@ -54,7 +56,7 @@ export class FallingRock {
   public readonly shape: CircleShape | CapsuleShape;
   public readonly timeline: CycleTimeline;
   public readonly fall: number;
-  public readonly kind: 'rock' | 'scrap';
+  public readonly kind: 'rock' | 'scrap' | 'crab';
   /** Quake scrap: armed by a strike, runs one warning + fall, then waits again. */
   private triggered = false;
 
@@ -64,7 +66,7 @@ export class FallingRock {
     const timing: CycleTiming = {
       rest: def.onQuake ? 0.01 + (def.delay ?? 0) : (def.rest ?? T.ROCK_TIMING.rest),
       telegraph: def.warn ?? T.ROCK_TIMING.telegraph,
-      active: this.fall / T.ROCK_SPEED,
+      active: this.fall / (def.speed ?? T.ROCK_SPEED),
       recover: 0,
       offset: def.onQuake ? 0 : (def.offset ?? 0),
     };

@@ -103,7 +103,7 @@ export abstract class GameplayScene extends Scene {
   protected readonly world = new Container({ isRenderGroup: true });
   /** Greybox / art look per slot (key `V`). */
   protected readonly views = new ViewSlots('art');
-  private readonly camera: GameplayCamera;
+  protected readonly camera: GameplayCamera;
   private readonly chrome: GameplayChrome;
   private readonly art: ArtHost;
   private readonly aim: AimView;
@@ -441,31 +441,8 @@ export abstract class GameplayScene extends Scene {
   /** Level 2 (plan 09): the wreck's moments — floors cracking, quakes, the mast, falls into the abyss. */
   protected onWreckEvent(_kind: WreckEventKind, _floor?: CrumbleFloor): void {}
 
-  /** Level 3: the moray warns, strikes or breaks a crack. */
-  protected onReefEvent(kind: ReefEventKind, _at: Vec2): void {
-    const audio = this.engine.audio;
-    switch (kind) {
-      case 'burrowEyes':
-      case 'morayAim':
-        audio.playSfx('clamp_warning');
-        break;
-      case 'burrowStrike':
-      case 'morayLunge':
-        audio.playSfx('clamp_close');
-        break;
-      case 'crackBroken':
-        audio.playSfx('glass_break');
-        this.shake(9);
-        vibrate(70);
-        break;
-      case 'roofBroken':
-        audio.playSfx('glass_break');
-        audio.playSfx('bulkhead_slam');
-        this.shake(14);
-        vibrate([80, 60, 160]);
-        break;
-    }
-  }
+  /** Level 3: the moray, the reef's creatures and waters. */
+  protected onReefEvent(_kind: ReefEventKind, _at: Vec2): void {}
 
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}

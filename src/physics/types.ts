@@ -128,7 +128,25 @@ export interface JetForceZone {
   enabled: boolean;
 }
 
-export type ForceZone = DirectionalForceZone | RadialForceZone | JetForceZone;
+/**
+ * A stream of water (plan 13 §3.6): a visible ribbon with a speed of its own. Inside, the body takes
+ * over that speed, is kept near the middle and does not sink. Its edge is soft; after a shot it holds
+ * weakly for a moment, so the hero can leap out.
+ */
+export interface StreamForceZone {
+  kind: 'stream';
+  id: string;
+  /** Middle of the ribbon, in the direction of the flow. */
+  points: readonly Vec2[];
+  halfWidth: number;
+  /** px/s. */
+  speed: number;
+  /** Width over which it takes hold (px). */
+  edge: number;
+  enabled: boolean;
+}
+
+export type ForceZone = DirectionalForceZone | RadialForceZone | JetForceZone | StreamForceZone;
 
 export interface PhysicsBody {
   position: Vec2;

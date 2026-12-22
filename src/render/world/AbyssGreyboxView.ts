@@ -187,6 +187,7 @@ export class AbyssGreyboxView {
       if (floor.state === 'fallen') {
         // Pieces tumbling down for a moment.
         const t = Math.min(1, floor.fallenFor / 0.9);
+        if (floor.def.bite && floor.def.backS !== undefined) g.rect(s.x, s.y, s.w, s.h).stroke({ width: 1.5, color: PLANK, alpha: 0.35 });
         if (t >= 1) return;
         const gx = this.runtime.sideways ? 1 : 0;
         const fall = t * t * 180;

@@ -1,6 +1,6 @@
 # 13 — Poziom 3 „Rafa Koralowa” w grafice Basic
 
-> **Status:** w toku (2026-12-22). Etapy A i B gotowe, prototyp mureny sprawdzony przez gracza: koncept zaakceptowany, arena za łatwa, pościg ma być dłuższy. Następny krok: **etap B2** (§8).
+> **Status:** cały poziom zbudowany w Basic (2026-12-22), ukryty przed graczami. Zostało: testy gracza (lista testów Poziomu 3) i zgoda na `available: true`. Różnice względem planu są w §8.
 > **Design:** [`designs/level3-rafa/`](../designs/level3-rafa/opis-fabuly-poziomu.md) (wersja 4). Design mówi *co i dlaczego*, ten plan *jak i z jakimi liczbami*.
 > **Zastępuje:** [`08`](08-poziom2-przebudowa-trzy-sekcje.md) §4 (Legowisko Mureny jako trzecia sekcja Poziomu 2).
 > **Zakres:** cały poziom grywalny w Basic. Oprawa Docelowa, rysunki i muzyka dostaną osobny plan.
@@ -320,16 +320,16 @@ Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują si
 - [x] `MorayBurrows`: jedna nora naraz, cel nie zmienia się po ostrzeżeniu, rani tylko w `strike`, minimum 0,6 s na Trudnym.
 - [x] `MorayHunter`: nie wchodzi w ściany ani w jasne strefy, po chybieniu ma `recover`, złapanie zależnie od trudności.
 - [x] `CrackedRoof`: rozbłysk do 110 px kieruje atak w pęknięcie, dalszy nie; trzecie otwiera wyjście; restart odtwarza wszystkie.
-- [ ] `GlowUp`: rośnie tylko przy postoju, podskok w miejscu nie zeruje, kryjówka zwalnia, słońce zatrzymuje, atak zachowuje minimum 0,6 s.
-- [ ] `MorayChase`: bot skaczący spokojnie (co 1,4 s) przechodzi, bot stojący 4 s na każdej półce dostaje trafienie; nigdy nie niszczy półek `essential`; restart z CP3.
-- [ ] `CrackedRoof` v2: bohater siedzący przy pęknięciu **nie** ściąga ataku w skałę, rozbłysk tak; pęknięcia tylko po kolei.
-- [ ] `ArenaPhases`: siedzenie na jednej półce przez 20 s kończy się trafieniem w każdej fazie; ② i ③ nie da się wygrać samymi strzałami z chwytu; każdą fazę da się wygrać.
-- [ ] `Roar`: strąca tylko przyczepionego, nie nakłada się na atak, nie zabiera serca.
-- [ ] `BubbleZone`: spoczynek na suficie, `predict` = symulacja na granicy, brak miejsc bez wyjścia.
-- [ ] `Pufferfish`: wyzwalacze, odnowienie rozbłyskiem, brak zakleszczenia przy rośnięciu.
-- [ ] `ClamCatapult`: wystrzał po czasie, wcześniejszy strzał gracza, brak ponownego przyssania.
-- [ ] `RideAnimal`: przeniesienie bohatera bez dryfu, czekanie i powrót żółwia, pętla manty.
-- [ ] `StreamZone`: prędkość dąży do nurtu, miękka krawędź, wyskok w bok możliwy przy każdej prędkości, `predict` zgadza się z symulacją.
+- [x] `GlowUp`: rośnie tylko przy postoju, podskok w miejscu nie zeruje, kryjówka zwalnia, słońce zatrzymuje, atak zachowuje minimum 0,6 s.
+- [x] `MorayChase`: bot skaczący spokojnie (co 1,4 s) przechodzi, bot stojący 4 s na każdej półce dostaje trafienie; nigdy nie niszczy półek `essential`; restart z CP3.
+- [x] `CrackedRoof` v2: bohater siedzący przy pęknięciu **nie** ściąga ataku w skałę, rozbłysk tak; pęknięcia tylko po kolei.
+- [x] `ArenaPhases`: siedzenie na jednej półce przez 20 s kończy się trafieniem w każdej fazie; ② i ③ nie da się wygrać samymi strzałami z chwytu; każdą fazę da się wygrać.
+- [x] `Roar`: strąca tylko przyczepionego, nie nakłada się na atak, nie zabiera serca.
+- [x] `BubbleZone`: spoczynek na suficie, `predict` = symulacja na granicy, brak miejsc bez wyjścia.
+- [x] `Pufferfish`: wyzwalacze, odnowienie rozbłyskiem, brak zakleszczenia przy rośnięciu.
+- [x] `ClamCatapult`: wystrzał po czasie, wcześniejszy strzał gracza, brak ponownego przyssania.
+- [x] `RideAnimal`: przeniesienie bohatera bez dryfu, czekanie i powrót żółwia, pętla manty.
+- [x] `StreamZone`: prędkość dąży do nurtu, miękka krawędź, wyskok w bok możliwy przy każdej prędkości, `predict` zgadza się z symulacją.
 - [x] `ReefSystems.reset`: po restarcie stan początkowy.
 
 **Mapa:** `validateLevel` plus reguły poziomu: 12 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każda małża (symulacja `predict`) i koniec każdego prądu prowadzi do chwytu lub następnego prądu; pościg ma zawsze drogę z samych półek `essential`; pierwsze pęknięcie ma chwyt w zasięgu wabienia, drugie i trzecie go nie mają, ale z chwytów wokół da się koło nich przelecieć (`predict`); chwyty przy pęknięciach leżą poza snopami słońca; kraby nie lecą przez punkty kontrolne.
@@ -352,32 +352,32 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 - [x] **Pytanie do sprawdzenia w grze:** czy gracz sam zauważa, że murena uderza w miejsce strzału, i czy wabienie daje satysfakcję. *Odpowiedź (2026-12-22): fajne, ale arena za prosta; pościg do wydłużenia.*
 
 **B2. Murena wersja 2** (poligon) — *punkt decyzji*
-- [ ] `GlowUp` w norach i na arenie; poświata, pierścień, dymek.
-- [ ] Arena w trzech fazach: tylko rozbłysk wabi, pękające półki, seria ataków, `Roar`, `BubbleZone`, prosta rozdymka-odbijak (docelowe zachowanie w etapie E).
-- [ ] `MorayChase` na odcinku ok. 1900 px w miejsce ściany nor.
-- [ ] Mała Grota Bąbli jako osobne stanowisko, żeby faza ③ nie była pierwszym spotkaniem.
-- [ ] `ScreenFx`: błysk słońca, przechył. Jaśniejszy półmrok.
-- [ ] Testy w liście: „Pościg”, „Arena w trzech fazach”, „Grota Bąbli”.
+- [x] `GlowUp` w norach i na arenie; poświata, pierścień, dymek.
+- [x] Arena w trzech fazach: tylko rozbłysk wabi, pękające półki, seria ataków, `Roar`, `BubbleZone`, prosta rozdymka-odbijak (docelowe zachowanie w etapie E).
+- [x] `MorayChase` na odcinku ok. 1900 px w miejsce ściany nor.
+- [x] Mała Grota Bąbli jako osobne stanowisko, żeby faza ③ nie była pierwszym spotkaniem.
+- [x] `ScreenFx`: błysk słońca, przechył. Jaśniejszy półmrok.
+- [x] Testy w liście: „Pościg”, „Arena w trzech fazach”, „Grota Bąbli”.
 - [ ] **Pytanie do sprawdzenia w grze:** czy da się jeszcze wygrać, stojąc w miejscu, czy presja jest fajna, a nie męcząca, i czy odwrócone ciążenie jest zrozumiałe.
 
 **C. Prototyp prądów** (poligon) — *punkt decyzji*
-- [ ] `StreamZone`, widok, `test:slow`.
-- [ ] Test: 5 prądów w jednym ciągu (łagodny, krzyżujące się, szybki z bramą koralowców).
+- [x] `StreamZone`, widok, `test:slow`.
+- [x] Test: 5 prądów w jednym ciągu (łagodny, krzyżujące się, szybki z bramą koralowców).
 - [ ] **Pytanie do sprawdzenia w grze:** czy przeskoki są płynne i czy wiadomo, kiedy przeskoczyć do następnego prądu.
 
 **D. Legowisko i Skałki** — mapa 1A–1D i 2A–2E, dopracowany pościg, Grota Bąbli, kraby, kruche półki, scenki, dymek, 2 sekrety, testy obu sekcji.
 
 **E. Żywy Ogród**
-- [ ] `Pufferfish`, `ClamCatapult`, `RideAnimal` (żółw), każda najpierw w poligonie.
-- [ ] Mapa 3A–3D, skrzydlice, test sekcji.
+- [x] `Pufferfish`, `ClamCatapult`, `RideAnimal` (żółw), każda najpierw w poligonie.
+- [x] Mapa 3A–3D, skrzydlice, test sekcji.
 
 **F. Prądy** — mapa 4A–4C, manta, test sekcji.
 
 **G. Brama Rafy** — mapa 5A–5D, starcie na docelowym układzie, scenka odejścia, wielki prąd i zakończenie, test sekcji.
 
 **H. Całość i premiera w Basic**
-- [ ] Trudności (tabela niżej), krewetki, teksty EN, dźwięki zastępcze z istniejących.
-- [ ] Usunięcie mureny z Poziomu 2.
+- [x] Trudności (tabela niżej), krewetki, teksty EN, dźwięki zastępcze z istniejących.
+- [x] Usunięcie mureny z Poziomu 2.
 - [ ] Test całego poziomu na telefonie, pomiar czasu przejścia i płynności.
 - [ ] Po zgodzie użytkownika: `available: true`.
 
@@ -393,6 +393,13 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 | Przerwy w seriach krabów | ×1,3 | ×1 | ×0,85 |
 
 Prędkości prądów, żółwia i manty są takie same na każdym poziomie, bo gracz uczy się ich na wyczucie.
+
+**Różnice względem planu (po budowie):**
+- Poligon zawiera tylko arenę. Pozostałe mechaniki sprawdza się w poziomie, od punktu kontrolnego, przy którym się pojawiają.
+- Zamiast trzech stref bąbli w Grocie są dwie.
+- Żółw po zejściu bohatera płynie jeszcze 1,4 s, żeby dało się przeskoczyć jeżowca i wrócić na skorupę.
+- Wzdłuż trasy żółwia półki są gęściej (co ok. 240 px), bo każdy odcinek musi mieć drogę z samych pewnych półek.
+- W Otchłani Poziomu 2 został daleki błysk obroży, scenka mureny przy maszcie jest usunięta.
 
 **Wpisy w liście testów:** `feature` (Basic): nory, wolna murena, prądy, rozdymki, małże, żółw. `stage`: pięć sekcji i cały poziom; do czasu oprawy z dopiskiem, że Docelowa wygląda jak Basic.
 

@@ -3,6 +3,9 @@ import { NetArm } from '../hazards/NetArm';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { PhysicsWorld } from '../../physics/PhysicsWorld';
 import { launchSpeed } from '../../physics/slingshot';
+import { BubbleZone } from '../reef/BubbleZone';
+import { ClamCatapult } from '../reef/ClamCatapult';
+import { streamZone } from '../reef/streams';
 import type { PhysicsBody, Vec2 } from '../../physics/types';
 import type { DoorDef, LevelDef, SolidDef } from '../level/LevelDef';
 import { LevelScript } from '../script/LevelScript';
@@ -137,6 +140,14 @@ function routeWorld(level: LevelDef, top: number, bottom: number, spawnY: number
       contains: (p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h,
     });
   }
+  // Level 3's waters: bubbles pull up, streams carry (those there from the start). A clam is a plain hold.
+  (level.bubbles ?? []).forEach((def, i) => {
+    if (!def.off) world.addForceZone(new BubbleZone(`bubbles-${i}`, def).force);
+  });
+  (level.streams ?? []).forEach((def, i) => {
+    if (!def.off) world.addForceZone(streamZone(`stream-${i}`, def));
+  });
+  (level.clams ?? []).forEach((def, i) => world.addCollider(new ClamCatapult(`clam-${i}`, def).collider));
   (level.jets ?? []).forEach((def, i) => {
     if (def.pulse) return;
     const jet = new BubbleJet(`jet-${i}`, def);
@@ -172,6 +183,7 @@ function fly(
   fallLimitY: number,
 ): { node: ReachNode; colliderId: string } | null {
   const body = makeBody(from, velocity);
+  world.launched();
   const steps = Math.ceil(maxFlightS / C.FIXED_DT);
   for (let i = 0; i < steps; i++) {
     // Same timing as Player: the cooldown ticks before the physics step.

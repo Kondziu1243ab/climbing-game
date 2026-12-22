@@ -19,6 +19,8 @@ const LURE = 0xffba42;
 const EYE_ALERT = 0xff3b30;
 const ROCK = 0x6b7280;
 const SCRAP = 0x9a4a2b;
+const CRAB = 0xfb923c;
+const CRAB_EDGE = 0x7c2d12;
 const WARN = 0xffd166;
 const STUN = 0x2ce8f5;
 const LAMP = 0xffe9a8;
@@ -162,6 +164,17 @@ export class TrenchGreyboxView {
         g.poly(poly(at(c, -9 + tilt, -half), at(c, -9 - tilt, half), at(c, 9 - tilt, half), at(c, 9 + tilt, -half)))
           .fill({ color: SCRAP })
           .stroke({ width: 2, color: 0xfb923c, alpha: 0.9 });
+        return;
+      }
+      if (r.kind === 'crab') {
+        const rr = T.ROCK_HURT_R + 2;
+        for (const s of [-1, 1]) {
+          for (let i = 0; i < 3; i++) g.moveTo(c.x + s * rr * 0.6, c.y - 4 + i * 5).lineTo(c.x + s * (rr + 8), c.y - 10 + i * 9 + Math.sin(this.elapsed * 30 + i) * 3);
+          g.stroke({ width: 2.5, color: CRAB_EDGE });
+          g.circle(c.x + s * (rr + 5), c.y + 10, 5).fill({ color: CRAB });
+        }
+        g.circle(c.x, c.y, rr).fill({ color: CRAB }).stroke({ width: 2.5, color: CRAB_EDGE });
+        g.circle(c.x - 5, c.y + 3, 2.5).circle(c.x + 5, c.y + 3, 2.5).fill({ color: 0x0f172a });
         return;
       }
       const spin = this.elapsed * 1.4;

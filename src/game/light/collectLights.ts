@@ -72,11 +72,6 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
       out.push({ x: f.shape.x + f.heading.x * 10, y: f.shape.y + f.heading.y * 10 - 4, r: 30, a: 0.85 });
     }
   }
-  const chase = runtime.chase;
-  if (chase && chase.state === 'running' && chase.def.look === 'moray') {
-    const y = chase.killY + 60;
-    if (visible(y, 220)) out.push({ x: C.WORLD_WIDTH / 2, y, r: 220, a: 0.65 });
-  }
 
   // Level 3: sunlight falling through the broken cracks fills its whole shaft.
   for (const sun of runtime.reef?.roof?.suns() ?? []) {

@@ -2,11 +2,13 @@ import type { CircleShape, RectShape, Vec2 } from '../../physics/types';
 
 /**
  * A place that hides the hero's own light from the moray (plan 13 §3.2): a niche in the wall or a
- * column of smoke. An ink flash is never hidden.
+ * column of smoke. An ink flash is never hidden, and the hero still glows up in it, only slower.
  */
 export interface HideZone {
   kind: 'niche' | 'smoke';
   shape: RectShape | CircleShape;
+  /** A bay the moray never reaches (a checkpoint in the chase): the hero does not glow up here. */
+  safe?: boolean;
 }
 
 /** Whether a point (the hero's centre) is inside the zone. */

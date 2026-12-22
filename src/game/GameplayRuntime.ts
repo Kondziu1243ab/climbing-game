@@ -40,6 +40,8 @@ import { GiantJelly } from './abyss/GiantJelly';
 import { SinkingCrate } from './abyss/SinkingCrate';
 import { Siphonophore } from './abyss/Siphonophore';
 import { LureShoal } from './abyss/LureShoal';
+import { MORAY as M } from './moray/morayConstants';
+import { REEF as R } from './reef/reefConstants';
 import { ReefSystems, type ReefEventKind } from './reef/ReefSystems';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
@@ -343,7 +345,8 @@ export class GameplayRuntime {
     const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
     for (const enemy of this.enemies) enemy.update(hazardDt);
     this.trench?.update(worldDt, hazardDt, player.body.position);
-    this.reef?.update(worldDt, player.body.position);
+    this.reef?.update(worldDt, player.body.position, player.body.state === 'ATTACHED');
+    this.applyReefPushes();
     this.updateSting(worldDt);
     for (const hazard of this.pulsing) hazard.update(worldDt);
     // Timeline-based hazards carry the difficulty multiplier themselves (keeps telegraphs readable).
@@ -394,9 +397,14 @@ export class GameplayRuntime {
         if (player.takeHit(dir)) {
           this.onHit(hit.collider);
           // The free moray on Hard: no second chance.
-          if (this.reef?.jaws(hit.collider)?.lethal && !player.godMode) {
+          const bite = this.reef?.jaws(hit.collider, player.body.position);
+          if (bite?.lethal && !player.godMode) {
             this.fail('caught');
             return;
+          }
+          if (bite?.toss) {
+            player.body.velocity.x = bite.toss.x;
+            player.body.velocity.y = bite.toss.y;
           }
         }
       }
@@ -659,10 +667,10 @@ export class GameplayRuntime {
       }, this.options.difficultyRank ?? 1);
     }
     if (ReefSystems.wanted(level)) {
-      this.reef = new ReefSystems(level, this.physics, () => this.trench?.flashes ?? [], {
+      this.reef = new ReefSystems(level, this.physics, { flashes: () => this.trench?.flashes ?? [], crumbles: () => this.crumbles }, {
         event: (kind, at) => {
           this.events.reef?.(kind, at);
-          if (kind === 'roofBroken') this.script?.signal('roofBroken');
+          if (kind === 'roofBroken' || kind === 'crackBroken' || kind === 'bubblesOn' || kind === 'glowing') this.script?.signal(kind);
         },
       }, rank);
     }
@@ -759,7 +767,30 @@ export class GameplayRuntime {
     }
     this.updateMast(dt);
     this.updateAbyssCreatures(dt);
+    const ridden = this.reef?.moveHolds(dt, this.attachedCollider, body.position);
+    if (ridden) {
+      body.position.x += ridden.x;
+      body.position.y += ridden.y;
+    }
+    this.applyReefPushes();
     this.updateConveyor(dt);
+  }
+
+  /** A clam throws the hero, a roar shakes them off the rock. */
+  private applyReefPushes(): void {
+    const reef = this.reef;
+    if (!reef) return;
+    const thrown = reef.takeLaunch();
+    const push = thrown ?? reef.takeShove();
+    const body = this.player.body;
+    if (!push || body.state !== 'ATTACHED') return;
+    body.state = 'SWIMMING';
+    body.canAttach = false;
+    body.velocity.x = push.x;
+    body.velocity.y = push.y;
+    this.player.reattachCooldown = thrown ? R.CLAM_NO_HOLD_S : M.ROAR_NO_HOLD_S;
+    this.attachedCollider = null;
+    if (thrown) this.physics.launched();
   }
 
   /** Giant jellyfish, sinking crates and the living ladder carry a hero clinging to them. */
@@ -945,8 +976,7 @@ export class GameplayRuntime {
   private updateWreck(dt: number): void {
     const body = this.player.body;
     for (const floor of this.crumbles) {
-      if (body.state === 'ATTACHED' && this.attachedCollider === floor.collider && floor.state === 'whole') {
-        floor.stand();
+      if (body.state === 'ATTACHED' && this.attachedCollider === floor.collider && floor.stand()) {
         this.events.crumbleCracked?.(floor);
       }
       if (this.attachedCollider !== floor.collider && floor.leftBehind(body.position.y)) this.events.crumbleCracked?.(floor);
@@ -1218,6 +1248,9 @@ export class GameplayRuntime {
       case 'morayLeave':
         this.reef?.leave(action.id);
         break;
+      case 'stream':
+        this.reef?.setStream(action.id, action.on);
+        break;
       case 'collapse':
         // Replayed on a restart too: the stretch starts with its whole time again.
         if (!this.collapse) break;
@@ -1371,7 +1404,8 @@ export class GameplayRuntime {
       }
       this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
       this.trench?.onLaunch(this.player.body.position);
-      this.reef?.onLaunch();
+      this.reef?.onLaunch(this.player.body.position);
+      this.physics.launched();
       for (const shoal of this.shoals) shoal.flash(this.player.body.position, T.INK_FLASH_RADIUS);
       this.events.launch?.(outcome);
     } else if (outcome.kind === 'no-ink') {
@@ -1409,7 +1443,7 @@ export class GameplayRuntime {
   private onHit(collider: Collider): void {
     this.options.time.triggerHitstop(C.HITSTOP_S);
     this.chase?.onPlayerHit();
-    this.bitten = !!this.reef?.jaws(collider);
+    this.bitten = !!this.reef?.jaws(collider, this.player.body.position);
     // A jellyfish sting also slows the hero for a moment (weaker shots and a lower top speed).
     if (collider.tag === 'sting') this.stingLeft = T.JELLY_SLOW_S;
     this.events.hit?.(collider);

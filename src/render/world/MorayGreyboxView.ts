@@ -2,12 +2,13 @@ import { Container, Graphics } from 'pixi.js';
 import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import type { Crack } from '../../game/moray/CrackedRoof';
 import type { MorayBurrows } from '../../game/moray/MorayBurrows';
+import type { MorayChase } from '../../game/moray/MorayChase';
 import type { MorayHunter } from '../../game/moray/MorayHunter';
 import { MORAY as M } from '../../game/moray/morayConstants';
 import { inHide, type HideZone } from '../../game/reef/HideZone';
 import type { Vec2 } from '../../physics/types';
 import { inBand, type WorldBand } from '../looks/worldBand';
-import { dashed } from './dashed';
+import { dashed, dashedCircle } from './dashed';
 
 // Flat greybox colours (greybox views are exempt from the palette rule).
 const SKIN = 0x4f8f3a;
@@ -25,6 +26,8 @@ const SUN = 0xffe9a0;
 const NICHE = 0x7dd3fc;
 const SMOKE = 0x9aa4ae;
 const STARS = 0xffe14d;
+const COLLAR = 0xff3b30;
+const ROAR = 0xffd9a0;
 
 /** Body: this many links, this far apart (px). */
 const LINKS = 15;
@@ -54,6 +57,7 @@ export class MorayGreyboxView {
     for (const hide of this.runtime.level.hides ?? []) this.drawHide(g, hide, band);
     for (const crack of reef.roof?.cracks ?? []) this.drawCrack(g, crack, band);
     for (const b of reef.burrows) this.drawBurrows(g, b, band);
+    for (const c of reef.chases) this.drawChase(g, c, band);
     for (const h of reef.hunters) this.drawHunter(g, h);
   }
 
@@ -81,9 +85,24 @@ export class MorayGreyboxView {
       g.rect(sun.x, sun.y, sun.w, sun.h).fill({ color: SUN, alpha: 0.24 + 0.5 * flash }).stroke({ width: 2.5, color: SUN, alpha: 0.9 });
       return;
     }
+    // Its turn comes later: only a faint web.
+    if (this.runtime.reef?.roof?.active !== crack) {
+      this.web(g, x, y);
+      g.stroke({ width: 1.5, color: CRACK, alpha: 0.28 });
+      return;
+    }
     // Bait lies close enough: the web pulses.
     const baited = (this.runtime.trench?.flashes ?? []).some((f) => Math.hypot(f.x - x, f.y - y) <= M.CRACK_R);
     const pulse = baited ? 0.5 + 0.5 * Math.sin(this.time * 16) : 0;
+    this.web(g, x, y);
+    g.stroke({ width: 2.5 + pulse * 2, color: CRACK, alpha: 0.85 + 0.15 * pulse });
+    g.circle(x, y, 14 + pulse * 5).stroke({ width: 2, color: CRACK, alpha: 0.6 + 0.4 * pulse });
+    // How near a shot must be.
+    dashedCircle(g, x, y, M.CRACK_R);
+    g.stroke({ width: 2, color: CRACK, alpha: 0.35 + 0.4 * pulse });
+  }
+
+  private web(g: Graphics, x: number, y: number): void {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3;
       const r = 24 + ((i * 7) % 5) * 5;
@@ -91,17 +110,26 @@ export class MorayGreyboxView {
         .lineTo(x + Math.cos(a + 0.25) * r * 0.5, y + Math.sin(a + 0.25) * r * 0.5)
         .lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
     }
-    g.stroke({ width: 2.5 + pulse * 2, color: CRACK, alpha: 0.85 + 0.15 * pulse });
-    g.circle(x, y, 14 + pulse * 5).stroke({ width: 2, color: CRACK, alpha: 0.6 + 0.4 * pulse });
-    if (baited) g.circle(x, y, M.CRACK_R).stroke({ width: 2, color: CRACK, alpha: 0.25 + 0.25 * pulse });
   }
 
-  private drawBurrows(g: Graphics, b: MorayBurrows, band: WorldBand): void {
+  /** The moray climbing its tunnel behind the rock: a shadow with the red lamp of its collar. */
+  private drawChase(g: Graphics, c: MorayChase, band: WorldBand): void {
+    this.drawBurrows(g, c.brain, band, c.running);
+    if (!c.running || c.brain.phase === 'strike' || c.brain.phase === 'hold' || !inBand(band, c.trail - 40, c.trail + 260)) return;
+    const next = c.brain.active >= 0 ? c.def.burrows[c.brain.active].x : c.def.left;
+    const x = next < (c.def.left + c.def.right) / 2 ? c.def.left - 12 : c.def.right + 12;
+    for (let i = 12; i >= 0; i--) g.circle(x + Math.sin(this.time * 6 - i * 0.6) * 9, c.trail + i * 17, 17 - i).fill({ color: SKIN_DARK, alpha: 0.75 - i * 0.04 });
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 9);
+    g.circle(x, c.trail + 24, 26).fill({ color: COLLAR, alpha: 0.12 + 0.2 * pulse });
+    g.circle(x, c.trail + 24, 6).fill({ color: COLLAR });
+  }
+
+  private drawBurrows(g: Graphics, b: MorayBurrows, band: WorldBand, active = true): void {
     const middle = (b.def.left + b.def.right) / 2;
     b.def.burrows.forEach((hole, i) => {
       if (!inBand(band, hole.y - 60, hole.y + 60)) return;
       g.circle(hole.x, hole.y, 30).fill({ color: HOLE }).stroke({ width: 3, color: HOLE_EDGE });
-      if (b.phase !== 'telegraph' || i !== b.active) return;
+      if (!active || b.phase !== 'telegraph' || i !== b.active) return;
       const blink = 0.6 + 0.4 * Math.sin(this.time * 22);
       const side = hole.x < middle ? 1 : -1;
       g.circle(hole.x + side * 6, hole.y - 8, 6).circle(hole.x + side * 6, hole.y + 8, 6).fill({ color: EYE, alpha: blink });
@@ -117,6 +145,11 @@ export class MorayGreyboxView {
   }
 
   private drawHunter(g: Graphics, h: MorayHunter): void {
+    if (h.ring) {
+      const fade = 1 - h.ring.radius / M.ROAR_REACH;
+      g.circle(h.ring.at.x, h.ring.at.y, h.ring.radius).stroke({ width: M.ROAR_WIDTH, color: ROAR, alpha: 0.12 + 0.4 * fade });
+      g.circle(h.ring.at.x, h.ring.at.y, h.ring.radius + M.ROAR_WIDTH / 2).stroke({ width: 3, color: ROAR, alpha: 0.3 + 0.6 * fade });
+    }
     if (!h.present) {
       this.trails.delete(h);
       return;
@@ -127,14 +160,18 @@ export class MorayGreyboxView {
       g.stroke({ width: 3 + 2 * h.progress, color: LINE, alpha: 0.3 + 0.7 * h.progress });
       g.circle(h.strikeAt.x, h.strikeAt.y, M.HEAD_R).stroke({ width: 3, color: LINE, alpha: 0.3 + 0.7 * h.progress });
     }
+    if (h.state === 'roar') {
+      // The water trembles around it before the ring runs out.
+      for (let i = 0; i < 3; i++) g.circle(h.head.x, h.head.y, 34 + i * 14 + Math.sin(this.time * 40 + i * 2) * 5).stroke({ width: 2.5, color: ROAR, alpha: 0.25 + 0.6 * h.progress });
+    }
     for (let i = trail.length - 1; i >= 0; i--) {
       const r = M.HEAD_R * (1 - (i / LINKS) * 0.72);
       g.circle(trail[i].x, trail[i].y, r).fill({ color: i % 2 ? SKIN_DARK : SKIN });
     }
     this.drawHead(g, h.head, Math.atan2(h.facing.y, h.facing.x), {
       hurts: h.collider.enabled,
-      alert: h.state === 'aim' || h.state === 'lunge',
-      open: h.state === 'aim' || h.state === 'lunge',
+      alert: h.state === 'aim' || h.state === 'lunge' || h.state === 'roar',
+      open: h.state === 'aim' || h.state === 'lunge' || h.state === 'roar',
     });
     if (h.state === 'stunned') {
       for (let i = 0; i < 4; i++) {

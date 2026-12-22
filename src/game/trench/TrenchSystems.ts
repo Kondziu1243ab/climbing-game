@@ -8,6 +8,9 @@ import type { LevelDef } from '../level/LevelDef';
 import type { PhysicsWorld } from '../../physics/PhysicsWorld';
 import type { Vec2 } from '../../physics/types';
 
+/** Pauses between falling crabs by difficulty (easy, normal, hard). */
+const CRAB_REST = [1.3, 1, 0.85];
+
 /** An ink flash left by a shot: it lights the water and stuns what is near. */
 export interface InkFlash {
   x: number;
@@ -75,7 +78,10 @@ export class TrenchSystems {
       physics.addCollider(a.collider);
     });
     (level.rocks ?? []).forEach((def, i) => {
-      const r = new FallingRock(`rock-${i}`, def, speedMultiplier);
+      // Crabs keep their speed on every difficulty; only the pauses between them change.
+      const crab = def.kind === 'crab';
+      const own = crab && def.rest !== undefined ? { ...def, rest: def.rest * CRAB_REST[difficultyRank] } : def;
+      const r = new FallingRock(`rock-${i}`, own, crab ? 1 : speedMultiplier);
       this.rocks.push(r);
       physics.addCollider(r.collider);
     });

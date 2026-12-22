@@ -122,7 +122,7 @@ describe('level 2 in the runtime (plan 09)', () => {
 
   /**
    * A runtime on the main deck with the mast leaning and holding and the probe waiting above its tip
-   * (as it is a few seconds after the moray coils round the mast), the hero holding on at `at`.
+   * (as it is a few seconds after the mast gives way), the hero holding on at `at`.
    */
   const onTheMast = (fails: FailReason[], at: { x: number; y: number }, normal: { x: number; y: number }, complete?: () => void) => {
     const r = finaleRuntime(fails, complete);

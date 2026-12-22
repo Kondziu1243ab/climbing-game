@@ -197,3 +197,10 @@ export const LEVEL_TILE_PALETTE = {
   'level3-rafa': { top: 0x1f8fa8, bottom: 0x07374f, dark: 0x0d4a55, mid: 0xf08a6c, light: 0xffd2b0, accent: 0xf472b6 },
   'level4-statki': { top: 0x8fd3f4, bottom: 0x0e5f8a, dark: 0x0a2c42, mid: 0x1c86c9, light: 0xf0f9ff, accent: 0xff5c6c },
 } as const;
+
+/** Light that fills the whole screen for a moment (Level 3): sun through a crack, the way out of the dark, the moray's red lamp. */
+export const SCREEN_LIGHT = {
+  sun: 0xffe9b0,
+  white: 0xf8fdff,
+  alarm: 0xff2d2d,
+} as const;

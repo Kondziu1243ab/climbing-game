@@ -27,7 +27,6 @@ import {
   SIDE_EXIT,
   SIDE_PERCH,
   SIDE_START,
-  MAST_BASE,
   MAST_FALL_Y,
   MESS_FLOOR,
   HULL_CRACK,
@@ -43,8 +42,7 @@ import {
  * Level 2 script (plans 09–10): out of the station's outflow pipe into the Abyss — the garden, the
  * shoal, the chimney and the river, where the current turns the world on its side — up to the keel
  * of the wreck, through the ship deck by deck; past the bulkhead door the
- * moray shows itself in the portholes and starts striking the hull (quakes, no timer). On the
- * main deck it coils round the mast — no warning: the mast leans against the canyon wall and the
+ * hull starts shaking (quakes, no timer). On the main deck the mast leans — no warning — against the canyon wall and the
  * hero jumps from its tip to a small ledge, where the probe of the depths comes for them. Triggers
  * are listed bottom → top.
  */
@@ -81,7 +79,7 @@ const LEVEL2_SCRIPT: ScriptTrigger[] = [
     id: 'collar-glint',
     when: { kind: 'above', y: COLLAR_GLINT.y + 220 },
     steps: [
-      { type: 'moray', look: 'pass', at0: { x: COLLAR_GLINT.x + 160, y: COLLAR_GLINT.y }, at1: { x: COLLAR_GLINT.x - 60, y: COLLAR_GLINT.y - 80 }, duration: 3.5 },
+      { type: 'collarGlint', from: { x: COLLAR_GLINT.x + 160, y: COLLAR_GLINT.y }, to: { x: COLLAR_GLINT.x - 60, y: COLLAR_GLINT.y - 80 }, duration: 3.5 },
       { type: 'sfx', sound: 'hall_down', at: 0.4 },
     ],
   },
@@ -299,7 +297,7 @@ const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
 
-  // The main deck: open water. Halfway up the mast the moray coils round its foot — no words.
+  // The main deck: open water.
   // The mast leans and holds while the probe of the depths glides in above its tip; then the whole wreck
   // topples. Jump from the tip onto the probe — whoever stays is crushed.
   // Out through the bridge windows the escape from the wreck is done: no more strikes, the clock
@@ -312,7 +310,6 @@ const LEVEL2_SCRIPT: ScriptTrigger[] = [
     steps: [
       { type: 'quakes', on: false },
       { type: 'door', id: 'bridge-hatch', open: false },
-      { type: 'moray', look: 'coil', at0: { x: MAST_BASE.x, y: MAST_BASE.y + 30 }, duration: 6 },
       { type: 'sfx', sound: 'bulkhead_slam' },
       { type: 'shake', amount: 5 },
       { type: 'sfx', sound: 'hall_down', at: 0.4 },

@@ -1,5 +1,6 @@
 import { circleVsShape } from './collision';
 import { PHYSICS_CONSTANTS as C } from './constants';
+import { flowIn, streamGrip, type StreamFlow } from './streamForce';
 import type { Collider, Contact, ContactEvent, ForceZone, JetForceZone, PhysicsBody, Vec2 } from './types';
 
 export interface StepResult {
@@ -24,6 +25,8 @@ export class PhysicsWorld {
   public readonly gravity: Vec2 = { x: 0, y: C.GRAVITY_WATER };
   /** Simulated seconds (advances with `step`); used for pad cooldowns. */
   private time = 0;
+  /** Seconds since the hero's last shot: right after it streams hold only weakly. */
+  private sinceShot = Infinity;
   private readonly padBounceTime = new Map<Collider, number>();
 
   /** Sets gravity along a unit direction (its strength stays `GRAVITY_WATER`). */
@@ -31,6 +34,22 @@ export class PhysicsWorld {
     const len = Math.hypot(x, y) || 1;
     this.gravity.x = (x / len) * C.GRAVITY_WATER;
     this.gravity.y = (y / len) * C.GRAVITY_WATER;
+  }
+
+  /** The hero has just been launched (a shot or a catapult). */
+  public launched(): void {
+    this.sinceShot = 0;
+  }
+
+  /** The stream that holds a point the most (streams never add up), if any. */
+  public streamAt(position: Vec2): StreamFlow | null {
+    let best: StreamFlow | null = null;
+    for (const zone of this.forceZones) {
+      if (zone.kind !== 'stream') continue;
+      const flow = flowIn(zone, position);
+      if (flow && (!best || flow.hold > best.hold)) best = flow;
+    }
+    return best;
   }
 
   public addForceZone(zone: ForceZone): void {
@@ -65,7 +84,8 @@ export class PhysicsWorld {
     if (dtScaled <= 0) return result;
     this.time += dtScaled;
 
-    this.integrateVelocity(body.position, body.velocity, body.mass, body.speedMultiplier, dtScaled);
+    this.integrateVelocity(body.position, body.velocity, body.mass, body.speedMultiplier, dtScaled, this.sinceShot);
+    this.sinceShot += dtScaled;
 
     const steps = this.subStepCount(body.velocity, dtScaled, body.radius);
     const subDt = dtScaled / steps;
@@ -83,7 +103,8 @@ export class PhysicsWorld {
   /**
    * Predicts where a body launched from `start` with `velocity` will be, using exactly the
    * same integration as `step`. Fills `out` with `dotCount` evenly spaced points over
-   * `duration` seconds and stops early at the first solid contact.
+   * `duration` seconds and stops early at the first solid contact. It starts with a fresh shot, as far
+   * as streams are concerned.
    */
   public predict(
     start: Vec2,
@@ -103,7 +124,7 @@ export class PhysicsWorld {
     let nextDot = every;
 
     for (let stepIndex = 1; stepIndex <= totalSteps; stepIndex++) {
-      this.integrateVelocity(pos, vel, mass, speedMultiplier, dt);
+      this.integrateVelocity(pos, vel, mass, speedMultiplier, dt, (stepIndex - 1) * dt);
       const steps = this.subStepCount(vel, dt, radius);
       const subDt = dt / steps;
       for (let i = 0; i < steps; i++) {
@@ -161,6 +182,9 @@ export class PhysicsWorld {
           fx += zone.force.x;
           fy += zone.force.y;
         }
+      } else if (zone.kind === 'stream') {
+        // A stream sets a speed instead of adding a force: see `integrateVelocity`.
+        continue;
       } else if (zone.kind === 'jet') {
         const f = jetForce(zone, position);
         if (f) {
@@ -185,15 +209,23 @@ export class PhysicsWorld {
     return { x: fx / mass, y: fy / mass };
   }
 
-  private integrateVelocity(position: Vec2, velocity: Vec2, mass: number, speedMultiplier: number, dt: number): void {
+  private integrateVelocity(position: Vec2, velocity: Vec2, mass: number, speedMultiplier: number, dt: number, sinceShot: number): void {
     const acc = this.computeAcceleration(position, mass);
-    velocity.x += acc.x * dt;
-    velocity.y += acc.y * dt;
+    const stream = this.streamAt(position);
+    // Inside a stream the still water's drag and gravity give way to the flow.
+    const still = stream ? 1 - stream.hold : 1;
+    velocity.x += (acc.x - this.gravity.x * (1 - still)) * dt;
+    velocity.y += (acc.y - this.gravity.y * (1 - still)) * dt;
+    if (stream) {
+      const take = 1 - Math.exp(-streamGrip(sinceShot) * stream.hold * dt);
+      velocity.x += (stream.x - velocity.x) * take;
+      velocity.y += (stream.y - velocity.y) * take;
+    }
 
     // Frame-rate independent exponential water drag
     const sideways = Math.abs(this.gravity.x) > Math.abs(this.gravity.y);
-    velocity.x *= Math.exp(-(sideways ? C.DRAG_Y : C.DRAG_X) * dt);
-    velocity.y *= Math.exp(-(sideways ? C.DRAG_X : C.DRAG_Y) * dt);
+    velocity.x *= Math.exp(-(sideways ? C.DRAG_Y : C.DRAG_X) * still * dt);
+    velocity.y *= Math.exp(-(sideways ? C.DRAG_X : C.DRAG_Y) * still * dt);
 
     const maxSpeed = C.MAX_SPEED * speedMultiplier;
     const speedSq = velocity.x * velocity.x + velocity.y * velocity.y;

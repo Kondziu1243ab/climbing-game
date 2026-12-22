@@ -1,8 +1,10 @@
 import type { CapsuleShape, Collider, RectShape, Vec2 } from '../../physics/types';
+import { arenaPhase, type ArenaPhase } from './ArenaPhases';
 import type { Crack, CrackedRoof } from './CrackedRoof';
 import { clampInto, crossing, grow, inside, pushOut } from './lanes';
-import { brightestLight, type HuntedLights } from './lightHunt';
+import { brightestLight, type HuntedLights, type SeenLight } from './lightHunt';
 import { MORAY as M, warningS, type MorayTuning } from './morayConstants';
+import { Roar } from './Roar';
 
 export interface HunterDef {
   id: string;
@@ -13,9 +15,9 @@ export interface HunterDef {
 }
 
 /** `asleep`: not in the level yet; `waiting`: there, but it only starts at the hero's first shot. */
-export type HunterState = 'asleep' | 'waiting' | 'circle' | 'aim' | 'lunge' | 'recover' | 'stunned' | 'leaving' | 'gone';
+export type HunterState = 'asleep' | 'waiting' | 'circle' | 'aim' | 'lunge' | 'recover' | 'roar' | 'stunned' | 'leaving' | 'gone';
 
-export type HunterEvent = 'aim' | 'lunge' | 'miss' | 'crack' | 'gone';
+export type HunterEvent = 'aim' | 'lunge' | 'miss' | 'crack' | 'roarWarn' | 'roar' | 'gone';
 
 /** Steps of the search for a circling spot (degrees). */
 const SPOT_STEP = Math.PI / 12;
@@ -23,8 +25,10 @@ const SPOT_STEP = Math.PI / 12;
 /**
  * The free moray (plan 13 §3.1): circles the brightest light, stops and shows its line of attack
  * (the target is locked from then on), lunges along it and needs a moment to turn back. It stays in
- * its water, never enters sunlight and never attacks what it cannot see. Near a crack the lunge is
- * drawn into the crack and stuns it. Pure logic; the body behind the head is only drawn.
+ * its water, never enters sunlight and never attacks what it cannot see. An ink flash (never the
+ * hero alone) beside the glowing crack draws the lunge into it and stuns it. Every broken crack adds
+ * to its tricks (`ArenaPhases`): a second attack in a row, a roar. Pure logic; the body behind the
+ * head is only drawn.
  */
 export class MorayHunter {
   public readonly collider: Collider;
@@ -41,7 +45,14 @@ export class MorayHunter {
   public readonly lookAt: Vec2 = { x: 0, y: 0 };
   /** Seconds without any light in sight. */
   public unseenS = 0;
+  /** Where the last lunge began (what it broke on its way is found from it). */
+  public readonly lungeFrom: Vec2 = { x: 0, y: 0 };
+  /** The ring of its last roar, while it still spreads. */
+  public ring: Roar | null = null;
   private crack: Crack | null = null;
+  /** Attacks left in this series, and the series done in this phase. */
+  private strikesLeft = 0;
+  private series = 0;
   private left = 0;
   private duration = 1;
   private turn: 1 | -1 = 1;
@@ -77,6 +88,9 @@ export class MorayHunter {
     this.progress = 0;
     this.left = 0;
     this.crack = null;
+    this.ring = null;
+    this.strikesLeft = 0;
+    this.series = 0;
     this.unseenS = 0;
     this.turn = 1;
     this.collider.enabled = false;
@@ -94,12 +108,19 @@ export class MorayHunter {
     if (this.state === 'waiting') this.enter('circle');
   }
 
+  /** The hero glows fully: no more circling. */
+  public provoke(): void {
+    if (this.state === 'circle' && !this.ring) this.left = Math.min(this.left, 0);
+  }
+
   /** The script sends it away: it dives out of its water and is gone. */
   public leave(): void {
     if (this.present) this.enter('leaving');
   }
 
   public update(dt: number, lights: HuntedLights): HunterEvent | null {
+    this.ring?.update(dt);
+    if (this.ring?.over) this.ring = null;
     if (!this.present || this.state === 'waiting') return null;
     this.left -= dt;
     this.progress = Math.min(1, 1 - Math.max(0, this.left) / this.duration);
@@ -111,7 +132,12 @@ export class MorayHunter {
         this.enter('lunge');
         return 'lunge';
       case 'lunge':
-        return this.updateLunge(dt);
+        return this.updateLunge(dt, lights);
+      case 'roar':
+        if (this.left > 0) return null;
+        this.ring = new Roar(this.head);
+        this.enter('recover');
+        return 'roar';
       case 'recover': {
         // Turns back slowly toward the middle; harmless.
         const w = this.def.water;
@@ -120,7 +146,10 @@ export class MorayHunter {
         return null;
       }
       case 'stunned':
-        if (this.left <= 0) this.enter('circle');
+        if (this.left > 0) return null;
+        // Upside down now: it waits for the hero's first shot, like at the start.
+        if (this.roof?.lastLeft) this.state = 'waiting';
+        else this.enter('circle');
         return null;
       case 'leaving': {
         const below = this.def.water.y + this.def.water.h + 260;
@@ -150,17 +179,21 @@ export class MorayHunter {
     this.unseenS = 0;
     this.lookAt.x = seen.x;
     this.lookAt.y = seen.y;
+    if (seen.kind === 'flash') this.left = Math.min(this.left, M.CIRCLE_BAIT_S);
+    // One thing at a time: no attack while the ring of a roar still spreads.
+    if (this.ring) this.left = Math.max(this.left, 0.05);
     // A fair, open line is waited for a little longer; a cramped corner cannot hold it off for good.
     if (this.left <= 0 && (this.clearShot(this.head, seen) || this.left <= -M.CIRCLE_EXTRA_S)) {
       this.lock(seen);
+      this.strikesLeft = this.phase.strikes - 1;
       this.enter('aim');
       return 'aim';
     }
-    this.swim(this.spotAround(seen, M.CIRCLE_R), step);
+    this.swim(this.spotAround(seen, M.CIRCLE_R, seen), step);
     return null;
   }
 
-  private updateLunge(dt: number): HunterEvent | null {
+  private updateLunge(dt: number, lights: HuntedLights): HunterEvent | null {
     const to = this.strikeAt;
     const before = { ...this.head };
     const d = Math.hypot(to.x - before.x, to.y - before.y);
@@ -174,16 +207,42 @@ export class MorayHunter {
     const crack = this.crack;
     if (crack && there && !crack.broken) {
       crack.broken = true;
+      this.series = 0;
+      this.strikesLeft = 0;
       this.enter('stunned');
       return 'crack';
+    }
+    const hero = lights.hero;
+    if (this.strikesLeft > 0 && (!lights.heroHidden || lights.heroGlows) && inside(this.def.water, hero) && !this.suns().some((z) => inside(z, hero))) {
+      this.strikesLeft--;
+      this.lock({ kind: 'hero', x: hero.x, y: hero.y, power: M.HERO_POWER });
+      this.enter('aim', M.AIM_AGAIN_S);
+      return 'aim';
+    }
+    this.strikesLeft = 0;
+    this.series++;
+    const { roarEvery } = this.phase;
+    if (roarEvery > 0 && this.series % roarEvery === 0) {
+      this.enter('roar');
+      return 'roarWarn';
     }
     this.enter('recover');
     return 'miss';
   }
 
+  /** What it does now, by the cracks broken so far. */
+  private get phase(): ArenaPhase {
+    return arenaPhase(this.roof?.brokenCount ?? 0, this.tuning);
+  }
+
+  /** The crack an attack on this light goes into: only a flash is bait for the rock. */
+  private crackFor(light: SeenLight): Crack | null {
+    return light.kind === 'flash' ? (this.roof?.near(light) ?? null) : null;
+  }
+
   /** Locks the attack on a light: into the crack beside it, or straight through it and a bit past. */
-  private lock(light: Vec2): void {
-    this.crack = this.roof?.near(light) ?? null;
+  private lock(light: SeenLight): void {
+    this.crack = this.crackFor(light);
     const from = this.head;
     let end: Vec2;
     if (this.crack) end = clampInto(this.room, this.crack.def);
@@ -213,16 +272,16 @@ export class MorayHunter {
     return [...this.brightZones, ...(this.roof?.suns() ?? [])].map((z) => grow(z, M.SUN_MARGIN));
   }
 
-  private clearShot(from: Vec2, light: Vec2): boolean {
+  private clearShot(from: Vec2, light: SeenLight): boolean {
     if (Math.hypot(light.x - from.x, light.y - from.y) < M.MIN_ATTACK_DIST) return false;
-    const crack = this.roof?.near(light);
+    const crack = this.crackFor(light);
     const to = crack ? clampInto(this.room, crack.def) : light;
     // A hero sitting in the sun is attacked all the same (the lunge stops at the edge of the light).
     return this.suns().every((z) => inside(z, to) || !crossing(z, from, to));
   }
 
   /** The next spot on the ring around `centre`, going round in one direction. */
-  private spotAround(centre: Vec2, radius: number): Vec2 {
+  private spotAround(centre: Vec2, radius: number, light: SeenLight = { kind: 'hero', x: centre.x, y: centre.y, power: 0 }): Vec2 {
     const suns = this.suns();
     const start = Math.atan2(this.head.y - centre.y, this.head.x - centre.x);
     const open = (p: Vec2) => suns.every((z) => !inside(z, p) && !crossing(z, this.head, p));
@@ -232,7 +291,7 @@ export class MorayHunter {
       const p = clampInto(this.room, { x: centre.x + Math.cos(a) * radius, y: centre.y + Math.sin(a) * radius });
       if (Math.hypot(p.x - centre.x, p.y - centre.y) < Math.min(radius, M.MIN_ATTACK_DIST + 30)) continue;
       if (Math.hypot(p.x - this.head.x, p.y - this.head.y) < 20) continue;
-      if (open(p) && this.clearShot(p, centre)) {
+      if (open(p) && this.clearShot(p, light)) {
         // The way on is walled off: go back round the other side from now on.
         if (k > 8) this.turn = this.turn === 1 ? -1 : 1;
         return p;
@@ -262,27 +321,31 @@ export class MorayHunter {
     this.move(p);
   }
 
-  private enter(state: HunterState): void {
+  private enter(state: HunterState, aimS: number = M.AIM_S): void {
     this.state = state;
-    const rage = this.roof?.brokenCount ?? 0;
     const pause = this.tuning.pause;
     switch (state) {
       case 'circle':
-        this.duration = M.CIRCLE_S * pause * M.RAGE_CIRCLE ** rage;
+        this.duration = M.CIRCLE_S * pause * this.phase.circle;
         this.crack = null;
         break;
       case 'aim':
-        this.duration = warningS(M.AIM_S * M.RAGE_AIM ** rage, this.tuning.warning);
+        this.duration = warningS(aimS, this.tuning.warning);
         break;
       case 'lunge':
+        this.lungeFrom.x = this.head.x;
+        this.lungeFrom.y = this.head.y;
         // A crack is always within reach of its lunge.
         this.duration = this.crack ? 2 : M.LUNGE_MAX_S;
         break;
       case 'recover':
         this.duration = M.RECOVER_S * pause;
         break;
+      case 'roar':
+        this.duration = warningS(M.ROAR_WARN_S, this.tuning.warning);
+        break;
       case 'stunned':
-        this.duration = M.STUN_S;
+        this.duration = this.roof?.lastLeft ? M.STUN_TURN_S : M.STUN_S;
         break;
       default:
         this.duration = 1;

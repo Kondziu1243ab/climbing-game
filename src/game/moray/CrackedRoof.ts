@@ -18,7 +18,8 @@ export interface Crack {
 
 /**
  * The cracks the moray must be lured into (plan 13 §3.1): a light near one draws the lunge right
- * into it, and the hit breaks it for good. In any order; the last one opens the way out.
+ * into it, and the hit breaks it for good. One after another: only the first unbroken one counts;
+ * the last one opens the way out.
  */
 export class CrackedRoof {
   public readonly cracks: Crack[];
@@ -31,6 +32,11 @@ export class CrackedRoof {
     return this.cracks.filter((c) => c.broken).length;
   }
 
+  /** Two are broken: the last phase, with the bubbles. */
+  public get lastLeft(): boolean {
+    return this.cracks.length > 1 && this.brokenCount === this.cracks.length - 1;
+  }
+
   public get allBroken(): boolean {
     return this.cracks.length > 0 && this.brokenCount === this.cracks.length;
   }
@@ -39,15 +45,15 @@ export class CrackedRoof {
     for (const c of this.cracks) if (c.broken) c.age += dt;
   }
 
-  /** The unbroken crack a light at `p` lies next to (the nearest one), if any. */
+  /** The crack to break now (light seeps through it). */
+  public get active(): Crack | null {
+    return this.cracks.find((c) => !c.broken) ?? null;
+  }
+
+  /** The active crack when a flash at `p` lies next to it. */
   public near(p: Vec2): Crack | null {
-    let best: Crack | null = null;
-    const far = (c: Crack) => Math.hypot(c.def.x - p.x, c.def.y - p.y);
-    for (const c of this.cracks) {
-      if (c.broken || far(c) > M.CRACK_R) continue;
-      if (!best || far(c) < far(best)) best = c;
-    }
-    return best;
+    const c = this.active;
+    return c && Math.hypot(c.def.x - p.x, c.def.y - p.y) <= M.CRACK_R ? c : null;
   }
 
   /** Sunlit places so far. */

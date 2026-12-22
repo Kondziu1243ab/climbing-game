@@ -5,10 +5,12 @@ import type { SceneContext } from '../../../engine/Scene';
 import type { FailReason } from '../../../game/GameplayRuntime';
 import type { ScriptAction } from '../../../game/script/LevelScript';
 import { t } from '../../../i18n';
-import { MorayGreyboxView } from '../../../render/world/MorayGreyboxView';
-import { DarkWater } from '../../../scenes/gameplay/DarkWater';
+import type { ReefEventKind } from '../../../game/reef/ReefSystems';
+import type { Vec2 } from '../../../physics/types';
+import type { WreckEventKind } from '../../../scenes/gameplay/GameplayScene';
 import type { PolygonLaunch } from '../../types';
 import { REEF_TIPS, REEF_WATER } from '../Level3Reef';
+import { ReefScenery } from '../view/ReefScenery';
 import { REEF_MECHANICS_MAP } from './reefMechanicsMap';
 
 /** Tips shown since the app started: a restart does not repeat them. */
@@ -16,25 +18,20 @@ const tipsShown = new Set<string>();
 
 /** Level 3 mechanics polygon (`#reef-sandbox`, and the "Mechanics polygon" button of the test list). */
 export class ReefPolygon extends SandboxScene {
-  private readonly dark: DarkWater;
-  private readonly moray: MorayGreyboxView;
+  private readonly scenery: ReefScenery;
 
   constructor(engine: Engine, onBack: () => void, launch: PolygonLaunch = {}) {
     super(engine, onBack, { level: REEF_MECHANICS_MAP, sectionPrefix: 'reef_section_', keysKey: 'reef_keys', background: REEF_WATER, ...launch });
-    this.dark = new DarkWater(engine.app.renderer, this.runtime);
-    this.moray = new MorayGreyboxView(this.runtime);
+    this.scenery = new ReefScenery({ engine, runtime: this.runtime, clock: this.worldClock, camera: this.camera, shake: (amount) => this.shake(amount) });
   }
 
   public override onEnter(ctx: SceneContext): void {
-    this.worldDark.addChild(this.dark.mask);
-    this.worldOverDark.addChild(this.dark.afterglow, this.moray.container);
-    this.views.register('creatures', 'greybox', this.moray.container);
+    this.views.register('creatures', 'greybox', this.scenery.mount({ dark: this.worldDark, overDark: this.worldOverDark, screen: this.screenFront }));
     super.onEnter(ctx);
   }
 
   public override destroy(): void {
-    this.dark.destroy();
-    this.moray.destroy();
+    this.scenery.destroy();
     super.destroy();
   }
 
@@ -51,15 +48,27 @@ export class ReefPolygon extends SandboxScene {
     this.showTip(t(text), action.target, null);
   }
 
+  protected override onScriptReset(): void {
+    super.onScriptReset();
+    this.scenery.reset();
+  }
+
+  protected override onReefEvent(kind: ReefEventKind, at: Vec2): void {
+    this.scenery.onReefEvent(kind, at);
+  }
+
+  protected override onWreckEvent(kind: WreckEventKind): void {
+    this.scenery.onWreckEvent(kind);
+  }
+
   protected override handleExtraKey(key: string): boolean {
     if (key !== 'l' && key !== 'L') return super.handleExtraKey(key);
-    this.dark.toggle();
+    this.scenery.dark.toggle();
     return true;
   }
 
   protected override updateExtra(dt: number): void {
     super.updateExtra(dt);
-    this.moray.update(dt, this.band);
-    this.dark.update(this.world, this.viewWidth, this.viewHeight, this.band);
+    this.scenery.update(dt, this.world, this.viewWidth, this.viewHeight, this.band);
   }
 }

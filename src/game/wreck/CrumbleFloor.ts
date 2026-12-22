@@ -21,6 +21,8 @@ export interface CrumbleFloorDef {
    * this Y, never while they stand on it. Standing on it does nothing.
    */
   behindY?: number;
+  /** Level 3: only the moray's bite breaks it (`bitten`), never the hero's weight. */
+  bite?: boolean;
 }
 
 export type CrumbleState = 'whole' | 'cracking' | 'fallen';
@@ -40,6 +42,8 @@ export class CrumbleFloor {
   /** Seconds since it fell (views animate the pieces). */
   public fallenFor = 0;
   private fuse = 0;
+  /** Length of the cracking in progress. */
+  private total = 1;
   private readonly holdS: number;
 
   constructor(id: string, public readonly def: CrumbleFloorDef) {
@@ -47,11 +51,22 @@ export class CrumbleFloor {
     this.collider = { id, shape: def.shape, surface: 'SAFE_STICKY', enabled: true };
   }
 
-  /** The hero hangs on it this step. */
-  public stand(): void {
-    if (this.state !== 'whole' || this.def.behindY !== undefined) return;
+  /** The hero hangs on it this step; true when that starts to crack it. */
+  public stand(): boolean {
+    if (this.state !== 'whole' || this.def.behindY !== undefined || this.def.bite) return false;
     this.state = 'cracking';
     this.fuse = this.holdS;
+    this.total = Math.max(this.holdS, QUAKE_FUSE_S);
+    return true;
+  }
+
+  /** The moray's jaws struck it: it falls in `fuseS`. */
+  public bitten(fuseS: number): boolean {
+    if (this.state !== 'whole' || !this.def.bite) return false;
+    this.state = 'cracking';
+    this.fuse = fuseS;
+    this.total = fuseS;
+    return true;
   }
 
   /** A quake strikes near it. */
@@ -61,6 +76,7 @@ export class CrumbleFloor {
     else {
       this.state = 'cracking';
       this.fuse = QUAKE_FUSE_S;
+      this.total = Math.max(this.holdS, QUAKE_FUSE_S);
     }
   }
 
@@ -69,6 +85,7 @@ export class CrumbleFloor {
     if (this.def.behindY === undefined || this.state !== 'whole' || y >= this.def.behindY) return false;
     this.state = 'cracking';
     this.fuse = BEHIND_FUSE_S;
+    this.total = BEHIND_FUSE_S;
     return true;
   }
 
@@ -81,8 +98,7 @@ export class CrumbleFloor {
     }
     if (this.state !== 'cracking') return false;
     this.fuse -= dt;
-    const total = this.def.behindY !== undefined ? BEHIND_FUSE_S : Math.max(this.holdS, QUAKE_FUSE_S);
-    this.progress = Math.min(1, 1 - this.fuse / total);
+    this.progress = Math.min(1, 1 - this.fuse / this.total);
     if (this.fuse > 0) return false;
     this.state = 'fallen';
     this.collider.enabled = false;

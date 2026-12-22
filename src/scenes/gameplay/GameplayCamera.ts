@@ -71,6 +71,8 @@ export class GameplayCamera {
    * down). The camera then frames a virtual portrait screen laid on its side.
    */
   public readonly turn = { u: 0 };
+  /** A slant of the picture (radians, Level 3): only the picture; the aim undoes it like the turn. */
+  public readonly tilt = { a: 0 };
   private turnTarget = 0;
   /** Turned view: how far the camera has risen (world −X) above the normal framing, ≤ 0. */
   private followX = 0;
@@ -132,13 +134,22 @@ export class GameplayCamera {
   /** After a respawn: the chase framing matches whether the chase is running. */
   public syncChaseFrame(): void {
     this.chaseFrame = this.runtime.chase?.running ? 1 : 0;
+    this.tilt.a = 0;
   }
 
   /** A restart replays the script: zoom and lean go back to normal. */
   public resetScripted(): void {
-    killTweens([this.zoomState, this.beatCam]);
+    killTweens([this.zoomState, this.beatCam, this.tilt]);
+    this.tilt.a = 0;
     Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
     this.zoomState.zoom = 1;
+  }
+
+  /** The picture jolts to a slant and slowly rights itself; not with reduced motion. */
+  public jolt(angle: number, duration: number): void {
+    if (prefersReducedMotion()) return;
+    gsap.killTweensOf(this.tilt);
+    this.clock.sequence().to(this.tilt, { a: angle, duration: 0.09, ease: 'power2.out' }).to(this.tilt, { a: 0, duration, ease: 'elastic.out(1, 0.6)' });
   }
 
   /** Scripted zoom (finale zoom-out, hall); instant on restarts. */
@@ -207,7 +218,9 @@ export class GameplayCamera {
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
     const chaseOn = !!chase && chase.state === 'running';
-    this.chaseFrame += ((chaseOn ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (chaseOn ? 1 : 0.6));
+    // The moray hunting from below asks for the same framing, without a cut-off line.
+    const hunted = chaseOn || !!this.runtime.reef?.chases.some((c) => c.running);
+    this.chaseFrame += ((hunted ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (hunted ? 1 : 0.6));
     const anchorY = C.CAMERA_PLAYER_SCREEN_Y + (CHASE_PLAYER_SCREEN_Y - C.CAMERA_PLAYER_SCREEN_Y) * this.chaseFrame;
     const belowPlayer = ((1 - anchorY) * fh) / this.worldScale;
     camera.maxY = this.level.floorY - belowPlayer;
@@ -236,7 +249,7 @@ export class GameplayCamera {
     const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale - this.followX * u * scale + shake.offsetX + this.menuShift();
     const py = fh * anchorY - viewY * scale + shake.offsetY;
     // Turned: the frame's middle sits on the screen's middle, rotated by up to +90°.
-    const angle = (u * Math.PI) / 2;
+    const angle = (u * Math.PI) / 2 + this.tilt.a;
     const c = Math.cos(angle);
     const sn = Math.sin(angle);
     const dx = px - fw / 2;

@@ -12,7 +12,7 @@ import { TrenchGreyboxView } from '../../render/world/TrenchGreyboxView';
 import { WreckGreyboxView } from '../../render/world/WreckGreyboxView';
 import { AbyssGreyboxView } from '../../render/world/AbyssGreyboxView';
 import { DecalsView } from '../../render/world/DecalsView';
-import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
+import { CollarGlintView } from '../../render/world/CollarGlintView';
 import { HullCrackView } from './view/HullCrackView';
 import { LYING_TOP, LyingWreckView } from './view/LyingWreckView';
 import { TumbleView } from './view/TumbleView';
@@ -80,7 +80,7 @@ export class Level2Trench extends StageScene {
   private readonly abyss: AbyssGreyboxView;
   private readonly decals: DecalsView;
   private readonly decalsArt: DecalsView;
-  private readonly moray = new MorayCutsceneView();
+  private readonly collar = new CollarGlintView();
   private readonly unlitThings = new Container({ label: 'unlit-things' });
   private readonly ghost = new Ghost(this.unlitThings);
   /** The hull tearing open at the start of the escape (plan 11 B). */
@@ -159,7 +159,7 @@ export class Level2Trench extends StageScene {
     this.worldOverDark.addChild(this.lying.air, this.river.shine, this.tumble.container);
     this.views.register('surfaces', 'art', this.decalsArt.container, this.upright.shell, this.lying.front, this.lying.air, this.river.front, this.river.shine);
     this.worldDark.addChild(this.dark.mask);
-    this.worldOverDark.addChild(this.dark.afterglow, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
+    this.worldOverDark.addChild(this.dark.afterglow, this.abyss.container, this.wreck.container, this.creatures.container, this.collar.container, this.crack.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt);
     super.onEnter(ctx);
   }
@@ -174,7 +174,7 @@ export class Level2Trench extends StageScene {
     this.zoneFx.destroy();
     this.wreckArt.destroy();
     this.creaturesArt.destroy();
-    this.moray.destroy();
+    this.collar.destroy();
     this.crack.destroy();
     this.lying.destroy();
     this.tumble.destroy();
@@ -220,8 +220,8 @@ export class Level2Trench extends StageScene {
       case 'tumble':
         if (!instant && this.views.mode === 'art') this.tumble.play(action.way, this.runtime.player.body.position, prefersReducedMotion());
         break;
-      case 'moray':
-        if (!instant) this.moray.play(action.look, action.at0, action.at1, action.duration);
+      case 'collarGlint':
+        if (!instant) this.collar.play(action.from, action.to, action.duration);
         break;
       default:
         break;
@@ -302,7 +302,7 @@ export class Level2Trench extends StageScene {
     this.zoneFx.reset();
     this.wreckArt.reset();
     this.creaturesArt.reset();
-    this.moray.clear();
+    this.collar.clear();
     this.crack.clear();
     this.tumble.clear();
     this.rescue.reset();
@@ -351,7 +351,7 @@ export class Level2Trench extends StageScene {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, reduced);
       this.lying.update(dt, band, reduced);
     }
-    this.moray.update(dt);
+    this.collar.update(dt);
     this.crack.update(dt, band);
     this.upright.update(band);
     this.river.update(dt, band, reduced);

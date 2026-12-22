@@ -1,94 +1,65 @@
-import type { CheckpointDef, DarknessStop, LevelDef, SectionDef, SolidDef } from '../../../game/level/LevelDef';
-import { onTop, rect, slick, sticky, UP } from '../../../game/level/mapKit';
+import type { CheckpointDef, DarknessStop, LevelDef, SectionDef } from '../../../game/level/LevelDef';
+import { onTop, UP } from '../../../game/level/mapKit';
+import { CP10_Y, CP9_Y, CURRENTS } from './level3Currents';
+import { CP6_Y, CP7_Y, CP8_Y, GARDEN } from './level3Garden';
+import { ARENA_Y, CP11_Y, GATE } from './level3Gate';
+import { CP2_Y, CP3_Y, LAIR } from './level3Lair';
+import { CP4_Y, CP5_Y, ROCKS, WINDOW_Y } from './level3Rocks';
+import { join, Y3 } from './pieces';
 
 /**
  * Level 3 — the Coral Reef (plan 13 §2). World X 0..450, Y = 0 at the bottom, the climb goes up.
- *
- * Skeleton (stage A): the five sections with their real heights, depths, darkness and checkpoints,
- * and plain ledges in between. The sections' own places and creatures replace the ledges in later
- * stages, one section at a time.
+ * Every section has its own file; this one puts them together with what spans the whole level.
  */
 
-/** Y of each section's bottom, and the top of the level. */
-export const Y3 = { lair: 0, rocks: -3800, garden: -7000, currents: -13400, gate: -17000, top: -21000 } as const;
-
-/** Inner faces of the walls per section. */
-const WATER: Record<string, [number, number]> = {
-  lair: [60, 390],
-  rocks: [95, 355],
-  garden: [45, 405],
-  currents: [0, 450],
-  gate: [20, 430],
-};
-
-/** Ledge tops of the checkpoints (the first one is the floor of the level). */
-const CHECKPOINT_YS = [0, -1200, -2900, -3800, -5800, -7000, -9300, -11100, -13400, -16500, -17600, -19000];
-const FINISH = rect(130, -20900, 190, 20);
-const LEDGE_STEP = 200;
-const LEDGE_W = 90;
-
-const SECTIONS: SectionDef[] = [
-  ['lair', Y3.lair, Y3.rocks] as const,
-  ['rocks', Y3.rocks, Y3.garden] as const,
-  ['garden', Y3.garden, Y3.currents] as const,
-  ['currents', Y3.currents, Y3.gate] as const,
-  ['gate', Y3.gate, Y3.top] as const,
-].map(([id, bottom, top]) => ({ id, bottom, top, spawn: onTop(225, bottom), spawnNormal: UP }));
-
-const CHECKPOINTS: CheckpointDef[] = CHECKPOINT_YS.map((y, i) => ({ id: `cp${i + 1}`, spawn: onTop(225, y), spawnNormal: UP, activateY: y }));
-
-function waterAt(y: number): [number, number] {
-  const section = SECTIONS.find((s) => y <= s.bottom && y > s.top) ?? SECTIONS[SECTIONS.length - 1];
-  return WATER[section.id];
-}
-
-/** Middle landings at every checkpoint and section start, zig-zag ledges on the walls between them. */
-function ledges(): SolidDef[] {
-  const out: SolidDef[] = [];
-  const landings = [...new Set([...CHECKPOINT_YS, ...SECTIONS.map((s) => s.bottom)])].sort((a, b) => b - a);
-  let left = true;
-  landings.forEach((from, i) => {
-    if (from !== 0) out.push(sticky(175, from, 100, 20));
-    const to = landings[i + 1] ?? FINISH.y;
-    const n = Math.ceil((from - to) / LEDGE_STEP);
-    for (let k = 1; k < n; k++) {
-      const y = Math.round(from - ((from - to) * k) / n);
-      const [l, r] = waterAt(y);
-      out.push(sticky(left ? l : r - LEDGE_W, y, LEDGE_W, 20));
-      left = !left;
-    }
-  });
-  return out;
-}
-
-function walls(): SolidDef[] {
-  return SECTIONS.flatMap((s) => {
-    const [l, r] = WATER[s.id];
-    const h = s.bottom - s.top;
-    return [slick(-40, s.top, l + 40, h), slick(r, s.top, 490 - r, h)];
-  });
-}
-
-/** Dark in the moray's lair, clearing at the window of the Crags, dark again behind the reef gate. */
-const darkness: DarknessStop[] = [
-  { y: 0, opacity: 0.93 },
-  { y: Y3.rocks, opacity: 0.93 },
-  { y: -5800, opacity: 0.85 },
-  { y: -6900, opacity: 0 },
-  { y: -16900, opacity: 0 },
-  { y: -17600, opacity: 0.88 },
-  { y: -20200, opacity: 0.88 },
-  { y: -20900, opacity: 0.2 },
+/** Where each checkpoint's hero stands: x, top of the hold. */
+const POINTS: [number, number][] = [
+  [225, 0],
+  [225, CP2_Y],
+  [360, CP3_Y],
+  [190, CP4_Y],
+  [225, CP5_Y],
+  [225, CP6_Y],
+  [100, CP7_Y],
+  [345, CP8_Y],
+  [110, CP9_Y],
+  [205, CP10_Y],
+  [225, CP11_Y],
+  [100, ARENA_Y],
 ];
 
+const CHECKPOINTS: CheckpointDef[] = POINTS.map(([x, y], i) => ({ id: `cp${i + 1}`, spawn: onTop(x, y), spawnNormal: UP, activateY: y }));
+
+/** The spawn of a section is its first hold. */
+const SECTIONS: SectionDef[] = [
+  { id: 'lair', bottom: Y3.lair, top: Y3.rocks, spawn: onTop(225, 0), spawnNormal: UP },
+  { id: 'rocks', bottom: Y3.rocks, top: Y3.garden, spawn: onTop(190, CP4_Y), spawnNormal: UP },
+  { id: 'garden', bottom: Y3.garden, top: Y3.currents, spawn: onTop(225, CP6_Y), spawnNormal: UP },
+  { id: 'currents', bottom: Y3.currents, top: Y3.gate, spawn: onTop(110, CP9_Y), spawnNormal: UP },
+  { id: 'gate', bottom: Y3.gate, top: Y3.top, spawn: onTop(225, -16570), spawnNormal: UP },
+];
+
+/** Half dark in the lair and the crags, clear in the garden and the currents, shade behind the gate. */
+const darkness: DarknessStop[] = [
+  { y: 0, opacity: 0.65 },
+  { y: -6400, opacity: 0.65 },
+  { y: WINDOW_Y, opacity: 0 },
+  { y: -16650, opacity: 0 },
+  { y: -16900, opacity: 0.55 },
+  { y: Y3.top, opacity: 0.55 },
+];
+
+const NONE = { solids: [], zones: [], enemies: [], pulsing: [], shrimps: [] };
+
 export const LEVEL3_MAP: LevelDef = {
+  ...NONE,
+  ...join(LAIR, ROCKS, GARDEN, CURRENTS, GATE),
   floorY: 60,
   topY: Y3.top,
-  finish: FINISH,
   sections: SECTIONS,
   checkpoints: CHECKPOINTS,
   depth: [
-    { y: 0, meters: 1350 },
+    { y: Y3.lair, meters: 1350 },
     { y: Y3.rocks, meters: 1180 },
     { y: Y3.garden, meters: 1000 },
     { y: Y3.currents, meters: 650 },
@@ -96,10 +67,5 @@ export const LEVEL3_MAP: LevelDef = {
     { y: Y3.top, meters: 200 },
   ],
   shrimpRespawnS: null,
-  solids: [sticky(-40, 0, 530, 80), ...walls(), ...ledges(), { shape: FINISH, surface: 'SAFE_STICKY' }, slick(-40, Y3.top - 40, 530, 40)],
-  zones: [],
-  enemies: [],
-  pulsing: [],
-  shrimps: [],
   darkness,
 };

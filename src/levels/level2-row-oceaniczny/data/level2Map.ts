@@ -766,7 +766,7 @@ const SIDE_FALLS: readonly (readonly [number, number])[] = [
 }
 
 // --- The main deck and the mast (MAIN_DECK → LEVEL_TOP) -----------------------------------------
-// Open water above and on both sides: only the mast. Halfway up the moray coils round its foot: the
+// Open water above and on both sides: only the mast. Halfway up the
 // mast leans to the left and holds, groaning, then the whole wreck topples over with it. Climb to its
 // tip and jump to the probe of the depths hovering above it: a miss (or too slow) and the wreck
 // crushes the hero.

@@ -15,6 +15,15 @@ export interface BurrowsDef {
   right: number;
 }
 
+/** How the chase changes the hunt (the defaults suit a plain wall of burrows). */
+export interface BurrowRules {
+  /** How far above or below a burrow it reaches a light. */
+  reachY?: number;
+  usable?(burrow: BurrowDef): boolean;
+  /** Length of the next pause (before the difficulty scale). */
+  pauseS?(): number;
+}
+
 export type BurrowPhase = 'prowl' | 'telegraph' | 'strike' | 'hold' | 'retreat';
 
 /**
@@ -42,6 +51,7 @@ export class MorayBurrows {
     id: string,
     public readonly def: BurrowsDef,
     private readonly tuning: MorayTuning,
+    private readonly rules: BurrowRules = {},
   ) {
     this.shape = { kind: 'capsule', ax: 0, ay: 0, bx: 0, by: 0, r: M.HEAD_R };
     // Thrown back toward the middle of the canyon, never into the jaws.
@@ -54,6 +64,11 @@ export class MorayBurrows {
     this.active = 0;
     this.enter('prowl');
     this.place(this.def.burrows[0]);
+  }
+
+  /** The hero glows fully: no more waiting. */
+  public provoke(): void {
+    if (this.phase === 'prowl') this.left = 0;
   }
 
   public update(dt: number, lights: HuntedLights): void {
@@ -90,15 +105,16 @@ export class MorayBurrows {
 
   private pickTarget(lights: HuntedLights): void {
     const { burrows } = this.def;
-    const seen = brightestLight(lights, (p) => burrows.some((b) => Math.abs(b.y - p.y) <= M.BURROW_REACH_Y));
+    const usable = (b: BurrowDef) => this.rules.usable?.(b) ?? true;
+    const seen = brightestLight(lights, (p) => burrows.some((b) => usable(b) && Math.abs(b.y - p.y) <= (this.rules.reachY ?? M.BURROW_REACH_Y)));
     if (!seen) {
       // Nothing to see: wait in the dark (the next light is noticed at once).
       this.left = 0;
       return;
     }
-    let best = 0;
+    let best = -1;
     const dist = (i: number) => Math.hypot(burrows[i].x - seen.x, burrows[i].y - seen.y);
-    for (let i = 1; i < burrows.length; i++) if (dist(i) < dist(best)) best = i;
+    for (let i = 0; i < burrows.length; i++) if (usable(burrows[i]) && (best < 0 || dist(i) < dist(best))) best = i;
     this.active = best;
     this.target.x = Math.min(this.def.right - M.HEAD_R, Math.max(this.def.left + M.HEAD_R, seen.x));
     this.target.y = seen.y;
@@ -117,7 +133,7 @@ export class MorayBurrows {
   private lengthOf(phase: BurrowPhase): number {
     switch (phase) {
       case 'prowl':
-        return M.PROWL_S[this.round++ % M.PROWL_S.length] * this.tuning.pause;
+        return (this.rules.pauseS?.() ?? M.PROWL_S[this.round++ % M.PROWL_S.length]) * this.tuning.pause;
       case 'telegraph':
         return warningS(M.TELEGRAPH_S, this.tuning.warning);
       case 'strike':

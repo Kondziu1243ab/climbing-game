@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { RectShape, Vec2 } from '../../../physics/types';
 import { CrackedRoof } from '../CrackedRoof';
+import { GlowUp } from '../GlowUp';
 import { grow, inside } from '../lanes';
 import { brightestLight, type HuntedLights } from '../lightHunt';
 import { MorayBurrows } from '../MorayBurrows';
+import { MorayChase, type MorayChaseDef } from '../MorayChase';
 import { MORAY as M, morayTuning } from '../morayConstants';
 import { MorayHunter, type HunterEvent } from '../MorayHunter';
+import { Roar } from '../Roar';
 
 const DT = 1 / 60;
 const NORMAL = morayTuning(1);
@@ -155,7 +158,7 @@ describe('MorayHunter', () => {
     const roof = new CrackedRoof([{ x: 26, y: -335, sun: { kind: 'rect', x: 20, y: -460, w: 90, h: 200 } }]);
     const h = hunter({ roof });
     let last = { ...h.head };
-    run(h, 40, () => lights({ x: 65, y: -276 }), () => {
+    run(h, 40, () => lights({ x: 65, y: -276 }, [{ x: 65, y: -276, age: 0.3 }]), () => {
       expect(Math.hypot(h.head.x - last.x, h.head.y - last.y)).toBeLessThanOrEqual(M.LUNGE_SPEED * DT + 1e-6);
       last = { ...h.head };
     });
@@ -198,5 +201,140 @@ describe('CrackedRoof', () => {
     roof.reset();
     expect(roof.suns()).toHaveLength(0);
     expect(roof.near({ x: 40, y: -335 })).not.toBeNull();
+  });
+});
+
+describe('GlowUp', () => {
+  const HUNT = { hunted: true, hidden: false, safe: false };
+  const timeToFull = (g: GlowUp, at: (t: number) => Vec2, around = HUNT) => {
+    for (let t = 0; t < 30; t += DT) {
+      g.update(DT, at(t), t % 1 < 0.6, around);
+      if (g.full) return t;
+    }
+    return null;
+  };
+  it('grows while the hero stays, also when they hop on the spot', () => {
+    expect(timeToFull(new GlowUp(NORMAL), () => ({ x: 0, y: 0 }))).toBeCloseTo(NORMAL.glowS, 0);
+    expect(timeToFull(new GlowUp(NORMAL), (t) => ({ x: 0, y: -70 * Math.abs(Math.sin(t * 3)) }))).toBeCloseTo(NORMAL.glowS, 0);
+  });
+  it('never fills for a hero who keeps moving on', () => {
+    expect(timeToFull(new GlowUp(NORMAL), (t) => ({ x: 0, y: -160 * Math.floor(t / 1.4) }))).toBeNull();
+  });
+  it('is slower in a hide and stands still in the sun and away from the moray', () => {
+    expect(timeToFull(new GlowUp(NORMAL), () => ({ x: 0, y: 0 }), { ...HUNT, hidden: true })).toBeCloseTo(NORMAL.glowS * 3, 0);
+    expect(timeToFull(new GlowUp(NORMAL), () => ({ x: 0, y: 0 }), { ...HUNT, safe: true })).toBeNull();
+    expect(timeToFull(new GlowUp(NORMAL), () => ({ x: 0, y: 0 }), { ...HUNT, hunted: false })).toBeNull();
+  });
+});
+
+describe('MorayChase', () => {
+  const def: MorayChaseDef = { id: 'c', left: 40, right: 410, top: -1900, burrows: [0, 1, 2, 3, 4, 5].map((i) => ({ x: i % 2 ? 410 : 40, y: -150 - i * 300 })) };
+  /** Bites of the hero climbing `step` px every `every` seconds (the flash stays where they shot from). */
+  const climb = (step: number, every: number, seconds: number, rank = 1) => {
+    const c = new MorayChase(def, morayTuning(rank));
+    c.wake();
+    let flash = { x: 0, y: 0, age: 9 };
+    let bites = 0;
+    let jump = -1;
+    for (let t = 0; t < seconds; t += DT) {
+      const n = Math.floor(t / every);
+      const hero = { x: n % 2 ? 320 : 130, y: -n * step };
+      if (n !== jump) {
+        flash = { x: (n - 1) % 2 ? 320 : 130, y: hero.y + step, age: 0 };
+        c.onLaunch(hero.y);
+        jump = n;
+      }
+      flash.age += DT;
+      const before = c.brain.collider.enabled;
+      c.update(DT, lights(hero, [flash]));
+      if (c.brain.collider.enabled && !before && Math.hypot(c.brain.target.x - hero.x, c.brain.target.y - hero.y) < 30) bites++;
+      expect(c.trail).toBeGreaterThanOrEqual(hero.y + M.CHASE_NEAR - 1e-6);
+    }
+    return bites;
+  };
+  it('lets a steady climber go and bites one who dawdles', () => {
+    expect(climb(190, 1.4, 12)).toBe(0);
+    expect(climb(190, 4.5, 20)).toBeGreaterThan(0);
+  });
+  it('only strikes from burrows it has reached', () => {
+    const c = new MorayChase(def, NORMAL);
+    c.wake();
+    c.onLaunch(-900);
+    for (let t = 0; t < 12; t += DT) {
+      c.update(DT, lights({ x: 200, y: -900 }));
+      if (c.brain.phase === 'telegraph') expect(def.burrows[c.brain.active].y).toBeGreaterThanOrEqual(c.trail - M.CHASE_AT_BURROW - 1);
+    }
+  });
+});
+
+describe('the final fight', () => {
+  const sun = (x: number, y: number) => ({ kind: 'rect' as const, x, y, w: 90, h: 100 });
+  const cracks = [
+    { x: 26, y: -300, sun: sun(20, -460) },
+    { x: 424, y: -600, sun: sun(340, -760) },
+    { x: 225, y: -794, sun: sun(180, -800) },
+  ];
+  const fight = (broken: number, rank = 1) => {
+    const roof = new CrackedRoof(cracks);
+    for (let i = 0; i < broken; i++) roof.cracks[i].broken = true;
+    return { roof, h: hunter({ roof, rank }) };
+  };
+  it('a hero sitting by the crack never draws the moray into it; a flash does, in turn only', () => {
+    const { h, roof } = fight(0);
+    run(h, 30, () => lights({ x: 60, y: -260 }));
+    expect(roof.brokenCount).toBe(0);
+    run(h, 8, () => lights({ x: 380, y: -100 }, [{ x: 400, y: -600, age: 0.2 }]));
+    expect(roof.brokenCount).toBe(0);
+    run(h, 8, () => lights({ x: 380, y: -100 }, [{ x: 60, y: -300, age: 0.2 }]), (_t, e) => e === 'crack' && expect(roof.cracks[0].broken).toBe(true));
+    expect(roof.cracks[0].broken).toBe(true);
+  });
+  it('attacks twice in a row from the second phase (Easy: only in the last), then roars', () => {
+    for (const [rank, broken, strikes, roars] of [[1, 0, 1, false], [1, 1, 2, true], [0, 1, 1, true], [0, 2, 2, true]] as const) {
+      const { h } = fight(broken, rank);
+      const events: string[] = [];
+      run(h, 25, (t) => lights({ x: 225 + 60 * Math.sin(t), y: -200 }), (_t, e) => e && events.push(e));
+      const between: number[] = [];
+      let row = 0;
+      for (const e of events) {
+        if (e === 'lunge') row++;
+        if (e === 'miss' || e === 'roarWarn') {
+          between.push(row);
+          row = 0;
+        }
+      }
+      expect(Math.max(...between)).toBe(strikes);
+      expect(events.includes('roar')).toBe(roars);
+    }
+  });
+  it('never attacks while the ring of its roar spreads', () => {
+    const { h } = fight(2);
+    let rings = 0;
+    run(h, 40, (t) => lights({ x: 225 + 60 * Math.sin(t), y: -200 }), () => {
+      if (!h.ring) return;
+      rings++;
+      expect(['aim', 'lunge']).not.toContain(h.state);
+    });
+    expect(rings).toBeGreaterThan(50);
+  });
+  it('waits for the first shot after the second crack', () => {
+    const { h } = fight(1);
+    run(h, 10, () => lights({ x: 60, y: -100 }, [{ x: 380, y: -600, age: 0.2 }]));
+    expect(h.state).toBe('waiting');
+  });
+});
+
+describe('Roar', () => {
+  it('pushes away from the moray, only where the ring is', () => {
+    const r = new Roar({ x: 0, y: 0 });
+    let pushed = 0;
+    for (let i = 0; i < 90; i++) {
+      r.update(DT);
+      const v = r.shove({ x: 200, y: 0 });
+      if (!v) continue;
+      pushed++;
+      expect(v.x).toBeCloseTo(M.ROAR_PUSH);
+      expect(Math.abs(r.radius - 200)).toBeLessThanOrEqual(M.ROAR_WIDTH / 2);
+    }
+    expect(pushed).toBeGreaterThan(2);
   });
 });

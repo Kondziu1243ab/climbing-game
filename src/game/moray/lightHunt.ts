@@ -15,6 +15,8 @@ export interface HuntedLights {
   hero: Vec2;
   /** The hero is in a hide: their own light does not count (their flashes still do). */
   heroHidden: boolean;
+  /** At full glow they outshine everything, hide or not. */
+  heroGlows?: boolean;
 }
 
 /**
@@ -29,8 +31,9 @@ export function brightestLight(lights: HuntedLights, reach: (p: Vec2) => boolean
     if (power <= 0 || (best && power <= best.power) || !reach(f)) continue;
     best = { kind: 'flash', x: f.x, y: f.y, power };
   }
-  if (!lights.heroHidden && reach(lights.hero) && (!best || M.HERO_POWER > best.power)) {
-    best = { kind: 'hero', x: lights.hero.x, y: lights.hero.y, power: M.HERO_POWER };
+  const power = lights.heroGlows ? M.GLOW_POWER : lights.heroHidden ? 0 : M.HERO_POWER;
+  if (power > (best?.power ?? 0) && reach(lights.hero)) {
+    best = { kind: 'hero', x: lights.hero.x, y: lights.hero.y, power };
   }
   return best;
 }

@@ -28,8 +28,13 @@ import type { SiphonophoreDef } from '../abyss/Siphonophore';
 import type { LureShoalDef } from '../abyss/LureShoal';
 import type { BurrowsDef } from '../moray/MorayBurrows';
 import type { CrackDef } from '../moray/CrackedRoof';
+import type { MorayChaseDef } from '../moray/MorayChase';
 import type { HunterDef } from '../moray/MorayHunter';
+import type { BubbleZoneDef } from '../reef/BubbleZone';
+import type { ClamDef } from '../reef/ClamCatapult';
 import type { HideZone } from '../reef/HideZone';
+import type { PufferDef } from '../reef/Pufferfish';
+import type { RideDef } from '../reef/RideAnimal';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -53,15 +58,32 @@ export interface SolidDef {
 export interface MorayDef {
   /** Walls with burrows it strikes from. */
   burrows?: BurrowsDef[];
+  /** Chases up a canyon (woken and ended by the script). */
+  chases?: MorayChaseDef[];
   /** The free moray, by the water it hunts in (woken and sent away by the script). */
   hunters?: HunterDef[];
   /** Sunlit places it never enters. */
   brightZones?: RectShape[];
   /** Weak spots of the arena it must be lured into; the last one raises the signal `roofBroken`. */
   cracks?: CrackDef[];
+  /** Bubble water that comes with the last phase of the fight (its id in `bubbles`). */
+  arenaBubbles?: string;
 }
 
-export type { BurrowsDef, CrackDef, HideZone, HunterDef };
+/** A stream of water (plan 13 §3.6). */
+export interface StreamDef {
+  id?: string;
+  /** Middle of the ribbon, in the direction of the flow. */
+  points: Vec2[];
+  /** px/s. */
+  speed: number;
+  /** Default 60. */
+  halfWidth?: number;
+  /** Not flowing until the script turns it on. */
+  off?: boolean;
+}
+
+export type { BubbleZoneDef, BurrowsDef, ClamDef, CrackDef, HideZone, HunterDef, MorayChaseDef, PufferDef, RideDef };
 export type { GiantJellyDef, LureShoalDef, SinkingCrateDef, SiphonophoreDef };
 export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, RescueDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
 
@@ -257,4 +279,11 @@ export interface LevelDef {
   /** Niches and smoke that hide the hero's own light from the moray. */
   hides?: HideZone[];
   moray?: MorayDef;
+  /** Water in which gravity pulls up. */
+  bubbles?: BubbleZoneDef[];
+  puffers?: PufferDef[];
+  clams?: ClamDef[];
+  /** The turtle and the manta. */
+  rides?: RideDef[];
+  streams?: StreamDef[];
 }

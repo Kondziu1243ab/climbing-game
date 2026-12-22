@@ -83,14 +83,4 @@ export const TRENCH_CONSTANTS = {
   /** Lanternfish school scared by a flash: seconds it stays dark. */
   SCHOOL_DARK_S: 6,
 
-  // --- Moray chase (§6) ---
-  MORAY_BASE_SPEED: 165,
-  MORAY_MAX_SPEED: 330,
-  MORAY_START_GAP: 450,
-  MORAY_FAR_GAP: 680,
-  MORAY_CATCHUP_PER_PX: 0.4,
-  MORAY_MERCY_GAP: 180,
-  MORAY_MERCY_FACTOR: 0.76,
-  MORAY_MERCY_S: 2.0,
-  MORAY_LUNGE: { telegraph: 0.8, active: 0.3, reach: 110, cooldown: 4.5, minGap: 180, maxGap: 260 },
 } as const;
