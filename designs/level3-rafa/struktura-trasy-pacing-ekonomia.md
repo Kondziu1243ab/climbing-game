@@ -8,7 +8,7 @@
 ## 1. Założenia
 
 * **Każda sekcja jest innym miejscem z innym sposobem ruchu.** Nie powtarzamy szybu „ściana – półka – ściana” z Laboratorium.
-* **Długość:** ok. 5–6 minut, nieco dłużej niż Etap 2. Pierwsze przejście trwa dłużej.
+* **Długość:** podobna do Etapu 2, ok. 4–5 minut. Pierwsze przejście trwa dłużej.
 * **Murena jest klamrą:** krótko na początku i w finale. Trzy środkowe sekcje są od niej wolne, żeby jej powrót zrobił wrażenie.
 * **Nowa mechanika zawsze ma trzy kroki:** bezpieczne poznanie → użycie na trasie → połączenie z czymś innym.
 * **Nie ma ślepych zaułków:** zwierzę, które odpłynęło, wraca. Z każdego miejsca da się iść dalej bez atramentu.
@@ -34,7 +34,7 @@
 
 * **A. Oddech.** Zamknięta szczelina, punkt kontrolny, cisza.
 * **B. Labirynt.** Rozwidlenia z różnymi drogami: krótsza po kruchych półkach, dłuższa po pewnych. W ślepych zakamarkach krewetki i sekret.
-* **C. Osypisko.** Szerszy komin, w którym z góry spadają kraby. Tu gracz uczy się ich w spokojnym układzie, zanim wrócą w Bystrzach.
+* **C. Osypisko.** Szerszy komin, w którym z góry spadają kraby. To jedyne miejsce, gdzie się pojawiają.
 * **D. Okno.** Ostatnia szczelina i pierwsze pełne światło.
 
 ## 4. Sekcja 3 — Żywy Ogród
@@ -48,9 +48,7 @@
 
 * **A. Pierwszy nurt.** Szeroki, łagodny prąd wciąga bohatera i wypuszcza przy półce. Nic nie grozi.
 * **B. Autostrada.** Kilka prądów w różne strony, przeskoki w locie, manta jako ruchomy przystanek. Krewetki leżą w miejscach przesiadek.
-* **C. Skrzyżowania.** Prądy przecinają się i rozwidlają: jeden prowadzi szybciej, drugi po krewetki. Druga manta płynie w poprzek nurtów.
-* **D. Bystrza.** Najszybsze prądy pędzą przez bramy z ognistych koralowców, a w poprzek spadają kraby. Trzeba w porę przeskoczyć do sąsiedniego nurtu, po drodze są nisze na oddech. **Szczyt zręcznościowy poziomu.**
-* **E. Laguna.** Spokojna woda pod wielkim sklepieniem, pełny atrament, punkt kontrolny. W ciemnym wejściu nad głową miga czerwone światełko.
+* **C. Laguna.** Spokojna woda pod wielkim sklepieniem, pełny atrament, punkt kontrolny. W ciemnym wejściu nad głową miga czerwone światełko.
 
 ## 6. Sekcja 5 — Brama Rafy
 
@@ -68,15 +66,15 @@
 | Legowisko: skradanie → ucieczka | 2 → 4 |
 | Skałki | 1 → 2 |
 | Żywy Ogród | 1 → 3 |
-| Prądy → bystrza | 1 → 4 |
+| Prądy | 1 → 2 |
 | Laguna | 1 |
 | **Brama Rafy** | 3 → **5** → 1 |
 
-Trzy szczyty różnią się rodzajem trudności: ucieczka to **szybkość**, bystrza to **refleks i wyczucie chwili**, a starcie to **spryt**.
+Dwa szczyty różnią się rodzajem trudności: ucieczka to **szybkość**, a starcie to **spryt**. Prądy są krótką, lekką przerwą przed finałem.
 
 ## 8. Ekonomia
 
-* **Punkty kontrolne:** na początku każdej sekcji, przed każdą nową trudnością i przed ucieczką, przed bystrzami i przed areną. Porażka cofa najwyżej o jeden odcinek (30–40 s gry).
+* **Punkty kontrolne:** na początku każdej sekcji, przed każdą nową trudnością i przed ucieczką i przed areną. Porażka cofa najwyżej o jeden odcinek (30–40 s gry).
 * **Krewetki:** w Legowisku w kryjówkach (nagroda za skradanie), w Skałkach w zakamarkach, w Ogrodzie na torach odbić i w małżach, w Prądach w miejscach przesiadek. Poziom da się przejść bez żadnej.
 * **Atrament** odnawia: przyczepna skała, ukwiał, nadęta rozdymka, wnętrze małży, grzbiet żółwia i manty, krewetka. **Nie odnawia:** prąd.
 * **Upadek** w otwartej wodzie wraca bohatera na ostatni chwyt i kosztuje serce (na Łatwym nic), tak samo jak w Otchłani Etapu 2.

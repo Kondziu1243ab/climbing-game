@@ -41,7 +41,7 @@ Labirynt szczelin, w których mieści się tylko ktoś tak miękki jak Oktuś. P
 Eksplozja koloru i cisza po strachu. Rozdymki nadymają się na widok atramentu i odbijają jak piłki. Wielkie małże zamykają się i wystrzeliwują go w górę. Stary żółw pozwala się wieźć przez tunel ognistych koralowców i **czeka, gdy Oktuś spadnie**. To pierwsza istota w grze, która robi dla niego coś bez powodu.
 
 ### Beat 5 — Rzeki w oceanie (`650 → 350 m`)
-Żółw zostaje na skraju ogrodu. Dalej płyną prądy: skok z nurtu w nurt, manty szybujące w słońcu, a na końcu bystrza, w których woda pędzi między koralowcami. Najbardziej radosny fragment gry. Kończy się w spokojnej lagunie, pod ogromnym koralowym sklepieniem, które zasłania słońce.
+Żółw zostaje na skraju ogrodu. Dalej płyną prądy: skok z nurtu w nurt, manta szybująca w słońcu. Najbardziej radosny fragment gry. Kończy się w spokojnej lagunie, pod ogromnym koralowym sklepieniem, które zasłania słońce.
 
 ### Beat 6 — Brama Rafy (`350 → 200 m`)
 Jedyna droga w górę prowadzi przez ciemną jaskinię pod sklepieniem. W głębi zapala się znajoma czerwona lampka obroży. Murena zna tunele pod całą rafą i dopłynęła tu pierwsza.
