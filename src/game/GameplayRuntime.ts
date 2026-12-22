@@ -47,7 +47,7 @@ import { ReefSystems, type ReefEventKind } from './reef/ReefSystems';
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
 /** Why the run ended in a failure (later levels add their own, e.g. the bulkhead chase). */
-export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed' | 'collapsed';
+export type FailReason = 'no-hp' | 'caught' | 'timeout' | 'crushed' | 'collapsed' | 'swallowed';
 
 /** Hooks the scene uses for feedback (views, audio, messages). All optional. */
 export interface RuntimeEvents {
@@ -219,6 +219,8 @@ export class GameplayRuntime {
   public trench: TrenchSystems | null = null;
   /** Level 3: the moray and the hides (null in levels without them). */
   public reef: ReefSystems | null = null;
+  /** Shuts the den's mouth until its checkpoint is reached (null in levels without a den). */
+  private denGate: Collider | null = null;
   /** The last hit came from the moray's jaws (a lost last heart then reads as being caught). */
   private bitten = false;
   /** Seconds of the jellyfish sting's slow-down left. */
@@ -389,6 +391,7 @@ export class GameplayRuntime {
     if (result.attached) this.onAttached(result.attached);
     if (this.rescue?.phase === 'wait' && this.attachedCollider === this.rescue.collider) this.boardProbe();
     this.washedS = this.washedS === null ? null : this.washedS - worldDt;
+    if (this.updateDen()) return;
     this.updateAbyssFall();
     this.updateValves(worldDt);
 
@@ -609,6 +612,7 @@ export class GameplayRuntime {
       if (solid.conveyor) this.conveyors.set(collider, solid.conveyor);
       if (solid.shape === level.finish) this.finishCollider = collider;
     }
+    if (level.den) this.denGate = this.physics.addCollider({ id: 'den-gate', shape: level.den.mouth, surface: 'NON_STICKY', enabled: true });
     for (const door of level.doors ?? []) {
       const collider = this.physics.addCollider({
         id: `door-${door.id}`,
@@ -879,6 +883,23 @@ export class GameplayRuntime {
     if (s.kind === 'rect') return { x: s.x, y: s.y };
     if (s.kind === 'circle') return { x: s.x, y: s.y };
     return { x: s.ax, y: s.ay };
+  }
+
+  /** The den's mouth is open: something in it watches. */
+  public get denOpen(): boolean {
+    return this.denGate !== null && !this.denGate.enabled;
+  }
+
+  /** The den: opens once its checkpoint is reached; whoever swims in is swallowed. */
+  private updateDen(): boolean {
+    const den = this.level.den;
+    if (!den || !this.denGate) return false;
+    const from = this.level.checkpoints.findIndex((c) => c.id === den.checkpoint);
+    this.denGate.enabled = this.checkpoints.index < from || this.player.godMode;
+    const { x, y } = this.player.body.position;
+    if (this.denGate.enabled || x > den.biteX || y < den.mouth.y || y > den.mouth.y + den.mouth.h) return false;
+    this.fail('swallowed');
+    return true;
   }
 
   /**

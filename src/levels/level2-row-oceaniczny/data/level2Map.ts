@@ -252,6 +252,8 @@ export const SHOAL_TIP_AT: Vec2 = { x: 225, y: 1930 + RIVER_EXTRA };
 export const COLLAR_GLINT: Vec2 = { x: 390, y: 1650 + RIVER_EXTRA };
 /** The rock chimney: inner walls, its floor (checkpoint) and where it ends. */
 export const CHIMNEY = { x0: 110, x1: 340, floor: 1000 + RIVER_EXTRA, top: -300 + RIVER_EXTRA };
+/** The gap by the chimney's way in, open to the dark on the left: something lives there. */
+const DEN_MOUTH = rect(-40, CHIMNEY.floor - 120, 40, 150);
 /** The chimney's first tip points at the knob at this height. */
 export const CHIMNEY_TIP_Y = 840 + RIVER_EXTRA;
 /** The ledge above the chimney where the river grabs the hero. */
@@ -932,6 +934,7 @@ export const LEVEL2_MAP: LevelDef = {
     { id: 'captain-log', kind: 'log', x: CAPTAIN_LOG.x, y: CAPTAIN_LOG.y },
     { id: 'ship-bell', kind: 'bell', x: 48, y: -7858 },
   ],
+  den: { mouth: DEN_MOUTH, biteX: 6, checkpoint: 'cp-chimney' },
   abyss: [
     // Open water: the garden and the shoal; the ladder under the wreck (from the river's exit).
     { top: CHIMNEY.floor + 100, bottom: ABYSS_START + 400, fall: 420 },

@@ -413,6 +413,12 @@ export class PlayerView extends Container {
     this.clock.to(this.failState, { sink: 26, fade: 0.25, duration, ease: 'power1.in' });
   }
 
+  /** Swallowed whole: gone the moment the jaws shut. */
+  public playSwallowed(): void {
+    gsap.killTweensOf(this.failState);
+    this.clock.to(this.failState, { fade: 0, duration: 0.05, delay: 0.24 });
+  }
+
   /**
    * Finale (valve): a strong stretch up in the foam, then a slow release, a calm look around in the
    * dark and a stronger own glow.

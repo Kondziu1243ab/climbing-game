@@ -105,6 +105,10 @@ export const ABYSS_ART = {
   slickSheen: 0xe8fffb,
   slickGlow: 0x14b8a6,
   sting: LIGHT_CODE.sting,
+  /** What lives in the den beside the chimney. */
+  denBody: 0x12323a,
+  denLit: 0x2f7f78,
+  denMouth: 0x2a0713,
   crate: 0x7a4a2a,
   crateEdge: 0x2e1c10,
   crateStripe: 0xd9a441,
