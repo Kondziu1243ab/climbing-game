@@ -1,78 +1,56 @@
 # Etap 3: Rafa Koralowa — Opis Fabuły Poziomu
 
-> **Dokument narracyjny poziomu (Level Narrative Design)**  
-> **Dokumenty nadrzędne:** [glowny-opis-fabuly.md](file:///c:/dev/climbing-game/designs/glowny-opis-fabuly.md), [design-bohatera.md](file:///c:/dev/climbing-game/designs/design-bohatera.md)  
-> **Zakres głębokości:** `1000 m → 200 m` (Akt III — *Przebudzenie Życia: Nadzieja i dynamika natury*)  
-> **Powiązania poziomowe:** [opis-srodowiska-grafiki.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-srodowiska-grafiki.md), [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level3-rafa/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-animacji.md), [opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-eventow-mechanik.md)
+> **Zakres głębokości:** `1350 m → 200 m` (Akt III — *od polowania do harmonii*)
+> **Dokumenty nadrzędne:** [główny opis fabuły](../glowny-opis-fabuly.md), [bohater](../design-bohatera.md)
+> **Powiązane:** [struktura trasy](struktura-trasy-pacing-ekonomia.md), [mechaniki](opis-eventow-mechanik.md), [mieszkańcy i zagrożenia](opis-przeciwnikow.md), [środowisko](opis-srodowiska-grafiki.md), [animacje](opis-animacji.md)
+> **Wersja 2 (2026-12-22):** trzy różne miejsca zamiast pięciu podobnych sekcji; murena przeniesiona tu z Etapu 2.
 
 ---
 
-## 1. Założenie Narracyjne i Kontekst Świata
+## 1. O czym jest ten poziom
 
-Po klaustrofobicznej ucieczce z kompleksu „ABYSS” (`3000 m – 2000 m`) oraz samotnej, pełnej grozy przeprawie przez ciemność Rowu Oceanicznego (`2000 m – 1000 m`), Oktuś po raz pierwszy w życiu dociera do granicy **strefy eufotycznej** — miejsca, dokąd sięga prawdziwe światło słońca.
+Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwszy raz spotyka ocean, który **odpowiada na to, co on robi**. Najpierw drapieżnik, którego nie da się pokonać, ale można go oszukać. Potem ogród, którego mieszkańcy pomagają. Na końcu same prądy, z którymi trzeba płynąć.
 
-Na głębokości `1000 m` kończy się martwy bazalt uskoku, a przed małą ośmiornicą wyrasta **wielki wertykalny ogród Rafy Koralowej**. Dla stworzenia urodzonego i badanego w zamkniętym, ciemnym zbiorniku jest to moment olśnienia: świat nie składa się wyłącznie ze stali, szkła i czerni otchłani. Jest pełen barw, ruchu, ławic ryb i pulsujących prądów.
+Łuk poziomu: **przechytrz → zaprzyjaźnij się → zaufaj wodzie.**
 
-Etap 3 opowiada historię **przebudzenia nadziei i nauki harmonii z żywym żywiołem**. Natura przestaje być tu pustym, wrogim cmentarzyskiem wraków — staje się tętniącym życiem, ale bezlitosnym ekosystemem, w którym piękno (koralowce, ukwiały, ławice) idzie w parze z obronnym instynktem jego mieszkańców.
+## 2. Trzy miejsca
 
----
+| # | Miejsce | Głębokość | Emocja | Relacja z oceanem |
+| :-- | :-- | :-- | :-- | :-- |
+| 1 | **Legowisko Mureny** | `1350 → 1000 m` | Skradanie, napięcie | Ocean poluje na Oktusia |
+| 2 | **Żywy Ogród** | `1000 → 600 m` | Zachwyt, ciekawość | Ocean pomaga, jeśli umie się poprosić |
+| 3 | **Prądy i Wiry** | `600 → 200 m` | Pęd, radość, na końcu żywioł | Oktuś jest częścią oceanu |
 
-## 2. Zasada Opowiadania w Ruchu (Narracja Przez Kolor, Rytm i Ekosystem)
+## 3. Przebieg
 
-Zgodnie z [glowny-opis-fabuly.md](file:///c:/dev/climbing-game/designs/glowny-opis-fabuly.md), opowieść w Etapie 3 nie używa żadnych dialogów ani okien tekstowych. Poczucie podróży ku wolności budują cztery kanały:
+### Beat 0 — Zgaszona latarnia (`1350 m`)
+Sonda, która zabrała Oktusia z tonącego wraku, wznosi się z zapalonym reflektorem ku dalekiej rafie. Nad krawędzią wąskiego kanionu z ciemności uderza **murena** i miażdży reflektor. Światło gaśnie, sonda klinuje się w skałach, a Oktuś ląduje na półce w głębi kanionu. Gracz zobaczył najważniejszą zasadę bez słowa: **murena atakuje światło**, a Oktuś też świeci.
 
-1. **Narastające światło słoneczne (*God Rays*):** Na `1000 m` światło jest zaledwie bladym, chłodnym błękitem z góry. Z każdą kolejną setką metrów promienie stają się wyraźniejsze, cieplejsze i bardziej złociste, fizycznie przybliżając cel (`0 m`).
-2. **Życie reagujące na bohatera:** W tle i na krawędziach kadru przemykają ławice małych rybek (chromisy, błazenki, żółtki). Gdy Oktuś wystrzeliwuje z procy, najbliższe rybki rozpraszają się łukiem i wracają na trasę, dając poczucie obecności w żywym organizmie oceanu.
-3. **Przejście z walki z prądem do „flow”:** W niższych partiach prądy są łagodne i czytelne; wyżej stają się potężne. Emocjonalny łuk gracza odzwierciedla naukę bohatera — zamiast siłować się z oceanem, Oktuś uczy się wykorzystywać jego nurt i sprężyste ukwiały do coraz szybszego lotu.
-4. **Mikro-ekspresje Oktusia:** Na początku etapu widać autentyczny zachwyt i ciekawość (szerokie oczy śledzące pierwsze promienie i ławice ryb), w środku skupienie i radość z pędu (*flow*), a w strefie wirów determinację przed ostatnim skokiem ku powierzchni.
+### Beat 1 — Legowisko (`1350 → 1050 m`)
+Kanion pełen nor, kości i wyślizganych kamieni. Na szyi mureny błyska stara **obroża ABYSS**: stacja kiedyś ją oznaczyła, ale nie zdołała zatrzymać. Oktuś przemyka od kryjówki do kryjówki i odkrywa, że świecąca chmura atramentu ściąga paszczę mocniej niż on sam.
 
----
+### Beat 2 — Pobudka i Próg Światła (`1050 → 1000 m`)
+Murena wypływa z nor i poluje swobodnie. Nad kanionem widać pierwszy blady błękit. Oktuś wpada w jasną wodę, murena wynurza się za nim aż po granicę światła, mruży oczy i cofa się w czerń. Obroża błyska ostatni raz. **Światło, które zdradzało, teraz chroni.**
 
-## 3. Relacja Bohater vs Środowisko: Piękno i Bezlitość Natury
+### Beat 3 — Żywy Ogród (`1000 → 600 m`)
+Eksplozja koloru i cisza po strachu. Rozdymki nadymają się na widok atramentu i odbijają jak piłki. Wielkie małże zamykają się i wystrzeliwują go w górę. Stary żółw pozwala się wieźć przez tunel ognistych koralowców i **czeka, gdy Oktuś spadnie**. To pierwsza istota w grze, która robi dla niego coś bez powodu.
 
-W przeciwieństwie do Etapu 1 (gdzie wróg był ludzką technologią) i Etapu 2 (gdzie groza wynikała z ciemności i polujących drapieżników głębin), w Rafie Koralowej **zagrożenia nie są „złe” — po prostu bronią swojego terytorium**:
+### Beat 4 — Rzeki w oceanie (`600 → 330 m`)
+Żółw zostaje na skraju ogrodu. Dalej płyną prądy: skok z nurtu w nurt, manty szybujące w słońcu, coraz szybciej i lżej. Najbardziej radosny fragment gry.
 
-* **Ostre koralowce parzące:** Wyglądają jak jaskrawe, egzotyczne kwiaty i wachlarze, ale ich parzydełka boleśnie przypominają, że w naturze najjaskrawsze barwy często oznaczają ostrzeżenie.
-* **Rozdymki:** Nie ścigają Oktusia po całej mapie — to nerwowi lokatorzy rafy, którzy w stresie nadymają się do rozmiarów kolczastej kuli, blokując wąskie przesmyki.
-* **Kłapiące małże:** Cierpliwe, nieruchome strażniczki skalnych półek. Często kryją w sobie krewetki, wystawiając refleks i zachłanność gracza na próbę.
-* **Wiry i kraby u szczytu:** Na samej koronie rafy ocean pokazuje swoją dziką siłę — zderzające się prądy tworzą wiry, a spłoszone ławice krabów spadają z górnych półek w głąb toni.
+### Beat 5 — Korona rafy (`330 → 200 m`)
+Zderzające się prądy tworzą wiry, a z górnych półek osypują się kraby. Oktuś, który bał się każdego ruchu wody, używa wirów jak procy. Na szczycie wielki prąd wznoszący wyrzuca go nad koronę rafy.
 
----
+**Klamra:** barwna rafa zostaje w dole. Na jasną wodę nasuwa się cień jednego ogromnego kadłuba, z którego opuszcza się **snop białego światła**. Ktoś szuka.
 
-## 4. Przebieg Fabularny Etapu (5 Beatów Narracyjnych)
+## 4. Wątek ABYSS
 
-### Beat 0 — Wyjście z Mroku: Próg Światła (`1000 m`)
-* **Kontekst wejścia (z finału Etapu 2):** Oktuś właśnie wypłynął ponad krawędź głębokiego kanionu Rowu Oceanicznego. Gigantyczna, bioluminescencyjna murena zatrzymuje się w cieniu za krawędzią skały i cofa w ciemność, nie chcąc wkraczać w jasną wodę.
-* **Chwila oddechu:** Przez pierwsze `1.5–2 s` bohater unosi się w spokojnym, bladobłękitnym prześwicie. Na ciemnej skale pojawiają się pierwsze drobne polipy i miękkie, falujące ukwiały. Własna bioluminescencja Oktusia przestaje być jedyną latarnią — ustępuje miejsca światłu z góry.
+* **Sonda** należała do ABYSS i do końca nadawała swoje położenie. Uratowała Oktusia przypadkiem, a jej ostatni sygnał sprowadzi statek w Etapie 4. Gracz dowie się tego obrazem: na wraku sondy pulsuje mała czerwona lampka nadajnika.
+* **Obroża mureny** pokazuje, że Oktuś nie był pierwszy i że projekt można przeżyć.
+* W ogrodzie i prądach **nie ma żadnych śladów ludzi**. Ta przerwa ma znaczenie: tak wygląda wolność, o którą toczy się Etap 4.
 
-### Beat 1 — Krawędź Zmierzchu: Pierwsze Promienie i Ławice (`1000 m – 840 m`)
-* **Wydarzenia:** Oktuś wspina się po wapiennych tarasach porośniętych pierwszymi gąbkami i bezpiecznymi ukwiałami.
-* **Detale fabularne:** Przez taflę wody wysoko nad głową przebijają pierwsze smugi rozproszonego światła (*god rays*). Zza kamiennej półki wypływa pierwsza zwinna ławica małych srebrzystych rybek, omiatając bohatera. Oktuś odkrywa, że miękkie ukwiały działają jak naturalne trampoliny — bez wysiłku wybijają go coraz wyżej.
+## 5. Zasady opowiadania
 
-### Beat 2 — Kolorowy Labirynt: Piękno, które Parzy (`840 m – 640 m`)
-* **Wydarzenia:** Ściany kanionu otwierają się na bogate ogrody koralowe pełne gorgonii, muszli i ukrytych grot.
-* **Detale fabularne:** Bohater uczy się, że nie każdy element rafy jest przyjazny. Gładkie, połyskujące ściany masywnych muszli są zbyt śliskie dla przyssawek, a jaskrawe ogniste koralowce parzą przy najmniejszym kontakcie. W wąskich przejściach pojawiają się pierwsze nerwowe rozdymki i wielkie małże, pilnujące swoich zakamarków.
-
-### Beat 3 — Korytarze Prądów: Taniec z Oceanem (`640 m – 440 m`)
-* **Wydarzenia:** Rafa wchodzi w strefę silniejszych prądów morskich niosących plankton i bąbelki.
-* **Detale fabularne:** Zamiast walczyć z siłą wody, Oktuś zaczyna używać poziomych i ukośnych prądów jak autostrad. Szybkie przeskoki między strumieniami prądu i sprężystymi ukwiałami budują poczucie czystego *flow* — bohater czuje się częścią oceanu, a nie uciekinierem w obcym miejscu. Światło staje się wyraźnie turkusowo-szmaragdowe, a w tle majaczą sylwetki większych, nieszkodliwych mieszkańców rafy (np. daleki zarys żółwia morskiego lub manty szybującej w oddali).
-
-### Beat 4 — Górna Korona i Sztorm Podwodny (`440 m – 300 m`)
-* **Wydarzenia:** Nad głową widać już falujące, jasne refleksy powierzchniowe, ale woda staje się coraz bardziej niespokojna — zbliża się granica strefy przybojowej.
-* **Detale fabularne:** Kolorowe koralowce ustępują miejsca twardszym formacjom skalnym i gęstym pasmom wodorostów kołysanych przez wzbierające prądy. Zagrożenia zagęszczają się: małże i rozdymki występują w tandemie z prądami bocznymi, zapowiadając gwałtowną kulminację na szczycie rafy.
-
-### Beat 5 — Finał Aktu III i Przejście: Strefa Wirów i Lawina Krabów (`300 m – 200 m`)
-* **Kulminacja:** Szczyt rafy to **Strefa Silnych Wirów Wodnych** — zderzające się masy wody tworzą wirujące leje, które znoszą Oktusia między skalnymi półkami. Z wyższych tarasów, strącone przez wibracje prądu, spadają całe **ławice krabów**, zmuszając bohatera do błyskawicznego czytania ruchu wody i lawirowania między spadającymi skorupiakami.
-* **Wyjście ku powierzchni (`200 m`):** W samym sercu ostatniego, największego wiru otwiera się potężny **Prąd Wznoszący (Updraft Current)**. Wyrywa on Oktusia ponad koronę rafy w eksplozji jasnych bąbelków i słonecznych smug.
-* **Klamra emocjonalna (Przejście do Aktu IV):** Kamera przez `2–3 sekundy` towarzyszy szybkiemu wznoszeniu ponad szczyt koralowców. Barwna rafa zostaje w dole jak żywy dywan, a wokół robi się oślepiająco jasno i błękitno — nad głową zaczynają rysować się ciemne, monumentalne cienie kadłubów statków na `200 m`. Wolność jest blisko, ale świat ludzi znów czeka na ostatniej prostej.
-
----
-
-## 5. Elementy Narracji Środowiskowej (Lista Kontrolna dla Grafiki i Level Designu)
-
-Aby Etap 3 opowiadał swoją historię bez słów, na trasie powinny znaleźć się poniższe motywy (szczegóły w [opis-srodowiska-grafiki.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-srodowiska-grafiki.md)):
-* **Próg biomechaniczny (`1000 m`):** Ostatnie ciemne, bazaltowe skały Rowu Oceanicznego płynnie obrastające pierwszymi turkusowymi polipami i miękkimi koralowcami.
-* **Słupy światła (*God Rays*):** Wyraźne, skośne smugi światła z góry, których jasność i kąt gęstnieją od `1000 m` do `200 m`.
-* **Sylwetki w dalekim tle (`parallax 0.15x – 0.40x`):** Ławice drobnych rybek, powoli szybująca manta lub żółw morski w Sekcji 3 (wzmacnia poczucie skali i życia oceanu).
-* **Krewetki rafowe:** Wpisane naturalnie w ekosystem — kręcą się wokół gąbek, ukwiałów i we wnętrzu otwartych małży.
-* **Zwiastun Etapu 4 (`240 m – 200 m`):** W ostatnich sekundach wspinaczki woda robi się wyraźnie jaśniejsza i bardziej spieniona, a w górnym kadrze pojawia się pierwsza daleka smuga cienia przepływającego statku.
+* Bez dialogów i ekranów tekstu. Podpowiedzi do nowych mechanik pojawiają się raz, jako krótki dymek.
+* Scenki przejmują sterowanie najwyżej na kilka sekund. Są dwie: zgaszona latarnia i murena na granicy światła.
+* Zwierzęta w ogrodzie reagują na bohatera także wtedy, gdy nie jest to potrzebne do przejścia (ławice, kraby chowające się w skałach).

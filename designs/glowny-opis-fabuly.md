@@ -66,7 +66,7 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 
 ---
 
-### Akt II — Etap 2: Rów Oceaniczny (`2000 m – 1000 m`)
+### Akt II — Etap 2: Rów Oceaniczny (`2000 m – 1350 m`)
 **Motyw przewodni:** *Próba Ciemności (Samotność i własne światło)*
 
 * **Kontekst fabularny:** Poza zasięgiem reflektorów stacji nie ma już ścian z metalu i szkła — są surowe ściany skalne uskoku oraz cmentarzysko starych, zatopionych wraków i porzuconego sprzętu.
@@ -75,33 +75,32 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
   * Świecące meduzy są jednocześnie pięknym źródłem światła i bolesnym zagrożeniem; żabnice wykorzystują zaufanie do światła jako pułapkę.
   * Spadające odłamki skalne i resztki wraków przypominają, że to miejsce pochłonęło niejedną ludzką konstrukcję.
   * W tej pustce atrament bohatera nabiera nowego znaczenia: staje się sposobem na „krzyk” w ciemności — rozbłyskuje lub ogłusza drapieżniki, pozwalając odzyskać orientację.
-* **Kulminacja etapu (Finał Aktu II):** Wąski skalny kanion, którego spokój zakłóca przebudzenie pradawnej lokatorki rowu — gigantycznej, świecącej mureny. Pościg z dołu zmusza bohatera do bezbłędnej, szybkiej wspinaczki bez chwili zawahania.
-* **Przejście do Aktu III:** Wypłynięcie ponad krawędź głębokiego kanionu. Murena wycofuje się w mrok przed pierwszym, bladym błękitem wody sączącym się z wyższych warstw oceanu.
+* **Kulminacja etapu (Finał Aktu II):** Wrak Konwoju ABYSS rozpada się podczas wspinaczki przez jego pokłady. Oktuś ucieka na maszt, a gdy ten zaczyna się przewracać, przeskakuje na grzbiet głębinowej sondy.
+* **Przejście do Aktu III:** Sonda unosi Oktusia z zapalonym reflektorem ku dalekiej rafie. W ciemności po drodze czeka jednak ktoś, kto poluje na światło.
 
 ---
 
-### Akt III — Etap 3: Rafa Koralowa (`1000 m – 200 m`)
-**Motyw przewodni:** *Przebudzenie Życia (Nadzieja i dynamika natury)*
+### Akt III — Etap 3: Rafa Koralowa (`1350 m – 200 m`)
+**Motyw przewodni:** *Od polowania do harmonii (Ocean, który odpowiada)*
 
-* **Kontekst fabularny:** Ośmiornica wkracza w zupełnie inny świat — po raz pierwszy w życiu widzi prawdziwe światło dnia przełamane w wodnych promieniach (god rays) oraz bogactwo kolorów i ruchu.
-* **Środowiskowe opowiadanie historii:**
-  * Wokół przemykają ławice małych rybek, a ściany nie są już szarym bazaltem ani chłodnym metalem, lecz żywym ogrodem koralowców i sprężystych ukwiałów.
-  * Radość z odkrycia piękna szybko miesza się z nowym tempem przetrwania: natura jest tu piękna, ale bezlitosna (ostre koralowce parzące przy dotyku, nerwowe rozdymki blokujące przejścia, kłapiące małże-pułapki).
-  * Zaczynają się wyczuwalne prądy morskie — bohater uczy się płynąć z rytmem oceanu, zamiast walczyć z każdym jego ruchem.
-* **Kulminacja etapu (Finał Aktu III):** Strefa silnych wirów wodnych u szczytu rafy, gdzie spiętrzone prądy znoszą postać między skalnymi półkami, z których spadają całe ławice krabów.
-* **Przejście do Aktu IV:** Potężny prąd wznoszący wyrywa ośmiornicę ze strefy rafy ku bardzo jasnym, wzburzonym wodom tuż pod powierzchnią.
+* **Legowisko Mureny (`1350 – 1000 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Nie da się jej pokonać ani prześcignąć, ale poluje na światło, więc można ją zwabić chmurą atramentu. Na progu jasnej wody drapieżnik się cofa.
+* **Żywy Ogród (`1000 – 600 m`):** Pierwsze światło dnia i pierwsi sprzymierzeńcy: rozdymki, od których można się odbić, małże wystrzeliwujące w górę i stary żółw, który czeka na pasażera.
+* **Prądy i Wiry (`600 – 200 m`):** Oktuś uczy się płynąć z oceanem, skacze z prądu w prąd i używa wirów jak procy.
+* **Kulminacja etapu (Finał Aktu III):** Korona rafy, gdzie wiry spotykają się z lawiną krabów. Bez pościgu: liczy się wyczucie chwili.
+* **Przejście do Aktu IV:** Potężny prąd wznoszący wyrzuca ośmiornicę nad rafę. Na jasną wodę nasuwa się cień jednego ogromnego kadłuba ze snopem białego światła.
 
 ---
 
 ### Akt IV — Etap 4: Strefa Fal i Statków (`200 m – 0 m`)
-**Motyw przewodni:** *Ostatnia Prosta (Powrót świata ludzi i walka o finał)*
+**Motyw przewodni:** *Ostatnia próba złapania (Powrót świata ludzi)*
 
-* **Kontekst fabularny:** Cel jest na wyciągnięcie macki — nad głową faluje srebrzysta tafla wody i widać blask nieba. Jednak tuż przy mecie świat ludzi znów staje na drodze, tym razem w swojej surowej, morskiej odsłonie.
+* **Kontekst fabularny:** Nad głową faluje srebrzysta tafla, ale między nią a Oktusiem stoi statek projektu ABYSS, sprowadzony ostatnim sygnałem sondy.
 * **Środowiskowe opowiadanie historii:**
-  * Nad głową przesuwają się masywne kadłuby statków, z których z hukiem opadają ciężkie kotwice i łańcuchy.
-  * Przez toń dryfują sieci rybackie — śmiertelnie ciche pułapki wymagające desperackiej walki o uwolnienie.
-  * Gdy tafla jest już niemal na wyciągnięcie ręki, pojawia się ostatnie zagrożenie z zupełnie obcego żywiołu — powietrza: nurkujące mewy, których cienie przemykają po falującej powierzchni wody tuż przed atakiem.
-  * Sama woda staje się sojusznikiem i wyzwaniem jednocześnie: rosnąca wyporność wypycha bohatera w górę, lecz wzburzone fale rzucają nim na boki.
+  * Reflektor statku przeczesuje wodę. Chmura atramentu, która w Rowie świeciła, a w Legowisku wabiła, tutaj pozwala zniknąć.
+  * Kotwice zrzucane na Oktusia stają się windami: statek sam wciąga go w górę na łańcuchu.
+  * Za bulajem pod dnem widać naukowca z Etapu 1. Kładzie dłoń na szybie i nie wszczyna alarmu.
+  * Wielka sieć zamyka się dookoła, a Oktuś wyrywa się z niej przez rozdarte oczko. To odbicie pierwszej ucieczki ze szklanego zbiornika.
+  * Ostatnie metry są nagrodą: fale niosą w górę, światło robi się złote, zagrażają już tylko pojedyncze nurkujące mewy.
 * **Finał Gry i Epilog (`0 m`):**
   * Ośmiornica przebija falującą taflę oceanu — w momencie przekroczenia `0 m` czas zwalnia (**bullet-time**).
   * W zwolnionym tempie wzbija się ponad spienione fale, po raz pierwszy czując powiew wiatru i otwarte niebo.
@@ -114,11 +113,12 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 Projekt „ABYSS” nie znika po opuszczeniu laboratorium — jego ślady towarzyszą Oktusiowi do końca:
 * **Etap 1:** Puste zbiorniki innych okazów (`#04`, `#06`, `#07`) — Oktuś nie jest pierwszy.
 * **Etap 2:** Wraki i porzucony sprzęt z oznaczeniami ABYSS; to, co stacja zgubiła lub poświęciła.
-* **Etap 4:** Statki nad głową mogą należeć do projektu — ostatni pościg jest ostatnią próbą odzyskania okazu.
-* **Epilog:** Wolność jest prawdziwa, ale spokojna cisza wyspy zostawia pytanie, czy ABYSS przestanie szukać.
-* **Atrament i światło** jako motyw: w Etapie 1 pierwszy raz służą jako narzędzie (oślepianie czujników), w Etapie 2 rozwijają się w pełni.
+* **Etap 3:** Rozbita sonda ABYSS, której nadajnik wciąż działa, i obroża na szyi mureny. W ogrodzie i prądach śladów ludzi nie ma.
+* **Etap 4:** Statek nad głową należy do projektu ABYSS — ostatni pościg jest ostatnią próbą odzyskania okazu.
+* **Epilog:** Wolność jest prawdziwa, ale na horyzoncie odpływający statek wciąż przeczesuje wodę reflektorem, w złą stronę.
+* **Atrament i światło** jako motyw: w Etapie 1 atrament oślepia czujniki, w Etapie 2 rozświetla drogę, w Etapie 3 wabi murenę i straszy rozdymki, w Etapie 4 zasłania przed reflektorem.
 
-> Ten wątek wymaga późniejszego uwzględnienia w dokumentach Etapów 2–4.
+> Dokumenty Etapów 3 i 4 uwzględniają ten wątek (wersja 2, 2026-12-22).
 
 ---
 
@@ -127,9 +127,9 @@ Projekt „ABYSS” nie znika po opuszczeniu laboratorium — jego ślady towarz
 | Etap | Głębokość | Paleta i Światło | Dominująca Emocja | Kluczowa Relacja Bohatera |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Laboratorium** | `3000 m – 2000 m` | Zimne cyjany, stal, czerwone alarmy | Pośpiech, klaustrofobia, determinacja | Ucieczka przed kontrolą ludzi |
-| **2. Rów Oceaniczny** | `2000 m – 1000 m` | Czerń, atrament, bioluminescencja | Napięcie, niepokój, czujność | Samotność i poleganie na własnym świetle |
-| **3. Rafa Koralowa** | `1000 m – 200 m` | Nasycone kolory, pierwsze promienie | Zachwyt, pęd, flow | Harmonia i walka w żywym ekosystemie |
-| **4. Fale i Statki** | `200 m – 0 m` | Jasny błękit, piana, cienie kadłubów | Ekscytacja, walka do końca | Ostateczny test tuż przed wolnością |
+| **2. Rów Oceaniczny** | `2000 m – 1350 m` | Czerń, atrament, bioluminescencja | Napięcie, niepokój, czujność | Samotność i poleganie na własnym świetle |
+| **3. Rafa Koralowa** | `1350 m – 200 m` | Od czerni legowiska po nasycone kolory i złote słońce | Napięcie, potem zachwyt, pęd, flow | Przechytrzenie drapieżnika, potem zaufanie do oceanu |
+| **4. Fale i Statki** | `200 m – 0 m` | Jasny błękit, cień kadłuba, białe światło reflektora | Determinacja, na końcu czysta radość | Ostatnia próba złapania przez ABYSS |
 | **Finał: Wysepka** | `0 m` (Powierzchnia) | Złoto, pomarańcz zachodu słońca | Ulga, triumf, spokój | Pierwsze spojrzenie na wolny świat |
 
 ---
@@ -154,5 +154,5 @@ Ten dokument wyznacza ramę fabularną dla następujących plików projektowych:
 * Rozwinięcia fabularne poziomów:
   * [level1-laboratorium/opis-fabuly-poziomu.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-fabuly-poziomu.md)
   * [level2-row-oceaniczny/opis-fabuly-poziomu.md](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/opis-fabuly-poziomu.md)
-  * [level3-rafa/opis-fabuly-poziomu copy.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-fabuly-poziomu%20copy.md)
+  * [level3-rafa/opis-fabuly-poziomu.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-fabuly-poziomu.md)
   * [level4-statki/opis-fabuly-poziomu.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-fabuly-poziomu.md)

@@ -1,73 +1,55 @@
 # Etap 4: Strefa Fal i Statków — Opis Fabuły Poziomu
 
-> **Dokument narracyjny poziomu (Level Narrative Design)**  
-> **Dokumenty nadrzędne:** [glowny-opis-fabuly.md](file:///c:/dev/climbing-game/designs/glowny-opis-fabuly.md), [design-bohatera.md](file:///c:/dev/climbing-game/designs/design-bohatera.md), [ekran-startowy-i-koncowy.md](file:///c:/dev/climbing-game/designs/ekran-startowy-i-koncowy.md)  
-> **Zakres głębokości:** `200 m → 0 m` + Epilog na Powierzchni (Akt IV — *Ostatnia Prosta: Powrót świata ludzi i walka o finał*)  
-> **Powiązania poziomowe:** [opis-srodowiska-grafiki.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-srodowiska-grafiki.md), [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level4-statki/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-animacji.md), [opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-eventow-mechanik.md)
+> **Zakres głębokości:** `200 m → 0 m` + epilog (Akt IV — *ostatnia próba złapania*)
+> **Dokumenty nadrzędne:** [główny opis fabuły](../glowny-opis-fabuly.md), [bohater](../design-bohatera.md), [ekran końcowy](../ekran-startowy-i-koncowy.md)
+> **Powiązane:** [struktura trasy](struktura-trasy-pacing-ekonomia.md), [mechaniki](opis-eventow-mechanik.md), [zagrożenia](opis-przeciwnikow.md), [środowisko](opis-srodowiska-grafiki.md), [animacje](opis-animacji.md)
+> **Wersja 2 (2026-12-22):** jeden statek ABYSS zamiast anonimowej flotylli; finał oparty na radości, nie na trudności.
 
 ---
 
-## 1. Założenie Narracyjne i Kontekst Świata
+## 1. O czym jest ten poziom
 
-Po wyrwaniu się z mroku Rowu Oceanicznego i przetrwaniu barwnego, lecz bezlitosnego ekosystemu Rafy Koralowej, Oktuś dociera na ostatnie dwieście metrów swojej trzykilometrowej ucieczki. Nad głową po raz pierwszy nie ma już sufitu z metalu ani bezkresu głębin — jest **falująca, srebrzysto-złota tafla oceanu**, przez którą prześwituje prawdziwe niebo.
+Powierzchnię widać nad głową, ale między nią a Oktusiem stoi **statek projektu ABYSS**. Sprowadził go ostatni sygnał sondy. Ludzie, którzy w Etapie 1 patrzyli przez szkło, teraz szukają Oktusia z góry: światłem, kotwicami i siecią.
 
-Etap 4 stanowi klamrę fabularną całej podróży: **świat ludzi powraca na drodze bohatera**, ale w zupełnie innej formie niż w Etapie 1. Tam byli naukowcy za szkłem, sterylne neony i technologia kontroli; tutaj ludzkość objawia się jako surowa, obojętna siła przemysłowego morza — masywne kadłuby kutrów i statków, opadające z hukiem kotwice oraz dryfujące sieci rybackie. Co więcej, tuż pod samą taflą pojawia się żywioł, którego ośmiornica nigdy dotąd nie poznała: **powietrze** i drapieżniki z nieba (nurkujące mewy).
+To zamyka historię tam, gdzie się zaczęła. Na dnie Oktuś uciekł ze **szklanego zbiornika**, pod powierzchnią musi się wyrwać z **wielkiej sieci**. Różnica jest taka, że teraz wie, jak to zrobić.
 
-Motyw przewodni tego aktu to **determinacja na ostatniej prostej**. Cel jest widoczny gołym okiem, woda sama zaczyna wypychać bohatera ku górze, a jedynym pytaniem jest, czy Oktuś zdoła wyrwać się z morskiego zgiełku i po raz pierwszy w życiu odetchnąć wolnością.
+## 2. Czego Oktuś się nauczył
 
----
+| Etap | Atrament służył do | Echo w Etapie 4 |
+| :-- | :-- | :-- |
+| 1. Laboratorium | oślepiania czujników | chmura zasłania przed reflektorem |
+| 2. Rów | oświetlania drogi | — (tu jest jasno, światło należy do ludzi) |
+| 3. Rafa | wabienia i straszenia | wabienie mureny uczyło, że widoczność to broń |
+| 4. Statek | **znikania** | |
 
-## 2. Zasada Opowiadania w Ruchu (Zero Tekstu Blokującego)
+## 3. Przebieg
 
-Zgodnie z założeniami z [glowny-opis-fabuly.md](file:///c:/dev/climbing-game/designs/glowny-opis-fabuly.md), finałowy etap utrzymuje maksymalne tempo i przekazuje historię bez żadnych przerywników dialogowych:
+### Beat 1 — Cień (`200 → 135 m`)
+Prąd z rafy wynosi Oktusia w jasną wodę. Jest lżej, woda sama ciągnie w górę. Potem robi się ciemniej: nasuwa się ogromny kadłub z literami **ABYSS**. Snop światła powoli przeczesuje toń. Kiedy zahaczy o Oktusia, z góry odpowiada zgrzyt łańcucha.
 
-1. **Wizualna bliskość celu:** Od pierwszych metrów etapu górna część ekranu jest coraz jaśniejsza, a od ok. `60 m` w dół zaczyna być widoczna falująca linia powierzchni i złociste refleksy zachodzącego słońca.
-2. **Obecność ludzkiego świata bez twarzy:** Statki nie są „złymi postaciami” jak badacze Projektu „ABYSS” — widzimy jedynie ich ogromne, ciemne dna kadłubów, obracające się w oddali śruby (w tle), zrzucane kotwice i rozciągnięte sieci. Oktuś jest drobinką lawirującą w cieniu gigantów.
-3. **Zderzenie dwóch żywiołów:** Ruch fal, biała piana mieszająca się z błękitem wody oraz cienie ptaków sunące po powierzchni od góry budują poczucie przekraczania granicy między oceanem a niebem.
-4. **Ekspresja Oktusia:** Początkowe zaciekawienie jasnym światłem szybko przechodzi w skupienie przy mijaniu sieci i kotwic, a na ostatnich `30 m` — w pełną ekscytację i pęd ku powierzchni.
+### Beat 2 — Kotwice (`135 → 65 m`)
+Załoga zrzuca kotwice tam, gdzie reflektor zobaczył ruch. Oktuś łapie się łańcucha, a statek **sam wciąga go w górę**. Droga prowadzi tuż pod dnem: wielka śruba, zardzewiałe blachy, bulaje, a za jednym z nich znajoma sylwetka naukowca z Etapu 1, która nieruchomieje na jego widok.
 
----
+### Beat 3 — Wielka sieć (`65 → 18 m`)
+Statek opuszcza ostatnie narzędzie. Sieć otacza cały kanał i zaciska się od dołu i z boków. Z góry widać światło, dookoła zamyka się siatka. Oktuś znajduje **rozdarte oczko** i szarpie, aż puści. Sieć zostaje pusta. Reflektor jeszcze chwilę świeci w miejsce, gdzie przed chwilą był.
 
-## 3. Ewolucja Relacji Bohater – Otoczenie (`200 m → 0 m`)
+### Beat 4 — Ostatnie metry (`18 → 0 m`)
+Napięcie znika. Fale niosą w górę, światło robi się złote, nad taflą krążą mewy. Zostało kilka skoków, z których każdy jest lżejszy od poprzedniego.
 
-| Głębokość | Zjawisko Środowiskowe / Ludzkie | Znaczenie Fabularne i Emocjonalne |
-| :--- | :--- | :--- |
-| **`200 m – 145 m`** | **Prąd z rafy, pierwsze boje i liny** | Chwila oddechu po wirach Rafy Koralowej. Widać pierwsze liny kotwiczne i dryfujące ślady działalności ludzi na powierzchni. |
-| **`145 m – 85 m`** | **Cień Flotylli i zrzut kotwic** | Nad głową przesuwają się masywne kadłuby statków. Ludzie nawet nie wiedzą o małej ośmiornicy, a mimo to ich ciężki sprzęt stanowi śmiertelne zagrożenie. |
-| **`85 m – 30 m`** | **Strefa Połowowa i wzburzone fale** | Dryfujące sieci rybackie symbolizują „ostatnią pułapkę” cywilizacji — po wyjściu ze szklanego zbiornika w Etapie 1, Oktuś znów musi walczyć, by nie zostać schwytanym. |
-| **`30 m – 0 m`** | **Tafla wody i nurkujące mewy** | Granica światów. Ocean oddaje bohatera wypornością w górę, lecz powietrze wysyła własnych strażników. Każdy metr to walka o wyskok nad fale. |
-| **`0 m` (Epilog)** | **Przebicie tafli i bezludna wysepka** | Całkowite wyciszenie po trzech kilometrach pościgu i zagrożeń. Wolność pod złotym niebem zachodu słońca. |
+### Beat 5 — Wolność (`0 m`)
+Oktuś przebija taflę i czas zwalnia. Pierwszy raz widzi niebo i słońce. Ląduje na mokrym piasku małej wyspy z jedną palmą. Cisza, szum fal. Plamki na jego ciele gasną w ciepłym świetle, bo już nie są potrzebne.
 
----
+**Ostatni szczegół:** daleko na horyzoncie statek odpływa, a jego reflektor wciąż przeczesuje wodę, w złą stronę. Wolność jest prawdziwa, pytanie o ABYSS zostaje otwarte.
 
-## 4. Przebieg Fabularny Etapu (5 Beatów Narracyjnych)
+## 4. Zasady opowiadania
 
-### Beat 1 — Próg Światła: Wypłynięcie w Wody Przypowierzchniowe (`200 m – 145 m`)
-* **Wejście z Etapu 3:** Potężny prąd wznoszący z finału Rafy Koralowej wynosi Oktusia w jasną, przesianą słońcem toń. Woda ma tu zupełnie inną energię — jest pełna drobnych pęcherzyków powietrza i wyraźnie lżejsza (rosnąca wyporność delikatnie unosi bohatera).
-* **Detale fabularne:** Wokół unoszą się pierwsze drewniane i metalowe boje porośnięte pąklami oraz zerwane liny cumownicze. W oddali słychać przytłumiony, niski pomruk silników statków pływających wyżej.
+* **Bez dialogów.** Statek opowiada o sobie ruchem światła i napisem na burcie.
+* **Ludzie nie są potworami.** Naukowiec w bulaju nie sięga po alarm. Kładzie dłoń na szybie, jak w Etapie 1, a reflektor na moment odjeżdża w bok. Gracz może to zauważyć albo nie.
+* **Po sieci nikt już nie goni.** Finał ma być nagrodą.
 
-### Beat 2 — Pod Cieniem Gigantów: Kadłuby i Kotwice (`145 m – 85 m`)
-* **Wydarzenia:** Światło na chwilę przygasa, gdy nad torem wspinaczki przesuwają się ciemne, szerokie dna kadłubów statków rybackich i barek.
-* **Detale fabularne:** Z góry, z towarzyszeniem głuchego łoskotu i kolumny bąbelków, opadają ciężkie żelazne kotwice na grubych łańcuchach. Kontrast skali jest uderzający: malutka ośmiornica przemyka tuż obok zardzewiałych blach i ogniw kotwicznych, wykorzystując nawet same łańcuchy jako punkty oparcia.
+## 5. Ślady do umieszczenia na trasie
 
-### Beat 3 — Cicha Pułapka: Strefa Sieci Rybackich (`85 m – 30 m`)
-* **Wydarzenia:** Po minięciu głównych kadłubów toń staje się bardzo jasna, lecz wzburzona przez fale przypowierzchniowe. Przez kanał dryfują szerokie sieci rybackie porzucone lub ciągnięte w pobliżu łodzi.
-* **Detale fabularne:** Wpadnięcie w sieć wywołuje krótką, dramatyczną walkę o wyswobodzenie się (szybkie klikanie/tapowanie), przywołującą na myśl ucieczkę z laboratorium na `3000 m`. W tej samej strefie na falującej tafli powyżej zaczynają przemykać pierwsze szybkie cienie ptaków.
-
-### Beat 4 — Granica Dwóch Światów: Ostatnie Metry i Mewy (`30 m – 0 m`)
-* **Wydarzenia:** Powierzchnia oceanu faluje tuż nad głową — srebrzysta, ruchoma kurtyna pełna refleksów ciepłego zachodu słońca. Woda mocno wypycha Oktusia ku górze, ale boczne fale próbują znieść go z kursu.
-* **Detale fabularne:** Gdy cel jest już niemal na wyciągnięcie macki, przez taflę z impetem wbijają się nurkujące mewy, pozostawiając za sobą smugi bąbelków. To ostatni test refleksu przed przekroczeniem linii `0 m`.
-
-### Beat 5 — Finał Gry i Epilog: Skok ku Wolności (`0 m` + Wysepka)
-* **Przebicie tafli (`0 m`):** W momencie, gdy Oktuś przebija falującą powierzchnię oceanu, czas dramatycznie zwalnia (**bullet-time**). Zostawiając za sobą pióropusz białej piany i kropel wody, mała ośmiornica wzbija się łukiem ponad fale — po raz pierwszy w życiu widzi bezkresny horyzont i ciepłe, pomarańczowo-złote słońce chylące się ku wodzie.
-* **Lądowanie i Epilog:** Bohater bezpiecznie opada na wilgotny, złoty piasek małej bezludnej wysepki z jedną pochyloną palmą. Nie ma już licznika zagrożeń ani pogoni — słychać jedynie spokojny szum fal i dalekie krzyki mew. Oktuś siada na brzegu, a jego bioluminescencyjne plamki delikatnie gasną w ciepłym świetle zachodu słońca, ustępując miejsca spokojnej radości. Po chwili na ekranie pojawia się podsumowanie podróży z [ekran-startowy-i-koncowy.md](file:///c:/dev/climbing-game/designs/ekran-startowy-i-koncowy.md).
-
----
-
-## 5. Elementy Narracji Środowiskowej (Lista Kontrolna dla Grafiki i Level Designu)
-
-Aby finałowy etap spinał opowieść z poprzednimi strefami (szczegóły w [opis-srodowiska-grafiki.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-srodowiska-grafiki.md)):
-* **Oznaczenia kadłubów w tle:** Zatarte numery rejestracyjne i linie zanurzenia (`PL-08`, czerwona farba przeciwporostowa na dnie kadłubów).
-* **Porośnięte boje i pachołki:** Łączą świat natury (pąkle, wodorosty) z elementami ludzkimi (łuszcząca się żółta/pomarańczowa farba morska).
-* **Wizualna zapowiedź powierzchni:** Od `80 m` w górę promienie słońca zmieniają kąt i barwę z chłodnego błękitu na cieplejsze złoto; od `40 m` widać falującą od spodu taflę wody i cienie przelatujących mew.
-* **Wysepka finałowa:** Niewielka piaszczysta łacha z samotną palmą, kilkoma muszlami i spokojną zatoczką od strony zachodzącego słońca — wyraźnie wolna od jakichkolwiek śladów technologii czy ludzi.
+* Napis `ABYSS` i numer na burcie, ten sam krój co w stacji.
+* Pusty pojemnik na okaz z tabliczką `#08` zwisający pod burtą.
+* Resztki sondy na linie holowniczej: tak statek trafił w to miejsce.
+* Wyspa bez żadnych śladów ludzi.

@@ -1,5 +1,7 @@
 # Etap 2: Rów Oceaniczny — Opis Fabuły Poziomu
 
+> **Uwaga (2026-12-22):** dokumenty tego folderu opisują pierwszą wersję etapu. W grze Etap 2 to Otchłań i Wrak Konwoju ABYSS, kończy się na `1350 m` lotem na sondzie (plany 08–11). Finał z mureną przeszedł do [Etapu 3](../level3-rafa/opis-fabuly-poziomu.md).
+
 > **Dokument narracyjny poziomu (Level Narrative Design)**  
 > **Dokumenty nadrzędne:** [glowny-opis-fabuly.md](file:///c:/dev/climbing-game/designs/glowny-opis-fabuly.md), [design-bohatera.md](file:///c:/dev/climbing-game/designs/design-bohatera.md), [start-idea.md](file:///c:/dev/climbing-game/designs/start-idea.md)  
 > **Zakres głębokości:** `2000 m → 1000 m` (Akt II — *Próba Ciemności: Samotność i własne światło*)  

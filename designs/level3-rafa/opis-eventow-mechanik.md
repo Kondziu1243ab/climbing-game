@@ -1,101 +1,57 @@
-# Etap 3: Rafa Koralowa — Opis Eventów i Mechanik Szczegółowych
+# Etap 3: Rafa Koralowa — Mechaniki i Eventy
 
-> **Dokument mechanik i zdarzeń poziomu (Level Mechanics & Scripted Events)**  
-> **Dokumenty nadrzędne:** [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md)  
-> **Powiązania poziomowe:** [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level3-rafa/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-animacji.md)
-
----
-
-## 1. Zakres Mechaniczny Etapu 3
-
-Zgodnie z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md), rdzeń fizyki (`ATTACHED`, `SWIMMING`, `HURT_KNOCKBACK`, proca i atrament) pozostaje spójny dla całej gry. Etap 3 konfiguruje następujące systemy specyficzne dla Rafy Koralowej:
-1. Pełne wykorzystanie czterech klas powierzchni (`SAFE_STICKY` wapień, `NON_STICKY` perłowe muszle, `BOUNCE_PAD` sprężyste ukwiały, `HAZARD` ogniste koralowce).
-2. Kierunkowe strefy sił dla **Prądów Morskich** (stałych i pulsacyjnych).
-3. Radialno-styczne strefy sił dla **Wirów Wodnych** w Sekcji 5 (`Radial & Vortex Forces`).
-4. Maszyny stanów czasowych dla **Rozdymek**, **Kłapiących Małży** oraz **Spadających Ławic Krabów**.
-5. Skryptowane zdarzenia narracyjno-rozgrywkowe (**Wejście na Próg Światła**, **Finałowa Strefa Wirów**, **Wyrzut w Bramie Korony Rafy**).
+> **Dokument nadrzędny:** [fizyka i rdzeń](../physics-main-mechanics.md)
+> **Powiązane:** [struktura trasy](struktura-trasy-pacing-ekonomia.md), [mieszkańcy i zagrożenia](opis-przeciwnikow.md)
+> Liczby: plan [`13-poziom3-basic.md`](../../implementation-plans/13-poziom3-basic.md).
 
 ---
 
-## 2. Specyfikacja Stref Sił i Obiektów Interaktywnych
+## 1. Światło jako przynęta (Legowisko)
 
-### 2.1. Strefy Sił: Prądy Morskie (`Ocean Current Force Zone`)
-* **Typ z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md):** Kierunkowe pole sił (`Directional Force`).
-* **Obszar działania:** Prostokąt `width = 110..260 px`, `height = 140..320 px` zorientowany wzdłuż znormalizowanego wektora prądu `dir` (poziomy `(±1, 0)`, ukośny `30°–45°` lub pionowy wznoszący `(0, -1)`).
-* **Działanie fizyczne w stanie `SWIMMING`:**
-  * Przykłada przyspieszenie `F_current = dir * CURRENT_ACCEL`, gdzie `CURRENT_ACCEL = 680..980 px/s²` (łagodniejsze dla prądów bocznych `680 px/s²`, silniejsze dla prądów wznoszących `980 px/s²`, co po odjęciu `GRAVITY_WATER = 420 px/s²` daje pewny ciąg w górę).
-  * **Miękkie krawędzie strefy:** Na zewnętrznych `16 px` obrysu strefy siła rośnie liniowo od `0%` do `100%`, aby wejście w nurt nie powodowało szarpnięcia.
-  * **Priorytet strzału gracza:** Wystrzał z procy (`launchVelocity`) w *Bullet-Time Aim* natychmiast nadpisuje prędkość, pozwalając wyskoczyć z prądu w dowolnym momencie.
-* **Wariant Pulsacyjny (Sekcja 4):** Cykl `1.30 s` wyłączony (`OFF`) → `0.70 s` ostrzeżenia (`TELEGRAPH`) → `1.40 s` aktywny (`ACTIVE`).
+* Oktuś świeci zawsze. **Rozbłysk atramentu, który zostaje po strzale, świeci jaśniej niż on.** Murena wybiera najjaśniejsze widoczne światło.
+* Skutek: murena uderza w miejsce, **z którego** padł strzał, a nie w lecącego bohatera. Kto strzela i leci dalej, jest bezpieczny. Kto stoi na widoku i się zastanawia, sam jest celem.
+* **Kryjówki** (nisze w skale i dym czarnych kominów) ukrywają światło Oktusia. Murena nie atakuje, gdy nic nie widzi. Strzał z kryjówki zostawia rozbłysk, więc zdradza kryjówkę na chwilę.
+* Cel ataku jest ustalony, gdy zapalają się oczy. Od tej chwili gracz ma stały, czytelny czas na ucieczkę.
+* **Granica światła:** murena nigdy nie wpływa do jasnej wody.
 
-### 2.2. Strefy Sił: Wiry Wodne (`Vortex Force Zone` — Sekcja 5)
-* **Typ z [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md):** Pole radialne / wirowe (`Radial & Vortex Force`).
-* **Obszar działania:** Koło o promieniu `VORTEX_RADIUS = 115..135 px` wokół środka `(cx, cy)` z kierunkiem rotacji `spin ∈ {+1 (CW), -1 (CCW)}`.
-* **Działanie fizyczne w stanie `SWIMMING`:**
-  * Niech `r_vec = player.pos - center`, `dist = |r_vec|`, `r_hat = r_vec / dist`, a wektor styczny `t_hat = (-r_hat.y * spin, r_hat.x * spin)`.
-  * **Siła styczna (obrotowa):** `F_tan = t_hat * VORTEX_TANGENTIAL_ACCEL * falloff(dist)` (`VORTEX_TANGENTIAL_ACCEL = 920 px/s²`), nadająca płynny ruch po łuku katapulty.
-  * **Siła radialna (anty-uwięzieniowa):** Dla `dist > 45 px` działa lekkie przyciąganie do orbity (`-r_hat * 240 px/s²`), natomiast dla `dist <= 45 px` (blisko oka wiru) siła zmienia znak na odpychającą (`+r_hat * 380 px/s²`), dzięki czemu **gracz nigdy nie utknie w samym centrum wiru**.
-  * **Zasada wyjścia:** W dowolnym punkcie orbity gracz może naciągnąć procę (lub poczekać na górną ćwiartkę łuku, gdzie pęd styczny sam wyrzuca go ku górze).
+## 2. Mieszkańcy, którzy pomagają (Ogród)
 
-### 2.3. Sprężyste Ukwiały (`BOUNCE_PAD`)
-* **Klasa powierzchni:** `BOUNCE_PAD`.
-* **Działanie przy kolizji:**
-  * Nie przechodzi w `ATTACHED` i nie zużywa atramentu.
-  * Nadaje prędkość odbicia wzdłuż normalnej ukwiału: `v_out = normal * BOUNCE_SPEED` (`BOUNCE_SPEED = 800 px/s`, z zachowaniem `30%` składowej stycznej z `v_in`).
-  * Nie odnawia atramentu (odnowienie wyłącznie na `SAFE_STICKY` oraz przez krewetki rafowe).
-  * `bounceCooldown = 0.12 s`.
+* **Rozdymka:** straszy ją bliskość albo rozbłysk atramentu. Nadęta jest sprężystą piłką, odbija ze wszystkich stron i odnawia atrament. Nie rani.
+* **Małża-katapulta:** wnętrze jest przyczepne. Po przyssaniu muszla drży, zamyka się i wystrzeliwuje bohatera w kierunku, w który jest zwrócona, dalej niż najmocniejszy strzał z procy. Można wyskoczyć wcześniej. Nie rani.
+* **Żółw:** rusza, gdy bohater wsiądzie. Płynie stałym torem. Gdy pasażer spadnie, zatrzymuje się i czeka, a po dłuższej chwili wraca na początek.
+* **Manta** (Prądy): krąży stałym torem i na nikogo nie czeka. Trzeba wymierzyć lądowanie.
 
-### 2.4. Perłowe Muszle (`NON_STICKY`)
-* **Klasa powierzchni:** `NON_STICKY`.
-* **Działanie:** Sprężyste odbicie `restitution = 0.55` od wektora normalnego ściany, bez utraty HP i bez odnowienia atramentu.
+## 3. Prądy
 
----
+* Prąd to **widoczna wstęga wody o stałym torze i prędkości**. Wewnątrz woda niesie bohatera z prędkością nurtu, utrzymuje go blisko środka i znosi opadanie.
+* Prąd nie wyrywa sterowania: strzał przez chwilę działa z pełną siłą, więc zawsze da się wyskoczyć.
+* Podgląd trajektorii uwzględnia prąd.
+* Brzeg nurtu wciąga miękko, bez szarpnięcia.
 
-## 3. Skryptowane Eventy Poziomu (Timeline Zdarzeń)
+## 4. Wiry
 
-### Event 1: Wejście — Próg Światła (`altitudePx = 0`)
-* **Warunek startowy:** Przejście z finału Etapu 2 (lub bezpośredni wybór Etapu 3 w menu etapów).
-* **Przebieg:**
-  1. `0.00 – 1.20 s`: Miękkie rozjaśnienie palety z ciemnego błękitu Rowu Oceanicznego w pierwsze promienie *god rays*; własna bioluminescencja Oktusia płynnie zmniejsza intensywność o `30%`.
-  2. Jeśli gracz wchodzi bezpośrednio z menu, startuje przyssany do dolnej półki wapiennej (`SAFE_STICKY`) na `x = 225, altitudePx = 40 px` z pełnym `100%` atramentu i `3 HP`.
+* Wir **łapie** bohatera na widoczny krąg i obraca nim ze stałą prędkością. Strzał z wiru dostaje część pędu obrotu, tak jak strzał z huśtającego się haka we wraku.
+* Trudność polega na wyborze chwili. Celowanie zwalnia czas jak w każdym locie.
+* **Wir nigdy nie więzi:** po około dwóch obrotach sam wyrzuca bohatera w oznaczoną stronę, zawsze ku chwytowi albo następnemu wirowi. Działa to także przy pustym atramencie.
+* Trafienie przez kraba wyrywa z wiru.
 
-### Event 2: Ewolucja Światła i Tła (Progresja Głębokości)
-* **`altitudePx >= 3,200 px` (`840 m`):** Przejście palety w nasyconą lagunę (Sekcja 2), zwiększenie liczby ławic rybek w Warstwie 1.
-* **`altitudePx >= 7,200 px` (`640 m`):** Włączenie ciepłych złotych *god rays* oraz pojawienie się dalekich sylwetek manty/żółwia w Warstwie 0 (Sekcja 3).
-* **`altitudePx >= 11,200 px` (`440 m`):** Aktywacja świetlnych kaustyków na górnych krawędziach półek (Sekcja 4).
-* **`altitudePx >= 13,650 px` (`317 m`):** Osiągnięcie **Bezpiecznej Laguny** — zapis wewnętrznego punktu kontrolnego (`CHECKPOINT_ALTITUDE`).
+## 5. Eventy
 
-### Event 3: Finałowa Strefa Wirów i Lawina Krabów (`altitudePx = 14,000 → 15,650 px`)
-* **Aktywacja:** Przekroczenie `14,000 px` (`300 m`).
-* **Zasady systemowe:**
-  1. Aktywacja `3` stałych stref wirów wodnych (1 duży wir centralny + 2 mniejsze przeciwstawne wiry wyżej).
-  2. Spadające ławice krabów wyzwalają się w zsynchronizowanych falach co `3.2 s` z wyznaczonych górnych półek (zawsze poprzedzone `0.85 s` fazą `TELEGRAPH` — sypanie piasku i bąbelków).
-  3. Brak pościgu od dołu — kamera swobodnie podąża za graczem zarówno w górę, jak i przy ewentualnym chwilowym zniesieniu przez wir.
+| Event | Kiedy | Co się dzieje |
+| :-- | :-- | :-- |
+| **Zgaszona latarnia** | Początek etapu | Murena miażdży reflektor sondy, zapada ciemność, zostaje światło Oktusia |
+| **Pierwszy atak** | Ściana nor | Dymek (raz): „Murena atakuje światło. Strzel i leć dalej!” |
+| **Pobudka** | Rozszerzenie kanionu | Wstrząs, nory cichną, murena wypływa |
+| **Granica światła** | Pas błękitu | Murena zatrzymuje się i cofa, ciemność gaśnie, własne światło Oktusia blednie |
+| **Pierwsze wejście na żółwia** | Tunel | Żółw ogląda się na pasażera i rusza |
+| **Laguna** | Przed koroną | Cisza, punkt kontrolny |
+| **Wielki prąd** | Szczyt rafy | Skryptowany wylot, cień statku ze snopem światła, przejście do Etapu 4 |
 
-### Event 4: Brama Korony Rafy i Wyjście do Etapu 4 (`altitudePx = 15,650 → 16,000 px`)
-* **Aktywacja (`15,650 px`):** Gracz wpływa w centralny, potężny **Prąd Wznoszący** (`CURRENT_UPDRAFT_ACCEL = 1350 px/s²`, szerokość `120 px`), który automatycznie wyrównuje tor lotu ku szczytowi.
-* **Przebieg po przekroczeniu `16,000 px` (`200 m`):**
-  1. Krótkie przejęcie kontroli na `~2.2 s` (`EXIT_TRANSITION`): wylot na `~320 px` ponad koronę rafy w chmurze białej piany, lekkie oddalenie kamery (`zoom: 1.0 → 0.92`).
-  2. Płynne rozjaśnienie wody do barwy strefy powierzchniowej (`#49BBE0 → #6ED4F5`) i pojawienie się pierwszego cienia kadłuba statku ponad głową.
-  3. Zapisanie ukończenia Etapu 3 / odblokowanie **Etapu 4: Strefa Fal i Statków (`200 m → 0 m`)** i oddanie pełnej kontroli graczowi.
+Restart z punktu kontrolnego odtwarza stan świata: ciemność albo światło, murenę w odpowiedniej fazie, żółwia na początku tunelu.
 
----
+## 6. Poziomy trudności
 
-## 4. Tabela Parametrów Strojenia Etapu 3 (Level 3 Tuning)
-
-| Parametr | Wartość | Jednostka | Zastosowanie |
-| :--- | :---: | :---: | :--- |
-| `LEVEL3_HEIGHT_PX` | `16000` | `px` | Całkowita wysokość logiczna etapu (`1000 m → 200 m`) |
-| `DEPTH_SCALE` | `20` | `px/m` | Przelicznik wysokości na licznik głębokości |
-| `BOUNCE_SPEED` | `800` | `px/s` | Prędkość odbicia od sprężystego ukwiału (`BOUNCE_PAD`) |
-| `CURRENT_SIDE_ACCEL` | `680` | `px/s²` | Przyspieszenie poziomych i łagodnych prądów morskich |
-| `CURRENT_UP_ACCEL` | `980` | `px/s²` | Przyspieszenie prądów wznoszących w Sekcji 3 |
-| `CURRENT_UPDRAFT_FINAL` | `1350` | `px/s²` | Finałowy prąd wznoszący w Bramie Korony (`15,650 px`) |
-| `VORTEX_RADIUS` | `115–135` | `px` | Promień działania wirów wodnych w Sekcji 5 |
-| `VORTEX_TANGENTIAL_ACCEL` | `920` | `px/s²` | Siła obrotowa wiru nadająca pęd po łuku |
-| `PUFFER_CYCLE` | `2.00 / 0.75 / 1.60 / 0.40` | `s` | Fazy rozdymki (`IDLE / TELEGRAPH / INFLATED / DEFLATE`) |
-| `PUFFER_HAZARD_RADIUS` | `35` | `px` | Sprawiedliwy promień obrażeń nadętej rozdymki |
-| `CLAM_CYCLE` | `2.20 / 0.80 / 1.25 / 0.35` | `s` | Fazy małży (`OPEN / TELEGRAPH / SNAP+CLOSED / OPENING`) |
-| `CRAB_TELEGRAPH_S` | `0.85` | `s` | Czas ostrzeżenia (sypanie piasku) przed spadaniem krabów |
-| `CRAB_FALL_SPEED` | `280–340` | `px/s` | Prędkość opadania krabów w Sekcji 5 |
-| `CHECKPOINT_ALTITUDE` | `13650` | `px` | Wewnętrzny punkt kontrolny w Bezpiecznej Lagunie (`317 m`) |
+* **Łatwy:** dłuższe ostrzeżenia mureny, złapanie w Pobudce kosztuje serce, upadek w toń nic nie kosztuje.
+* **Normalny:** złapanie w Pobudce kończy podejście.
+* **Trudny:** krótsze przerwy między atakami, krócej nadęte rozdymki, gęstsze kraby.
+* Czas ostrzeżenia nigdy nie spada poniżej granicy czytelności, także na Trudnym.

@@ -1,5 +1,7 @@
 # Plan 08 — Przebudowa Poziomu 2 (Rów Oceaniczny): 3 sekcje, 3 środowiska, 3 sposoby ruchu
 
+> **Aktualizacja (2026-12-22):** §4 (Legowisko Mureny) przeniesione do Poziomu 3, aktualny opis w planie [`13`](13-poziom3-basic.md).
+
 > **Aktualizacja 2026-12-19:** po pierwszym playteście wraku kolejność i układ zmienia plan [`09`](09-poziom2-otchlan-wrak-murena.md) (Otchłań → Wrak → Murena).
 > **Status:** propozycja do akceptacji (2026-12-19). Po akceptacji przepisujemy pliki w `designs/level2-row-oceaniczny/` i zastępujemy mapę z planu 07.
 > **Zastępuje:** układ 5 sekcji z planu [`07`](07-poziom2-row-oceaniczny.md) (logika mechanik z planu 07 w dużej części zostaje, zmienia się trasa i rola elementów). Plan oprawy Poziomu 2 przesuwa się na numer 09.

@@ -29,9 +29,9 @@ Muzyka zmienia się płynnie między etapami i reaguje na napięcie danej sekcji
 | :--- | :---: | :--- | :--- |
 | **Ekran Startowy** | `3000 m` | Chłodny ambient laboratoryjny, cichy puls sonaru, szum filtra wody. | Spokojna pętla; po kliknięciu **„Uciekaj”** płynnie przechodzi w motyw Etapu 1. |
 | **Etap 1: Laboratorium** | `3000 m → 2000 m` | Sterylny, mechaniczny dark-synth, metaliczne arpeggia, rytmiczne kliknięcia. | **Sekcja 1:** minimalny puls → **Sekcja 2:** wejście hi-hatu i basu → **Sekcja 4:** narastający motyw alarmowy → **Sekcja 5:** szybki, agresywny beat pościgu grodzi. |
-| **Etap 2: Rów Oceaniczny** | `2000 m → 1000 m` | Głęboki dark-ambient, niski sub-bas, przestrzenne echa i szklane pady bioluminescencji. | **Sekcje 1–3:** oszczędna, samotna przestrzeń z ciszą podkreślającą dźwięki potworów → **Sekcja 4:** ciepły szum kominów → **Sekcja 5:** ciężki, organiczny motyw pościgu Mureny. |
-| **Etap 3: Rafa Koralowa** | `1000 m → 200 m` | Żywa, organiczna elektronika, marimba/kalimba, ciepłe akordy i płynny rytm. | **Sekcje 1–2:** lekkie, odkrywcze brzmienie → **Sekcja 3:** dynamiczne arpeggio pod *flow* w prądach → **Sekcja 4 (Laguna):** krótkie wyciszenie → **Sekcja 5:** energetyczna kulminacja wirów (bez muzyki pościgu). |
-| **Etap 4: Fale i Statki** | `200 m → 0 m` | Podnoszący na duchu, szybki motyw finałowy (połączenie głębokich bębnów z jasnymi syntezatorami). | **Sekcje 1–2:** niski pomruk silników i fal → **Sekcje 3–4:** pełna dynamika ostatniej prostej, rosnąca wysokość tonu tuż pod `0 m`. |
+| **Etap 2: Rów Oceaniczny** | `2000 m → 1350 m` | Głęboki dark-ambient, niski sub-bas, przestrzenne echa i szklane pady bioluminescencji. | **Sekcje 1–3:** oszczędna, samotna przestrzeń z ciszą podkreślającą dźwięki potworów → **Sekcja 4:** ciepły szum kominów → **Wrak:** narastający motyw walącego się kadłuba. |
+| **Etap 3: Rafa Koralowa** | `1350 m → 200 m` | Od ciemnego, skradającego się pulsu do żywej, organicznej elektroniki z marimbą i kalimbą. | **Legowisko:** cisza, serce i oddech mureny; w Pobudce ciężki, nierówny rytm → **Żywy Ogród:** lekkie, odkrywcze brzmienie → **Prądy:** szybkie arpeggio → **Laguna:** krótkie wyciszenie → **Korona rafy:** energetyczna kulminacja (bez muzyki pościgu). |
+| **Etap 4: Fale i Statki** | `200 m → 0 m` | Powrót chłodnych syntezatorów z Etapu 1 na tle szerokiego, morskiego motywu. | **Cień statku:** niski pomruk silnika, sonar → **Kotwice:** metaliczny rytm łańcuchów → **Wielka sieć:** pełna dynamika → **Ostatnie metry:** motyw ABYSS znika, zostaje ciepła melodia i fale. |
 | **Epilog: Wysepka** | `0 m` (`FINALE`) | Ciepły, akustyczny motyw (delikatna gitara/pianino/pady), szum fal i dalekie mewy. | Podczas finałowego *Bullet-Time* muzyka akcji całkowicie cichnie, ustępując miejsca spokojnej melodii wolności. |
 
 ---
@@ -70,27 +70,31 @@ Spójne dla całej gry, powiązane bezpośrednio z maszyną stanów z [physics-m
 * **Przewód pod napięciem:** Rosnące syczenie i trzask drobnych iskier w `TELEGRAPH` → głośne, elektryczne buczenie łuku w fazie `ACTIVE`.
 * **Pościg Grodzi i Zawór:** Jednosekundowa syrena alarmowa przed otwarciem szybu, ciężkie głuche zatrzaskiwanie stalowych grodzi w dole (głośniejsze, im bliżej jest pościg), a na mecie — metaliczny huk otwieranego zaworu i eksplozja bąbelków przy wyrzucie do Rowu.
 
-### 4.2. Etap 2 — Rów Oceaniczny (`2000 m → 1000 m`)
+### 4.2. Etap 2 — Rów Oceaniczny (`2000 m → 1350 m`)
 * **Tło (Ambience):** Bardzo cicha, głęboka przestrzeń oceaniczna, rzadkie pomruki tektoniczne i stłumione trzeszczenie starych wraków.
 * **Ink Flash & Stun (Strzał w ciemności):** Każdemu wystrzałowi towarzyszy dodatkowy, świetlisty „pogłos” rozbłysku, a przy trafieniu żabnicy w pobliżu — wyraźny dźwięk jej ogłuszenia/dezorientacji.
 * **Świecąca Meduza:** Delikatne, szklane pulsowanie przy skurczach kapelusza; trafienie dodaje syczący trzask jadu (podczas spowolnienia).
 * **Żabnica Głębinowa:** W `TELEGRAPH` ostry, wysoki sygnał ostrzegawczy przebijający ambient + niski warkot → w `DASH` gwałtowne kłapnięcie paszczy w wodzie.
 * **Spadające Kamienie i Złom:** W `TELEGRAPH` sypanie drobnego żwiru i metaliczny brzęk z góry → w `FALL` ciężki szum spadającej masy.
 * **Komin Hydrotermalny:** Głęboki, ciepły bulgot i syk gazu wznoszącego.
-* **Gigantyczna Murena (Sekcja 5):** Potężny, rezonujący w kanionie ryk na starcie pościgu, wibracja wody i kłapnięcie szczęk podczas `Lunge Bite`, a na końcu trasy — ostry syk odwrotu przed światłem dziennym.
 
-### 4.3. Etap 3 — Rafa Koralowa (`1000 m → 200 m`)
-* **Tło (Ambience):** Żywy szmer wody rafowej, delikatny ruch przemykających ławic rybek (szybki „furkot” wody przy ich rozproszeniu).
-* **Prądy Morskie i Wiry:** Szeroki, szumiący nurt kierunkowy (panoramowany lekko w lewo/prawo zgodnie z kierunkiem prądu); w Sekcji 5 rytmiczny, wirujący szum lejów wodnych.
-* **Ognisty Koralowiec:** Ostry, krótki syk parzący przy kontakcie.
-* **Nerwowa Rozdymka:** Szybkie „pompowanie” w `TELEGRAPH` → sprężyste pęknięcie/wystrzelenie kolców (`INFLATED`) → gwizd wypuszczanych bąbelków w `DEFLATE`.
-* **Kłapiąca Małża:** Bulgot ostrzegawczy w `TELEGRAPH` → ciężkie, basowe klaśnięcie skorup (`SNAP`).
-* **Spadające Kraby (Sekcja 5):** Wyraźne sypanie piasku z góry w `TELEGRAPH` + szybkie chrobotanie skorup podczas opadania.
+### 4.3. Etap 3 — Rafa Koralowa (`1350 m → 200 m`)
+* **Tło (Ambience):** W Legowisku niemal cisza i daleki oddech; od Ogrodu żywy szmer wody i „furkot” ławic.
+* **Murena:** Szum ciała w skale, gdy krąży → narastający syk przy zapalonych oczach (ostrzeżenie) → uderzenie i kłapnięcie. Na granicy światła ostry syk odwrotu. Dźwięk dobiega ze strony, z której nadejdzie atak.
+* **Ukrycie w kryjówce:** Dźwięki cichną i zostaje bicie serca.
+* **Rozdymka:** Szybkie „pompowanie” → sprężyste „boing” przy odbiciu → gwizd wypuszczanych bąbelków.
+* **Małża-katapulta:** Narastające drżenie → basowe klaśnięcie i świst wystrzału.
+* **Żółw i manta:** Spokojne uderzenia płetw. Krótki, ciepły pomruk żółwia, gdy ktoś wsiada.
+* **Prądy i wiry:** Szum nurtu o wysokości zależnej od prędkości. W wirze rytm obrotu, przed samoczynnym wyrzutem narastający.
+* **Ognisty koralowiec:** Ostry, krótki syk.
+* **Spadające kraby:** Sypanie piasku → chrobotanie skorup.
 
 ### 4.4. Etap 4 — Strefa Fal i Statków (`200 m → 0 m`)
-* **Tło (Ambience):** Przytłumiony, niski pomruk silników przepływających statków oraz rytmiczny szum przypowierzchniowych fal bocznych.
+* **Tło (Ambience):** Niski pomruk silnika statku ABYSS i szum fal. Po ucieczce z sieci silnik cichnie.
+* **Reflektor:** Wolny puls sonaru, który przyspiesza podczas zauważania. Zasłona z atramentu tłumi go na chwilę.
+* **Wielka sieć:** Łoskot kołowrotów, napinane liny, trzask rozrywanego oczka.
 * **Spadająca Kotwica:** Metaliczny zgrzyt zwalnianego hamulca i szum kolumny bąbelków w `TELEGRAPH` → ciężki świst wody w `FALLING` → głuchy brzęk zatrzymanego łańcucha (`REST_STICKY`).
-* **Dryfująca Sieć (`TRAPPED_IN_NET`):** Przytłumiony szelest napiętych linek przy zaplątaniu → z każdym kolejnym tapnięciem coraz głośniejszy dźwięk napinania/pękania sznura → wyraźny trzask rozerwania i plusk uwolnienia.
+* **Dryfująca Sieć (`TRAPPED_IN_NET`):** Przytłumiony szelest napiętych linek przy zaplątaniu → z każdym szarpnięciem procy coraz głośniejszy dźwięk napinania/pękania sznura → wyraźny trzask rozerwania i plusk uwolnienia.
 * **Nurkująca Mewa (Sekcja 4):** Stłumiony zza tafli okrzyk mewy i ostrzegawczy gwizd w `TELEGRAPH` → głośny, ostry plusk przebicia tafli i świst nurkowania (`DIVE`).
 * **Finał (`0 m` → Wysepka):** Dramatyczne rozciągnięcie dźwięku w finałowym bullet-time przy przebiciu powierzchni, otwarcie pełnego pasma wiatru i spienionych fal, miękkie lądowanie na mokrym piasku i spokojny dźwięk morza na ekranie końcowym.
 
