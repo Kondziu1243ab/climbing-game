@@ -17,6 +17,7 @@ import { PlayerView } from '../../render/hero/PlayerView';
 import type { RespawnPoint } from '../../game/level/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/level/LevelDef';
+import type { ReefEventKind } from '../../game/reef/ReefSystems';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { onLanguageChange, t, type TranslationKey } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
@@ -179,6 +180,7 @@ export abstract class GameplayScene extends Scene {
         abyssFall: () => this.onWreckEvent('abyssFall'),
         repelled: () => this.onWreckEvent('repelled'),
         secret: (id) => this.onSecret(id),
+        reef: (kind, at) => this.onReefEvent(kind, at),
         contact: (contact) => this.feedback.handleContact(contact),
         attached: (contact) => this.feedback.handleAttached(contact),
         hit: (collider) => this.feedback.handleHit(collider),
@@ -438,6 +440,32 @@ export abstract class GameplayScene extends Scene {
 
   /** Level 2 (plan 09): the wreck's moments — floors cracking, quakes, the mast, falls into the abyss. */
   protected onWreckEvent(_kind: WreckEventKind, _floor?: CrumbleFloor): void {}
+
+  /** Level 3: the moray warns, strikes or breaks a crack. */
+  protected onReefEvent(kind: ReefEventKind, _at: Vec2): void {
+    const audio = this.engine.audio;
+    switch (kind) {
+      case 'burrowEyes':
+      case 'morayAim':
+        audio.playSfx('clamp_warning');
+        break;
+      case 'burrowStrike':
+      case 'morayLunge':
+        audio.playSfx('clamp_close');
+        break;
+      case 'crackBroken':
+        audio.playSfx('glass_break');
+        this.shake(9);
+        vibrate(70);
+        break;
+      case 'roofBroken':
+        audio.playSfx('glass_break');
+        audio.playSfx('bulkhead_slam');
+        this.shake(14);
+        vibrate([80, 60, 160]);
+        break;
+    }
+  }
 
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}

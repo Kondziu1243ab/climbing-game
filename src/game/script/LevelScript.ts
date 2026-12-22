@@ -34,9 +34,10 @@ export type ScriptCondition =
 /**
  * `crumble:<id>`: that crumbling floor or wall gave way;
  * `finish`: the player reached the exit; `sensor:<group>`: that group's sensor was shorted by ink;
+ * `roofBroken`: the moray broke the last crack of its arena (Level 3);
  * `glass:<id>`: that breakable glass broke; `valve:<id>`: that valve wheel opened its hatch.
  */
-export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | 'mastTopple' | 'boarded' | `sensor:${string}` | `glass:${string}` | `valve:${string}` | `crumble:${string}`;
+export type ScriptSignal = 'finish' | 'viewTurned' | 'quake' | 'mastStrike' | 'mastTopple' | 'boarded' | 'roofBroken' | `sensor:${string}` | `glass:${string}` | `valve:${string}` | `crumble:${string}`;
 
 export type ScientistReaction =
   | 'idle'
@@ -94,6 +95,9 @@ export type ScriptAction =
   | { type: 'hullCrack'; from: Vec2; to: Vec2; duration: number }
   /** The moray shows itself for a moment (cutscene look; scene-side): its collar, coil or head. */
   | { type: 'moray'; look: 'pass' | 'coil' | 'turn'; at0: Vec2; at1?: Vec2; duration: number }
+  /** Level 3: the free moray comes in (it starts at the hero's next shot) or leaves for good. */
+  | { type: 'morayWake'; id?: string }
+  | { type: 'morayLeave'; id?: string }
   | { type: 'controls'; locked: boolean }
   /** Camera shake (screen px). */
   | { type: 'shake'; amount: number }
@@ -103,7 +107,7 @@ export type ScriptAction =
   /** First-shot hint ("drag and release"), shown once per session. */
   | { type: 'hint' }
   /** A one-off gameplay tip (e.g. the net sensor), shown once per session by the level scene. */
-  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly' | 'shoal' | 'river' | 'chimney' | 'shrimp' | 'ink' | 'sting' | 'restart'; target: Vec2 }
+  | { type: 'tip'; id: 'sensor' | 'liftCall' | 'inkFlash' | 'angler' | 'valve' | 'isopod' | 'hook' | 'skylight' | 'jelly' | 'shoal' | 'river' | 'chimney' | 'shrimp' | 'ink' | 'sting' | 'restart' | 'morayBurrow' | 'morayRoof'; target: Vec2 }
   /**
    * A brief slow-motion beat (the octopus "slows down" as a scientist scene starts). The frame
    * leans toward the scene's window; `push` (every scientist scene) also pushes the camera in (§7, 3).

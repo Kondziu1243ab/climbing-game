@@ -126,6 +126,11 @@ export class PlaytestScene extends Scene {
     const back = () => engine.setScene(new PlaytestScene(engine, onBack, { level, openId: test.id }));
     // Feature tests always run in the Basic graphics; stage tests in the mode picked on the card.
     const mode: ViewMode = test.kind === 'feature' ? 'greybox' : engine.getViewMode();
+    const polygon = test.polygon ? getLevel(level).polygon : undefined;
+    if (polygon) {
+      engine.setScene(polygon(engine, back, { startSection: test.startSection, viewMode: mode }));
+      return;
+    }
     engine.setScene(createLevel(engine, level, { onBack: back, startSection: test.startSection, startCheckpoint: test.startCheckpoint, viewMode: mode }));
   }
 
@@ -198,7 +203,7 @@ export class PlaytestScene extends Scene {
     this.scroll.addChild(intro);
     y += intro.height + 14;
     LEVELS.forEach((module, index) => {
-      const ready = module.available;
+      const ready = module.available || Boolean(module.preview);
       const open = openPlaytests(module.metadata.id, this.done);
       const card = new Container();
       const name = text(`${index + 1}. ${module.metadata.name}`, 14.5, ready ? UI_PALETTE.text : UI_PALETTE.textMuted, '700', w - 60);

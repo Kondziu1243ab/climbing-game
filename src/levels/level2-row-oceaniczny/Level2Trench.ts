@@ -4,17 +4,14 @@ import type { Engine } from '../../engine/Engine';
 import type { SceneContext } from '../../engine/Scene';
 import type { FailReason } from '../../game/GameplayRuntime';
 import type { ScriptAction } from '../../game/script/LevelScript';
-import type { LightSource } from '../../game/light/LightField';
-import { collectLights } from '../../game/light/collectLights';
 import { t, type TranslationKey } from '../../i18n';
 import { prefersReducedMotion } from '../../anim/motion';
+import { DarkWater } from '../../scenes/gameplay/DarkWater';
 import { StageScene } from '../../scenes/gameplay/StageScene';
-import { DarknessView } from '../../render/world/DarknessView';
 import { TrenchGreyboxView } from '../../render/world/TrenchGreyboxView';
 import { WreckGreyboxView } from '../../render/world/WreckGreyboxView';
 import { AbyssGreyboxView } from '../../render/world/AbyssGreyboxView';
 import { DecalsView } from '../../render/world/DecalsView';
-import { FlashMemoryView } from '../../render/world/FlashMemoryView';
 import { MorayCutsceneView } from '../../render/world/MorayCutsceneView';
 import { HullCrackView } from './view/HullCrackView';
 import { LYING_TOP, LyingWreckView } from './view/LyingWreckView';
@@ -58,7 +55,7 @@ const TIPS: Partial<Record<string, TranslationKey>> = {
 };
 
 /**
- * Act I — Stage 2: Ocean Trench (2000 m → 1000 m). Theme: Fear vs. Curiosity.
+ * Act I — Stage 2: Ocean Trench (2000 m → 1350 m). Theme: Fear vs. Curiosity.
  *
  * Rebuilt after plans 08 and 09 (`implementation-plans/09-poziom2-otchlan-wrak-murena.md`): section 1
  * the Abyss (open black water, living platforms: giant jellyfish, sinking containers, the living
@@ -73,17 +70,16 @@ export class Level2Trench extends StageScene {
     id: 'level2-row-oceaniczny',
     name: 'Rów Oceaniczny',
     startDepthMeters: 2000,
-    endDepthMeters: 1000,
+    endDepthMeters: 1350,
     musicTrack: 'level2_trench',
   };
 
-  private readonly darkness: DarknessView;
+  private readonly dark: DarkWater;
   private readonly creatures: TrenchGreyboxView;
   private readonly wreck: WreckGreyboxView;
   private readonly abyss: AbyssGreyboxView;
   private readonly decals: DecalsView;
   private readonly decalsArt: DecalsView;
-  private readonly flashMemory: FlashMemoryView;
   private readonly moray = new MorayCutsceneView();
   private readonly unlitThings = new Container({ label: 'unlit-things' });
   private readonly ghost = new Ghost(this.unlitThings);
@@ -110,7 +106,6 @@ export class Level2Trench extends StageScene {
   private readonly creaturesArt: CreaturesArtView;
   /** The finale: the probe of the depths carries the hero up toward the reef. */
   private readonly rescue: RescueView;
-  private readonly lightBuf: LightSource[] = [];
   /** Previous creature states, to play each warning sound once. */
   private rockWarn: boolean[] = [];
   private rockFall: boolean[] = [];
@@ -125,7 +120,7 @@ export class Level2Trench extends StageScene {
       textPrefix: 'level2',
       replay: (again) => new Level2Trench(engine, again),
     });
-    this.darkness = new DarknessView(engine.app.renderer);
+    this.dark = new DarkWater(engine.app.renderer, this.runtime);
     this.creatures = new TrenchGreyboxView(this.runtime);
     this.wreck = new WreckGreyboxView(this.runtime);
     this.abyss = new AbyssGreyboxView(this.runtime);
@@ -145,7 +140,6 @@ export class Level2Trench extends StageScene {
     this.useHazardArt(new TrenchHazardArt(this.runtime, engine.textures));
     this.useSurfacesArt(new TrenchSurfacesView(LEVEL2, engine.textures));
     for (const door of LEVEL2.doors ?? []) this.useDoorArt(new TrenchDoorArt(door, engine.textures, this.worldClock));
-    this.flashMemory = new FlashMemoryView(this.runtime);
   }
 
   public override onEnter(ctx: SceneContext): void {
@@ -164,8 +158,8 @@ export class Level2Trench extends StageScene {
     this.worldDecor.addChild(this.upright.shell, this.lying.front, this.river.front, this.unlitThings);
     this.worldOverDark.addChild(this.lying.air, this.river.shine, this.tumble.container);
     this.views.register('surfaces', 'art', this.decalsArt.container, this.upright.shell, this.lying.front, this.lying.air, this.river.front, this.river.shine);
-    this.worldDark.addChild(this.darkness.container);
-    this.worldOverDark.addChild(this.flashMemory.container, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
+    this.worldDark.addChild(this.dark.mask);
+    this.worldOverDark.addChild(this.dark.afterglow, this.abyss.container, this.wreck.container, this.creatures.container, this.moray.container, this.crack.container, this.rescue.container);
     this.ui.addChild(this.rotatePrompt);
     super.onEnter(ctx);
   }
@@ -180,7 +174,6 @@ export class Level2Trench extends StageScene {
     this.zoneFx.destroy();
     this.wreckArt.destroy();
     this.creaturesArt.destroy();
-    this.flashMemory.destroy();
     this.moray.destroy();
     this.crack.destroy();
     this.lying.destroy();
@@ -189,7 +182,7 @@ export class Level2Trench extends StageScene {
     this.upright.destroy();
     this.river.destroy();
     this.rescue.destroy();
-    this.darkness.destroy();
+    this.dark.destroy();
     super.destroy();
   }
 
@@ -316,9 +309,8 @@ export class Level2Trench extends StageScene {
   }
 
   protected override handleExtraKey(key: string): boolean {
-    const trench = this.runtime.trench;
     if (key === 'l' || key === 'L') {
-      if (trench) trench.darknessOff = !trench.darknessOff;
+      this.dark.toggle();
       return true;
     }
     // 5: restart at the last checkpoint (the main deck, before the mast).
@@ -355,7 +347,6 @@ export class Level2Trench extends StageScene {
       this.zoneFx.update(dt, band, reduced);
       this.ghost.sync();
     }
-    this.flashMemory.update(band);
     if (this.views.shown('backdrop') === 'art') {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, reduced);
       this.lying.update(dt, band, reduced);
@@ -373,9 +364,7 @@ export class Level2Trench extends StageScene {
     this.rotatePrompt.update(dt, riverPrompt);
     this.tumble.update(dt, riverPrompt !== null);
     if (trench) {
-      const lights = collectLights(r, band.top, band.bottom, this.lightBuf);
-      this.rescue.addLights(lights);
-      this.darkness.update(this.world, this.viewWidth, this.viewHeight, lights, trench.darknessOpacity(r.player.body.position.y));
+      this.dark.update(this.world, this.viewWidth, this.viewHeight, band, (lights) => this.rescue.addLights(lights));
       this.playCreatureSounds(trench);
     }
   }

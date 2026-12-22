@@ -16,7 +16,8 @@ describe('playtest checklist', () => {
     for (const module of LEVELS) {
       for (const test of module.playtests ?? []) {
         expect(test.startSection, test.id).toBeGreaterThanOrEqual(0);
-        expect(test.startSection, test.id).toBeLessThan(module.sectionCount);
+        if (test.polygon) expect(module.polygon, test.id).toBeDefined();
+        else expect(test.startSection, test.id).toBeLessThan(module.sectionCount);
         expect(test.steps.length, test.id).toBeGreaterThan(0);
         expect(test.check.length, test.id).toBeGreaterThan(0);
         expect(test.report.length, test.id).toBeGreaterThan(0);

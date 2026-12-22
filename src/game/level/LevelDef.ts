@@ -26,6 +26,10 @@ import type { GiantJellyDef } from '../abyss/GiantJelly';
 import type { SinkingCrateDef } from '../abyss/SinkingCrate';
 import type { SiphonophoreDef } from '../abyss/Siphonophore';
 import type { LureShoalDef } from '../abyss/LureShoal';
+import type { BurrowsDef } from '../moray/MorayBurrows';
+import type { CrackDef } from '../moray/CrackedRoof';
+import type { HunterDef } from '../moray/MorayHunter';
+import type { HideZone } from '../reef/HideZone';
 
 /**
  * A playable map written as plain data (levels and the physics sandbox share this format).
@@ -45,6 +49,19 @@ export interface SolidDef {
   conveyor?: number;
 }
 
+/** The moray of Level 3 (plan 13 §3.1). */
+export interface MorayDef {
+  /** Walls with burrows it strikes from. */
+  burrows?: BurrowsDef[];
+  /** The free moray, by the water it hunts in (woken and sent away by the script). */
+  hunters?: HunterDef[];
+  /** Sunlit places it never enters. */
+  brightZones?: RectShape[];
+  /** Weak spots of the arena it must be lured into; the last one raises the signal `roofBroken`. */
+  cracks?: CrackDef[];
+}
+
+export type { BurrowsDef, CrackDef, HideZone, HunterDef };
 export type { GiantJellyDef, LureShoalDef, SinkingCrateDef, SiphonophoreDef };
 export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, RescueDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
 
@@ -235,4 +252,9 @@ export interface LevelDef {
    * the jellyfish soup at the bottom of the wreck's lower hold.
    */
   abyss?: AbyssBand[];
+
+  // --- Level 3 (the Coral Reef, plan 13) ---
+  /** Niches and smoke that hide the hero's own light from the moray. */
+  hides?: HideZone[];
+  moray?: MorayDef;
 }

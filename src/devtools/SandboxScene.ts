@@ -2,6 +2,8 @@ import gsap from 'gsap';
 import { Container, Graphics } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import { t, type TranslationKey } from '../i18n';
+import type { SceneContext } from '../engine/Scene';
+import type { ViewMode } from '../engine/viewMode';
 import type { LevelDef } from '../game/level/LevelDef';
 import { SANDBOX_MAP } from '../levels/sandbox/sandboxMap';
 import { GameplayScene } from '../scenes/gameplay/GameplayScene';
@@ -13,6 +15,10 @@ export interface SandboxConfig {
   /** i18n prefix of the section names (`<prefix><section id>`). */
   sectionPrefix: string;
   keysKey: TranslationKey;
+  /** Section to start in (0-based) and the graphic mode, when a test opens the map. */
+  startSection?: number;
+  viewMode?: ViewMode;
+  background?: [number, number];
   /** Section that turns the lights off automatically. */
   blackoutSection?: number;
 }
@@ -40,7 +46,7 @@ export class SandboxScene extends GameplayScene {
     onBack: () => void,
     private readonly variant: SandboxConfig = PHYSICS_SANDBOX_CONFIG,
   ) {
-    super(engine, { level: variant.level, sectionPrefix: variant.sectionPrefix, musicTrack: 'level1_lab', onBack });
+    super(engine, { level: variant.level, sectionPrefix: variant.sectionPrefix, musicTrack: 'level1_lab', onBack, viewMode: variant.viewMode, background: variant.background });
 
     const runtime = this.runtime;
     const player = runtime.player;
@@ -62,6 +68,11 @@ export class SandboxScene extends GameplayScene {
     this.toolsPanel.addChild(this.toolsPanelBg, ...this.toolButtons.map((b) => b.button));
     this.toolsPanel.visible = false;
     this.ui.addChild(this.toolsButton, this.toolsPanel);
+  }
+
+  public override onEnter(ctx: SceneContext): void {
+    super.onEnter(ctx);
+    if (this.variant.startSection) this.teleport(Math.min(this.variant.startSection, this.level.sections.length - 1));
   }
 
   public override onExit(): void {

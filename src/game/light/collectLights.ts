@@ -21,7 +21,7 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
 
   // The hero's own light "breathes" a little while attached (±6 px, 2.2 s).
   const breath = player.state === 'ATTACHED' ? Math.sin(trench.time * ((Math.PI * 2) / 2.2)) * 6 : 0;
-  out.push({ x: pos.x, y: pos.y, r: auraRadius(player.ink / C.INK_MAX) * trench.auraScale + breath, a: 1 });
+  out.push({ x: pos.x, y: pos.y, r: auraRadius(player.ink / C.INK_MAX) * trench.auraScale * (runtime.reef?.auraScale ?? 1) + breath, a: 1 });
   trench.flashLights(out);
   for (const j of trench.jellyfish) if (visible(j.shape.y, T.JELLY_LIGHT_R)) out.push({ x: j.shape.x, y: j.shape.y, r: T.JELLY_LIGHT_R, a: 0.85 });
   (runtime.level.lights ?? []).forEach((l, i) => {
@@ -76,6 +76,12 @@ export function collectLights(runtime: GameplayRuntime, top: number, bottom: num
   if (chase && chase.state === 'running' && chase.def.look === 'moray') {
     const y = chase.killY + 60;
     if (visible(y, 220)) out.push({ x: C.WORLD_WIDTH / 2, y, r: 220, a: 0.65 });
+  }
+
+  // Level 3: sunlight falling through the broken cracks fills its whole shaft.
+  for (const sun of runtime.reef?.roof?.suns() ?? []) {
+    const r = sun.w * 0.9;
+    for (let y = sun.y + sun.w / 2; y < sun.y + sun.h; y += sun.w * 0.7) if (visible(y, r)) out.push({ x: sun.x + sun.w / 2, y, r, a: 1 });
   }
 
   if (out.length > MAX_LIGHTS) {

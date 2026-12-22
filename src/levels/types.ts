@@ -30,6 +30,8 @@ export interface Playtest {
   startSection: number;
   /** Optional: start at this checkpoint of the level instead (index in `LevelDef.checkpoints`). */
   startCheckpoint?: number;
+  /** The test runs in the level's mechanics polygon: `startSection` is a section of the polygon. */
+  polygon?: boolean;
   /** Short name of the start point shown on the list. */
   startLabel: string;
   /** What to do, step by step. */
@@ -70,6 +72,13 @@ export interface LevelLaunch {
   startMenu?: StartMenuOptions;
 }
 
+/** How a test opens a mechanics polygon. */
+export interface PolygonLaunch {
+  /** Section to start in (0-based). */
+  startSection?: number;
+  viewMode?: ViewMode;
+}
+
 /**
  * Everything the tools need to know about a level (plan 04). Adding a level = writing a module and
  * listing it in `levels/registry.ts`: the Playground, the test list and the studio read the registry.
@@ -78,13 +87,18 @@ export interface LevelModule {
   metadata: LevelMetadata;
   /** False = a placeholder ("under construction"). */
   available: boolean;
+  /**
+   * In the works (with `available: false`): the tools and the `#levelN` hash open it, players still
+   * see "coming soon". Its runs are never saved or ranked.
+   */
+  preview?: boolean;
   /** Number of sections (debug start points, test validation). */
   sectionCount: number;
   create(engine: Engine, launch: LevelLaunch): Scene;
   /** Preloader step that bakes the level's textures. */
   preload?(engine: Engine): PreloadStep;
   /** Mechanics polygon of the level (opened from its page in the test list). */
-  polygon?(engine: Engine, onBack: () => void): Scene;
+  polygon?(engine: Engine, onBack: () => void, launch?: PolygonLaunch): Scene;
   /** Manual playtests of the level, newest first in each kind. */
   playtests?: readonly Playtest[];
   /** Assets and animations shown in the Studio. */

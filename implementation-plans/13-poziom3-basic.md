@@ -1,6 +1,6 @@
 # 13 — Poziom 3 „Rafa Koralowa” w grafice Basic
 
-> **Status:** plan do realizacji (2026-12-22). Kodu jeszcze nie ma.
+> **Status:** w toku (2026-12-22). Etap A gotowy, z etapu B gotowy prototyp mureny; czeka na test w grze (Lista testów → Rafa Koralowa).
 > **Design:** [`designs/level3-rafa/`](../designs/level3-rafa/opis-fabuly-poziomu.md) (wersja 3). Design mówi *co i dlaczego*, ten plan *jak i z jakimi liczbami*.
 > **Zastępuje:** [`08`](08-poziom2-przebudowa-trzy-sekcje.md) §4 (Legowisko Mureny jako trzecia sekcja Poziomu 2).
 > **Zakres:** cały poziom grywalny w Basic. Oprawa Docelowa, rysunki i muzyka dostaną osobny plan.
@@ -256,15 +256,15 @@ Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują si
 
 **Jednostkowe (Vitest):**
 
-- [ ] `lightHunt`: rozbłysk wygrywa z Oktusiem, kryjówka go ukrywa, ale nie ukrywa rozbłysku; brak światła = brak celu.
-- [ ] `MorayBurrows`: jedna nora naraz, cel nie zmienia się po ostrzeżeniu, rani tylko w `strike`, minimum 0,6 s na Trudnym.
-- [ ] `MorayHunter`: nie wchodzi w ściany ani w jasne strefy, po chybieniu ma `recover`, złapanie zależnie od trudności.
-- [ ] `CrackedRoof`: rozbłysk do 110 px kieruje atak w pęknięcie, dalszy nie; trzecie otwiera wyjście; restart odtwarza wszystkie.
+- [x] `lightHunt`: rozbłysk wygrywa z Oktusiem, kryjówka go ukrywa, ale nie ukrywa rozbłysku; brak światła = brak celu.
+- [x] `MorayBurrows`: jedna nora naraz, cel nie zmienia się po ostrzeżeniu, rani tylko w `strike`, minimum 0,6 s na Trudnym.
+- [x] `MorayHunter`: nie wchodzi w ściany ani w jasne strefy, po chybieniu ma `recover`, złapanie zależnie od trudności.
+- [x] `CrackedRoof`: rozbłysk do 110 px kieruje atak w pęknięcie, dalszy nie; trzecie otwiera wyjście; restart odtwarza wszystkie.
 - [ ] `Pufferfish`: wyzwalacze, odnowienie rozbłyskiem, brak zakleszczenia przy rośnięciu.
 - [ ] `ClamCatapult`: wystrzał po czasie, wcześniejszy strzał gracza, brak ponownego przyssania.
 - [ ] `RideAnimal`: przeniesienie bohatera bez dryfu, czekanie i powrót żółwia, pętla manty.
 - [ ] `StreamZone`: prędkość dąży do nurtu, miękka krawędź, wyskok w bok możliwy przy każdej prędkości, `predict` zgadza się z symulacją.
-- [ ] `ReefSystems.reset`: po restarcie stan początkowy.
+- [x] `ReefSystems.reset`: po restarcie stan początkowy.
 
 **Mapa:** `validateLevel` plus reguły poziomu: 12 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każda małża (symulacja `predict`) i koniec każdego prądu prowadzi do chwytu lub następnego prądu; przy każdym przejeździe cielska jest kryjówka; przy każdym pęknięciu jest chwyt poza snopami słońca, a z każdego takiego chwytu jest dokąd uciec; kraby nie lecą przez punkty kontrolne.
 
@@ -277,12 +277,12 @@ Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują si
 Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merge do `main` (poziom wciąż ukryty).
 
 **A. Szkielet**
-- [ ] Moduł, scena, pięć pustych sekcji z półkami, ciemność w Legowisku, `preview`, poligon mechanik.
-- [ ] Metadane Poziomu 2: koniec na `1350 m`.
+- [x] Moduł, scena, pięć pustych sekcji z półkami, ciemność w Legowisku, `preview`, poligon mechanik.
+- [x] Metadane Poziomu 2: koniec na `1350 m`.
 
 **B. Prototyp mureny** (poligon) — *punkt decyzji*
-- [ ] `lightHunt`, `HideZone`, `MorayBurrows`, `MorayHunter`, `CrackedRoof`, widok.
-- [ ] Test 1: ściana z 3 norami. Test 2: arena z wolną mureną i trzema pęknięciami. Arena to finał poziomu, więc sprawdzamy ją jako pierwszą.
+- [x] `lightHunt`, `HideZone`, `MorayBurrows`, `MorayHunter`, `CrackedRoof`, widok.
+- [x] Test 1: ściana z 3 norami. Test 2: arena z wolną mureną i trzema pęknięciami. Arena to finał poziomu, więc sprawdzamy ją jako pierwszą.
 - [ ] **Pytanie do sprawdzenia w grze:** czy gracz sam zauważa, że murena uderza w miejsce strzału, i czy wabienie daje satysfakcję.
 
 **C. Prototyp prądów** (poligon) — *punkt decyzji*

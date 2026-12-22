@@ -40,6 +40,7 @@ import { GiantJelly } from './abyss/GiantJelly';
 import { SinkingCrate } from './abyss/SinkingCrate';
 import { Siphonophore } from './abyss/Siphonophore';
 import { LureShoal } from './abyss/LureShoal';
+import { ReefSystems, type ReefEventKind } from './reef/ReefSystems';
 
 export type LaunchOutcome = Extract<ShotOutcome, { kind: 'launch' }>;
 
@@ -98,6 +99,8 @@ export interface RuntimeEvents {
   fail?(reason: FailReason): void;
   /** Level 2 (plan 11): the hull groans (the collapse clock passed a step) or caves in (time is up). */
   collapse?(kind: 'groan' | 'caveIn'): void;
+  /** Level 3: the moray warns, strikes or breaks a crack. */
+  reef?(kind: ReefEventKind, at: Vec2): void;
   /** Called after every (re)spawn, including the first one. */
   respawn?(point: RespawnPoint): void;
   checkpoint?(index: number): void;
@@ -207,6 +210,10 @@ export class GameplayRuntime {
   public readonly station = new StationState();
   /** Level 2: jellyfish, anglers, rocks, ink flashes, darkness (null in levels without them). */
   public trench: TrenchSystems | null = null;
+  /** Level 3: the moray and the hides (null in levels without them). */
+  public reef: ReefSystems | null = null;
+  /** The last hit came from the moray's jaws (a lost last heart then reads as being caught). */
+  private bitten = false;
   /** Seconds of the jellyfish sting's slow-down left. */
   private stingLeft = 0;
   public readonly script: LevelScript | null;
@@ -336,6 +343,7 @@ export class GameplayRuntime {
     const hazardDt = worldDt * this.options.hazardSpeedMultiplier;
     for (const enemy of this.enemies) enemy.update(hazardDt);
     this.trench?.update(worldDt, hazardDt, player.body.position);
+    this.reef?.update(worldDt, player.body.position);
     this.updateSting(worldDt);
     for (const hazard of this.pulsing) hazard.update(worldDt);
     // Timeline-based hazards carry the difficulty multiplier themselves (keeps telegraphs readable).
@@ -383,7 +391,14 @@ export class GameplayRuntime {
       if (hit) {
         let dir = knockbackDirection(hit.collider.knockback, hit.contact.normal, player.body.position);
         if (this.inNoDownwardZone(player.body.position.y)) dir = guardNoDownward(dir, L.KNOCKBACK_MIN_UP);
-        if (player.takeHit(dir)) this.onHit(hit.collider);
+        if (player.takeHit(dir)) {
+          this.onHit(hit.collider);
+          // The free moray on Hard: no second chance.
+          if (this.reef?.jaws(hit.collider)?.lethal && !player.godMode) {
+            this.fail('caught');
+            return;
+          }
+        }
       }
     }
 
@@ -403,7 +418,7 @@ export class GameplayRuntime {
     if (activated !== null) this.events.checkpoint?.(activated);
 
     if (player.isDead) {
-      this.fail('no-hp');
+      this.fail(this.bitten ? 'caught' : 'no-hp');
     } else if (player.body.position.y > this.level.floorY + FALL_OUT_MARGIN) {
       this.respawn();
     }
@@ -465,6 +480,8 @@ export class GameplayRuntime {
     this.mastHoldY = null;
     this.timer = null;
     this.trench?.reset();
+    this.reef?.reset();
+    this.bitten = false;
     this.stingLeft = 0;
     for (const door of this.cyclicDoors) door.timeline.reset();
     this.attachedCollider = null;
@@ -640,6 +657,14 @@ export class GameplayRuntime {
         rolled: (isopod) => this.events.rolled?.(isopod),
         crushed: (isopod) => this.events.crushed?.(isopod),
       }, this.options.difficultyRank ?? 1);
+    }
+    if (ReefSystems.wanted(level)) {
+      this.reef = new ReefSystems(level, this.physics, () => this.trench?.flashes ?? [], {
+        event: (kind, at) => {
+          this.events.reef?.(kind, at);
+          if (kind === 'roofBroken') this.script?.signal('roofBroken');
+        },
+      }, rank);
     }
     (level.hooks ?? []).forEach((def, i) => {
       const hook = new SwingHook(def.id ?? `hook-${i}`, def, speed);
@@ -830,6 +855,7 @@ export class GameplayRuntime {
     const point = back ? { x: back.x, y: back.y } : a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };
     const normal = back ? back.normal : hold.normal;
     const player = this.player;
+    this.bitten = false;
     if ((this.options.abyssFallCostsHp ?? true) && !player.godMode) {
       player.hp -= 1;
       player.stats.hits++;
@@ -1186,6 +1212,12 @@ export class GameplayRuntime {
       case 'aura':
         this.trench?.setAura(action.from, instant ? 0 : action.duration);
         break;
+      case 'morayWake':
+        this.reef?.wake(action.id);
+        break;
+      case 'morayLeave':
+        this.reef?.leave(action.id);
+        break;
       case 'collapse':
         // Replayed on a restart too: the stretch starts with its whole time again.
         if (!this.collapse) break;
@@ -1339,6 +1371,7 @@ export class GameplayRuntime {
       }
       this.inkClouds.push(new InkCloud(this.player.body.position, outcome.direction));
       this.trench?.onLaunch(this.player.body.position);
+      this.reef?.onLaunch();
       for (const shoal of this.shoals) shoal.flash(this.player.body.position, T.INK_FLASH_RADIUS);
       this.events.launch?.(outcome);
     } else if (outcome.kind === 'no-ink') {
@@ -1376,6 +1409,7 @@ export class GameplayRuntime {
   private onHit(collider: Collider): void {
     this.options.time.triggerHitstop(C.HITSTOP_S);
     this.chase?.onPlayerHit();
+    this.bitten = !!this.reef?.jaws(collider);
     // A jellyfish sting also slows the hero for a moment (weaker shots and a lower top speed).
     if (collider.tag === 'sting') this.stingLeft = T.JELLY_SLOW_S;
     this.events.hit?.(collider);
