@@ -3,7 +3,7 @@
 > **Zakres głębokości:** `1350 m → 200 m` (Akt III — *od polowania do harmonii*)
 > **Dokumenty nadrzędne:** [główny opis fabuły](../glowny-opis-fabuly.md), [bohater](../design-bohatera.md)
 > **Powiązane:** [struktura trasy](struktura-trasy-pacing-ekonomia.md), [mechaniki](opis-eventow-mechanik.md), [mieszkańcy i zagrożenia](opis-przeciwnikow.md), [środowisko](opis-srodowiska-grafiki.md), [animacje](opis-animacji.md)
-> **Wersja 3 (2026-12-22):** pięć sekcji; murena na początku i w finale, pośrodku długa część bez niej.
+> **Wersja 4 (2026-12-22):** po pierwszym teście w grze: dłuższy pościg, murena nie pozwala stać w miejscu, trudniejsza i trójfazowa arena, odwrócone ciążenie w wodzie z bąblami, mniej ciemności, więcej światła i fali.
 
 ---
 
@@ -17,7 +17,7 @@ Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwsz
 
 | # | Miejsce | Głębokość | Emocja | Murena |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | **Legowisko Mureny** | `1350 → 1180 m` | Skradanie, panika | Poluje |
+| 1 | **Legowisko Mureny** | `1350 → 1180 m` | Skradanie, panika | **Goni** |
 | 2 | **Skałki** | `1180 → 1000 m` | Ulga, ciekawość | Za wielka, żeby wejść |
 | 3 | **Żywy Ogród** | `1000 → 650 m` | Zachwyt | Nieobecna |
 | 4 | **Prądy** | `650 → 350 m` | Pęd, radość | Nieobecna |
@@ -29,13 +29,13 @@ Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwsz
 Sonda, która zabrała Oktusia z tonącego wraku, wznosi się z zapalonym reflektorem ku dalekiej rafie. Nad krawędzią wąskiego kanionu z ciemności uderza **murena** i miażdży reflektor. Światło gaśnie, sonda klinuje się w skałach, a Oktuś ląduje na półce w głębi kanionu. Gracz zobaczył najważniejszą zasadę bez słowa: **murena atakuje światło**, a Oktuś też świeci.
 
 ### Beat 1 — Legowisko (`1350 → 1180 m`)
-Kanion pełen nor, kości i wyślizganych kamieni. Na szyi mureny błyska stara **obroża ABYSS**: stacja kiedyś ją oznaczyła, ale nie zdołała zatrzymać. Oktuś przemyka od kryjówki do kryjówki i odkrywa, że świecąca chmura atramentu ściąga paszczę mocniej niż on sam.
+Kanion pełen nor, kości i wyślizganych kamieni. Na szyi mureny błyska stara **obroża ABYSS**: stacja kiedyś ją oznaczyła, ale nie zdołała zatrzymać. Oktuś odkrywa dwie rzeczy. Świecąca chmura atramentu ściąga paszczę mocniej niż on sam. A gdy ze strachu zastyga w miejscu, **jego plamki rozżarzają się coraz mocniej** i zdradzają go szybciej. Tu nie da się przeczekać.
 
-### Beat 2 — Ucieczka w skałki
-Murena ma dość zgadywania i wypływa z nor. Oktuś ma przed sobą tylko kilka skoków do wąskiej szczeliny w skale. Wciska się w nią w ostatniej chwili, paszcza uderza w skałę i kruszy wejście. Przez szparę widać jeszcze czerwone mignięcie obroży, potem robi się cicho.
+### Beat 2 — Pościg
+Murena ma dość zgadywania i rusza jego śladem. To najdłuższy ciągły bieg w grze: uderza z nor po bokach, kruszy półki, na których Oktuś przed chwilą siedział, a jej ogromny cień przesuwa się tuż przed kamerą. W ostatniej chwili Oktuś wciska się w szczelinę, paszcza uderza w skałę i zawala wejście. Przez szparę widać jeszcze czerwone mignięcie obroży, potem robi się cicho.
 
 ### Beat 3 — Skałki (`1180 → 1000 m`)
-Labirynt szczelin, w których mieści się tylko ktoś tak miękki jak Oktuś. Pierwszy raz małe ciało jest przewagą. Kruche półki, rozwidlenia, zakamarki i kraby, które osypują się z góry. Im wyżej, tym więcej cienkich smug światła, aż ostatnia szczelina otwiera się na pełen blask.
+Labirynt szczelin, w których mieści się tylko ktoś tak miękki jak Oktuś. Pierwszy raz małe ciało jest przewagą. W środku skał leży **Grota Bąbli**: woda jest tam pełna gazu z głębi i niesie wszystko do góry. Oktuś spada na sufit i musi iść po nim. Najpierw to żart, później wiedza, która uratuje go w finale. Dalej osypują się kraby, a ostatnia szczelina otwiera się na pełen blask.
 
 ### Beat 4 — Żywy Ogród (`1000 → 650 m`)
 Eksplozja koloru i cisza po strachu. Rozdymki nadymają się na widok atramentu i odbijają jak piłki. Wielkie małże zamykają się i wystrzeliwują go w górę. Stary żółw pozwala się wieźć przez tunel ognistych koralowców i **czeka, gdy Oktuś spadnie**. To pierwsza istota w grze, która robi dla niego coś bez powodu.
@@ -46,7 +46,7 @@ Eksplozja koloru i cisza po strachu. Rozdymki nadymają się na widok atramentu 
 ### Beat 6 — Brama Rafy (`350 → 200 m`)
 Jedyna droga w górę prowadzi przez ciemną jaskinię pod sklepieniem. W głębi zapala się znajoma czerwona lampka obroży. Murena zna tunele pod całą rafą i dopłynęła tu pierwsza.
 
-Oktuś nie może jej zranić. Wie jednak o niej dwie rzeczy: **atakuje najjaśniejsze światło i nie znosi słońca**. Strzela więc tuż przy popękanym sklepieniu, a murena rozbija je własnym uderzeniem. Wpada snop słońca, w który nie wpłynie. Po trzecim uderzeniu sklepienie się wali, a obroża ABYSS pęka i opada w dół z gasnącą lampką.
+Oktuś nie może jej zranić. Wie jednak o niej dwie rzeczy: **atakuje najjaśniejsze światło i nie znosi słońca**. Strzela więc tuż przy popękanej skale, a murena rozbija ją własnym uderzeniem. Słońce wpada z oślepiającym błyskiem. Po drugim uderzeniu pęka też dno: z głębi bucha gaz i cała jaskinia zaczyna **spadać w górę**, tak jak w Grocie Bąbli. Murena walczy z wirującą wodą, a Oktuś już to zna. Trzecie uderzenie wali sklepienie, a obroża ABYSS pęka i odlatuje z gasnącą lampką.
 
 Murena nieruchomieje w połowie ataku. Przez chwilę patrzy na Oktusia, a potem spokojnie odpływa w głębinę. **Oboje byli okazami ABYSS i oboje są teraz wolni.** Przez otwarte sklepienie wielki prąd wyrzuca Oktusia nad rafę.
 

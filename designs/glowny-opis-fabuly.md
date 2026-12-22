@@ -83,8 +83,8 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 ### Akt III — Etap 3: Rafa Koralowa (`1350 m – 200 m`)
 **Motyw przewodni:** *Od polowania do harmonii (Ocean, który odpowiada)*
 
-* **Legowisko Mureny (`1350 – 1180 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Murena poluje na światło, więc można ją zwabić chmurą atramentu. Oktuś ucieka jej w szczelinę, w której się nie zmieści.
-* **Skałki (`1180 – 1000 m`):** Ciasny labirynt, w którym małe i miękkie ciało jest przewagą. Chwila ulgi i pierwsze smugi światła dnia.
+* **Legowisko Mureny (`1350 – 1180 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Murena poluje na światło, więc można ją zwabić chmurą atramentu. Im dłużej Oktuś stoi, tym mocniej świeci, więc musi uciekać bez przerwy, aż do szczeliny, w której murena się nie zmieści.
+* **Skałki (`1180 – 1000 m`):** Ciasny labirynt, w którym małe i miękkie ciało jest przewagą. Chwila ulgi, grota pełna bąbli, w której spada się w górę, i pierwsze smugi światła dnia.
 * **Żywy Ogród (`1000 – 650 m`):** Pełne światło i pierwsi sprzymierzeńcy: rozdymki, od których można się odbić, małże wystrzeliwujące w górę i stary żółw, który czeka na pasażera.
 * **Prądy (`650 – 350 m`):** Oktuś uczy się płynąć z oceanem i skacze z prądu w prąd.
 * **Kulminacja etapu (Finał Aktu III):** Brama Rafy, ciemna jaskinia tuż pod słońcem, i drugie spotkanie z mureną. Oktuś wabi ją tak, żeby sama rozbiła sklepienie. Wpada słońce, obroża ABYSS pęka, a murena, już wolna, odpływa.

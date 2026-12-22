@@ -1,7 +1,7 @@
 # 13 — Poziom 3 „Rafa Koralowa” w grafice Basic
 
-> **Status:** w toku (2026-12-22). Etap A gotowy, z etapu B gotowy prototyp mureny; czeka na test w grze (Lista testów → Rafa Koralowa).
-> **Design:** [`designs/level3-rafa/`](../designs/level3-rafa/opis-fabuly-poziomu.md) (wersja 3). Design mówi *co i dlaczego*, ten plan *jak i z jakimi liczbami*.
+> **Status:** w toku (2026-12-22). Etapy A i B gotowe, prototyp mureny sprawdzony przez gracza: koncept zaakceptowany, arena za łatwa, pościg ma być dłuższy. Następny krok: **etap B2** (§8).
+> **Design:** [`designs/level3-rafa/`](../designs/level3-rafa/opis-fabuly-poziomu.md) (wersja 4). Design mówi *co i dlaczego*, ten plan *jak i z jakimi liczbami*.
 > **Zastępuje:** [`08`](08-poziom2-przebudowa-trzy-sekcje.md) §4 (Legowisko Mureny jako trzecia sekcja Poziomu 2).
 > **Zakres:** cały poziom grywalny w Basic. Oprawa Docelowa, rysunki i muzyka dostaną osobny plan.
 > Wszystkie liczby to **punkt startowy do strojenia** w grze.
@@ -14,11 +14,15 @@
 | :-- | :-- |
 | Sekcje | 5: Legowisko Mureny, Skałki, Żywy Ogród, Prądy, Brama Rafy |
 | Wiry | Nie w tym poziomie. Przeniesione do designu Poziomu 4 (decyzja użytkownika z 2026-12-22) |
-| Murena | Na początku (krótko) i w finale (starcie). Trzy środkowe sekcje bez niej — pomysł użytkownika z 2026-12-22 |
+| Murena | Na początku (pościg) i w finale (starcie). Trzy środkowe sekcje bez niej — pomysł użytkownika z 2026-12-22 |
 | Głębokość | `1350 → 200 m`. Koniec Poziomu 2 w metadanych zmienia się z `1000` na `1350` (mapa Poziomu 2 już tam kończy) |
-| Długość | ok. 21 000 px, 12 punktów kontrolnych. Dla porównania Poziom 2 w grze: ok. 21 550 px i 11 punktów. Cel 4–5 minut. Skrócone na prośbę użytkownika: miejsca po wirach nie wypełniamy |
+| Długość | ok. 20 500 px, 12 punktów kontrolnych. Dla porównania Poziom 2 w grze: ok. 21 550 px i 11 punktów. Cel 4–5 minut. Skrócone na prośbę użytkownika: miejsca po wirach nie wypełniamy |
 | Kolejność prac | Najpierw dwa prototypy: **murena** i **prądy**. Od nich zależy, czy poziom jest fajny. Mapę budujemy dopiero po ich akceptacji |
-| Finał | Starcie, nie pościg: gracz wabi murenę, żeby sama rozbiła sklepienie w 3 miejscach. Nie ma paska życia ani zadawania obrażeń |
+| Uwagi gracza po teście (2026-12-22) | Arena za prosta: wystarczy przykleić się do ściany, naciągnąć procę i wystrzelić. Pościg fajny, ma być dłuższy, murena ma wymuszać szybsze skoki. Dodać utrudnienia na arenie, zmianę orientacji i efekt ekranu, ale **nie dokładać ciemności** |
+| Dłuższy pościg a długość poziomu | Pościg rośnie z 900 do 2500 px. W zamian wypada osobny przejazd cielska (1C), a Skałki i Gardziel są krótsze. Całość nie rośnie |
+| Zmiana orientacji | Odwrócone ciążenie (`BubbleZone`), bez obrotu ekranu. Obrót o 90° z telefonem w poziomie jest już w Poziomie 2 |
+| Ciemność | Maksymalnie 0,65 w Legowisku i 0,55 w Bramie (Poziom 2: 0,93–0,97) |
+| Finał | Starcie w 3 fazach: gracz wabi murenę, żeby sama rozbiła skałę w 3 miejscach. Nie ma paska życia ani zadawania obrażeń |
 | Atrament | Odnawia go każdy chwyt i każde odbicie (tak działa dziś `BOUNCE_PAD`). Nie odnawia prąd |
 | Upadek w toń | Jak w Otchłani: powrót na ostatni chwyt, −1 serce (Łatwy: bez straty) |
 | Logika | Poza `GameplayRuntime` (plik ma już ok. 1400 linii): nowy `ReefSystems` na wzór `TrenchSystems` |
@@ -43,30 +47,31 @@ Zwykły odstęp między chwytami to 190–260 px. Odstępy powyżej 330 px tylko
 
 | Odcinek | `Y` (dół → góra) | Głębokość | Zawartość |
 | :-- | :-- | :-- | :-- |
-| **1. Legowisko** (`lair`) | `0 → -3800` | `1350 → 1180 m` | szer. 330 px, od D 410 px |
-| 1A Półka pod sondą | `0 → -600` | | wrak sondy, pierwsza nisza, krewetka |
-| 1B Ściana nor | `-600 → -2000` | | 2 nory + nisza, potem 3 nory i 2 kominy z dymem. **CP2** na `-1200` |
-| 1C Przejazd cielska | `-2000 → -2900` | | 2 przejazdy, między nimi nisza. Sekret w opuszczonej norze |
-| 1D Ucieczka | `-2900 → -3800` | | **CP3**. Wolna murena, 4 półki, 1 kłąb dymu, szczelina na `-3750` |
-| **2. Skałki** (`rocks`) | `-3800 → -7000` | `1180 → 1000 m` | korytarze 90–150 px, bez mureny |
-| 2A Oddech | `-3800 → -4300` | | **CP4**, zawalone wejście |
-| 2B Labirynt | `-4300 → -5800` | | 3 rozwidlenia, kruche półki, sekret |
-| 2C Osypisko | `-5800 → -6700` | | **CP5**. Szer. 260 px, 3 serie krabów |
-| 2D Okno | `-6700 → -7000` | | ciemność gaśnie |
-| **3. Żywy Ogród** (`garden`) | `-7000 → -13400` | `1000 → 650 m` | szer. 360 px |
-| 3A Próg światła | `-7000 → -7700` | | **CP6**, 2 ukwiały, bez zagrożeń |
-| 3B Rozdymki | `-7700 → -9300` | | nauka, łańcuch 2 i 3, korek |
-| 3C Małże | `-9300 → -11100` | | **CP7**. 4 małże, rozwidlenie (szybka i spokojna droga) |
-| 3D Żółw | `-11100 → -13400` | | **CP8**. Tor ok. 2600 px, 5 gałęzi do ominięcia |
-| **4. Prądy** (`currents`) | `-13400 → -17000` | `650 → 350 m` | szer. 450 px, prawie bez ścian |
-| 4A Pierwszy nurt | `-13400 → -14300` | | **CP9**, 1 łagodny prąd |
-| 4B Autostrada | `-14300 → -16500` | | 5 prądów, 1 manta |
-| 4C Laguna | `-16500 → -17000` | | **CP10**, spokój |
-| **5. Brama Rafy** (`gate`) | `-17000 → -21000` | `350 → 200 m` | jaskinia 410 px |
-| 5A Wejście w cień | `-17000 → -17600` | | ciemność wraca |
-| 5B Gardziel | `-17600 → -19000` | | **CP11**. 3 nory, 1 rozdymka, 1 prąd |
-| 5C Arena | `-19000 → -20200` | | **CP12**. Wolna murena, 3 pęknięcia (przy półce, nad rozdymką, przy prądzie) |
-| 5D Wielki prąd | `-20200 → -21000` | | scenka, wylot |
+| **1. Legowisko** (`lair`) | `0 → -4000` | `1350 → 1180 m` | szer. 330 px, w pościgu 370 px, półmrok 0,65 |
+| 1A Półka pod sondą | `0 → -500` | | **CP1**, wrak sondy, pierwsza nisza |
+| 1B Ściana nor | `-500 → -1500` | | 2 nory + nisza, nauka wabienia i rozżarzania. Sekret w opuszczonej norze |
+| 1C Pościg | `-1500 → -3400` | | **CP2** na `-1500`, **CP3** w zatoczce na `-2700`. Kolejno: nory po obu stronach (6 nor), kruszące się półki i dwie drogi, zasłona z 2 kłębami dymu |
+| 1D Szczelina | `-3400 → -4000` | | 4 półki, szczelina na `-3950` |
+| **2. Skałki** (`rocks`) | `-4000 → -6800` | `1180 → 1000 m` | korytarze 90–150 px, bez mureny |
+| 2A Oddech | `-4000 → -4300` | | **CP4**, zawalone wejście |
+| 2B Szczeliny | `-4300 → -5000` | | 2 rozwidlenia, kruche półki, sekret |
+| 2C Grota Bąbli | `-5000 → -5900` | | szer. 300 px, 3 strefy bąbli |
+| 2D Osypisko | `-5900 → -6500` | | **CP5**. Szer. 260 px, 2 serie krabów |
+| 2E Okno | `-6500 → -6800` | | półmrok gaśnie, zalew światła |
+| **3. Żywy Ogród** (`garden`) | `-6800 → -13000` | `1000 → 650 m` | szer. 360 px |
+| 3A Próg światła | `-6800 → -7400` | | **CP6**, 2 ukwiały, bez zagrożeń |
+| 3B Rozdymki | `-7400 → -8900` | | nauka, łańcuch 2 i 3, korek |
+| 3C Małże | `-8900 → -10700` | | **CP7**. 4 małże, rozwidlenie (szybka i spokojna droga) |
+| 3D Żółw | `-10700 → -13000` | | **CP8**. Tor ok. 2600 px, 5 gałęzi do ominięcia |
+| **4. Prądy** (`currents`) | `-13000 → -16500` | `650 → 350 m` | szer. 450 px, prawie bez ścian |
+| 4A Pierwszy nurt | `-13000 → -13900` | | **CP9**, 1 łagodny prąd |
+| 4B Autostrada | `-13900 → -16000` | | 5 prądów, 1 manta |
+| 4C Laguna | `-16000 → -16500` | | **CP10**, spokój |
+| **5. Brama Rafy** (`gate`) | `-16500 → -20500` | `350 → 200 m` | jaskinia 410 px, półcień 0,55 |
+| 5A Wejście w cień | `-16500 → -17000` | | w głębi czerwona lampka |
+| 5B Gardziel | `-17000 → -18200` | | **CP11**. 3 nory, 1 rozdymka |
+| 5C Arena | `-18200 → -19300` | | **CP12**. Wolna murena, 3 fazy (układ w §3.1) |
+| 5D Wielki prąd | `-19300 → -20500` | | scenka, wylot |
 
 * **Punkty kontrolne:** 12 (CP1 = start).
 * **Krewetki:** 31 (5 / 7 / 10 / 5 / 4). Sekrety: 2. Bez nich poziom musi być przechodni.
@@ -89,7 +94,7 @@ Zwykły odstęp między chwytami to 190–260 px. Odstępy powyżej 330 px tylko
 
 Rozbłysk **nie** jest zasłaniany przez kryjówkę. Światła dekoracyjne z mapy się nie liczą. Gdy nic nie świeci, murena czeka.
 
-**Nory (`MorayBurrows`, odcinki 1B, 1C i 5B).** Jeden wspólny mózg dla wszystkich nor, żeby nigdy nie atakowały dwie naraz.
+**Nory (`MorayBurrows`, odcinki 1B, 1C–1D i 5B).** Jeden wspólny mózg dla wszystkich nor, żeby nigdy nie atakowały dwie naraz.
 
 | Faza | Czas | Opis |
 | :-- | --: | :-- |
@@ -101,9 +106,24 @@ Rozbłysk **nie** jest zasłaniany przez kryjówkę. Światła dekoracyjne z map
 
 Głowa to kapsuła `HAZARD` tylko w `strike`. Trafienie bohatera przyssanego odrzuca go od ściany do środka kanionu, nie w paszczę.
 
-**Cielsko (`MorayBody`, odcinek 1C).** Na `CycleTimeline`: spokój 2,4 s → drżenie i pył 0,8 s → przejazd 2,2 s. W przejeździe pas wysokości 70 px przez całą szerokość jest śliską, stałą przeszkodą i spycha w bok (90 px/s). Nie rani. Jeżeli bohater jest przyssany w pasie, zostaje odepchnięty w stronę bliższej krawędzi (istniejące `resolveAttachedOverlap`).
+**Rozżarzanie (`GlowUp`, wszędzie, gdzie poluje murena).** Czysta logika, jedna dla nor, pościgu i areny.
 
-**Swobodna (`MorayHunter`, odcinki 1D i 5C).** Głowa z kapsułą paszczy i ciałem jako śladem pozycji (tylko widok, bez kolizji).
+* Kotwica = miejsce, w którym bohater się przyczepił. Licznik postoju rośnie, dopóki bohater jest do 90 px od kotwicy, także gdy podskakuje w miejscu.
+* 0–1,2 s: nic. 1,2–2,6 s: poświata rośnie do ×1,5, plamki pulsują coraz szybciej. 2,6 s: pełne rozżarzenie (siła światła `4`, więcej niż rozbłysk) → murena przerywa `prowl` lub `circle` i od razu ostrzega (`telegraph` / `aim`, minimum 0,6 s nadal obowiązuje).
+* Oddalenie o ponad 90 px zeruje licznik w 0,2 s. W kryjówce licznik rośnie 3× wolniej. W snopie słońca stoi.
+* Trwająca podpowiedź, scenka i `waiting` nie liczą czasu.
+
+**Pościg (`MorayChase`, odcinek 1C i 1D).** Nie ma ściany śmierci. Murena to nory + ślad.
+
+* `trail`: wysokość mureny w tunelu za ścianą. Goni gracza z prędkością 120 px/s, najbliżej 140 px pod nim, a gdy jest dalej niż 420 px, przyspiesza do 260 px/s. Spokojne tempo skakania to ok. 170 px/s.
+* Atakuje z nory najbliższej światłu, ale tylko tej, do której dopłynęła. Kto jest szybki, ma nory za sobą. Kto zwleka, ma je obok siebie.
+* Przerwa między atakami: 1,5 s przy dystansie 420 px → 0,7 s przy 140 px.
+* Półka w torze uderzenia rozpada się po 0,25 s (istniejący `CrumbleFloor`, wywołany z zewnątrz), nie wraca do restartu. Półki `essential` są niezniszczalne.
+* Trafienie: −1 serce i wyrzut **w górę** 620 px/s w stronę środka kanału. Trudny: `'caught'`.
+* Cień cielska przed kamerą i czerwony puls obroży: tylko widok, bez kolizji.
+* Restart z CP3: `trail` startuje 420 px niżej, murena rusza dopiero po pierwszym strzale.
+
+**Swobodna (`MorayHunter`, odcinek 5C).** Głowa z kapsułą paszczy i ciałem jako śladem pozycji (tylko widok, bez kolizji).
 
 | Faza | Czas | Opis |
 | :-- | --: | :-- |
@@ -114,18 +134,30 @@ Głowa to kapsuła `HAZARD` tylko w `strike`. Trafienie bohatera przyssanego odr
 
 * Złapanie: −1 serce i odrzut. Trudny: koniec podejścia (`FailReason 'caught'`). Utrata ostatniego serca od paszczy też pokazuje „Złapana przez murenę!”.
 * Nigdy nie wchodzi w ściany (przesuwanie celu do wnętrza kanału) ani w jasne strefy (`brightZones`). Atak zatrzymuje się na ich krawędzi.
-* Obudzenie i koniec sterowane skryptem (`morayWake`, `morayLeave`). W 1D kończy ją wejście bohatera w szczelinę.
+* Obudzenie i koniec sterowane skryptem (`morayWake`, `morayLeave`).
 * Brak widocznego światła przez 3 s: murena wraca na środek kanionu. Kryjówka nie jest rozwiązaniem na stałe, bo po 6 s w tej samej kryjówce krąży bliżej, ale nie atakuje na ślepo.
 
-**Arena (`CrackedRoof`, odcinek 5C).** Trzy pęknięcia (`cracks`), każde z chwytem w pobliżu.
+**Arena (`CrackedRoof` + `ArenaPhases`, odcinek 5C).** Szer. 410 px, wys. ok. 850 px. Pęknięcia są po kolei: świeci tylko aktywne.
 
-* Jeżeli rozbłysk będący celem leży do 110 px od pęknięcia, atak jest kierowany dokładnie w nie. Uderzenie je rozbija, murena jest oszołomiona przez 1,6 s.
-* Rozbite pęknięcie tworzy trwałą jasną strefę szerokości ok. 90 px (snop słońca), w której bohater jest bezpieczny.
-* Kolejność jest dowolna. Sam bohater świecący przy pęknięciu też działa jako cel, ale musi zdążyć odskoczyć.
-* Po 1. i 2. pęknięciu: `circle` ×0,85, `aim` ×0,9 (nadal min. 0,6 s).
-* Czekanie w słońcu niczego nie daje, bo wyjście otwiera dopiero trzecie pęknięcie. Snop nie obejmuje żadnego nierozbitego pęknięcia ani chwytu przy nim.
-* Po trzecim: `morayLeave`, sklepienie (drzwi w `LevelDef`) znika, obroża opada, rusza wielki prąd.
-* Porażka cofa do CP12 i odtwarza wszystkie pęknięcia. Całe starcie powinno trwać 40–60 s.
+Zmiany wobec prototypu, które zamykają sposób „przyklej się, naciągnij, strzel”:
+
+* **W pęknięcie wciąga tylko rozbłysk** (do 110 px), nigdy sam bohater. Atak w bohatera na półce trafia w półkę.
+* Świeży rozbłysk skraca `circle` do 0,4 s, żeby przynęta nie gasła, zanim murena ruszy.
+* Półka trafiona `lunge` pęka po 0,25 s i odrasta po 5 s. Na raz najwyżej dwie. Dno i zawsze jeden chwyt w zasięgu skoku zostają.
+* Działa `GlowUp`.
+
+| Faza | Pęknięcie i chwyty | Murena | Nowość |
+| :-- | :-- | :-- | :-- |
+| ① | Lewa ściana, `y ≈ -300` od dna, półka 70 px pod nim | `circle` 1,4 s, 1 atak | nauka, kruszenie półek |
+| ② | Prawa ściana, `y ≈ -600`. Najbliższa półka 200 px dalej, poniżej rozdymka 60–80 px od ściany | `circle` ×0,9, **seria 2 ataków**: rozbłysk, potem 0,6 s i bohater. Potem `recover` 1,1 s | **ryk** po co drugiej serii |
+| ③ | Środek sklepienia, dwa chwyty od spodu 170–190 px na boki, bez przyczepności bliżej | `circle` ×0,8, seria 2 ataków, ryk po każdej serii | `BubbleZone` na całą arenę: ciążenie w górę |
+
+* **Ryk (`roar`):** 0,8 s ostrzeżenia w miejscu → pierścień 480 px/s o grubości 40 px. Bohater `ATTACHED` w pierścieniu zostaje odczepiony z prędkością 260 px/s od mureny i nie może się przyssać przez 0,25 s. Bez utraty serca. Nigdy nie nakłada się na `aim` ani `lunge`.
+* **Przejście ② → ③:** oszołomienie 2,4 s, wstrząs, bąble z dna przez 1,2 s jako zapowiedź, dopiero potem strefa działa. Murena rusza po pierwszym strzale gracza.
+* Rozbite pęknięcie tworzy trwały snop słońca ok. 90 px, w którym bohater jest bezpieczny. Snop nie obejmuje następnego pęknięcia ani chwytów przy nim. W ③ oba snopy zostają jako miejsca na oddech.
+* Uderzenie w pęknięcie: oszołomienie 1,6 s, błysk i przechył kamery (§5).
+* Po trzecim: `morayLeave`, sklepienie znika, obroża odpada, rusza wielki prąd.
+* Porażka cofa do CP12 i odtwarza całość. Starcie powinno trwać 50–75 s.
 
 **Sprawiedliwość:** `telegraph` i `aim` mają twarde minimum 0,6 s, niezależnie od poziomu trudności. Oba zatrzymują się przy pauzie i zwalniają razem ze światem przy celowaniu.
 
@@ -172,7 +204,14 @@ Dotychczasowe strefy dodają stałą siłę o ostrej krawędzi. To daje szarpni�
 * Nakładające się prądy: działa ten o większym `w`, nie suma.
 * Wielki prąd na końcu to ten sam mechanizm: 660 px/s, szerokość całego kanału.
 
-### 3.7. Kraby, skrzydlice, jeżowce
+### 3.7. Woda z bąblami (`BubbleZone`)
+
+* Prostokąt, w którym ciążenie działa w górę z tą samą siłą. Technicznie to istniejąca strefa `directional` z przyspieszeniem −840 px/s² (840 − 420 = 420 w górę), więc `step` i `predict` już ją rozumieją i nie zmieniamy fizyki.
+* Stan zależy tylko od miejsca, więc restart nie wymaga niczego. Na arenie strefę włącza faza ③.
+* Chwyt od spodu półki działa już dziś. Do sprawdzenia: spoczynek bohatera na suficie, `PlayerView` (macki w górę), upadek w toń liczony wzdłuż ciążenia, `launchPlayer`.
+* Wejście w strefę musi mieć po obu stronach chwyt albo ścianę. Na granicy bohater nie może utknąć: test puszcza ciało swobodnie z siatki punktów i sprawdza, że zawsze kończy przy chwycie.
+
+### 3.8. Kraby, skrzydlice, jeżowce
 
 * **Kraby:** istniejący `FallingRock` z nowym `kind: 'crab'`. Seria to kilka wpisów z różnym `offset`. Ostrzeżenie 0,8 s, prędkość 420 px/s przez nowe opcjonalne pole `speed`.
 * **Kruche półki (Skałki):** istniejący `CrumbleFloor`.
@@ -184,7 +223,8 @@ Dotychczasowe strefy dodają stałą siłę o ostrej krawędzi. To daje szarpni�
 ## 4. Pliki
 
 ```
-src/game/moray/     lightHunt.ts  MorayBurrows.ts  MorayBody.ts  MorayHunter.ts  CrackedRoof.ts  morayConstants.ts
+src/game/moray/     lightHunt.ts  GlowUp.ts  MorayBurrows.ts  MorayChase.ts  MorayHunter.ts  CrackedRoof.ts
+                    ArenaPhases.ts  Roar.ts  morayConstants.ts
 src/game/reef/      ReefSystems.ts  HideZone.ts  Pufferfish.ts  ClamCatapult.ts
                     RideAnimal.ts  polyline.ts  reefConstants.ts
 src/physics/        streamForce.ts            (+ rodzaj 'stream' w PhysicsWorld i types)
@@ -198,7 +238,7 @@ src/levels/level3-rafa/
 
 **`ReefSystems`** (tworzony, gdy poziom ma któreś z pól poniżej): `update`, `onLaunch(origin)`, `onAttached(collider)`, `onDetached`, `onHit`, `reset`, `carry(collider)`. `GameplayRuntime` tylko przekazuje te zdarzenia.
 
-**`LevelDef`** dostaje opcjonalne pola: `hides`, `moray { burrows, bodies, hunters, brightZones, cracks }`, `puffers`, `clams`, `rides`, `streams`. Istniejące `darkness`, `lights`, `rocks`, `enemies`, `abyss`, `zones` zostają bez zmian.
+**`LevelDef`** dostaje opcjonalne pola: `hides`, `moray { burrows, chase, hunters, brightZones, cracks }, bubbles`, `puffers`, `clams`, `rides`, `streams`. Istniejące `darkness`, `lights`, `rocks`, `enemies`, `abyss`, `zones` zostają bez zmian.
 
 **Uwaga:** rozbłyski i ciemność są w `TrenchSystems`. Powstaje on tylko wtedy, gdy poziom ma ciemność, światła itp. Poziom 3 ma ciemność w Legowisku, Skałkach i Bramie, więc warunek jest spełniony, ale poligon mechanik też musi ją zdefiniować.
 
@@ -208,16 +248,19 @@ src/levels/level3-rafa/
 | :-- | :-- |
 | Start | blokada sterowania → sonda wjeżdża z dołu → `probeCrash` (błysk, wstrząs, ciemność) → bohater na półce → oddanie sterowania, razem ≤ 5 s, do pominięcia |
 | Pierwsza nora | dymek (raz): „Murena atakuje światło. Strzel i leć dalej!” |
-| `-2900` | wstrząs, `morayWake` |
-| Szczelina `-3750` | uderzenie, zawalone wejście (drzwi), murena znika, ≤ 2 s |
-| `-6700` | `darkness → 0` |
-| `-17000` | `darkness` wraca, w głębi czerwona lampka |
+| Pierwsze rozżarzenie | dymek (raz): „Gdy stoisz, świecisz coraz mocniej. Ruszaj!” |
+| CP2 `-1500` | wstrząs, `morayWake` pościgu |
+| Szczelina `-3950` | zwolnienie czasu 0,5 s, uderzenie, zawalone wejście (drzwi), murena znika, ≤ 2 s |
+| Grota Bąbli | dymek (raz): „Bąble niosą w górę” |
+| `-6600` | `darkness → 0`, zalew światła |
+| `-16700` | półcień wraca, w głębi czerwona lampka |
 | CP12 | `morayWake`, lekkie oddalenie kamery, dymek (raz): „Zwab ją pod popękane sklepienie!” |
 | Trzecie pęknięcie | `morayLeave`, drzwi sklepienia, `darkness → 0`, scenka ≤ 4 s |
+| Drugie pęknięcie | bąble z dna, `BubbleZone` areny, dymek (raz): „Ciążenie w górę! Strzelaj, mijając pęknięcie” |
 | Pierwsza rozdymka / małża / prąd | po jednym dymku (raz) |
-| `-20300` | wielki prąd, blokada sterowania, zanikanie, `complete` |
+| `-19500` | wielki prąd, blokada sterowania, zanikanie, `complete` |
 
-Restart z punktu kontrolnego powtarza skutki wcześniejszych akcji natychmiast (`instant`). Trzeba to sprawdzić osobno dla CP3 i CP12 (murena rusza dopiero po pierwszym strzale), CP4 (zawalone wejście, mureny nie ma), CP6 (jasno) i CP11 (znów ciemno).
+Restart z punktu kontrolnego powtarza skutki wcześniejszych akcji natychmiast (`instant`). Trzeba to sprawdzić osobno dla CP2, CP3 i CP12 (murena rusza dopiero po pierwszym strzale), CP4 (zawalone wejście, mureny nie ma), CP6 (jasno) i CP11 (znów ciemno).
 
 ---
 
@@ -237,6 +280,23 @@ Płaskie kolory, bez ozdób, ale **ostrzeżenia i granice stref są pełne**, bo
 | Żółw, manta | zielony / niebieski kształt z jasną krawędzią grzbietu, cienka linia toru |
 | Prąd | półprzezroczysta wstęga, kreski płynące z prędkością nurtu |
 | Kraby | pomarańczowe kółka, tor jak przy spadających skałach |
+
+| Rozżarzanie | rosnąca poświata i pierścień wokół bohatera, który się domyka i miga |
+| Ryk | rozwarta paszcza, drżący okrąg, potem jasny pierścień biegnący przez arenę |
+| Bąble | jasne tło strefy, kółka płynące w górę, wyraźna krawędź |
+| Pękająca półka | miga na pomarańczowo, znika; na arenie wraca jako obrys, potem pełna |
+
+**Efekty ekranu** (`scenes/gameplay/ScreenFx`, działają w obu trybach grafiki):
+
+| Efekt | Gdzie | Wartości |
+| :-- | :-- | :-- |
+| Błysk słońca | rozbite pęknięcie | ciepła biel, szczyt 45 %, 0,35 s; trzecie pęknięcie 80 %, 0,8 s |
+| Zalew światła | wejście do Ogrodu | biel 80 % → 0 w 1,0 s |
+| Puls obroży | Legowisko, Brama | czerwony 12 %, sylwetka mureny, 0,3 s, tylko przy ruchu mureny między norami |
+| Przechył | arena po uderzeniu | ±5°, wraca w 1,5 s; tylko obraz, ciążenie i kierunek strzału przeliczane jak przy obrocie w Poziomie 2 |
+| Fala | ryk | w Basic sam pierścień, w Docelowej zniekształcenie wody |
+
+Najwyżej 1 błysk na 2 s, nigdy w czasie `telegraph` i `aim`. Przy ograniczonym ruchu: rozjaśnienie do 20 % bez skoku, bez przechyłu i zniekształceń.
 
 Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują się te same, dopóki nie powstanie oprawa.
 
@@ -260,13 +320,19 @@ Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują si
 - [x] `MorayBurrows`: jedna nora naraz, cel nie zmienia się po ostrzeżeniu, rani tylko w `strike`, minimum 0,6 s na Trudnym.
 - [x] `MorayHunter`: nie wchodzi w ściany ani w jasne strefy, po chybieniu ma `recover`, złapanie zależnie od trudności.
 - [x] `CrackedRoof`: rozbłysk do 110 px kieruje atak w pęknięcie, dalszy nie; trzecie otwiera wyjście; restart odtwarza wszystkie.
+- [ ] `GlowUp`: rośnie tylko przy postoju, podskok w miejscu nie zeruje, kryjówka zwalnia, słońce zatrzymuje, atak zachowuje minimum 0,6 s.
+- [ ] `MorayChase`: bot skaczący spokojnie (co 1,4 s) przechodzi, bot stojący 4 s na każdej półce dostaje trafienie; nigdy nie niszczy półek `essential`; restart z CP3.
+- [ ] `CrackedRoof` v2: bohater siedzący przy pęknięciu **nie** ściąga ataku w skałę, rozbłysk tak; pęknięcia tylko po kolei.
+- [ ] `ArenaPhases`: siedzenie na jednej półce przez 20 s kończy się trafieniem w każdej fazie; ② i ③ nie da się wygrać samymi strzałami z chwytu; każdą fazę da się wygrać.
+- [ ] `Roar`: strąca tylko przyczepionego, nie nakłada się na atak, nie zabiera serca.
+- [ ] `BubbleZone`: spoczynek na suficie, `predict` = symulacja na granicy, brak miejsc bez wyjścia.
 - [ ] `Pufferfish`: wyzwalacze, odnowienie rozbłyskiem, brak zakleszczenia przy rośnięciu.
 - [ ] `ClamCatapult`: wystrzał po czasie, wcześniejszy strzał gracza, brak ponownego przyssania.
 - [ ] `RideAnimal`: przeniesienie bohatera bez dryfu, czekanie i powrót żółwia, pętla manty.
 - [ ] `StreamZone`: prędkość dąży do nurtu, miękka krawędź, wyskok w bok możliwy przy każdej prędkości, `predict` zgadza się z symulacją.
 - [x] `ReefSystems.reset`: po restarcie stan początkowy.
 
-**Mapa:** `validateLevel` plus reguły poziomu: 12 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każda małża (symulacja `predict`) i koniec każdego prądu prowadzi do chwytu lub następnego prądu; przy każdym przejeździe cielska jest kryjówka; przy każdym pęknięciu jest chwyt poza snopami słońca, a z każdego takiego chwytu jest dokąd uciec; kraby nie lecą przez punkty kontrolne.
+**Mapa:** `validateLevel` plus reguły poziomu: 12 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każda małża (symulacja `predict`) i koniec każdego prądu prowadzi do chwytu lub następnego prądu; pościg ma zawsze drogę z samych półek `essential`; pierwsze pęknięcie ma chwyt w zasięgu wabienia, drugie i trzecie go nie mają, ale z chwytów wokół da się koło nich przelecieć (`predict`); chwyty przy pęknięciach leżą poza snopami słońca; kraby nie lecą przez punkty kontrolne.
 
 **Boty i testy w przeglądarce:** boty nie znają wabienia, jazdy ani prądów. Przy Poziomie 2 użytkownik wziął je na siebie; zakładam to samo i ich nie rozbudowuję. Zmiana w `PhysicsWorld` wymaga jednak uruchomienia `npm run test:slow` dla Poziomów 1 i 2, żeby sprawdzić, że nic się nie zepsuło.
 
@@ -283,14 +349,23 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 **B. Prototyp mureny** (poligon) — *punkt decyzji*
 - [x] `lightHunt`, `HideZone`, `MorayBurrows`, `MorayHunter`, `CrackedRoof`, widok.
 - [x] Test 1: ściana z 3 norami. Test 2: arena z wolną mureną i trzema pęknięciami. Arena to finał poziomu, więc sprawdzamy ją jako pierwszą.
-- [ ] **Pytanie do sprawdzenia w grze:** czy gracz sam zauważa, że murena uderza w miejsce strzału, i czy wabienie daje satysfakcję.
+- [x] **Pytanie do sprawdzenia w grze:** czy gracz sam zauważa, że murena uderza w miejsce strzału, i czy wabienie daje satysfakcję. *Odpowiedź (2026-12-22): fajne, ale arena za prosta; pościg do wydłużenia.*
+
+**B2. Murena wersja 2** (poligon) — *punkt decyzji*
+- [ ] `GlowUp` w norach i na arenie; poświata, pierścień, dymek.
+- [ ] Arena w trzech fazach: tylko rozbłysk wabi, pękające półki, seria ataków, `Roar`, `BubbleZone`, prosta rozdymka-odbijak (docelowe zachowanie w etapie E).
+- [ ] `MorayChase` na odcinku ok. 1900 px w miejsce ściany nor.
+- [ ] Mała Grota Bąbli jako osobne stanowisko, żeby faza ③ nie była pierwszym spotkaniem.
+- [ ] `ScreenFx`: błysk słońca, przechył. Jaśniejszy półmrok.
+- [ ] Testy w liście: „Pościg”, „Arena w trzech fazach”, „Grota Bąbli”.
+- [ ] **Pytanie do sprawdzenia w grze:** czy da się jeszcze wygrać, stojąc w miejscu, czy presja jest fajna, a nie męcząca, i czy odwrócone ciążenie jest zrozumiałe.
 
 **C. Prototyp prądów** (poligon) — *punkt decyzji*
 - [ ] `StreamZone`, widok, `test:slow`.
 - [ ] Test: 5 prądów w jednym ciągu (łagodny, krzyżujące się, szybki z bramą koralowców).
 - [ ] **Pytanie do sprawdzenia w grze:** czy przeskoki są płynne i czy wiadomo, kiedy przeskoczyć do następnego prądu.
 
-**D. Legowisko i Skałki** — mapa 1A–1D i 2A–2D, `MorayBody`, kraby, kruche półki, scenki, dymek, 2 sekrety, testy obu sekcji.
+**D. Legowisko i Skałki** — mapa 1A–1D i 2A–2E, dopracowany pościg, Grota Bąbli, kraby, kruche półki, scenki, dymek, 2 sekrety, testy obu sekcji.
 
 **E. Żywy Ogród**
 - [ ] `Pufferfish`, `ClamCatapult`, `RideAnimal` (żółw), każda najpierw w poligonie.
@@ -310,7 +385,10 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 | :-- | :-- | :-- | :-- |
 | Ostrzeżenia mureny | ×1,3 | ×1 | ×0,85 (min. 0,6 s) |
 | Przerwy mureny | ×1,3 | ×1 | ×0,8 |
-| Paszcza wolnej mureny | −1 serce | −1 serce | koniec podejścia |
+| Pełne rozżarzenie | 3,6 s | 2,6 s | 2,1 s |
+| Drugi atak w serii | dopiero w ③ | ② i ③ | ② i ③ |
+| Prędkość pościgu | ×0,8 | ×1 | ×1,15 |
+| Paszcza mureny w pościgu i na arenie | −1 serce | −1 serce | koniec podejścia |
 | Rozdymka nadęta | 4,0 s | 3,0 s | 2,4 s |
 | Przerwy w seriach krabów | ×1,3 | ×1 | ×0,85 |
 
@@ -327,10 +405,13 @@ Prędkości prądów, żółwia i manty są takie same na każdym poziomie, bo g
 | Gracz nie rozumie, że strzał wabi murenę | Pierwsza nora jest w układzie, w którym chybienie widać z bliska. Jeżeli nie wystarczy: ślad łączący oczy z rozbłyskiem |
 | Starcie jest niejasne albo za długie | Prototyp areny w etapie B. Jeżeli gracz nie wie, co robić: jaśniejsze pęknięcia; jeżeli trwa za długo: dwa pęknięcia zamiast trzech |
 | Druga walka powtarza pierwszą | W Legowisku tylko ucieczka, pęknięcia pojawiają się dopiero w finale |
-| Gracz przeczekuje wszystko w kryjówce | Krewetki poza kryjówkami; pojemność kryjówek pozwala czekać, ale nie iść do przodu |
+| Gracz przeczekuje wszystko w kryjówce lub na półce | `GlowUp`, w kryjówce 3× wolniejszy, ale nie zatrzymany |
+| Presja męczy zamiast bawić | Działa tylko na terenie mureny (ok. 1/4 poziomu), punkt kontrolny w połowie pościgu, Łatwy wyraźnie wolniejszy |
+| Faza ③ myli gracza | Grota Bąbli uczy wcześniej na spokojnie; jeżeli to nie wystarczy, faza ③ zostaje bez drugiego ataku |
+| Przechył kamery przeszkadza w celowaniu | Tylko w czasie oszołomienia mureny; do usunięcia bez wpływu na resztę |
 | Długi lot nudzi albo gubi kamerę | Każdy lot ma decyzję co 1–1,5 s; kamera patrzy przed siebie zgodnie z nurtem |
 | Zmiana fizyki psuje Poziomy 1–2 | Nowy rodzaj strefy zamiast zmiany istniejących, `test:slow` w etapie C |
-| Za dużo nowości naraz | Poziom ma 7 nowych mechanik. Jeżeli któraś nie zadziała w poligonie, wypada: najłatwiej usunąć mantę, potem korek z rozdymki |
+| Za dużo nowości naraz | Poziom ma ok. 10 nowych mechanik, dlatego najpierw poligon. Jeżeli któraś nie zadziała w poligonie, wypada: najłatwiej usunąć mantę, potem korek z rozdymki |
 
 **Do decyzji użytkownika, bez blokowania prac:** czy zostawić w Otchłani Poziomu 2 daleki błysk obroży jako zapowiedź mureny. Propozycja: **zostawić** i usunąć tylko scenkę przy maszcie. Ładnie zapowiada Poziom 3, ale odbiega od wcześniejszej decyzji o usunięciu wszystkiego.
 

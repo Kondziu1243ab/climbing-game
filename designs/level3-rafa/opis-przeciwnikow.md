@@ -24,10 +24,10 @@ Jedno stworzenie nigdy nie robi obu rzeczy. Dlatego rozdymka z pierwszego pomys�
 Jedna, ogromna, z obrożą ABYSS. Nie da się jej zranić ani ogłuszyć, w finale trzeba ją przechytrzyć.
 
 * **W norach:** w otworze zapalają się oczy (ostrzeżenie widać i słychać), głowa wystrzeliwuje w poprzek kanionu, zatrzymuje się na moment i wraca. Paszcza zabiera serce.
-* **Cielsko:** przepływa w poprzek trasy i zamyka ją na chwilę. Jest śliskie, spycha, ale **nie rani**.
-* **Swobodna (ucieczka i finał):** krąży, zatrzymuje się, pokazuje linię ataku i rzuca się na najjaśniejsze światło. Po chybieniu potrzebuje chwili, żeby zawrócić. To okno na ruch gracza.
-* **W finale:** po każdym rozbitym pęknięciu krąży ciaśniej i atakuje szybciej, ale ma coraz mniej ciemnej wody.
-* **Kontra:** strzał i ucieczka, kryjówki, zostawienie rozbłysku po złej stronie kanionu.
+* **W pościgu:** płynie śladem gracza i co chwilę wystrzeliwuje z najbliższej nory. Im dłużej gracz stoi, tym bliżej jest. Gdy ucieknie daleko, ona skraca drogę tunelem, więc zawsze ją czuć, ale zawsze jest wyjście.
+* **Swobodna (finał):** krąży, zatrzymuje się, pokazuje linię ataku i rzuca się na najjaśniejsze światło. Po chybieniu potrzebuje chwili, żeby zawrócić. To okno na ruch gracza.
+* **W finale:** po każdym rozbitym pęknięciu atakuje szybciej i dochodzi jej jedna nowa sztuczka: drugi atak pod rząd i ryk. Ma za to coraz mniej cienia.
+* **Kontra:** ciągły ruch, strzał i ucieczka, rozbłysk zostawiony po złej stronie, kryjówka na jeden oddech, bycie w locie podczas ryku.
 
 ### 2.2. Ogniste koralowce (Ogród, Prądy)
 Nieruchome, ostre, szkarłatne. Kształtują tory odbić i jazdy na żółwiu. Zawsze widać je z miejsca, w którym podejmuje się decyzję.

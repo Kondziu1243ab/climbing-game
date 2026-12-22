@@ -11,13 +11,15 @@ Gracz ma rozpoznać sekcję po jednym zrzucie ekranu.
 
 | | Światło | Tło | Skała i kształty |
 | :-- | :-- | :-- | :-- |
-| **Legowisko** | Ciemność, zielony blask mureny | `#050B16 → #0C2236` | Czarna, wyślizgana, kości |
-| **Skałki** | Półmrok, cienkie smugi światła | `#0A2233 → #0E3A52` | Ciasne szczeliny, piaskowiec, mchy |
+| **Legowisko** | Zielonkawy półmrok, skały widać; czerwony puls obroży | `#0A1E2A → #14404A` | Czarna, wyślizgana, kości |
+| **Skałki** | Półmrok, cienkie smugi światła, perłowa Grota Bąbli | `#0A2233 → #0E3A52` | Ciasne szczeliny, piaskowiec, mchy |
 | **Żywy Ogród** | Turkusowy dzień, promienie | `#0C3A56 → #1A7C98` | Kremowy wapień, okrągłe kształty, gęsto |
 | **Prądy** | Złote słońce, jasna woda | `#1F86AB → #6CCBE6` | Rzadkie iglice i łuki, dużo pustki |
-| **Brama Rafy** | Cień, w który wpadają kolejne snopy słońca | `#081A2B`, po starciu `#6CCBE6` | Ogromne popękane sklepienie z koralowca |
+| **Brama Rafy** | Cień, w który wpadają kolejne snopy słońca | `#0E3448`, jaśnieje po każdym pęknięciu, po starciu `#6CCBE6` | Ogromne popękane sklepienie z koralowca |
 
 Najmocniejsze kontrasty w grze to wyjście ze Skałek w pełny kolor Ogrodu oraz chwila, gdy sklepienie Bramy się wali i słońce zalewa jaskinię.
+
+**Ile ciemności:** czerń była bohaterką Etapu 2. Tutaj gracz zawsze widzi ściany i półki, a półmrok ma tylko sprawić, że rozbłyski i poświata Oktusia są wyraźne.
 
 ## 2. Hierarchia kontrastu
 
@@ -40,6 +42,7 @@ Kształt zawsze powtarza informację koloru (okrągłe pomaga, ostre rani).
 * **Wrak sondy:** rozbity reflektor, czerwona lampka nadajnika. Jedyny ślad człowieka w poziomie poza obrożą.
 * **Nory:** ciemny owal z wygładzonym brzegiem. Muszą się odróżniać od nisz-kryjówek, które mają jasny, porośnięty brzeg.
 * **Dym czarnych kominów:** gęsty, miękki kłąb o wyraźnej granicy, bo granica decyduje o bezpieczeństwie.
+* **Woda z bąblami:** jasna, perłowa, gęste bąble płynące w górę, wyraźna granica. Nie może się mylić z prądem (wstęga smug).
 * **Popękane sklepienie:** jaśniejsza pajęczyna pęknięć z sączącym się światłem. Musi być czytelna z drugiego końca areny.
 * **Snop słońca:** wyraźna krawędź, bo wyznacza bezpieczne miejsce.
 * **Obroża ABYSS:** czerwona lampka widoczna w ciemności przed samą mureną.
