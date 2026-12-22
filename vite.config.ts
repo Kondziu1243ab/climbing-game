@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   define: {
+    __SITE_URL__: JSON.stringify(SITE_URL),
     // Vercel tells its builds apart: 'production' (main) or 'preview' (other branches).
     __BRANCH_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === 'preview'),
   },

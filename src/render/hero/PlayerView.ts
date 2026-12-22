@@ -13,7 +13,7 @@ import { getSelectedOctopusSkin, type OctopusSkin } from '../../game/entities/sk
 import type { Player } from '../../game/entities/Player';
 
 /** Visual size of the octopus relative to the physics radius. */
-const VISUAL_SIZE = C.PLAYER_PHYSICS_R * 3.4;
+export const VISUAL_SIZE = C.PLAYER_PHYSICS_R * 3.4;
 /** Tint of a skin the player has not earned yet (start menu). */
 const SILHOUETTE_TINT = 0x0c1c2e;
 const MIN_SPEED_TO_FACE_VELOCITY = 160;
@@ -92,14 +92,7 @@ export class PlayerView extends Container {
     super();
     this.octopus = new HeroRig(textures);
     this.octopus.setSkin(getSelectedOctopusSkin());
-    const bounds = this.octopus.getLocalBounds();
-    const size = Math.max(bounds.width, bounds.height) || 1;
-    this.octopus.scale.set(VISUAL_SIZE / size);
-    // Centre the drawing on the physics body
-    this.octopus.position.set(
-      -(bounds.x + bounds.width / 2) * this.octopus.scale.x,
-      -(bounds.y + bounds.height / 2) * this.octopus.scale.y,
-    );
+    this.octopus.fitTo(VISUAL_SIZE);
     this.aimInner.addChild(this.octopus);
     this.aimAxis.addChild(this.aimInner);
     this.addChild(this.aimAxis);

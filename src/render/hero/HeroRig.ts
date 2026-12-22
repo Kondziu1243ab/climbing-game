@@ -78,6 +78,14 @@ export class HeroRig extends Container {
     this.rebuild();
   }
 
+  /** Scales the drawing to `size` px (its longer side) and centres it on (0, 0). */
+  public fitTo(size: number): void {
+    const b = this.getLocalBounds();
+    const scale = size / (Math.max(b.width, b.height) || 1);
+    this.scale.set(scale);
+    this.position.set(-(b.x + b.width / 2) * scale, -(b.y + b.height / 2) * scale);
+  }
+
   /** Swaps in a different octopus (colours and shape). Gaze and squash state are kept. */
   public setSkin(skin: OctopusSkin): void {
     this.skin = skin;

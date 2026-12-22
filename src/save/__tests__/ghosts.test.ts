@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadGhost, loadGhostSettings, saveGhost, saveGhostSettings } from '../ghosts';
+import { loadGhost, loadGhostShown, saveGhost, saveGhostShown } from '../ghosts';
 import { setNickname } from '../profile';
 import type { ProgressStore } from '../progress';
 
@@ -20,11 +20,11 @@ describe('own ghost', () => {
     expect(loadGhost('level3-rafa', 'hard', store)).toBeNull();
   });
 
-  it('races both runs until told otherwise, and survives a full storage', () => {
+  it('shows the ghost until told otherwise, and survives a full storage', () => {
     const store = memoryStore();
-    expect(loadGhostSettings(store)).toEqual({ own: true, leader: true });
-    saveGhostSettings({ own: false, leader: true }, store);
-    expect(loadGhostSettings(store)).toEqual({ own: false, leader: true });
+    expect(loadGhostShown(store)).toBe(true);
+    saveGhostShown(false, store);
+    expect(loadGhostShown(store)).toBe(false);
     const full: ProgressStore = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
     expect(() => saveGhost('level3-rafa', 'hard', { timeS: 1, skin: 'oktus', data: 'a' }, full)).not.toThrow();
   });

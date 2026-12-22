@@ -8,9 +8,12 @@ import type { Scene } from './engine/Scene';
 import { loadUiFonts } from './app/fontLoader';
 import { preloadDrawnAssets } from './art/drawnAssets';
 import { Preloader, nextFrame, type PreloadStep } from './app/Preloader';
+import { watchInstall } from './app/install';
 import { createFirstScene } from './app/routes';
 import { level1TexturesStep, openStartScreen } from './app/startScreen';
 import { applySavedSkin } from './save/skins';
+
+watchInstall();
 
 (async () => {
   const mount = document.getElementById('app');
