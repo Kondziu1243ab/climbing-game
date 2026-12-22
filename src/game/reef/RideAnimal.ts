@@ -6,14 +6,25 @@ export interface RideDef {
   kind: 'turtle' | 'manta';
   /** Track of the middle of its back (where the hero sits). */
   points: Vec2[];
+  /**
+   * The turtle's meeting places, bottom first: the ledge at height `ledge` (its top) and the point
+   * on the track (`at`) where the turtle waits for whoever stands there.
+   */
+  stops?: RideStop[];
+}
+
+export interface RideStop {
+  ledge: number;
+  at: Vec2;
 }
 
 export type RideState = 'waiting' | 'swimming' | 'fetching';
 
 /**
- * An animal that carries the hero on its back (plan 13 §3.5). The turtle sets off when they climb on
- * and swims on under a short hop, then stops; after a while it swims back along its track to where they are. The
- * manta goes to and fro and waits for nobody. It does not bump into rock.
+ * An animal that carries the hero on its back (plan 13 §3.5). The turtle sets off when they climb on.
+ * While they are off its back it comes to the meeting place of the ledge they stand on and waits
+ * there; it holds still while they are in the water. The manta goes to and fro and waits for nobody. It does not
+ * bump into rock.
  */
 export class RideAnimal {
   public readonly collider: Collider;
@@ -25,7 +36,10 @@ export class RideAnimal {
   /** Way along the track (px). */
   public along = 0;
   private forward: 1 | -1 = 1;
-  private alone = 0;
+  /** Seconds it lets the hero through (it has just thrown them off). */
+  private slipS = 0;
+  /** `def.stops` as distances along the track. */
+  private readonly stops: { ledge: number; along: number }[];
 
   constructor(
     id: string,
@@ -33,6 +47,7 @@ export class RideAnimal {
   ) {
     const size = def.kind === 'turtle' ? R.TURTLE : R.MANTA;
     this.track = new Polyline(def.points);
+    this.stops = (def.stops ?? []).map((s) => ({ ledge: s.ledge, along: this.track.nearest(s.at) }));
     this.shape = { kind: 'rect', x: 0, y: 0, w: size.w, h: size.h };
     this.collider = { id, shape: this.shape, surface: 'SAFE_STICKY', enabled: true };
     this.reset();
@@ -50,19 +65,29 @@ export class RideAnimal {
     return dx < -0.1 ? -1 : 1;
   }
 
-  public update(dt: number, ridden: boolean, hero: Vec2): void {
+  /** `standing`: the hero holds on to something that is not an animal. */
+  public update(dt: number, ridden: boolean, hero: Vec2, standing = false): void {
+    this.slipS = Math.max(0, this.slipS - dt);
+    this.collider.enabled = this.slipS === 0;
     const before = this.back;
     if (this.def.kind === 'manta') this.cruise(dt);
-    else this.carry(dt, ridden, hero);
+    else this.carry(dt, ridden, hero, standing);
     this.place();
     this.delta.x = this.shape.x + this.shape.w / 2 - before.x;
     this.delta.y = this.shape.y - before.y;
   }
 
+  /** The rider was hit: nothing to land on for `seconds`. */
+  public throwOff(seconds: number): void {
+    this.slipS = seconds;
+    this.collider.enabled = false;
+  }
+
   public reset(): void {
+    this.slipS = 0;
+    this.collider.enabled = true;
     this.along = 0;
     this.forward = 1;
-    this.alone = 0;
     this.state = this.def.kind === 'manta' ? 'swimming' : 'waiting';
     this.delta.x = 0;
     this.delta.y = 0;
@@ -76,27 +101,33 @@ export class RideAnimal {
     this.along = Math.min(this.track.length, Math.max(0, this.along));
   }
 
-  private carry(dt: number, ridden: boolean, hero: Vec2): void {
+  private carry(dt: number, ridden: boolean, hero: Vec2, standing: boolean): void {
     if (ridden) {
-      this.alone = 0;
       this.forward = 1;
       this.state = 'swimming';
       this.along = Math.min(this.track.length, this.along + R.TURTLE.speed * dt);
       return;
     }
-    this.alone += dt;
-    if (this.state === 'swimming' && this.alone < R.TURTLE_GLIDE_S) {
-      this.along = Math.min(this.track.length, this.along + R.TURTLE.speed * dt);
+    const goal = this.meeting(hero, standing);
+    const way = goal - this.along;
+    if (Math.abs(way) < 0.5) {
+      this.state = 'waiting';
       return;
     }
-    this.state = 'waiting';
-    if (this.alone < R.TURTLE_GLIDE_S + R.TURTLE_WAIT_S) return;
-    const goal = this.track.nearest({ x: hero.x, y: hero.y + 40 });
-    const step = R.TURTLE_FETCH_SPEED * dt;
-    if (Math.abs(goal - this.along) <= Math.max(step, 30)) return;
-    this.state = 'fetching';
-    this.forward = goal > this.along ? 1 : -1;
-    this.along += this.forward * step;
+    this.forward = way > 0 ? 1 : -1;
+    this.state = way > 0 ? 'swimming' : 'fetching';
+    const step = (way > 0 ? R.TURTLE.speed : R.TURTLE_FETCH_SPEED) * dt;
+    this.along += this.forward * Math.min(step, Math.abs(way));
+  }
+
+  /** Where the riderless turtle is bound. It stays put until it has carried somebody. */
+  private meeting(hero: Vec2, standing: boolean): number {
+    // In mid-water it holds still: no hopping over an urchin and down onto the shell again.
+    if (!standing) return this.along;
+    // The highest meeting place whose ledge is not above the hero.
+    let at = 0;
+    for (const s of this.stops) if (hero.y <= s.ledge + 8) at = s.along;
+    return at;
   }
 
   private place(): void {

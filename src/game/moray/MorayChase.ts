@@ -18,7 +18,8 @@ export type MorayChaseState = 'asleep' | 'waiting' | 'running' | 'over';
 
 /**
  * The chase of the Lair (plan 13 §3.1). No wall of death: the moray swims up a tunnel behind the
- * rock (`trail`), just below the hero, and strikes from the burrows it has reached. A quick hero
+ * rock (`trail`), just below the hero, and strikes from the burrows it has reached — or through the
+ * bare rock where none is near. A quick hero
  * leaves them behind; a slow one has them right underneath, and shorter pauses between the strikes.
  */
 export class MorayChase {
@@ -37,6 +38,10 @@ export class MorayChase {
       reachY: M.CHASE_REACH_Y,
       usable: (b) => b.y >= this.trail - M.CHASE_AT_BURROW,
       pauseS: () => this.pauseS(),
+      // No hole below the hero (the bottom of the canyon, a long stretch between two): the rock
+      // itself bursts where the moray swims, so there is no spot to stand on for ever.
+      breakout: (seen) =>
+        Math.abs(this.trail - seen.y) <= M.CHASE_REACH_Y ? { x: seen.x < (def.left + def.right) / 2 ? def.left : def.right, y: this.trail } : null,
     });
   }
 

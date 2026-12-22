@@ -22,6 +22,8 @@ export interface BurrowRules {
   usable?(burrow: BurrowDef): boolean;
   /** Length of the next pause (before the difficulty scale). */
   pauseS?(): number;
+  /** Where it breaks out of the rock when no burrow reaches a light at `y`; null = it cannot. */
+  breakout?(seen: Vec2): BurrowDef | null;
 }
 
 export type BurrowPhase = 'prowl' | 'telegraph' | 'strike' | 'hold' | 'retreat';
@@ -38,8 +40,10 @@ export class MorayBurrows {
   public phase: BurrowPhase = 'prowl';
   /** 0..1 through the phase. */
   public progress = 0;
-  /** The burrow in use (during a prowl: the last one). */
+  /** The burrow in use (during a prowl: the last one); -1 = it broke out of bare rock. */
   public active = 0;
+  /** Where the head comes from in this strike. */
+  public readonly from: Vec2 = { x: 0, y: 0 };
   /** Where the strike goes, locked when the warning starts. */
   public readonly target: Vec2 = { x: 0, y: 0 };
   public readonly head: Vec2 = { x: 0, y: 0 };
@@ -63,7 +67,8 @@ export class MorayBurrows {
     this.round = 0;
     this.active = 0;
     this.enter('prowl');
-    this.place(this.def.burrows[0]);
+    this.setFrom(this.def.burrows[0]);
+    this.place(this.from);
   }
 
   /** The hero glows fully: no more waiting. */
@@ -74,7 +79,7 @@ export class MorayBurrows {
   public update(dt: number, lights: HuntedLights): void {
     this.left -= dt;
     this.progress = Math.min(1, 1 - Math.max(0, this.left) / this.duration);
-    const from = this.def.burrows[this.active];
+    const from = this.from;
     switch (this.phase) {
       case 'prowl':
         if (this.left <= 0) this.pickTarget(lights);
@@ -106,7 +111,8 @@ export class MorayBurrows {
   private pickTarget(lights: HuntedLights): void {
     const { burrows } = this.def;
     const usable = (b: BurrowDef) => this.rules.usable?.(b) ?? true;
-    const seen = brightestLight(lights, (p) => burrows.some((b) => usable(b) && Math.abs(b.y - p.y) <= (this.rules.reachY ?? M.BURROW_REACH_Y)));
+    const reaches = (p: Vec2) => burrows.some((b) => usable(b) && Math.abs(b.y - p.y) <= (this.rules.reachY ?? M.BURROW_REACH_Y));
+    const seen = brightestLight(lights, (p) => reaches(p) || !!this.rules.breakout?.(p));
     if (!seen) {
       // Nothing to see: wait in the dark (the next light is noticed at once).
       this.left = 0;
@@ -114,11 +120,12 @@ export class MorayBurrows {
     }
     let best = -1;
     const dist = (i: number) => Math.hypot(burrows[i].x - seen.x, burrows[i].y - seen.y);
-    for (let i = 0; i < burrows.length; i++) if (usable(burrows[i]) && (best < 0 || dist(i) < dist(best))) best = i;
+    if (reaches(seen)) for (let i = 0; i < burrows.length; i++) if (usable(burrows[i]) && (best < 0 || dist(i) < dist(best))) best = i;
     this.active = best;
+    this.setFrom(best < 0 ? this.rules.breakout!(seen)! : burrows[best]);
     this.target.x = Math.min(this.def.right - M.HEAD_R, Math.max(this.def.left + M.HEAD_R, seen.x));
     this.target.y = seen.y;
-    this.place(burrows[best]);
+    this.place(this.from);
     this.enter('telegraph');
   }
 
@@ -143,6 +150,11 @@ export class MorayBurrows {
       case 'retreat':
         return M.RETREAT_S;
     }
+  }
+
+  private setFrom(p: BurrowDef): void {
+    this.from.x = p.x;
+    this.from.y = p.y;
   }
 
   private place(p: Vec2): void {

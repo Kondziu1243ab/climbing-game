@@ -187,6 +187,9 @@ export class GameplayRuntime {
   /** Lure-fish shoals of the Abyss (plan 10): small biting fish with glowing lures. */
   public readonly shoals: LureShoal[] = [];
   /** The last place the hero clung to (collider and offset from its reference point). */
+  /** The last place clung to, rock or animal (a point: gravity may turn before it is read). */
+  private lastSeat: Vec2 | null = null;
+  private knockedOff = false;
   private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; x: number; y: number } | null = null;
   /** Secrets found in this run (they stay found after restarts). */
   public readonly secretsFound = new Set<string>();
@@ -394,7 +397,14 @@ export class GameplayRuntime {
       if (hit) {
         let dir = knockbackDirection(hit.collider.knockback, hit.contact.normal, player.body.position);
         if (this.inNoDownwardZone(player.body.position.y)) dir = guardNoDownward(dir, L.KNOCKBACK_MIN_UP);
+        const ride = player.body.state === 'ATTACHED' ? this.reef?.rides.find((r) => r.collider === this.attachedCollider) : undefined;
         if (player.takeHit(dir)) {
+          if (ride) {
+            // Down, past the shell: there is no landing back on it.
+            ride.throwOff(R.KNOCK_OFF_S);
+            this.attachedCollider = null;
+            this.knockedOff = true;
+          }
           this.onHit(hit.collider);
           // The free moray on Hard: no second chance.
           const bite = this.reef?.jaws(hit.collider, player.body.position);
@@ -481,6 +491,8 @@ export class GameplayRuntime {
     this.physics.setGravityDir(0, 1);
     this.viewTurned = false;
     this.lastHold = null;
+    this.lastSeat = null;
+    this.knockedOff = false;
     this.quakes?.reset();
     this.collapse?.reset();
     this.mast?.reset();
@@ -858,7 +870,15 @@ export class GameplayRuntime {
     const bands = this.level.abyss;
     const body = this.player.body;
     if (!bands || bands.length === 0) return false;
+    const g = this.physics.gravity;
+    const glen = Math.hypot(g.x, g.y) || 1;
+    // Measured along gravity (sideways in the river, plan 10).
+    const along = (p: Vec2) => (p.x * g.x + p.y * g.y) / glen;
     if (body.state === 'ATTACHED' && this.attachedCollider) {
+      this.knockedOff = false;
+      this.lastSeat = { ...body.position };
+      // An animal's back is no place to be put back on (it swims away): the last rock counts.
+      if (this.reef?.rides.some((r) => r.collider === this.attachedCollider)) return false;
       const a = GameplayRuntime.anchorOf(this.attachedCollider);
       this.lastHold = {
         collider: this.attachedCollider,
@@ -875,11 +895,8 @@ export class GameplayRuntime {
     const side = this.sideways;
     const band = bands.find((b) => !!b.side === side && hold.y >= b.top && hold.y <= b.bottom);
     if (!band) return false;
-    // Measured along gravity (sideways in the river, plan 10).
-    const g = this.physics.gravity;
-    const glen = Math.hypot(g.x, g.y) || 1;
-    const along = (p: Vec2) => (p.x * g.x + p.y * g.y) / glen;
-    const fallen = band.deep !== undefined ? along(body.position) >= band.deep : along(body.position) - along(hold) >= band.fall;
+    // The fall counts from the last thing clung to, an animal included.
+    const fallen = band.deep !== undefined ? along(body.position) >= band.deep : along(body.position) - Math.min(along(this.lastSeat ?? hold), along(hold)) >= band.fall;
     if (!fallen) return false;
     const back = band.restartAt;
     const a = !back && hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
@@ -887,7 +904,8 @@ export class GameplayRuntime {
     const normal = back ? back.normal : hold.normal;
     const player = this.player;
     this.bitten = false;
-    if ((this.options.abyssFallCostsHp ?? true) && !player.godMode) {
+    // Thrown off an animal: the hit has already cost the heart.
+    if ((this.options.abyssFallCostsHp ?? true) && !player.godMode && !this.knockedOff) {
       player.hp -= 1;
       player.stats.hits++;
     }

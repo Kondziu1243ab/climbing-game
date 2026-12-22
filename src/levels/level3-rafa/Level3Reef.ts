@@ -74,7 +74,8 @@ export class Level3Reef extends StageScene {
 
   protected override onScriptAction(action: ScriptAction, instant: boolean): void {
     const text = action.type === 'tip' ? REEF_TIPS[action.id] : undefined;
-    if (action.type === 'tip' && text && !instant) this.showScriptTip(action, text);
+    // The glow is the hero's own: the tip points at them, wherever on the climb it happens.
+    if (action.type === 'tip' && text && !instant) this.showScriptTip(action.id === 'morayGlow' ? { ...action, target: { ...this.runtime.player.body.position } } : action, text);
     else if (action.type === 'probeCrash') this.scenery.crushProbe();
     else if (action.type === 'whiteOut') this.scenery.fx.whiteOut(action.duration);
     else if (action.type === 'hint' && !instant && this.firstTime('hint')) this.showShotHint();

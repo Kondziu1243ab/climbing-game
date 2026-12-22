@@ -186,12 +186,12 @@ Nowa klasa z torem łamanym (`points`, stała prędkość, wygładzone zakręty)
 | Start | gdy bohater wsiądzie | zawsze w ruchu |
 | Tor | w jedną stronę | pętla |
 | Prędkość | 95 px/s | 130 px/s |
-| Bez pasażera | staje; po 6 s wraca (160 px/s), także gdy bohater jest poza ekranem | płynie dalej |
+| Bez pasażera | w wodzie stoi; gdy bohater się przyczepi, płynie na miejsce spotkania przy jego półce (w dół 160 px/s) | płynie dalej |
 | Grzbiet | 76 × 18 px, `SAFE_STICKY` | 100 × 14 px, `SAFE_STICKY` |
 
 * Zwierzę nie zderza się ze ścianami, więc test mapy sprawdza prześwit wzdłuż toru.
 * Zakleszczenie: gdy ściana dotknie pasażera, zsuwa go, bez obrażeń.
-* W tunelu żółwia co ok. 400 px jest zwykła półka, żeby upadek nie oznaczał powrotu na początek.
+* W tunelu żółwia jest tylko jedna mała półka przy każdym jeżowcu (co 420 px). Jeżowiec jest szerszy niż skorupa, więc trzeba zeskoczyć; chybienie to upadek na ostatnią półkę i −1 serce.
 
 ### 3.6. Prądy (`StreamZone`)
 
@@ -397,8 +397,8 @@ Prędkości prądów, żółwia i manty są takie same na każdym poziomie, bo g
 **Różnice względem planu (po budowie):**
 - Poligon zawiera tylko arenę. Pozostałe mechaniki sprawdza się w poziomie, od punktu kontrolnego, przy którym się pojawiają.
 - Zamiast trzech stref bąbli w Grocie są dwie.
-- Żółw po zejściu bohatera płynie jeszcze 1,4 s, żeby dało się przeskoczyć jeżowca i wrócić na skorupę.
-- Wzdłuż trasy żółwia półki są gęściej (co ok. 240 px), bo każdy odcinek musi mieć drogę z samych pewnych półek.
+- Po teście gracza tunel żółwia jest przerobiony: bez bocznych półek i bez przeskakiwania jeżowców, tylko „półka, skorupa, półka”. To jedyny odcinek bez drogi z samych półek, więc boty go pomijają, a przejazd sprawdza `level3Play.test.ts`.
+- Murena w pościgu, gdy nie ma nory pod bohaterem, wybija się prosto ze ściany na swojej wysokości.
 - W Otchłani Poziomu 2 został daleki błysk obroży, scenka mureny przy maszcie jest usunięta.
 
 **Wpisy w liście testów:** `feature` (Basic): nory, wolna murena, prądy, rozdymki, małże, żółw. `stage`: pięć sekcji i cały poziom; do czasu oprawy z dopiskiem, że Docelowa wygląda jak Basic.

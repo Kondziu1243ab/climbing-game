@@ -262,7 +262,7 @@ describe('MorayChase', () => {
     c.onLaunch(-900);
     for (let t = 0; t < 12; t += DT) {
       c.update(DT, lights({ x: 200, y: -900 }));
-      if (c.brain.phase === 'telegraph') expect(def.burrows[c.brain.active].y).toBeGreaterThanOrEqual(c.trail - M.CHASE_AT_BURROW - 1);
+      if (c.brain.phase === 'telegraph') expect(c.brain.from.y).toBeGreaterThanOrEqual(c.trail - M.CHASE_AT_BURROW - 1);
     }
   });
 });

@@ -168,7 +168,7 @@ export class ReefSystems {
     if (rider && rider !== this.rider) this.emit('rideBoarded', rider.back);
     this.rider = rider;
     for (const r of this.rides) {
-      r.update(dt, r === rider, hero);
+      r.update(dt, r === rider, hero, held !== null && !rider);
       if (r === rider) carried = r.delta;
     }
     for (const c of this.clams) {
@@ -287,7 +287,7 @@ export class ReefSystems {
     if (b.phase === before) return;
     if (b.phase === 'telegraph') this.emit('burrowEyes', b.head);
     else if (b.phase === 'strike') this.emit('burrowStrike', b.head);
-    else if (b.phase === 'hold') this.biteLedges(b.def.burrows[b.active], b.target);
+    else if (b.phase === 'hold') this.biteLedges(b.from, b.target);
   }
 
   private updateHunter(h: MorayHunter, dt: number, lights: HuntedLights, holding: boolean): void {

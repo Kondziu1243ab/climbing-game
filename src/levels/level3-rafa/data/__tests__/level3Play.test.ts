@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime } from '../../../../game/GameplayRuntime';
-import type { RideAnimal } from '../../../../game/reef/RideAnimal';
 import { REEF } from '../../../../game/reef/reefConstants';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
 import { launchSpeed } from '../../../../physics/slingshot';
 import type { Vec2 } from '../../../../physics/types';
+import { CP8_Y, TURTLE_LEDGES, TURTLE_URCHIN_R, TURTLE_URCHINS } from '../level3Garden';
 import { ARENA_FLOOR, GREAT_STREAM } from '../level3Gate';
 import { CHASE, CP2_Y, CP3_Y, LAIR_EXIT } from '../level3Lair';
 import { LEVEL3 } from '../level3Script';
@@ -57,21 +57,27 @@ function hop(r: GameplayRuntime, to: Vec2): boolean {
   return true;
 }
 
-/** A shot from the turtle's back that clears the urchin and comes down on the shell further on. */
-function hopOver(r: GameplayRuntime, turtle: RideAnimal, urchin: Vec2): Vec2 | null {
+/** Releases the pull `shotOnto` found; false = there is no such shot. */
+function leap(r: GameplayRuntime, to: Vec2, urchin: Vec2): boolean {
+  const pull = shotOnto(r, to, urchin);
+  if (!pull) return false;
+  r.queueRelease(pull);
+  r.fixedUpdate(DT);
+  return true;
+}
+
+/** A shot that comes down on a top at `back` (a ledge or the waiting shell) without touching the urchin. */
+function shotOnto(r: GameplayRuntime, back: Vec2, urchin: Vec2): Vec2 | null {
   let best: { pull: Vec2; off: number } | null = null;
-  for (const power of [0.05, 0.15, 0.25, 0.35, 0.5]) {
-    for (let a = 6; a <= 54; a += 3) {
-      const d = { x: Math.cos((a / 60) * Math.PI), y: -Math.sin((a / 60) * Math.PI) };
+  for (const power of [0.2, 0.35, 0.5, 0.65, 0.8, 1]) {
+    for (let a = 2; a <= 58; a++) {
+      const d = { x: -Math.cos((a / 60) * Math.PI), y: -Math.sin((a / 60) * Math.PI) };
       const v = launchSpeed(power);
-      const dots = r.physics.predict(hero(r), { x: d.x * v, y: d.y * v }, R, 1.3, 78);
-      if (dots.some((p) => Math.hypot(p.x - urchin.x, p.y - urchin.y) < 15 + R + 5)) continue;
-      // The turtle swims on under a short hop.
-      const back = (i: number) => turtle.track.point(turtle.along + REEF.TURTLE.speed * ((i + 1) / 60));
-      const land = dots.findIndex((p, i) => i > 10 && p.y > back(i).y - R && dots[i - 1].y <= back(i - 1).y - R);
-      if (land < 0) continue;
-      const off = Math.abs(dots[land].x - back(land).x);
-      if (off < 34 && (!best || off < best.off)) {
+      const dots = r.physics.predict(hero(r), { x: d.x * v, y: d.y * v }, R, 1.8, 108);
+      const land = dots.findIndex((p, i) => i > 4 && p.y >= back.y - R - 3 && dots[i - 1].y < back.y - R - 3);
+      if (land < 0 || dots.slice(0, land).some((p) => Math.hypot(p.x - urchin.x, p.y - urchin.y) < TURTLE_URCHIN_R + R + 4)) continue;
+      const off = Math.abs(dots[land].x - back.x);
+      if (off < 26 && (!best || off < best.off)) {
         const drag = C.MIN_DRAG_PX + (200 - C.MIN_DRAG_PX) * power ** (1 / C.POWER_CURVE_EXPONENT);
         best = { pull: { x: d.x * drag, y: d.y * drag }, off };
       }
@@ -111,27 +117,42 @@ describe('checkpoints', () => {
 
 describe('the chase', () => {
   /** Climbs from a checkpoint ledge by ledge, resting `rest` s on each; hits taken. */
-  function climb(rest: number, checkpoint: number, bottom: number, top: number): number {
+  function climb(rest: number, checkpoint: number, bottom: number, top: number): { hits: number; reached: number } {
     const r = start(checkpoint);
     r.player.hp = 99;
     const way = ledges(bottom, top);
     run(r, 0.3);
-    let at = 0;
     for (let n = 0; n < 40 && hero(r).y > top + 60; n++) {
       // The next firm ledge up; the furthest one a shot reaches.
-      while (at < way.length && way[at].y >= hero(r).y) at++;
+      // Counted anew each time: a bite may have thrown them lower.
+      const at = Math.max(0, way.findIndex((l) => l.y < hero(r).y));
       const next = [way[at + 1], way[at]].find((l) => l && hop(r, l));
       if (!next) break;
       run(r, 3, () => held(r));
       run(r, rest);
+      // Bitten while dawdling: wait until they hang on to something again.
+      run(r, 4, () => held(r));
     }
-    expect(hero(r).y).toBeLessThan(top + 260);
-    return r.player.stats.hits;
+    return { hits: r.player.stats.hits, reached: hero(r).y };
   }
   it('spares a brisk climber and bites one who dawdles', () => {
-    expect(climb(0.35, 1, CP2_Y, CP3_Y)).toBeLessThanOrEqual(1);
-    expect(climb(3, 1, CP2_Y, CP3_Y)).toBeGreaterThan(1);
+    const brisk = climb(0.35, 1, CP2_Y, CP3_Y);
+    const slow = climb(3, 1, CP2_Y, CP3_Y);
+    expect(brisk.reached).toBeLessThan(CP3_Y + 260);
+    expect(brisk.hits).toBeLessThanOrEqual(1);
+    expect(slow.hits).toBeGreaterThan(1);
   });
+  it('leaves no hold to stand on for ever, save the bay', () => {
+    const holds = [...LEVEL3.solids.filter((s) => s.surface === 'SAFE_STICKY').map((s) => s.shape), ...LEVEL3.crumbles!.map((c) => c.shape)];
+    for (const s of holds) {
+      if (s.kind !== 'rect' || s.y > CP2_Y + 10 || s.y < -3900 || s.y === CP3_Y) continue;
+      const r = start(s.y > CP3_Y ? 1 : 2);
+      put(r, { x: s.x + s.w / 2, y: s.y - R - 1 });
+      r.reef!.onLaunch(hero(r));
+      expect(run(r, 15, () => r.player.hp < 3), `hold ${s.x},${s.y}`).toBeLessThan(15);
+    }
+  });
+
   it('the bay in the middle is a place to breathe', () => {
     const r = start(2);
     r.reef!.onLaunch(hero(r));
@@ -166,39 +187,86 @@ describe('helpers', () => {
     }
   });
 
-  it('the turtle carries its rider the whole way; whoever does not hop meets the urchins', () => {
-    const r = start(7, 1, { ...LEVEL3, solids: LEVEL3.solids.filter((s) => s.shape.kind !== 'circle') });
-    const turtle = r.reef!.rides.find((x) => x.def.kind === 'turtle')!;
-    put(r, { x: turtle.back.x, y: turtle.back.y - R - 2 });
-    run(r, 40, () => turtle.along >= turtle.track.length);
-    expect(r.attachedTo).toBe(turtle.collider);
-    expect(turtle.along).toBe(turtle.track.length);
-    const careless = start(7);
-    put(careless, { x: turtle.def.points[0].x, y: turtle.def.points[0].y - R - 2 });
-    run(careless, 12);
-    expect(careless.player.hp).toBeLessThan(3);
-  });
+  describe('the turtle', () => {
+    /** How far under an urchin a rider leaps off. */
+    const LEAP_AT = 150;
+    const [u1] = TURTLE_URCHINS;
+    const [l1] = TURTLE_LEDGES;
+    function ride(rank = 1) {
+      const r = start(7, rank);
+      const turtle = r.reef!.rides.find((x) => x.def.kind === 'turtle')!;
+      // Stand on the start ledge first: that is where a fall brings the hero back.
+      run(r, 0.2);
+      put(r, { x: turtle.back.x, y: turtle.back.y - R - 2 });
+      run(r, 1, () => r.attachedTo === turtle.collider);
+      return { r, turtle };
+    }
 
-  it('a hop over each urchin brings the rider back onto the shell', () => {
-    const r = start(7);
-    const turtle = r.reef!.rides.find((x) => x.def.kind === 'turtle')!;
-    const urchins = LEVEL3.solids.filter((s) => s.surface === 'HAZARD' && s.shape.kind === 'circle' && s.shape.y < -10800).map((s) => s.shape as { x: number; y: number });
-    put(r, { x: turtle.back.x, y: turtle.back.y - R - 2 });
-    let hops = 0;
-    run(r, 45, () => {
-      const next = urchins.find((u) => u.y < turtle.back.y && turtle.back.y - u.y < 60);
-      if (held(r) && next) {
-        const pull = hopOver(r, turtle, next);
-        if (pull) {
-          r.queueRelease(pull);
-          hops++;
-        }
-      }
-      return turtle.along >= turtle.track.length || r.player.hp < 1;
+    it('cannot be sat out: the first urchin throws the rider off, one heart for it, and they are back on the last ledge', () => {
+      const { r } = ride();
+      run(r, 12, () => r.player.hp < 3);
+      run(r, 10, () => held(r));
+      run(r, 1);
+      expect(r.player.hp).toBe(2);
+      expect(held(r)).toBe(true);
+      expect(hero(r).y).toBeCloseTo(CP8_Y - R, 0);
     });
-    expect(hops).toBeGreaterThan(3);
-    expect(r.player.hp, `hp after ${hops} hops`).toBeGreaterThan(0);
-    expect(turtle.along).toBeGreaterThan(turtle.track.length * 0.95);
+
+    it('cannot be passed by sitting on the edge of the shell', () => {
+      for (const off of [-52, -38, 38, 52]) {
+        const { r, turtle } = ride();
+        // On top near an edge, or clinging to a side of the shell.
+        Object.assign(r.player.body, { position: { x: turtle.back.x + off, y: turtle.back.y + (Math.abs(off) > 40 ? turtle.shape.h / 2 : -R) } });
+        run(r, 12, () => r.player.hp < 3);
+        expect(r.player.hp, `offset ${off}`).toBeLessThan(3);
+      }
+    });
+
+    it('has one small ledge at each urchin and nothing else to climb', () => {
+      const rocks = LEVEL3.solids.filter((s) => s.surface === 'SAFE_STICKY' && s.shape.kind === 'rect' && s.shape.y < CP8_Y && s.shape.y > -12900);
+      expect(rocks).toHaveLength(TURTLE_URCHINS.length);
+      // Too far apart to skip the turtle: more than the highest straight shot.
+      for (let i = 1; i < TURTLE_LEDGES.length; i++) expect(TURTLE_LEDGES[i - 1].y - TURTLE_LEDGES[i].y).toBeGreaterThan(380);
+    });
+
+    it('can be ridden to the end by leaping ledge, shell, ledge', () => {
+      const { r, turtle } = ride();
+      const top = (l: { x: number; y: number; w: number }) => ({ x: l.x + l.w / 2, y: l.y });
+      for (const [i, urchin] of TURTLE_URCHINS.entries()) {
+        const ledgeAt = top(TURTLE_LEDGES[i]);
+        // Ride up to just under the urchin, then leap aside.
+        expect(run(r, 20, () => held(r) && turtle.back.y <= urchin.y + LEAP_AT), `at urchin ${i}`).toBeLessThan(20);
+        expect(leap(r, ledgeAt, urchin), `leap to ledge ${i}`).toBe(true);
+        run(r, 3, () => held(r));
+        expect(hero(r).y, `on ledge ${i}`).toBeCloseTo(ledgeAt.y - R, 0);
+        // The turtle goes on to wait above.
+        expect(run(r, 10, () => turtle.state === 'waiting'), `turtle past urchin ${i}`).toBeLessThan(10);
+        expect(turtle.back.y).toBeLessThan(urchin.y - 80);
+        expect(leap(r, turtle.back, urchin), `leap back ${i}`).toBe(true);
+        run(r, 3, () => held(r));
+        expect(r.attachedTo, `on the shell after urchin ${i}`).toBe(turtle.collider);
+      }
+      expect(r.player.hp).toBe(3);
+      expect(run(r, 20, () => turtle.along >= turtle.track.length)).toBeLessThan(20);
+    });
+
+    it('comes back to the ledge of a hero who missed it', () => {
+      const { r, turtle } = ride();
+      run(r, 20, () => held(r) && turtle.back.y <= u1.y + LEAP_AT);
+      leap(r, { x: l1.x + l1.w / 2, y: l1.y }, u1);
+      run(r, 3, () => held(r));
+      run(r, 8, () => turtle.state === 'waiting');
+      const waits = { ...turtle.back };
+      // A shot into the void: down to the bottom and back onto the ledge.
+      r.queueRelease({ x: -70, y: -20 });
+      r.fixedUpdate(DT);
+      run(r, 10, () => r.player.hp < 3);
+      run(r, 1);
+      expect(r.player.hp).toBe(2);
+      expect(hero(r).y).toBeCloseTo(l1.y - R, 0);
+      run(r, 10, () => turtle.state === 'waiting');
+      expect(turtle.back.y).toBeCloseTo(waits.y, 0);
+    });
   });
 
   it('the cork lets the hero through when left alone, and blocks the gap while puffed up', () => {

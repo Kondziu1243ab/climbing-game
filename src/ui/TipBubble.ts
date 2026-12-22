@@ -6,6 +6,7 @@ import { HAZARD_PALETTE, UI_PALETTE } from '../art/palette';
 import { t } from '../i18n';
 import type { Vec2 } from '../physics/types';
 import { UI_FONT } from '../app/fonts';
+import { placeTip } from './tipPlace';
 
 const FONT_FAMILY = UI_FONT;
 const ACCENT = UI_PALETTE.accent;
@@ -130,19 +131,16 @@ export class TipBubble extends Container {
     const h = this.viewH;
     this.shade.clear().rect(0, 0, w, h).fill({ color: UI_PALETTE.panel, alpha: 0.55 });
 
-    const tx = Math.min(Math.max(this.target.x, 20), w - 20);
-    const ty = this.target.y;
-    this.ring.clear().circle(0, 0, RING_R).stroke({ width: 3, color: ACCENT });
-    this.ring.position.set(tx, ty);
-
     const bw = Math.min(w - 32, 300);
     this.body.style.wordWrapWidth = bw - 32;
     const illuH = this.illustration ? ILLU_H + 10 : 0;
     const bh = this.body.height + this.cont.height + 44 + illuH;
-    const bx = Math.min(Math.max(tx - bw / 2, 16), w - bw - 16);
-    // Above the object when there is room, otherwise below it.
-    const above = ty - RING_R - 24 - bh > 60;
-    const by = above ? ty - RING_R - 24 - bh : ty + RING_R + 24;
+    const place = placeTip({ w, h }, this.target, { w: bw, h: bh }, RING_R + 24);
+    const { x: bx, y: by, above } = place;
+    const { x: tx, y: ty } = place.point;
+    this.ring.clear();
+    if (place.onScreen) this.ring.circle(0, 0, RING_R).stroke({ width: 3, color: ACCENT });
+    this.ring.position.set(tx, ty);
     const tailX = Math.min(Math.max(tx, bx + 26), bx + bw - 26);
     const tailBaseY = above ? by + bh : by;
     const tailTipY = above ? ty - RING_R - 4 : ty + RING_R + 4;

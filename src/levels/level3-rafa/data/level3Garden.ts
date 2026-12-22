@@ -15,22 +15,39 @@ export const CP8_Y = -10760;
 const L = 45;
 const R = 405;
 
-/** Up along a wall, across the tunnel, up along the other: the urchins wait in the middle of each crossing. */
+/**
+ * The turtle's tunnel: no rock to climb, only one small ledge beside each urchin. The turtle swims up
+ * through the urchin; its rider has to leap to the ledge and back onto the shell further on.
+ */
+const RIDE_LEFT = 140;
+const RIDE_RIGHT = 310;
+/** Wider than the shell: a rider sitting on its very edge is hit too. */
+export const TURTLE_URCHIN_R = 42;
+/** The urchins (where the rider's head would be) with the side the turtle passes them on. */
+export const TURTLE_URCHINS = [
+  { x: RIDE_LEFT, y: -11150 },
+  { x: RIDE_RIGHT, y: -11570 },
+  { x: RIDE_LEFT, y: -11990 },
+  { x: RIDE_RIGHT, y: -12410 },
+];
+/** Across from each urchin, a little above it. */
+export const TURTLE_LEDGES = TURTLE_URCHINS.map((u) => ({ x: u.x === RIDE_LEFT ? 290 : 100, w: 60, y: u.y - 30 }));
+/** Where the turtle waits for whoever stands on a ledge: past the urchin, above the ledge. */
+export const TURTLE_STOPS = [
+  { ledge: CP8_Y, at: { x: 100, y: -10790 } },
+  ...TURTLE_URCHINS.map((u) => ({ ledge: u.y - 30, at: { x: u.x, y: u.y - 120 } })),
+];
+
 export const TURTLE_TRACK = [
   { x: 100, y: -10790 },
-  { x: 150, y: -10860 },
-  { x: 150, y: -10960 },
-  { x: 300, y: -11020 },
-  { x: 300, y: -11330 },
-  { x: 150, y: -11390 },
-  { x: 150, y: -11700 },
-  { x: 300, y: -11760 },
-  { x: 300, y: -12070 },
-  { x: 150, y: -12130 },
-  { x: 150, y: -12440 },
-  { x: 300, y: -12500 },
-  { x: 300, y: -12660 },
-  { x: 200, y: -12740 },
+  { x: RIDE_LEFT, y: -10860 },
+  { x: RIDE_LEFT, y: -11290 },
+  { x: RIDE_RIGHT, y: -11360 },
+  { x: RIDE_RIGHT, y: -11710 },
+  { x: RIDE_LEFT, y: -11780 },
+  { x: RIDE_LEFT, y: -12130 },
+  { x: RIDE_RIGHT, y: -12200 },
+  { x: RIDE_RIGHT, y: -12740 },
   { x: 200, y: -12890 },
 ];
 
@@ -71,15 +88,10 @@ export const GARDEN: Piece = {
     urchin(R - 14, -10160),
     urchin(L + 14, -10390),
 
-    // 3D: the turtle's tunnel: urchins in the middle of each crossing, a hold on every bend
+    // 3D: the turtle's tunnel
     ledge(R - 130, CP8_Y, 130),
-    urchin(225, -10990),
-    urchin(225, -11360),
-    urchin(225, -11730),
-    urchin(225, -12100),
-    urchin(225, -12470),
-    ...[-10970, -11210, -11450, -11690, -11930, -12170, -12410, -12640].map((y, i) => (i % 2 === 0 ? ledge(L, y, 55) : ledge(R - 55, y, 55))),
-    ledge(245, -12835, 60),
+    ...TURTLE_URCHINS.map((u) => urchin(u.x, u.y, TURTLE_URCHIN_R)),
+    ...TURTLE_LEDGES.map((l) => ledge(l.x, l.y, l.w)),
   ],
   puffers: [
     PUFFER_1,
@@ -96,12 +108,13 @@ export const GARDEN: Piece = {
     { x: 160, y: -10070, dir: { x: 0.33, y: -1 } },
     { x: 160, y: -10450, dir: { x: 0.25, y: -1 } },
   ],
-  rides: [{ kind: 'turtle', points: TURTLE_TRACK }],
+  rides: [{ kind: 'turtle', points: TURTLE_TRACK, stops: TURTLE_STOPS }],
   enemies: [
     { path: { kind: 'line', from: { x: 120, y: -7860 }, to: { x: 320, y: -7860 }, speed: 45 }, radius: 20 },
     { path: { kind: 'line', from: { x: 150, y: -9800 }, to: { x: 300, y: -9800 }, speed: 45 }, radius: 20 },
     { path: { kind: 'line', from: { x: 240, y: -9290 }, to: { x: 370, y: -9290 }, speed: 45 }, radius: 20 },
   ],
-  abyss: [{ top: -12990, bottom: CP8_Y - 40, fall: 430 }],
-  shrimps: shrimps([110, -7100], [225, -7500], [225, -8120], [230, -8660], [225, -8960], [235, -9250], [330, -9760], [330, -10560], [225, -11440], [225, -12180]),
+  // A miss here drops the hero: back to the last ledge, a heart poorer.
+  abyss: [{ top: -12990, bottom: CP8_Y, fall: 300 }],
+  shrimps: shrimps([110, -7100], [225, -7500], [225, -8120], [230, -8660], [225, -8960], [235, -9250], [330, -9760], [330, -10560], [225, -11260], [225, -12100]),
 };

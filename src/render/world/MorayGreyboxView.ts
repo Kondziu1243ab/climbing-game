@@ -116,7 +116,7 @@ export class MorayGreyboxView {
   private drawChase(g: Graphics, c: MorayChase, band: WorldBand): void {
     this.drawBurrows(g, c.brain, band, c.running);
     if (!c.running || c.brain.phase === 'strike' || c.brain.phase === 'hold' || !inBand(band, c.trail - 40, c.trail + 260)) return;
-    const next = c.brain.active >= 0 ? c.def.burrows[c.brain.active].x : c.def.left;
+    const next = c.brain.from.x;
     const x = next < (c.def.left + c.def.right) / 2 ? c.def.left - 12 : c.def.right + 12;
     for (let i = 12; i >= 0; i--) g.circle(x + Math.sin(this.time * 6 - i * 0.6) * 9, c.trail + i * 17, 17 - i).fill({ color: SKIN_DARK, alpha: 0.75 - i * 0.04 });
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 9);
@@ -126,10 +126,12 @@ export class MorayGreyboxView {
 
   private drawBurrows(g: Graphics, b: MorayBurrows, band: WorldBand, active = true): void {
     const middle = (b.def.left + b.def.right) / 2;
-    b.def.burrows.forEach((hole, i) => {
+    // A break-out has no hole of its own: one shows up where the rock is about to burst.
+    const holes = active && b.active < 0 && b.phase !== 'prowl' ? [...b.def.burrows, b.from] : b.def.burrows;
+    holes.forEach((hole, i) => {
       if (!inBand(band, hole.y - 60, hole.y + 60)) return;
       g.circle(hole.x, hole.y, 30).fill({ color: HOLE }).stroke({ width: 3, color: HOLE_EDGE });
-      if (!active || b.phase !== 'telegraph' || i !== b.active) return;
+      if (!active || b.phase !== 'telegraph' || i !== (b.active < 0 ? b.def.burrows.length : b.active)) return;
       const blink = 0.6 + 0.4 * Math.sin(this.time * 22);
       const side = hole.x < middle ? 1 : -1;
       g.circle(hole.x + side * 6, hole.y - 8, 6).circle(hole.x + side * 6, hole.y + 8, 6).fill({ color: EYE, alpha: blink });
@@ -138,7 +140,7 @@ export class MorayGreyboxView {
       g.circle(b.target.x, b.target.y, M.HEAD_R).stroke({ width: 2, color: LINE, alpha: 0.3 + 0.7 * b.progress });
     });
     if (b.phase === 'prowl' || b.phase === 'telegraph') return;
-    const from = b.def.burrows[b.active];
+    const from = b.from;
     g.moveTo(from.x, from.y).lineTo(b.head.x, b.head.y).stroke({ width: M.HEAD_R * 1.7, color: SKIN, cap: 'round' });
     // Aim along the strike even when the head is back in its hole.
     this.drawHead(g, b.head, Math.atan2(b.target.y - from.y, b.target.x - from.x), { hurts: b.collider.enabled, alert: true, open: b.phase === 'strike' });

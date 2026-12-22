@@ -26,10 +26,9 @@ export const REEF = {
   // --- Turtle and manta ---
   TURTLE: { w: 76, h: 18, speed: 95 },
   MANTA: { w: 100, h: 14, speed: 130 },
-  /** After a hop off its back it swims on this long, so the hero can jump an urchin and come down on it. */
-  TURTLE_GLIDE_S: 1.4,
-  /** A turtle without its rider waits this long, then swims back for them. */
-  TURTLE_WAIT_S: 3,
+  /** A rider hit on an animal's back falls through it for this long: they are thrown off. */
+  KNOCK_OFF_S: 1.6,
+  /** Speed of a turtle coming back to a ledge below. */
   TURTLE_FETCH_SPEED: 160,
 
   // --- Bubble water: gravity upward (twice the water's gravity, the other way) ---

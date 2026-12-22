@@ -113,8 +113,12 @@ describe('ClamCatapult', () => {
 
 describe('RideAnimal', () => {
   const points = [{ x: 120, y: -100 }, { x: 330, y: -200 }, { x: 120, y: -500 }, { x: 330, y: -700 }];
-  it('the turtle carries its rider without drift, glides under a hop, waits when they fall and comes back for them', () => {
-    const r = play({ rides: [{ kind: 'turtle', points }] }, { x: 120, y: -116 });
+  it('the turtle carries its rider without drift and waits at the meeting place of the ledge they stand on', () => {
+    const stops = [
+      { ledge: 0, at: points[0] },
+      { ledge: -300, at: points[2] },
+    ];
+    const r = play({ rides: [{ kind: 'turtle', points, stops }], solids: [sticky(-40, 0, 530, 80), sticky(0, -300, 40, 20)] }, { x: 120, y: -116 });
     const turtle = r.reef!.rides[0];
     steps(r, 0.1);
     const off = r.player.body.position.x - turtle.back.x;
@@ -122,19 +126,17 @@ describe('RideAnimal', () => {
     expect(r.player.body.state).toBe('ATTACHED');
     expect(r.player.body.position.x - turtle.back.x).toBeCloseTo(off, 3);
     expect(turtle.back.y - r.player.body.position.y).toBeCloseTo(C.PLAYER_PHYSICS_R, 3);
-    const gone = turtle.along;
-    expect(gone).toBeGreaterThan(500);
-    const b = r.player.body;
-    b.position = { x: 40, y: -30 };
-    b.state = 'SWIMMING';
-    // It glides on for a moment (time for a hop), then waits.
-    steps(r, R.TURTLE_GLIDE_S + 0.1);
-    const waits = turtle.along;
-    expect(waits).toBeGreaterThan(gone + 80);
-    steps(r, 2);
-    expect(turtle.along).toBe(waits);
-    steps(r, 9);
-    expect(turtle.along).toBeLessThan(60);
+    expect(turtle.along).toBeGreaterThan(500);
+    const stopAt = (along: number) => expect(turtle.along).toBeCloseTo(along, 0);
+    // On the higher ledge: it comes to that ledge's place and stays.
+    Object.assign(r.player.body, { position: { x: 20, y: -300 - C.PLAYER_PHYSICS_R }, velocity: { x: 0, y: 0 }, state: 'SWIMMING', canAttach: true });
+    steps(r, 8);
+    const second = turtle.track.nearest(points[2]);
+    stopAt(second);
+    // Down on the floor: back to the first place.
+    Object.assign(r.player.body, { position: { x: 40, y: -C.PLAYER_PHYSICS_R }, velocity: { x: 0, y: 0 }, state: 'SWIMMING', canAttach: true });
+    steps(r, 8);
+    stopAt(0);
   });
   it('the manta goes to and fro on its own', () => {
     const r = play({ rides: [{ kind: 'manta', points: points.slice(0, 2) }] });
