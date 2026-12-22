@@ -8,6 +8,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-skin-rewards',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Nowe skórki jako nagrody i większy Oktuś w menu',
+    startSection: 0,
+    startLabel: 'Menu główne gry (wyjdź z tego testu przyciskiem powrotu)',
+    steps: [
+      'W menu zmień gracza na nową nazwę. Obejrzyj strzałkami skórki: poza Oktusiem mają być dwie ciemne sylwetki z kłódką i napisem, który etap trzeba ukończyć.',
+      'Zostaw na ekranie zablokowaną sylwetkę i naciśnij START, potem wybierz pierwszy etap: w grze ma być Oktuś w normalnej wielkości.',
+      'Przejdź cały pierwszy etap. Po statystykach naciśnij „Dalej”: ma się pokazać nagroda „Uciekinier #08”. Wybierz „Załóż teraz” i sprawdź, czy w drugim etapie masz nową skórkę.',
+      'Przejdź drugi etap: po „Dalej” ma być „Kapitan Głębin”. Tym razem wybierz „Później” — zostaje poprzednia skórka, a kapitana da się wybrać w menu.',
+      'Odśwież stronę: wybrana skórka ma zostać. Przejdź etap drugi raz: nagroda nie pokazuje się ponownie.',
+    ],
+    check: [
+      'Czy postać i strzałki w menu są wystarczająco duże i nic się nie nakłada?',
+      'Czy po samym wyglądzie łatwo odróżnić obie nowe skórki (gogle i plakietka, czapka i opaska)?',
+      'Czy ekran nagrody cieszy i jest czytelny?',
+    ],
+    report: 'Co poprawić w wyglądzie skórek, w menu albo na ekranie nagrody?',
+  },
+  {
     id: 'level1-level-select',
     kind: 'feature',
     added: '2026-12-22',

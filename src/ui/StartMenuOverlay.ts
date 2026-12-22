@@ -5,7 +5,10 @@ import { prefersReducedMotion } from '../anim/motion';
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
-import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } from '../game/entities/skins';
+import { getOctopusSkinName, getSelectedOctopusSkin, PLAYABLE_SKINS, type OctopusSkin } from '../game/entities/skins';
+import { fetchRankedLevels } from '../online/leaderboard';
+import { loadProgress } from '../save/progress';
+import { applySavedSkin, isSkinUnlocked, markFinishedElsewhere, wearSkin } from '../save/skins';
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, getLevelName, t, toggleLanguage } from '../i18n';
 import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
@@ -24,8 +27,8 @@ export interface StartMenuActions {
   /** Another level picked on the level select. */
   playLevel(id: LevelId): void;
   playground(): void;
-  /** The selected skin changed (the hero in the tank takes it). */
-  skinChanged(): void;
+  /** The skin on show changed (the hero in the tank takes it); a locked one is a dark shape. */
+  skinChanged(skin: OctopusSkin, locked: boolean): void;
 }
 
 interface DifficultyPill {
@@ -47,10 +50,14 @@ const LANG_BUTTON_WIDTH = 70;
 /** Logo, then the player's name under it. */
 const NICK_Y = LOGO_SIZE.h + 26;
 const HEADER_H = NICK_Y + 16;
-const SKIN_ARROW_RADIUS = 21;
+const SKIN_ARROW_RADIUS = 28;
+/** The hero in the tank is drawn this much bigger than in the game. */
+export const MENU_HERO_ZOOM = 1.5;
 const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
 /** The hero's name plate hangs this far below the floor line. */
 const PLATE_DROP = 24;
+/** Half of the drawn hero's width in the game (world px), for placing the arrows beside it. */
+const HERO_HALF_W = 32;
 
 function languageLabel(lang: string): string {
   return lang === 'en' ? '🇬🇧 EN' : '🇵🇱 PL';
@@ -79,6 +86,11 @@ export class StartMenuOverlay extends Container {
   private readonly logo = new GameLogo();
   private readonly plate = new Container();
   private readonly skinName: Text;
+  private readonly lockHint: Text;
+  private readonly lock = new Graphics();
+  private readonly lockBadge = new Container();
+  /** The skin on show; the arrows browse it, only an unlocked one is put on. */
+  private browsed: OctopusSkin;
   private readonly difficultyDescription: Text;
   private readonly pills: DifficultyPill[] = [];
   private readonly cta = new Container();
@@ -135,6 +147,9 @@ export class StartMenuOverlay extends Container {
     this.topRow.addChild(this.langButton, this.rankingsButton, this.playgroundButton, this.muteButton);
 
     // Skin choice around the hero in the tank
+    applySavedSkin();
+    this.browsed = getSelectedOctopusSkin();
+    this.logo.refreshSkin();
     this.skinName = new Text({
       text: getOctopusSkinName(getSelectedOctopusSkin()),
       style: { fontFamily: UI_FONT, fontSize: 14, fontWeight: '800', fill: P.badgeText, letterSpacing: 2.5 },
@@ -145,10 +160,27 @@ export class StartMenuOverlay extends Container {
       new Graphics().roundRect(-74, -14, 148, 28, 14).fill({ color: P.badge, alpha: 0.94 }).stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 }),
       this.skinName,
     );
+    // Under a locked skin: what opens it. Over it: a padlock.
+    this.lockHint = new Text({ text: '', style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: UI_PALETTE.gold, letterSpacing: 0.5 } });
+    this.lockHint.anchor.set(0.5);
+    this.plate.addChild(this.lockHint);
+    this.lock
+      .arc(0, -6, 9, Math.PI, 0)
+      .lineTo(9, 0)
+      .moveTo(-9, -6)
+      .lineTo(-9, 0)
+      .stroke({ width: 4.5, color: P.pillTextOff })
+      .roundRect(-14, -2, 28, 21, 5)
+      .fill({ color: P.pillTextOff })
+      .circle(0, 6, 3.4)
+      .rect(-1.6, 7, 3.2, 7)
+      .fill({ color: P.shade });
+    this.lockBadge.addChild(this.lock);
+    this.lockBadge.visible = false;
     const left = this.createArrow(-1);
     const right = this.createArrow(1);
     this.arrows.push(left, right);
-    this.skinSelector.addChild(left, right, this.plate);
+    this.skinSelector.addChild(left, right, this.plate, this.lockBadge);
 
     // Bottom panel: difficulty and the call to action
     const panel = new Graphics()
@@ -268,9 +300,11 @@ export class StartMenuOverlay extends Container {
       frame = { x: cx, floorY, scale: Math.min(3, (stage * 0.8) / tank.w, (floorY - headerBottom - 8) / (tank.h + 14)) };
     }
     this.heroScale = frame.scale;
-    // Skin arrows stand inside the tank, by its walls.
-    const reach = Math.max(SKIN_ARROW_RADIUS * 2 + 6, (tank.w / 2 - 14) * frame.scale - SKIN_ARROW_RADIUS - 4);
+    // Skin arrows stand by the tank's walls, clear of the hero and never off the screen.
+    const beside = HERO_HALF_W * MENU_HERO_ZOOM * frame.scale + SKIN_ARROW_RADIUS;
+    const reach = Math.min(Math.max(beside, (tank.w / 2) * frame.scale - SKIN_ARROW_RADIUS), frame.x - SKIN_ARROW_RADIUS - 4);
     this.arrows.forEach((arrow, i) => arrow.position.set(i ? reach : -reach, -14 * frame.scale));
+    this.lockBadge.position.set(0, -14 * frame.scale);
 
     const right = wide ? width - MARGIN : cx + stage / 2 - MARGIN;
     const leftEdge = wide ? cx - stage / 2 + 8 : cx - stage / 2 + MARGIN;
@@ -288,6 +322,43 @@ export class StartMenuOverlay extends Container {
     this.skinSelector.position.set(x, y);
     // The hero's centre floats about a body's half above the floor.
     this.plate.y = 17 * this.heroScale + PLATE_DROP;
+  }
+
+  /** Shows the browsed skin: its name, or "???", the padlock and what opens it. */
+  private showSkin(): void {
+    const locked = !isSkinUnlocked(this.browsed, loadProgress());
+    this.skinName.text = locked ? '???' : getOctopusSkinName(this.browsed);
+    this.skinName.y = locked ? -7 : 0;
+    this.lockHint.visible = this.lockBadge.visible = locked;
+    this.lockHint.y = 8;
+    if (locked) this.lockHint.text = t(this.browsed.unlockedBy === 'level1-laboratorium' ? 'skin_locked_level1' : 'skin_locked_level2');
+    this.logo.refreshSkin();
+    this.actions.skinChanged(this.browsed, locked);
+  }
+
+  /** Back to the worn skin (another player, or leaving while a locked one is on show). */
+  private showWornSkin(): void {
+    this.browsed = getSelectedOctopusSkin();
+    this.showSkin();
+  }
+
+  /** The current player's skins: the saved choice, then what the ranking adds (another phone). */
+  private refreshPlayerSkins(): void {
+    applySavedSkin();
+    this.showWornSkin();
+    const nick = getNickname();
+    const progress = loadProgress();
+    const locked = PLAYABLE_SKINS.flatMap((skin) => (skin.unlockedBy && !isSkinUnlocked(skin, progress) ? [skin.unlockedBy] : []));
+    if (!nick || locked.length === 0) return;
+    fetchRankedLevels(nick, locked).then(
+      (ranked) => {
+        if (ranked.size === 0 || this.destroyed || this.leaving || getNickname() !== nick) return;
+        markFinishedElsewhere(ranked);
+        applySavedSkin();
+        this.showWornSkin();
+      },
+      () => {},
+    );
   }
 
   /** Fades the menu in (on entering the scene). */
@@ -310,6 +381,7 @@ export class StartMenuOverlay extends Container {
     });
     // First launch on this device: ask who is playing before anything else.
     if (!getNickname()) void this.promptFirstName();
+    else this.refreshPlayerSkins();
   }
 
   /** "Start": the level select over the menu; closing it stays in the menu. */
@@ -335,6 +407,7 @@ export class StartMenuOverlay extends Container {
   /** Leaves the menu into its own level (also a test hook). */
   public start(): void {
     if (this.leaving) return;
+    this.showWornSkin();
     this.leaving = true;
     this.engine.audio.playSfx('ui_click');
     this.intro?.progress(1).kill();
@@ -395,7 +468,7 @@ export class StartMenuOverlay extends Container {
   private createArrow(direction: -1 | 1): Container {
     const arrow = new Container();
     const chevron = new Container();
-    chevron.scale.x = direction;
+    chevron.scale.set(direction * 1.6, 1.6);
     const glyphShadow = new Graphics().poly(CHEVRON_POINTS).fill({ color: P.shade, alpha: 0.4 });
     glyphShadow.position.set(1.5, 1.5);
     chevron.addChild(
@@ -411,10 +484,10 @@ export class StartMenuOverlay extends Container {
     this.makeButton(arrow, () => {
       gsap.fromTo(arrow.scale, { x: 0.9, y: 0.9 }, { x: 1, y: 1, duration: 0.25, ease: 'back.out(2)' });
       this.engine.audio.playSfx('ui_click');
-      cycleSelectedOctopusSkin(direction);
-      this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
-      this.logo.refreshSkin();
-      this.actions.skinChanged();
+      const count = PLAYABLE_SKINS.length;
+      this.browsed = PLAYABLE_SKINS[(PLAYABLE_SKINS.indexOf(this.browsed) + direction + count) % count];
+      if (isSkinUnlocked(this.browsed, loadProgress())) wearSkin(this.browsed.id);
+      this.showSkin();
     });
     return arrow;
   }
@@ -428,6 +501,7 @@ export class StartMenuOverlay extends Container {
     if (nick && !this.destroyed) {
       setNickname(nick);
       this.nickButton.setLabel(this.nickLabel());
+      this.refreshPlayerSkins();
     }
   }
 
@@ -441,6 +515,7 @@ export class StartMenuOverlay extends Container {
       if (nick && !this.destroyed) {
         setNickname(nick);
         this.nickButton.setLabel(this.nickLabel());
+        this.refreshPlayerSkins();
       }
     } finally {
       this.changingUser = false;
@@ -474,7 +549,7 @@ export class StartMenuOverlay extends Container {
     this.ctaLabel.text = t('startButton');
     this.playgroundButton.setLabel(t('testHero'));
     this.rankingsButton.setLabel(t('rankings_button'));
-    this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
+    this.showSkin();
     for (const pill of this.pills) pill.label.text = getDifficultyLabel(pill.id);
     this.difficultyDescription.text = getDifficultyDescription(this.engine.getDifficulty());
   }

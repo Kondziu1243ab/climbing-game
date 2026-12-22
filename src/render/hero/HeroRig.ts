@@ -30,6 +30,11 @@ export class HeroRig extends Container {
   private pupils: Graphics[] = [];
   private pupilBase: Point[] = [];
   private fins: Graphics[] = [];
+  /** Seaweed strands of the captain's cape, swaying behind the head. */
+  private weeds: Graphics[] = [];
+  /** Blinking diode on the torn collar tag. */
+  private diode: Graphics | null = null;
+  private squintEye: number | undefined;
   private lureOrb: Container | null = null;
   /** One container per eye (sclera, pupil, lid), centred on the eye so it scales in place. */
   private eyeGroups: Container[] = [];
@@ -92,10 +97,13 @@ export class HeroRig extends Container {
     this.lids = [];
     this.fins = [];
     this.lureOrb = null;
+    this.weeds = [];
+    this.diode = null;
 
     const { palette, shape } = this.skin;
     this.lookRange = 2.4 * (shape.eyeRadius / 6.8);
     this.eyeCenterY = shape.eyeY;
+    this.squintEye = shape.squintEye;
 
     this.glowLayer = this.buildGlow(palette, shape);
     this.bioSpots = this.buildSpots(palette, shape);
@@ -329,6 +337,24 @@ export class HeroRig extends Container {
       }
     }
 
+    if (shape.accessory === 'captain') {
+      // A tattered cape of seaweed, hanging from behind the head.
+      for (const [i, x] of [-23, -15, 15, 23].entries()) {
+        const length = i === 0 || i === 3 ? 34 : 40;
+        const lean = Math.sign(x) * 8;
+        const weed = new Graphics()
+          .moveTo(0, 0)
+          .bezierCurveTo(lean, length * 0.3, -lean * 0.4, length * 0.6, lean, length)
+          .stroke({ width: 6, color: i % 2 ? 0x2f6b45 : 0x3f7f4f, cap: 'round' })
+          .circle(lean * 0.6, length * 0.35, 3)
+          .circle(lean * 0.2, length * 0.7, 2.4)
+          .fill({ color: 0x5a9e62 });
+        weed.position.set(x, shape.mantleY + 6);
+        this.weeds.push(weed);
+        layer.addChild(weed);
+      }
+    }
+
     return layer;
   }
 
@@ -352,7 +378,88 @@ export class HeroRig extends Container {
       layer.addChild(crown);
     }
 
+    if (shape.accessory === 'goggles') this.buildGoggles(layer, palette, shape);
+    if (shape.accessory === 'captain') this.buildCaptain(layer, palette, shape);
+
     return layer;
+  }
+
+  /** Lab goggles pushed up on the forehead (one lens cracked) and the torn collar with tag "08". */
+  private buildGoggles(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const y = shape.mantleY - shape.mantleRy * 0.56;
+    const goggles = new Graphics()
+      .moveTo(-22, y + 4)
+      .quadraticCurveTo(0, y - 5, 22, y + 4)
+      .stroke({ width: 4, color: 0x334155, cap: 'round' })
+      .moveTo(-3, y)
+      .lineTo(3, y)
+      .stroke({ width: 3, color: 0x94a3b8 });
+    for (const x of [-10, 10]) {
+      goggles
+        .circle(x, y, 8)
+        .fill({ color: 0x7dd3fc, alpha: 0.9 })
+        .stroke({ width: 2.6, color: 0xcbd5e1 })
+        .circle(x - 2.6, y - 2.6, 2)
+        .fill({ color: 0xffffff, alpha: 0.85 });
+    }
+    goggles.moveTo(13, y - 6).lineTo(9.5, y - 0.5).lineTo(12.5, y + 1).lineTo(8, y + 6).stroke({ width: 1.1, color: 0x0f172a });
+
+    const neck = shape.mantleY + shape.mantleRy - 9;
+    const collar = new Graphics()
+      .moveTo(-20, neck - 3)
+      .quadraticCurveTo(0, neck + 7, 17, neck - 1)
+      .stroke({ width: 4.5, color: 0x475569, cap: 'round' })
+      .roundRect(-12, neck + 1, 17, 11, 2)
+      .fill({ color: 0xf1f5f9 })
+      .stroke({ width: 1, color: palette.mantleShadow })
+      // "08" in strokes, so it needs no font.
+      .roundRect(-9, neck + 3.5, 4, 6, 2)
+      .stroke({ width: 1.2, color: 0x0f172a })
+      .circle(-0.5, neck + 5, 1.6)
+      .circle(-0.5, neck + 8, 1.8)
+      .stroke({ width: 1.2, color: 0x0f172a });
+    collar.rotation = 0.02;
+    this.diode = new Graphics().circle(0, 0, 3.6).fill({ color: palette.accent, alpha: 0.3 }).circle(0, 0, 1.8).fill({ color: palette.accent });
+    this.diode.position.set(10, neck + 2);
+    layer.addChild(collar, this.diode, goggles);
+  }
+
+  /** The captain's eye patch, gold earring and old three-cornered hat. */
+  private buildCaptain(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const patchX = shape.eyeSpacing;
+    const patch = new Graphics()
+      .moveTo(-20, shape.eyeY - 14)
+      .lineTo(patchX, shape.eyeY)
+      .lineTo(24, shape.eyeY + 2)
+      .stroke({ width: 1.8, color: 0x0b1020 })
+      .ellipse(patchX, shape.eyeY + 0.5, shape.eyeRadius + 1.4, shape.eyeRadius + 0.6)
+      .fill({ color: 0x0b1020 });
+    const earring = new Graphics()
+      .circle(-shape.mantleRx + 1, shape.mantleY + 9, 4)
+      .stroke({ width: 1.8, color: palette.accent });
+
+    const brim = shape.mantleY - shape.mantleRy + 9;
+    const hat = new Graphics()
+      // Crown of the hat, then the upturned brim with its two side corners.
+      .moveTo(-17, brim - 4)
+      .bezierCurveTo(-16, brim - 24, 16, brim - 24, 17, brim - 4)
+      .closePath()
+      .fill({ color: 0x3b2a20 })
+      .moveTo(-33, brim - 11)
+      .quadraticCurveTo(-18, brim - 3, 0, brim - 12)
+      .quadraticCurveTo(18, brim - 3, 33, brim - 11)
+      .quadraticCurveTo(20, brim + 7, 0, brim + 3)
+      .quadraticCurveTo(-20, brim + 7, -33, brim - 11)
+      .closePath()
+      .fill({ color: 0x241a14 })
+      .stroke({ width: 1.6, color: palette.accent, join: 'round' })
+      // A barnacle-crusted badge.
+      .circle(0, brim - 3, 3.4)
+      .fill({ color: palette.accent })
+      .circle(0, brim - 3, 1.4)
+      .fill({ color: 0x241a14 });
+    hat.rotation = -0.05;
+    layer.addChild(patch, earring, hat);
   }
 
   /** `Mesh.destroy` leaves the geometry (and its GPU buffers) alive: free the ropes' own. */
@@ -457,7 +564,7 @@ export class HeroRig extends Container {
       if (this.blinkT >= 1) this.blinkT = -1;
     }
     const closure = Math.min(1, Math.max(this.lidClosure, blink));
-    for (const lid of this.lids) lid.scale.y = closure;
+    for (const [i, lid] of this.lids.entries()) lid.scale.y = i === this.squintEye ? Math.max(closure, 0.34) : closure;
     for (const group of this.eyeGroups) group.scale.set(this.eyeScale);
 
     // Ear fins flap, the lure orb pulses
@@ -465,6 +572,8 @@ export class HeroRig extends Container {
       const flap = Math.sin(this.elapsed * 4.2) * 0.32 - 0.1;
       this.fins[i].rotation = i === 0 ? -flap : flap;
     }
+    for (const [i, weed] of this.weeds.entries()) weed.rotation = Math.sin(this.elapsed * 1.7 + i * 1.3) * 0.09;
+    if (this.diode) this.diode.alpha = this.elapsed % 1.4 < 0.9 ? 1 : 0.15;
     if (this.lureOrb) {
       const orbPulse = 1 + Math.sin(this.elapsed * 3.4) * 0.16;
       this.lureOrb.scale.set(orbPulse);

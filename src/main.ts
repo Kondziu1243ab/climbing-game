@@ -10,6 +10,7 @@ import { preloadDrawnAssets } from './art/drawnAssets';
 import { Preloader, nextFrame, type PreloadStep } from './app/Preloader';
 import { resolveRoute } from './app/routes';
 import { level1TexturesStep, openStartScreen } from './app/startScreen';
+import { applySavedSkin } from './save/skins';
 
 (async () => {
   const mount = document.getElementById('app');
@@ -36,6 +37,7 @@ import { level1TexturesStep, openStartScreen } from './app/startScreen';
     });
   }
 
+  applySavedSkin();
   const toMenu = () => openStartScreen(engine);
   const toPlayground = () => openPlayground(engine, toMenu);
 

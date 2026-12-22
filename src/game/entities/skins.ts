@@ -1,4 +1,5 @@
 import { getLanguage } from '../../i18n';
+import type { LevelId } from '../../levels/types';
 
 /**
  * Colour palette used to paint Oktuś (Obiekt #08). Every value is a hex colour.
@@ -27,7 +28,7 @@ export interface OctopusPalette {
   accent: number;
 }
 
-export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins';
+export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain';
 export type OctopusEyeLid = 'none' | 'sleepy';
 
 /**
@@ -55,6 +56,8 @@ export interface OctopusShape {
   eyeRadius: number;
   pupilRadius: number;
   eyeLid: OctopusEyeLid;
+  /** Index of an eye kept half closed (a cheeky squint). */
+  squintEye?: number;
 
   accessory: OctopusAccessory;
 }
@@ -64,6 +67,10 @@ export interface OctopusSkin {
   name: { pl: string; en: string };
   palette: OctopusPalette;
   shape: OctopusShape;
+  /** The reward for finishing this level; without it the skin is open from the start. */
+  unlockedBy?: LevelId;
+  /** Kept in the code but not offered to the player. */
+  disabled?: boolean;
 }
 
 /** Default skin, identical to the original look of Oktuś. */
@@ -108,6 +115,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Deep-sea lantern fish: tall head, four long thin tentacles, sleepy eyes, glowing lure.
   {
     id: 'lantern',
+    disabled: true,
     name: { pl: 'LATARNIK', en: 'LANTERN' },
     palette: {
       glowOuter: 0x8b5cf6,
@@ -143,6 +151,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Royal octopus: wide head, six short sturdy tentacles, big eyes, golden crown.
   {
     id: 'king',
+    disabled: true,
     name: { pl: 'KRÓL', en: 'KING' },
     palette: {
       glowOuter: 0xfacc15,
@@ -178,6 +187,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Cyclops dumbo: round head, one huge eye, flapping ear fins, three chubby tentacles.
   {
     id: 'cyclops',
+    disabled: true,
     name: { pl: 'CYKLOP', en: 'CYCLOPS' },
     palette: {
       glowOuter: 0x34d399,
@@ -210,19 +220,94 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       accessory: 'fins',
     },
   },
+  // Level 1 reward: Oktuś after the breakout, with the scientists' goggles and a torn collar tag.
+  {
+    id: 'runaway',
+    unlockedBy: 'level1-laboratorium',
+    name: { pl: 'UCIEKINIER #08', en: 'RUNAWAY #08' },
+    palette: {
+      glowOuter: 0x22d3ee,
+      glowInner: 0x99f6e4,
+      tentacleA: 0x5eead4,
+      tentacleB: 0x2fc4b8,
+      tentacleTip: 0xbef264,
+      mantleShadow: 0x115e59,
+      mantle: 0x7ee8da,
+      mantleHighlight: 0xd5fbf3,
+      spot: 0xa3e635,
+      spotBright: 0xd9f99d,
+      accent: 0xa3e635,
+    },
+    shape: {
+      mantleRx: 25,
+      mantleRy: 27,
+      mantleY: -7,
+      tentacleCount: 5,
+      tentacleSpread: 20,
+      tentacleLength: 30,
+      tentacleWidth: 9,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.5,
+      eyeY: -3,
+      eyeRadius: 6.8,
+      pupilRadius: 3.4,
+      eyeLid: 'none',
+      squintEye: 1,
+      accessory: 'goggles',
+    },
+  },
+  // Level 2 reward: the captain of the deep, with the hat from the wreck.
+  {
+    id: 'captain',
+    unlockedBy: 'level2-row-oceaniczny',
+    name: { pl: 'KAPITAN GŁĘBIN', en: 'DEEP CAPTAIN' },
+    palette: {
+      glowOuter: 0x2dd4bf,
+      glowInner: 0x5eead4,
+      tentacleA: 0x55638f,
+      tentacleB: 0x434f78,
+      tentacleTip: 0x5eead4,
+      mantleShadow: 0x1e2442,
+      mantle: 0x66759f,
+      mantleHighlight: 0xaab8d8,
+      spot: 0x5eead4,
+      spotBright: 0xccfbf1,
+      accent: 0xfacc15,
+    },
+    shape: {
+      mantleRx: 26,
+      mantleRy: 26,
+      mantleY: -6,
+      tentacleCount: 6,
+      tentacleSpread: 22,
+      tentacleLength: 30,
+      tentacleWidth: 8,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 10,
+      eyeY: -3,
+      eyeRadius: 6.6,
+      pupilRadius: 3.2,
+      eyeLid: 'none',
+      accessory: 'captain',
+    },
+  },
 ];
 
-/** Skin currently selected by the player. Shared by the start screen and the playground. */
-let selectedSkinIndex = DEFAULT_OCTOPUS_SKIN_INDEX;
+/** The skins offered to the player, in the order of the start menu. */
+export const PLAYABLE_SKINS: readonly OctopusSkin[] = OCTOPUS_SKINS.filter((skin) => !skin.disabled);
+
+/** Skin the player wears. Saved per player by `save/skins`. */
+let selectedSkin: OctopusSkin = OCTOPUS_SKINS[DEFAULT_OCTOPUS_SKIN_INDEX];
 
 export function getSelectedOctopusSkin(): OctopusSkin {
-  return OCTOPUS_SKINS[selectedSkinIndex];
+  return selectedSkin;
 }
 
-/** Moves the selection by `step` skins, wrapping around at both ends. */
-export function cycleSelectedOctopusSkin(step: number): void {
-  const count = OCTOPUS_SKINS.length;
-  selectedSkinIndex = (((selectedSkinIndex + step) % count) + count) % count;
+/** Puts on a skin; an unknown or disabled id falls back to the default one. */
+export function setSelectedOctopusSkin(id: string | undefined): void {
+  selectedSkin = PLAYABLE_SKINS.find((skin) => skin.id === id) ?? OCTOPUS_SKINS[DEFAULT_OCTOPUS_SKIN_INDEX];
 }
 
 /** Localised display name of a skin, following the current UI language. */

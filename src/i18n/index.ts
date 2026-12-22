@@ -167,6 +167,11 @@ const TRANSLATIONS = {
     complete_hits: 'Trafienia',
     complete_next: 'DALEJ',
     complete_replay: 'POWTÓRZ',
+    reward_title: 'NOWA SKÓRKA!',
+    reward_equip: 'ZAŁÓŻ TERAZ',
+    reward_later: 'PÓŹNIEJ',
+    skin_locked_level1: 'Ukończ Etap 1',
+    skin_locked_level2: 'Ukończ Etap 2',
 
     // Player name and ranking
     nick_label: 'GRACZ',
@@ -386,6 +391,11 @@ const TRANSLATIONS = {
     complete_hits: 'Hits',
     complete_next: 'NEXT',
     complete_replay: 'REPLAY',
+    reward_title: 'NEW SKIN!',
+    reward_equip: 'WEAR IT NOW',
+    reward_later: 'LATER',
+    skin_locked_level1: 'Finish Stage 1',
+    skin_locked_level2: 'Finish Stage 2',
 
     // Player name and ranking
     nick_label: 'PLAYER',

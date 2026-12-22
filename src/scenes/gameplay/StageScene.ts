@@ -12,6 +12,9 @@ import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
+import { unlockedSkins, wearSkin } from '../../save/skins';
+import type { OctopusSkin } from '../../game/entities/skins';
+import { SkinRewardOverlay } from '../../ui/SkinRewardOverlay';
 import { FailOverlay } from '../../ui/FailOverlay';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
 import { ShotHintView } from '../../ui/ShotHintView';
@@ -45,6 +48,9 @@ export interface StageConfig {
  */
 export abstract class StageScene extends GameplayScene {
   protected readonly overlay: LevelCompleteOverlay;
+  /** The new skin of a first finish, shown after the summary. */
+  private readonly rewardOverlay: SkinRewardOverlay;
+  private pendingReward: OctopusSkin | null = null;
   /** Failure screen (O5); the runtime waits for "Try again". */
   private readonly failOverlay: FailOverlay;
   private readonly failBlur = new BlurFilter({ strength: 6, quality: 2 });
@@ -73,20 +79,30 @@ export abstract class StageScene extends GameplayScene {
       },
       () => this.handleBack(),
     );
+    this.rewardOverlay = new SkinRewardOverlay(engine.textures);
     this.overlay = new LevelCompleteOverlay(
-      () => {
-        engine.audio.playSfx('ui_click');
-        (launch.onNext ?? launch.onBack)();
-      },
-      () => {
-        engine.audio.playSfx('ui_click');
-        engine.setScene(stage.replay({ onBack: launch.onBack, onNext: launch.onNext, viewMode: this.views.mode }));
-      },
+      () => this.leaveSummary(() => (launch.onNext ?? launch.onBack)()),
+      () => this.leaveSummary(() => engine.setScene(stage.replay({ onBack: launch.onBack, onNext: launch.onNext, viewMode: this.views.mode }))),
     );
   }
 
+  /** "Next" / "Replay" on the summary: a skin just earned is shown first. */
+  private leaveSummary(go: () => void): void {
+    this.engine.audio.playSfx('ui_click');
+    const skin = this.pendingReward;
+    if (!skin) return go();
+    this.pendingReward = null;
+    this.overlay.hide();
+    this.engine.audio.playSfx('checkpoint');
+    this.rewardOverlay.show(skin, (wear) => {
+      this.engine.audio.playSfx('ui_click');
+      if (wear) wearSkin(skin.id);
+      go();
+    });
+  }
+
   public override onEnter(ctx: SceneContext): void {
-    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay);
+    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay, this.rewardOverlay);
     super.onEnter(ctx);
     const { startSection = 0, startCheckpoint = 0 } = this.launch;
     if (startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(startCheckpoint, this.level.checkpoints.length - 1));
@@ -99,6 +115,7 @@ export abstract class StageScene extends GameplayScene {
     this.shotHintView.destroy();
     this.failOverlay.destroy();
     this.overlay.destroy();
+    this.rewardOverlay.destroy();
     super.destroy();
   }
 
@@ -207,7 +224,9 @@ export abstract class StageScene extends GameplayScene {
     const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
     const total = this.level.secrets?.length ?? 0;
+    const had = new Set(unlockedSkins().map((skin) => skin.id));
     const result = recordCompletion(metadata.id, r.runTime, { next, fullRun, secrets });
+    this.pendingReward = unlockedSkins(result.progress).find((skin) => !had.has(skin.id)) ?? null;
     this.overlay.show(
       {
         title: t(`${textPrefix}_complete` as TranslationKey),
@@ -233,9 +252,11 @@ export abstract class StageScene extends GameplayScene {
   protected override layoutExtra(width: number, height: number, _hudBottom: number): void {
     this.failOverlay.layout(width, height);
     this.overlay.layout(width, height);
+    this.rewardOverlay.layout(width, height);
   }
 
-  protected override updateExtra(_dt: number): void {
+  protected override updateExtra(dt: number): void {
+    this.rewardOverlay.update(dt);
     if (!this.shotHintView.visible) return;
     const p = this.world.toGlobal(this.runtime.player.body.position);
     this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);

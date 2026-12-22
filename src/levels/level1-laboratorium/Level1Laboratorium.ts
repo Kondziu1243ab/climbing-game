@@ -28,8 +28,7 @@ import { FinaleView } from './view/FinaleView';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
 import { LEVEL1_PARALLAX } from './data/level1Parallax';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
-import { StartMenuOverlay } from '../../ui/StartMenuOverlay';
-import { getSelectedOctopusSkin } from '../../game/entities/skins';
+import { MENU_HERO_ZOOM, StartMenuOverlay } from '../../ui/StartMenuOverlay';
 
 /** The camera glide from the menu close-up into the level (s). */
 const MENU_GLIDE_S = 1.1;
@@ -100,7 +99,10 @@ export class Level1Laboratorium extends StageScene {
         start: () => this.leaveStartMenu(),
         playground: startMenu.playground,
         playLevel: startMenu.playLevel,
-        skinChanged: () => this.playerView.setSkin(getSelectedOctopusSkin()),
+        skinChanged: (skin, locked) => {
+          this.playerView.setSkin(skin);
+          this.playerView.silhouette = locked;
+        },
       });
     }
     // The lamps' light lands on the level's rect solids (pools on shelves, washes on walls).
@@ -163,6 +165,7 @@ export class Level1Laboratorium extends StageScene {
       // The prologue waits under the menu, the camera frames the tank close up.
       this.runtime.holdIntro(true);
       this.menuCam.on = 1;
+      this.playerView.menuZoom.v = MENU_HERO_ZOOM;
       this.setChromeAlpha(0);
       this.ui.addChild(this.startMenu);
       this.layoutStartMenu(ctx.width, ctx.height);
@@ -179,6 +182,7 @@ export class Level1Laboratorium extends StageScene {
   private leaveStartMenu(): void {
     const glide = prefersReducedMotion() ? MENU_GLIDE_S * 0.5 : MENU_GLIDE_S;
     this.worldClock.to(this.menuCam, { on: 0, duration: glide, ease: 'power2.inOut' });
+    this.worldClock.to(this.playerView.menuZoom, { v: 1, duration: glide, ease: 'power2.inOut' });
     const chrome = { alpha: 0 };
     gsap.to(chrome, { alpha: 1, duration: 0.5, delay: glide * 0.6, onUpdate: () => this.setChromeAlpha(chrome.alpha) });
     this.worldClock.add(gsap.delayedCall(MENU_INTRO_DELAY_S, () => this.runtime.holdIntro(false)));

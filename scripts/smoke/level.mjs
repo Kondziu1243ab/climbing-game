@@ -207,6 +207,10 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
 
   // Replay from the summary
   await tap(`${SCENE}.overlay.replayButton`);
+  await page.waitForTimeout(3000);
+  check(await page.evaluate(`${SCENE}.rewardOverlay.visible`), 'first finish: the new skin is shown before leaving');
+  await snap('32-reward');
+  await tap(`${SCENE}.rewardOverlay.equipButton`);
   await page.waitForTimeout(300);
   s = await state();
   check(s.locked && !s.lidOpen && s.station === 'NOMINAL' && !s.finished, '"Replay" restarts the level with the prologue');

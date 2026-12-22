@@ -13,6 +13,8 @@ import type { Player } from '../../game/entities/Player';
 
 /** Visual size of the octopus relative to the physics radius. */
 const VISUAL_SIZE = C.PLAYER_PHYSICS_R * 3.4;
+/** Tint of a skin the player has not earned yet (start menu). */
+const SILHOUETTE_TINT = 0x0c1c2e;
 const MIN_SPEED_TO_FACE_VELOCITY = 160;
 /** After a downward shot the hero dives head first this long, then turns upright to sink. */
 const DIVE_HOLD_S = 0.45;
@@ -98,9 +100,11 @@ export class PlayerView extends Container {
     this.addChild(this.aimAxis);
   }
 
-  /**
-   * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
-   */
+  /** Start menu only: the hero drawn bigger (1 = as in the game). */
+  public readonly menuZoom = { v: 1 };
+  /** Start menu only: a locked skin shown as a dark shape. */
+  public silhouette = false;
+
   /** Changes the octopus skin (start menu, O8). */
   public setSkin(skin: OctopusSkin): void {
     this.octopus.setSkin(skin);
@@ -112,11 +116,17 @@ export class PlayerView extends Container {
    */
   public gravityAngle = 0;
 
+  /**
+   * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
+   */
   public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false): void {
     this.elapsed += dt;
     this.sinceLaunch += dt;
     const body = player.body;
-    this.position.set(body.position.x, body.position.y + this.failState.sink);
+    // Scaled up, the hero is lifted so it does not sink into the floor under it.
+    const zoom = this.menuZoom.v;
+    this.scale.set(zoom);
+    this.position.set(body.position.x, body.position.y + this.failState.sink - ((zoom - 1) * VISUAL_SIZE) / 2);
     this.jet = approach(this.jet, inJet ? 1 : 0, 10, dt);
 
     const attached = body.state === 'ATTACHED';
@@ -169,7 +179,7 @@ export class PlayerView extends Container {
     this.alpha = (player.invulnerabilityTimer > 0 && Math.floor(this.elapsed * 16) % 2 === 0 ? 0.35 : 1) * this.failState.fade;
     const f = this.flash.amount;
     const mix = (target: number) => Math.round(255 + (target - 255) * f);
-    this.octopus.tint = (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
+    this.octopus.tint = this.silhouette ? SILHOUETTE_TINT : (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
 
     if (lookTarget) {
       this.octopus.lookAt(lookTarget.x, lookTarget.y);

@@ -21,6 +21,8 @@ export interface LevelRecord {
 export interface Progress {
   levels: Partial<Record<LevelId, LevelRecord>>;
   unlocked: LevelId[];
+  /** Id of the skin the player wears. */
+  skin?: string;
 }
 
 export interface ProgressStore {
@@ -55,6 +57,7 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     const parsed = JSON.parse(raw) as Partial<Progress>;
     const progress = emptyProgress();
     if (parsed.levels && typeof parsed.levels === 'object') progress.levels = parsed.levels;
+    if (typeof parsed.skin === 'string') progress.skin = parsed.skin;
     // A time from an older course is not a record any more.
     for (const [id, record] of Object.entries(progress.levels)) {
       if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) record.bestTimeS = null;
@@ -68,7 +71,7 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
   }
 }
 
-function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
+export function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
   if (!store) return;
   try {
     store.setItem(progressStorageKey(store), JSON.stringify(progress));
