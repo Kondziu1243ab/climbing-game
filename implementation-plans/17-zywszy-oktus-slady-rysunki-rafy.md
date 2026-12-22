@@ -23,6 +23,6 @@ Każdy strój zostawia w wodzie coś innego, gęściej przy większej prędkośc
 
 ## 3. Rysunki Etapu 3 (`assets/drawn/creature/`, `assets/drawn/reefbg/`)
 
-Murena (ciało, głowa, szczęka, oko, obroża), żółw, rozdymka, małż, krab, skrzydlica, krewetka, perła oraz trzy korale tła (szarości barwione w widoku). Ramki i kotwice jak w wersji z kodu, która zostaje zapasowa. Rysunek skrzydlicy obejmuje promień 20, czyli jedyny używany na mapie.
+Małż, skrzydlica, krewetka, perła oraz trzy korale tła (szarości barwione w widoku). Ramki i kotwice jak w wersji z kodu, która zostaje zapasowa. Rysunek skrzydlicy obejmuje promień 20, czyli jedyny używany na mapie.
 
-Z kodu zostają: skały i półki, nory, kryjówki, sonda, jeżowce i ukwiały, filary, łuki i kości w tle.
+Z kodu zostają: murena, żółw, rozdymka i krab (rysunki były zbyt bajkowe), skały i półki, nory, kryjówki, sonda, jeżowce i ukwiały, filary, łuki i kości w tle.
