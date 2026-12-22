@@ -1,6 +1,6 @@
 /**
  * Ranking backend (Supabase project "ucieczka-z-glebin"). The publishable key is meant to sit in
- * the page: it can only call the two ranking functions (`submit_score`, `get_leaderboard`), the
+ * the page: it can only call the four ranking and completion functions (`submit_score`, `get_leaderboard`, `complete_level`, `get_completions`), the
  * table itself is closed by row level security. Can be overridden at build time with
  * `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`.
  */

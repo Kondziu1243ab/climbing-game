@@ -6,7 +6,8 @@ import { getDifficultyLabel, getLevelName, t } from '../i18n';
 import type { LevelId, LevelModule } from '../levels/types';
 import { fetchOwnTimes, type OwnTimes } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
-import { loadProgress, unlockedLevels, unlockLevels } from '../save/progress';
+import { syncCompletions } from '../online/completionSync';
+import { doneLevels, loadProgress, unlockedLevels, unlockLevels } from '../save/progress';
 import { css } from './css';
 import { formatTime } from './formatTime';
 import { levelTileArt } from './levelTileArt';
@@ -167,12 +168,13 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     const nick = getNickname();
     if (nick) {
       status.textContent = t('levels_checking');
-      fetchOwnTimes(nick, list.filter((l) => l.available).map((l) => l.id)).then(
-        (times) => {
+      Promise.all([fetchOwnTimes(nick, list.filter((l) => l.available).map((l) => l.id)), syncCompletions()]).then(
+        ([times]) => {
           if (closed) return;
           status.textContent = '';
           ranked = times;
-          const open = unlockedLevels(list, loadProgress(), new Set(times.keys()));
+          const progress = loadProgress();
+          const open = unlockedLevels(list, progress, new Set([...times.keys(), ...doneLevels(progress)]));
           unlockLevels(open);
           render(open);
         },

@@ -13,6 +13,7 @@ import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
 import { STAGE_DEPTHS } from '../../levels/stageDepths';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
+import { syncCompletions } from '../../online/completionSync';
 import { recordCompletion } from '../../save/progress';
 import { unlockedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
@@ -235,6 +236,8 @@ export abstract class StageScene extends GameplayScene {
     const had = new Set(unlockedSkins().map((skin) => skin.id));
     const result = recordCompletion(metadata.id, r.runTime, { difficulty, next, fullRun, secrets });
     this.pendingReward = unlockedSkins(result.progress).find((skin) => !had.has(skin.id)) ?? null;
+    // Offline: it stays waiting and goes with the next look at the menu.
+    void syncCompletions().catch(() => {});
     this.overlay.show(
       {
         title: t(`${textPrefix}_complete` as TranslationKey),

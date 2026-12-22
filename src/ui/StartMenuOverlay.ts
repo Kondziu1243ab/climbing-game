@@ -7,9 +7,9 @@ import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
 import { getOctopusSkinName, getSelectedOctopusSkin, PLAYABLE_SKINS, type OctopusSkin } from '../game/entities/skins';
-import { fetchOwnTimes } from '../online/leaderboard';
+import { syncCompletions } from '../online/completionSync';
 import { loadProgress } from '../save/progress';
-import { applySavedSkin, isSkinUnlocked, markFinishedElsewhere, wearSkin } from '../save/skins';
+import { applySavedSkin, isSkinUnlocked, wearSkin } from '../save/skins';
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, getLevelName, t, toggleLanguage } from '../i18n';
 import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
@@ -351,13 +351,10 @@ export class StartMenuOverlay extends Container {
     applySavedSkin();
     this.showWornSkin();
     const nick = getNickname();
-    const progress = loadProgress();
-    const locked = PLAYABLE_SKINS.flatMap((skin) => (skin.unlockedBy && !isSkinUnlocked(skin, progress) ? [skin.unlockedBy] : []));
-    if (!nick || locked.length === 0) return;
-    fetchOwnTimes(nick, locked).then(
-      (ranked) => {
-        if (ranked.size === 0 || this.destroyed || this.leaving || getNickname() !== nick) return;
-        markFinishedElsewhere(ranked.keys());
+    if (!nick) return;
+    syncCompletions().then(
+      (synced) => {
+        if (!synced || this.destroyed || this.leaving || getNickname() !== nick) return;
         applySavedSkin();
         this.showWornSkin();
       },

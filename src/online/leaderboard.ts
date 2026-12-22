@@ -22,7 +22,7 @@ export interface RankingOptions {
   timeoutMs?: number;
 }
 
-async function rpc<T>(name: string, body: unknown, options: RankingOptions): Promise<T> {
+export async function rpc<T>(name: string, body: unknown, options: RankingOptions): Promise<T> {
   const fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);

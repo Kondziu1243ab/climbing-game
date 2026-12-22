@@ -22,6 +22,10 @@ export interface LevelRecord {
 export interface Progress {
   levels: Partial<Record<LevelId, LevelRecord>>;
   unlocked: LevelId[];
+  /** Levels the server knows this player finished (`online/completionSync`); skins follow from it. */
+  done?: LevelId[];
+  /** Finished on this device and not yet confirmed by the server. */
+  pending?: LevelId[];
   /** Id of the skin the player wears. */
   skin?: string;
 }
@@ -59,6 +63,8 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     const progress = emptyProgress();
     if (parsed.levels && typeof parsed.levels === 'object') progress.levels = parsed.levels;
     if (typeof parsed.skin === 'string') progress.skin = parsed.skin;
+    if (Array.isArray(parsed.done)) progress.done = parsed.done;
+    if (Array.isArray(parsed.pending)) progress.pending = parsed.pending;
     // A time from an older course is not a record any more.
     for (const [id, record] of Object.entries(progress.levels)) {
       if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) delete record.best;
@@ -107,6 +113,11 @@ export function unlockLevels(ids: Iterable<LevelId>, store: ProgressStore | null
   saveProgress(progress, store);
 }
 
+/** The levels the player has finished, as far as the server (or a send still waiting) says. */
+export function doneLevels(progress: Progress): Set<LevelId> {
+  return new Set([...(progress.done ?? []), ...(progress.pending ?? [])]);
+}
+
 /**
  * Records a completed level: marks it completed, unlocks `next` and keeps the best time.
  * `fullRun` is false for runs that used a checkpoint restart or a debug teleport: they count as
@@ -132,6 +143,7 @@ export function recordCompletion(
     ...(secrets.length > 0 ? { secrets } : {}),
   };
   if (options.next && !progress.unlocked.includes(options.next)) progress.unlocked.push(options.next);
+  if (!doneLevels(progress).has(level)) progress.pending = [...(progress.pending ?? []), level];
   saveProgress(progress, store);
   return { progress, newRecord, previousBestS };
 }

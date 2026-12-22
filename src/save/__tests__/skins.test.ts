@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getSelectedOctopusSkin, setSelectedOctopusSkin } from '../../game/entities/skins';
-import { recordCompletion, unlockLevels, type ProgressStore } from '../progress';
+import { recordCompletion, type ProgressStore } from '../progress';
 import { setNickname } from '../profile';
-import { applySavedSkin, markFinishedElsewhere, unlockedSkins, wearSkin } from '../skins';
+import { applySavedSkin, unlockedSkins, wearSkin } from '../skins';
 import { loadProgress } from '../progress';
 
 function memoryStore(): ProgressStore {
@@ -29,18 +29,11 @@ describe('skins', () => {
     expect(ids(store)).toEqual(['oktus', 'runaway', 'captain', 'reef']);
   });
 
-  it('keeps the reef skin of a save from the days of a fourth stage', () => {
-    store.setItem('ucieczka_z_glebin_progress', JSON.stringify({ levels: { 'level3-rafa': { completed: true } }, unlocked: ['level1-laboratorium', 'level4-statki'], skin: 'reef' }));
-    expect(ids(store)).toContain('reef');
+  it('does not count levels finished on the device before the server kept them', () => {
+    store.setItem('ucieczka_z_glebin_progress', JSON.stringify({ levels: { 'level1-laboratorium': { completed: true } }, unlocked: ['level1-laboratorium', 'level2-row-oceaniczny'], skin: 'runaway' }));
+    expect(ids(store)).toEqual(['oktus']);
     applySavedSkin(store);
-    expect(getSelectedOctopusSkin().id).toBe('reef');
-  });
-
-  it('counts a stage opened or ranked elsewhere', () => {
-    unlockLevels(['level2-row-oceaniczny'], store);
-    expect(ids(store)).toEqual(['oktus', 'runaway']);
-    markFinishedElsewhere(['level2-row-oceaniczny'], store);
-    expect(ids(store)).toEqual(['oktus', 'runaway', 'captain']);
+    expect(getSelectedOctopusSkin().id).toBe('oktus');
   });
 
   it('remembers the worn skin per player', () => {
