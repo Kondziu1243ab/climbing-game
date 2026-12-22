@@ -46,10 +46,6 @@ export class BlackoutOverlay extends Container {
     this.visible = false;
   }
 
-  public get isActive(): boolean {
-    return this.active;
-  }
-
   /**
    * @param reducedFlashes smooth fade instead of flickering lamps (accessibility).
    * @param instant jump to the end state (restarts).

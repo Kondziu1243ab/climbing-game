@@ -7,8 +7,8 @@ import { MORAY as M } from '../../../../game/moray/morayConstants';
 import { launchSpeed } from '../../../../physics/slingshot';
 import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
 import type { Vec2 } from '../../../../physics/types';
-import { ARENA_BUBBLES, ARENA_ROOF } from '../../data/level3Gate';
-import { REEF_MECHANICS_MAP as MAP } from '../reefMechanicsMap';
+import { ARENA_BUBBLES, ARENA_ROOF } from '../level3Gate';
+import { ARENA_MAP as MAP } from './arenaMap';
 
 const DT = C.FIXED_DT;
 const R = C.PLAYER_PHYSICS_R;

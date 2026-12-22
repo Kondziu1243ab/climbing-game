@@ -3,7 +3,7 @@ import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import { LAB_CONSTANTS as L } from '../hazards/labConstants';
 import type { SolidDef } from './LevelDef';
 
-/** Short builders the level and sandbox maps are written with (each map imports them under its own one-letter names). */
+/** Short builders the level maps are written with (each map imports them under its own one-letter names). */
 
 export const PLAYER_R = C.PLAYER_PHYSICS_R;
 export const UP: Vec2 = { x: 0, y: -1 };
@@ -23,12 +23,6 @@ export const membrane = (x: number, y: number, w: number, h: number, bounceDirec
   bounceSpeed: L.MEMBRANE_SPEED,
   bounceDirection,
 });
-
-/** Both side walls of the channel, from `top` to `bottom`. */
-export function sideWalls(top: number, bottom: number, surface: 'SAFE_STICKY' | 'NON_STICKY'): SolidDef[] {
-  const make = surface === 'SAFE_STICKY' ? sticky : slick;
-  return [make(-40, top, 40, bottom - top), make(C.WORLD_WIDTH, top, 40, bottom - top)];
-}
 
 /** Hero's centre when standing on a ledge whose top edge is at `ledgeTop`. */
 export const onTop = (x: number, ledgeTop: number): Vec2 => ({ x, y: ledgeTop - PLAYER_R });

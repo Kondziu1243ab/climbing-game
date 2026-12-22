@@ -4,7 +4,7 @@ import type { SurfaceType } from '../physics/types';
 /**
  * Colour tokens of the Level 1 art (plan 03, H2, rule 5): views take colours from here, never
  * hard-code them. Values follow the palette table of `designs/level1-laboratorium/opis-srodowiska-grafiki.md`
- * §2 (section moods) and §4 (surfaces); the exact shades are tuned in the art gallery.
+ * §2 (section moods) and §4 (surfaces); the exact shades are tuned by eye.
  *
  * Pure data and helpers, no PixiJS: colours are `0xRRGGBB` numbers.
  */

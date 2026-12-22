@@ -25,7 +25,7 @@ const R = 430;
 const regrowing = (x: number, top: number, w: number): CrumbleFloorDef => ({ shape: rect(x, top, w, LEDGE_H), bite: true, backS: 5 });
 
 /**
- * The arena over a floor at `y0` (the polygon has one too). Three cracks, one after another:
+ * The arena over a floor at `y0` (its test has one of its own). Three cracks, one after another:
  * ① left, a hold right under it; ② right, nothing near it but a pufferfish; ③ the middle of the
  * roof, with gravity turned over by the bubbles.
  */

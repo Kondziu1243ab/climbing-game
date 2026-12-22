@@ -97,7 +97,6 @@ export class Level1Laboratorium extends StageScene {
     if (startMenu) {
       this.startMenu = new StartMenuOverlay(engine, {
         start: () => this.leaveStartMenu(),
-        playground: startMenu.playground,
         playLevel: startMenu.playLevel,
         skinChanged: (skin, locked) => {
           this.playerView.setSkin(skin);

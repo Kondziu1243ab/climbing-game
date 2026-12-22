@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../physics/types';
 
 export const SHRIMP_RADIUS = 7;
-/** In the sandbox eaten shrimps come back so sections can be retried. */
+/** Default time until an eaten shrimp comes back (s). */
 const SHRIMP_RESPAWN_S = 6;
 
 /**
@@ -12,7 +12,7 @@ export class Shrimp {
   private respawnTimer = 0;
 
   /**
-   * @param respawnS seconds until an eaten shrimp comes back (sandbox); null keeps it eaten
+   * @param respawnS seconds until an eaten shrimp comes back; null keeps it eaten
    * until `reset()` (levels reset shrimps on a checkpoint restart).
    */
   constructor(

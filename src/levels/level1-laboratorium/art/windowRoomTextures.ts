@@ -107,6 +107,6 @@ function room(def: ObservationWindow): Graphics {
 }
 
 export function windowRoomTextures(factory: TextureFactory, windows: readonly ObservationWindow[]): Texture[] {
-  // Keyed by who works there: the Studio shows single rooms out of the level's list.
+  // Keyed by who works there.
   return windows.map((def) => factory.bake(`window/room-${def.scientists[0].id}`, () => room(def), new Rectangle(0, 0, def.w, def.h)));
 }

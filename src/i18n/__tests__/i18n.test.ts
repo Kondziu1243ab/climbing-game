@@ -17,10 +17,10 @@ describe('i18n', () => {
     }
   });
 
-  it('translates the level 1 texts (sections, failures, summary)', () => {
+  it('translates the level 1 texts (sections, summary)', () => {
     const keys: TranslationKey[] = [
       'level1_section_quarantine', 'level1_section_aquariums', 'level1_section_filtration', 'level1_section_lockdown',
-      'level1_section_shaft', 'level_fail_caught', 'level_checkpoint', 'level_hint_first_shot',
+      'level1_section_shaft', 'level_checkpoint', 'level_hint_first_shot',
       'level1_complete', 'complete_next', 'complete_replay', 'complete_record',
     ];
     for (const key of keys) expect(translate('pl', key)).not.toBe(translate('en', key));

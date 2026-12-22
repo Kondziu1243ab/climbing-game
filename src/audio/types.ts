@@ -51,7 +51,7 @@ export type SoundId =
   // Level 2: the lying wreck (plan 11 D)
   | 'hull_creak';
 
-/** Every `SoundId` (the gallery console and the completeness test walk this list). */
+/** Every `SoundId` (the completeness test walks this list). */
 export const SOUND_IDS: readonly SoundId[] = [
   'slingshot_pull',
   'slingshot_release',

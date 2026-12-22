@@ -2,7 +2,7 @@ import type { CycleTiming } from './CycleTimeline';
 
 /**
  * Level 1 mechanics tuning (`implementation-plans/02-poziom1-laboratorium.md` §3).
- * Starting values — tuned in the Level 1 mechanics polygon (Playground → POLIGON ETAPU 1).
+ * Tuned in play.
  */
 export const LAB_CONSTANTS = {
   // --- Bubble jets (§3.1) ---

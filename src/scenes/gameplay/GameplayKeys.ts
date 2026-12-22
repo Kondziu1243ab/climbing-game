@@ -4,6 +4,7 @@ import { UI_PALETTE } from '../../art/palette';
 import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/level/LevelDef';
 import type { ViewSlots } from '../../render/looks/viewSlots';
+import { DEBUG_TOOLS } from '../../devtools/flags';
 import type { DebugOverlay } from '../../devtools/DebugOverlay';
 import type { GameplayChrome } from './GameplayChrome';
 
@@ -25,7 +26,7 @@ export interface KeyDeps {
   closePause(): void;
 }
 
-/** Keyboard shortcuts of the scene (debug keys, section jump, graphics switch). */
+/** Keyboard shortcuts of the scene: Escape pauses; debug builds add the test keys, section jumps and the graphics switch. */
 export class GameplayKeys {
   constructor(private readonly d: KeyDeps) {}
 
@@ -36,6 +37,13 @@ export class GameplayKeys {
     }
     const key = e.key.toLowerCase();
     if (!this.d.inputEnabled() && key !== 'v') return;
+    if (key === 'escape') {
+      if (this.d.chrome.pausePanel.isOpen) this.d.closePause();
+      else this.d.openPause();
+      return;
+    }
+    // Everything else is for testing: the published game must not hand out god mode.
+    if (!DEBUG_TOOLS) return;
     const runtime = this.d.runtime;
     const player = runtime.player;
     if (key.length === 1 && key >= '0' && key <= '9') {
@@ -71,16 +79,9 @@ export class GameplayKeys {
       case '.':
         runtime.stepOnce = true;
         break;
-      case 'm':
-        this.d.engine.input.toggleAimMode();
-        break;
       case 'v':
         this.d.showMessage(t(this.d.views.toggle() === 'art' ? 'view_mode_art' : 'view_mode_greybox'), UI_PALETTE.textSoft, 0.8);
         break;
-      case 'escape':
-        if (this.d.chrome.pausePanel.isOpen) this.d.closePause();
-        else this.d.openPause();
-        return;
       default:
         return;
     }

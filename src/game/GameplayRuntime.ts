@@ -144,7 +144,7 @@ const DEFAULT_FAIL_DELAY_S = 1.1;
 const FALL_OUT_MARGIN = 400;
 
 /**
- * Shared gameplay simulation for levels and the physics sandbox: physics world, player,
+ * Shared gameplay simulation of the levels: physics world, player,
  * slingshot release, aim slow-motion, contacts, hazards, shrimps, HP, failure and checkpoints.
  * Pure logic (no PixiJS). Advance it only from the fixed-step loop.
  */

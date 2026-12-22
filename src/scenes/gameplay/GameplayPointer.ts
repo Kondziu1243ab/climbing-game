@@ -12,7 +12,6 @@ export interface PointerDeps {
   /** Whether the player's taps reach the game (false under the start menu). */
   inputEnabled(): boolean;
   /** A press on empty screen space, before the slingshot drag starts. */
-  onScreenPointerDown(): void;
   /** Turns a screen-space pull into the world's frame (the camera may turn the world). */
   toWorldPull(pull: Vec2): Vec2;
 }
@@ -56,7 +55,6 @@ export class GameplayPointer {
 
   private down(e: FederatedPointerEvent): void {
     if (e.target !== this.target || !this.d.inputEnabled()) return;
-    this.d.onScreenPointerDown();
     this.d.engine.input.beginDrag(e.global.x, e.global.y, e.pointerId);
     this.d.engine.audio.playSfx('slingshot_pull');
   }

@@ -1,5 +1,5 @@
 /**
- * The moray of Level 3 (plan 13 §3.1). Starting values — tuned in the reef polygon.
+ * The moray of Level 3 (plan 13 §3.1). Starting values — tuned in play.
  * Times are for Normal; `morayTuning` scales them with the difficulty.
  */
 export const MORAY = {

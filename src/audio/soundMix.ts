@@ -6,8 +6,6 @@ import type { LoopId, SoundId } from './types';
  * them actually sound during play, and how loud. Anything not listed (aim pull, release,
  * suction, bumps, hazard phase ticks, bullet-time swooshes) stays silent: played on every shot or
  * hazard cycle they blended into constant crackling.
- *
- * The art gallery previews every sound through `AudioManager.previewSfx`, which skips this table.
  */
 export const GAMEPLAY_SFX: Readonly<Partial<Record<SoundId, number>>> = {
   // Failure and damage

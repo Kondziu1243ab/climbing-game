@@ -64,12 +64,6 @@ export class PillButton extends Container {
     this.labelText.text = text;
   }
 
-  public setBox(width: number, height: number): void {
-    this.boxWidth = width;
-    this.boxHeight = height;
-    this.redraw();
-  }
-
   public setActive(active: boolean): void {
     this.active = active;
     this.redraw();

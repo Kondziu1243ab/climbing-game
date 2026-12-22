@@ -34,7 +34,6 @@ export interface StartMenuActions {
   start(): void;
   /** Another level picked on the level select. */
   playLevel(id: LevelId): void;
-  playground(): void;
   /** The skin on show changed (the hero in the tank takes it); a locked one is a dark shape. */
   skinChanged(skin: OctopusSkin, locked: boolean): void;
 }
@@ -73,7 +72,7 @@ function languageLabel(lang: string): string {
 
 /**
  * The start menu as a UI layer over the real Level 1 prologue (plan 03, O8): logo, skin choice
- * around the hero in the tank, difficulty, language, mute, the Playground entry and the
+ * around the hero in the tank, difficulty, language, mute and the
  * "Escape" button. Leaving slides the header up and the controls down while the camera glides
  * into the level, so the game starts without a black screen.
  */
@@ -88,7 +87,6 @@ export class StartMenuOverlay extends Container {
   private readonly muteButton = new Container();
   private readonly langButton = new Container();
   private readonly langLabel: Text;
-  private readonly playgroundButton: PillButton;
   private readonly nickButton: PillButton;
   private readonly rankingsButton: PillButton;
   private readonly logo = new GameLogo();
@@ -129,7 +127,7 @@ export class StartMenuOverlay extends Container {
     this.nickButton.label = 'nick-button';
     this.header.addChild(this.logo, this.nickButton);
 
-    // Top row: language (left), Playground and mute (right)
+    // Top row: language and rankings (left), mute (right)
     this.langLabel = new Text({
       text: languageLabel(getLanguage()),
       style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: P.badgeText, letterSpacing: 1.2 },
@@ -149,10 +147,9 @@ export class StartMenuOverlay extends Container {
     );
     this.drawMuteIcon();
     this.makeButton(this.muteButton, () => this.toggleMute());
-    this.playgroundButton = new PillButton(t('testHero'), () => this.openPlayground(), { width: 84, height: ICON_R * 2, fontSize: 10 });
     this.rankingsButton = new PillButton(t('rankings_button'), () => void this.openRankings(), { width: 100, height: ICON_R * 2, fontSize: 11 });
     this.rankingsButton.label = 'rankings-button';
-    this.topRow.addChild(this.langButton, this.rankingsButton, this.playgroundButton, this.muteButton);
+    this.topRow.addChild(this.langButton, this.rankingsButton, this.muteButton);
 
     // Skin choice around the hero in the tank
     applySavedSkin();
@@ -319,7 +316,6 @@ export class StartMenuOverlay extends Container {
     this.langButton.position.set(leftEdge + LANG_BUTTON_WIDTH / 2, rowY);
     this.rankingsButton.position.set(leftEdge + LANG_BUTTON_WIDTH + 8 + 50, rowY);
     this.muteButton.position.set(right - ICON_R, rowY);
-    this.playgroundButton.position.set(right - ICON_R * 2 - 8 - 42, rowY);
 
     this.drawShade(width, height, wide, wide ? cx - stage / 2 : this.controls.y);
     return frame;
@@ -544,18 +540,12 @@ export class StartMenuOverlay extends Container {
     }
   }
 
-  private openPlayground(): void {
-    this.engine.audio.playSfx('ui_click');
-    this.actions.playground();
-  }
-
   private toggleLanguage(): void {
     this.engine.audio.playSfx('ui_click');
     this.langLabel.text = languageLabel(toggleLanguage());
     this.logo.refreshText();
     this.nickButton.setLabel(this.nickLabel());
     this.ctaLabel.text = t('startButton');
-    this.playgroundButton.setLabel(t('testHero'));
     this.rankingsButton.setLabel(t('rankings_button'));
     this.showSkin();
     for (const pill of this.pills) pill.label.text = getDifficultyLabel(pill.id);

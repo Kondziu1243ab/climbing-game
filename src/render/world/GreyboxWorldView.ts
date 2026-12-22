@@ -36,7 +36,7 @@ function drawShape(g: Graphics, shape: Shape): Graphics {
 }
 
 /**
- * Greybox graphics shared by levels and the physics sandbox: blocks coloured by surface type,
+ * Greybox graphics shared by the levels: blocks coloured by surface type,
  * spikes, force zones with moving markers, enemies, a pulsing laser, shrimps and section labels.
  * Static geometry is drawn once; animation only changes transforms, tint and alpha.
  */

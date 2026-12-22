@@ -2,7 +2,7 @@ import type { CycleTiming } from './CycleTimeline';
 
 /**
  * Level 2 (Ocean Trench) tuning (`designs/level2-row-oceaniczny/`, plan 07 §3).
- * Starting values — tuned in the Level 2 polygon and by the pacing bot.
+ * Starting values — tuned in play and by the pacing bot.
  */
 export const TRENCH_CONSTANTS = {
   // --- Ink flash and stun (opis-eventow-mechanik §2.1) ---

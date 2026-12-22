@@ -51,8 +51,7 @@ const TILT = (5 * Math.PI) / 180;
 const PROBE_LIGHT_R = 170;
 
 /**
- * Everything Level 3 shows and sounds on top of the shared greybox, for the level and its mechanics
- * polygon alike: the dark water, the moray, the reef's creatures and waters, cracking ledges, crabs,
+ * Everything Level 3 shows and sounds on top of the shared greybox: the dark water, the moray, the reef's creatures and waters, cracking ledges, crabs,
  * the wrecked probe and the screen's flashes.
  */
 export class ReefScenery {

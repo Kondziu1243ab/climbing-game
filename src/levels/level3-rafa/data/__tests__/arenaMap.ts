@@ -1,10 +1,10 @@
-import type { CheckpointDef, LevelDef, SectionDef } from '../../../game/level/LevelDef';
-import { onTop, rect, slick, sticky, UP } from '../../../game/level/mapKit';
-import { arena, ARENA_H, arenaScript } from '../data/level3Gate';
+import type { CheckpointDef, LevelDef, SectionDef } from '../../../../game/level/LevelDef';
+import { onTop, rect, slick, sticky, UP } from '../../../../game/level/mapKit';
+import { arena, ARENA_H, arenaScript } from '../level3Gate';
 
 /**
- * Level 3 mechanics polygon: the arena of the final fight on its own, over a floor at 0, with a
- * finish above its roof. The other mechanics are tried in the level itself, where they first appear.
+ * The arena of Level 3's final fight on its own, over a floor at 0, with a finish above its roof: a
+ * small map for the tests of the fight.
  */
 
 const ROOF_TOP = -ARENA_H - 30;
@@ -20,7 +20,7 @@ const CHECKPOINTS: CheckpointDef[] = SECTIONS.map((s) => ({ id: s.id, spawn: s.s
 
 const ARENA = arena(0);
 
-export const REEF_MECHANICS_MAP: LevelDef = {
+export const ARENA_MAP: LevelDef = {
   ...ARENA,
   floorY: 60,
   topY: TOP,
@@ -28,8 +28,8 @@ export const REEF_MECHANICS_MAP: LevelDef = {
   sections: SECTIONS,
   checkpoints: CHECKPOINTS,
   depth: [
-    { y: 0, meters: 350 },
-    { y: TOP, meters: 200 },
+    { y: 0, meters: 40 },
+    { y: TOP, meters: 20 },
   ],
   shrimpRespawnS: null,
   solids: [

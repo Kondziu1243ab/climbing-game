@@ -5,16 +5,9 @@ import type { Vec2 } from './types';
  * Pure slingshot math from `designs/physics-main-mechanics.md` §5–§6.
  */
 
-/**
- * `slingshot`: pull back like a slingshot (drag down → shoot up).
- * `direct`: drag toward where you want to go (accessibility option, §5.1).
- */
-export type AimMode = 'slingshot' | 'direct';
-
-export function computePull(dragStart: Vec2, dragCurrent: Vec2, mode: AimMode): Vec2 {
-  const dx = dragStart.x - dragCurrent.x;
-  const dy = dragStart.y - dragCurrent.y;
-  return mode === 'slingshot' ? { x: dx, y: dy } : { x: -dx, y: -dy };
+/** Pull back like a slingshot: drag down → shoot up. */
+export function computePull(dragStart: Vec2, dragCurrent: Vec2): Vec2 {
+  return { x: dragStart.x - dragCurrent.x, y: dragStart.y - dragCurrent.y };
 }
 
 /** §5.2: full pull = 35% of the viewport width. */

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { BlurFilter } from 'pixi.js';
 import { prefersReducedMotion } from '../../anim/motion';
+import { DEBUG_TOOLS } from '../../devtools/flags';
 import type { Engine } from '../../engine/Engine';
 import type { Scene, SceneContext } from '../../engine/Scene';
 import type { FailReason, LaunchOutcome } from '../../game/GameplayRuntime';
@@ -124,12 +125,13 @@ export abstract class StageScene extends GameplayScene {
     return !this.launch.startSection && !this.launch.startCheckpoint;
   }
 
-  protected override keysHint(): string {
+  /** The test keys, shown on wide screens of debug builds. */
+  private keysHint(): string {
     return t(`${this.stage.textPrefix}_keys` as TranslationKey);
   }
 
   protected override hintTextFor(): string {
-    const keys = this.viewWidth >= 600 ? this.keysHint() : '';
+    const keys = DEBUG_TOOLS && this.viewWidth >= 600 ? this.keysHint() : '';
     const shot = this.shotHint ? t('level_hint_first_shot') : '';
     return [shot, keys].filter(Boolean).join('\n');
   }
@@ -221,9 +223,6 @@ export abstract class StageScene extends GameplayScene {
     const depth = Math.round(depthAtY(this.level.depth, section.bottom) / 10) * 10;
     return `${depth} m — ${this.sectionName(index)}`;
   }
-
-  /** Reaching the finish starts the finale in the level script; the summary waits for `onComplete`. */
-  protected override onFinish(): void {}
 
   protected override onComplete(): void {
     const r = this.runtime;

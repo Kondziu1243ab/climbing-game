@@ -5,7 +5,6 @@ import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
 import type { Engine } from '../../engine/Engine';
 import { Scene, type SceneContext } from '../../engine/Scene';
-import { UI_PALETTE } from '../../art/palette';
 import { HitFlash } from '../../render/world/HitFlash';
 import { vibrate } from '../../engine/haptics';
 import type { TipIllustration } from '../../ui/TipBubble';
@@ -53,8 +52,6 @@ export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastS
 
 /** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
 const TURN_WAIT_S = 6;
-/** How long a failure message stays (s): through the restart, long enough to read. */
-const FAIL_MESSAGE_S = 2.8;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
@@ -71,7 +68,7 @@ export interface GameplaySceneConfig {
 }
 
 /**
- * Base scene for anything playable (levels and the sandboxes). It owns the shared
+ * Base scene for anything playable (the stages build on `StageScene`). It owns the shared
  * GameplayRuntime and wires it to its presentation, which lives in collaborators:
  * `GameplayCamera` (framing, zoom, beats), `GameplayChrome` (HUD, pause, messages, tips),
  * `ArtHost` (the art looks a level installs), `AimView` (trajectory and pull indicator) and
@@ -273,7 +270,6 @@ export abstract class GameplayScene extends Scene {
       engine,
       runtime: this.runtime,
       inputEnabled: () => this.inputEnabled(),
-      onScreenPointerDown: () => this.onScreenPointerDown(),
       toWorldPull: (pull) => this.toWorldPull(pull),
     });
   }
@@ -358,12 +354,7 @@ export abstract class GameplayScene extends Scene {
 
   /** Hint at the bottom of the screen (hidden after the first shot, shown again on text changes). */
   protected hintTextFor(): string {
-    const keys = this.viewWidth >= 600 ? `\n${this.keysHint()}` : '';
-    return `${t(this.engine.input.getAimMode() === 'slingshot' ? 'sandbox_hint_slingshot' : 'sandbox_hint_direct')}${keys}`;
-  }
-
-  protected keysHint(): string {
-    return t('sandbox_keys');
+    return '';
   }
 
   /** "Back" on the phone: closes a tip, else pauses or resumes. */
@@ -387,9 +378,7 @@ export abstract class GameplayScene extends Scene {
     this.chrome.closePause();
   }
 
-  protected onFail(reason: FailReason): void {
-    this.showMessage(t(reason === 'caught' ? 'level_fail_caught' : 'sandbox_dead'), UI_PALETTE.danger, FAIL_MESSAGE_S, true);
-  }
+  protected onFail(_reason: FailReason): void {}
 
   /** Text of the section card shown on first reaching section `index` (O3); null = no card. */
   protected sectionCardText(_index: number): string | null {
@@ -419,14 +408,8 @@ export abstract class GameplayScene extends Scene {
 
   protected onCheckpoint(_index: number): void {}
 
-  protected onFinish(): void {
-    const s = this.runtime.player.stats;
-    this.showMessage(
-      `${t('sandbox_finish')}\n${this.runtime.runTime.toFixed(1)} s • ${s.jumps}× ↑ • ${s.shrimps}× 🦐 • ${s.hits}× ✖`,
-      0xfde68a,
-      3.5,
-    );
-  }
+  /** Reaching the finish starts the finale in the level script; the level ends with `onComplete`. */
+  protected onFinish(): void {}
 
   protected onLaunch(_outcome: LaunchOutcome): void {}
 
@@ -489,9 +472,6 @@ export abstract class GameplayScene extends Scene {
   protected setBlackout(active: boolean, instant = false): void {
     this.blackout.setActive(active, prefersReducedMotion(), instant);
   }
-
-  /** Called on a press on empty screen space, before the slingshot drag starts. */
-  protected onScreenPointerDown(): void {}
 
   /** Debug key 1–9 / 0. */
   protected teleport(index: number): void {

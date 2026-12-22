@@ -9,14 +9,13 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --exclude \"**/*.slow.test.ts\" --exclude \"**/*.pacing.test.ts\"",
-    "smoke": "node scripts/smoke/level.mjs && node scripts/smoke/level2.mjs && node scripts/smoke/level3.mjs && node scripts/smoke/devtools.mjs",
+    "smoke": "node scripts/smoke/level.mjs && node scripts/smoke/level2.mjs && node scripts/smoke/level3.mjs",
     "perf": "node scripts/perf-level1.mjs",
     "test:slow": "vitest run --dir src \"slow.test\"",
     "check": "tsc --noEmit && vitest run --exclude \"**/*.slow.test.ts\" --exclude \"**/*.pacing.test.ts\" --reporter=dot",
     "smoke:level": "node scripts/smoke/level.mjs",
     "smoke:level2": "node scripts/smoke/level2.mjs",
     "smoke:level3": "node scripts/smoke/level3.mjs",
-    "smoke:devtools": "node scripts/smoke/devtools.mjs",
     "pacing": "vitest run --dir src \"pacing.test\""
   },
   "dependencies": {

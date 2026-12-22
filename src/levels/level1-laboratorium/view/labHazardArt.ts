@@ -29,7 +29,7 @@ export interface LabHazardArtOptions {
 
 /**
  * The art views of the lab's hazards: jets, nets, ink, clamps, wires, sensors, moving
- * platforms, glass, conveyors, shrimps and currents. One list for the level, the mechanics polygon and the studio, so they always look alike.
+ * platforms, glass, conveyors, shrimps and currents. One list for the whole level.
  */
 export function createLabHazardArt(o: LabHazardArtOptions): HazardArt[] {
   const { runtime, textures, clock, vfx } = o;

@@ -10,7 +10,6 @@ import { LIGHT_CODE, ZONE_LOOKS, zoneAt, zoneLookAt } from '../art/trenchPalette
 import {
   BACKGROUND_LIGHT_MAX_ALPHA,
   deepLightFade,
-  EXPLORER_PASS_S,
   EXPLORER_ZONES,
   ExplorerClock,
   explorerPose,
@@ -128,13 +127,6 @@ export class TrenchBackdropView {
     this.probeBody = new Sprite({ texture: this.tex.probe, anchor: 0.5, visible: false });
     this.probeGlow = new Sprite({ texture: this.tex.soft, anchor: 0.5, blendMode: 'add' as BLEND_MODES, visible: false });
     this.lights.addChild(this.probeBeam, this.probeBody, this.probeGlow);
-  }
-
-  /** Studio: starts an explorer pass right now (`pass` picks its track). */
-  public showExplorer(pass = 0): void {
-    this.explorer.pass = pass;
-    this.explorer.t = 0;
-    this.explorerAnchor = Number.NaN;
   }
 
   /** The explorer starts over with a restart (it is a flavour, not progress). */
@@ -268,7 +260,4 @@ export class TrenchBackdropView {
     this.probeBeam.scale.set(2.4);
     this.probeBeam.alpha = a * 0.55;
   }
-
-  /** For tests and the studio: how long one explorer pass lasts. */
-  public static readonly PASS_S = EXPLORER_PASS_S;
 }

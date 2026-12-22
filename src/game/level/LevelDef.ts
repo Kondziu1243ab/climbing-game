@@ -37,7 +37,7 @@ import type { PufferDef } from '../reef/Pufferfish';
 import type { RideDef } from '../reef/RideAnimal';
 
 /**
- * A playable map written as plain data (levels and the physics sandbox share this format).
+ * A playable map written as plain data.
  * World X: 0..WORLD_WIDTH. Y grows downward; the climb goes toward negative Y.
  */
 

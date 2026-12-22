@@ -51,7 +51,7 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
 
     const grid = document.createElement('div');
     Object.assign(grid.style, {
-      display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px',
+      display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px',
       overflowY: 'auto', minHeight: '0', touchAction: 'pan-y', padding: '2px',
     } satisfies Partial<CSSStyleDeclaration>);
 
@@ -84,6 +84,8 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
       b.disabled = !open;
       b.dataset.testid = `level-tile-${id}`;
       Object.assign(b.style, {
+        // Three in a row on wide screens, else two with the last one centred.
+        flex: '0 0 max((100% - 21px) / 3, min(50% - 5px, 190px))',
         display: 'flex', flexDirection: 'column', minWidth: '0', padding: '0', overflow: 'hidden', borderRadius: '16px',
         textAlign: 'center', fontFamily: UI_FONT, cursor: open ? 'pointer' : 'default',
         color: open ? css(UI_PALETTE.text) : css(P.hint), background: css(P.badge),

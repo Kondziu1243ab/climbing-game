@@ -8,7 +8,7 @@ import { WebAudioBackend } from './WebAudioBackend';
  * Central audio module for music and sound effects. The facade the rest of the game uses; the
  * Web Audio engine (`WebAudioBackend`, plan 03 N1) sits underneath. Settings are saved.
  * Music is a generated ambient track (`musicSynth`) until the composed ones arrive (N5/N7).
- * Effects during play go through the sporadic mix in `soundMix`; the gallery previews any sound.
+ * Effects during play go through the sporadic mix in `soundMix`.
  */
 export class AudioManager {
   private settings: AudioSettings = loadAudioSettings();
@@ -76,16 +76,9 @@ export class AudioManager {
     this.backend.playSfx(sound, gainScale * mix);
   }
 
-  /** Any sound, past the mix (art gallery console). */
-  public previewSfx(sound: SoundId): void {
-    if (this.settings.muted) return;
-    this.backend.playSfx(sound, 1);
-  }
-
-  /** A looping ambience; only loops in `GAMEPLAY_LOOPS` start unless `preview` is set. */
-  public startLoop(loop: LoopId, preview = false): void {
-    if (!preview && !GAMEPLAY_LOOPS.has(loop)) return;
-    this.backend.startLoop(loop);
+  /** A looping ambience; only loops in `GAMEPLAY_LOOPS` start. */
+  public startLoop(loop: LoopId): void {
+    if (GAMEPLAY_LOOPS.has(loop)) this.backend.startLoop(loop);
   }
 
   public stopLoop(loop: LoopId): void {

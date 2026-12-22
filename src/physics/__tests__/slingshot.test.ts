@@ -4,10 +4,7 @@ import { clampDirectionToHalfPlane, computePower, computePull, evaluateShot } fr
 
 describe('computePull', () => {
   it('slingshot mode pulls opposite to the drag', () => {
-    expect(computePull({ x: 0, y: 0 }, { x: 10, y: 50 }, 'slingshot')).toEqual({ x: -10, y: -50 });
-  });
-  it('direct mode follows the drag', () => {
-    expect(computePull({ x: 0, y: 0 }, { x: 10, y: 50 }, 'direct')).toEqual({ x: 10, y: 50 });
+    expect(computePull({ x: 0, y: 0 }, { x: 10, y: 50 })).toEqual({ x: -10, y: -50 });
   });
 });
 

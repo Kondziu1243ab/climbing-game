@@ -15,7 +15,7 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
  */
 /**
  * Extra resolution for baking a drawing (on top of the renderer's). The code art is vector at the
- * screen's density; a drawing is a bitmap, so it is baked sharper, to stay crisp at the Studio's 8×.
+ * screen's density; a drawing is a bitmap, so it is baked sharper, to stay crisp up close.
  */
 export const DRAWN_OVERSAMPLE = 4;
 
@@ -32,28 +32,6 @@ export function drawnOversample(frame: { width: number; height: number }, resolu
   return Math.max(1, Math.min(DRAWN_OVERSAMPLE, GPU_TEXTURE_MAX / longest));
 }
 
-const ENABLED_KEY = 'ucieczka_z_glebin_drawn_assets';
-
-/**
- * Whether drawings are used (Playground → Ustawienia → Grafika, saved on the device). Off: every
- * key keeps its code version, so the two looks can be compared on the phone. Default on.
- */
-export function drawnAssetsEnabled(): boolean {
-  try {
-    return window.localStorage.getItem(ENABLED_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-export function setDrawnAssetsEnabled(on: boolean): void {
-  try {
-    window.localStorage.setItem(ENABLED_KEY, on ? 'on' : 'off');
-  } catch {
-    // Ignore storage errors in restricted environments.
-  }
-}
-
 const RAW = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?raw', import: 'default', eager: true });
 const URLS = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?url', import: 'default', eager: true });
 
@@ -61,11 +39,6 @@ const URLS = import.meta.glob<string>('../../assets/drawn/**/*.svg', { query: '?
 export function keyOfDrawnFile(path: string): string {
   return path.replace(/^.*assets\/drawn\//, '').replace(/\.svg$/, '');
 }
-
-/** The manifest: texture key → file of the drawing (relative to `assets/drawn/`). */
-export const DRAWN_ASSETS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.keys(RAW).map((path) => [keyOfDrawnFile(path), `${keyOfDrawnFile(path)}.svg`]),
-);
 
 /** The frame a drawing declares in its `viewBox`, or null when it has none. */
 export function parseViewBox(svg: string): Rectangle | null {
@@ -103,7 +76,6 @@ async function rasterize(url: string): Promise<Texture> {
  * key keeps the code version. Safe to call again: loaded drawings are not loaded twice.
  */
 export async function preloadDrawnAssets(): Promise<void> {
-  if (!drawnAssetsEnabled()) return;
   await Promise.all(
     Object.keys(URLS).map(async (path) => {
       const key = keyOfDrawnFile(path);
@@ -141,9 +113,4 @@ export function drawnSource(key: string): { build: () => Container; frame: Recta
       return container;
     },
   };
-}
-
-/** How many of `keys` already have a drawing. */
-export function drawnCount(keys: readonly string[]): number {
-  return keys.filter((key) => key in DRAWN_ASSETS).length;
 }

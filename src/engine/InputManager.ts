@@ -1,4 +1,4 @@
-import { computePull, type AimMode } from '../physics/slingshot';
+import { computePull } from '../physics/slingshot';
 import type { Vec2 } from '../physics/types';
 
 export interface SlingshotState {
@@ -9,21 +9,8 @@ export interface SlingshotState {
   pointerId: number;
 }
 
-const AIM_MODE_STORAGE_KEY = 'ucieczka_z_glebin_aim_mode';
-
-function loadAimMode(): AimMode {
-  try {
-    const raw = window.localStorage.getItem(AIM_MODE_STORAGE_KEY);
-    if (raw === 'slingshot' || raw === 'direct') return raw;
-  } catch {
-    // Ignore storage errors in restricted environments.
-  }
-  return 'slingshot';
-}
-
 /**
- * Touch-anywhere slingshot input (§5.1). Scenes forward pointer events in screen pixels;
- * the aim mode (slingshot vs direct pointing) is a persisted accessibility setting.
+ * Touch-anywhere slingshot input (§5.1). Scenes forward pointer events in screen pixels.
  */
 export class InputManager {
   public readonly slingshot: SlingshotState = {
@@ -32,26 +19,6 @@ export class InputManager {
     dragCurrent: { x: 0, y: 0 },
     pointerId: -1,
   };
-
-  private aimMode: AimMode = loadAimMode();
-
-  public getAimMode(): AimMode {
-    return this.aimMode;
-  }
-
-  public setAimMode(mode: AimMode): void {
-    this.aimMode = mode;
-    try {
-      window.localStorage.setItem(AIM_MODE_STORAGE_KEY, mode);
-    } catch {
-      // Ignore storage errors in restricted environments.
-    }
-  }
-
-  public toggleAimMode(): AimMode {
-    this.setAimMode(this.aimMode === 'slingshot' ? 'direct' : 'slingshot');
-    return this.aimMode;
-  }
 
   public beginDrag(x: number, y: number, pointerId = 0): void {
     if (this.slingshot.isDragging) return;
@@ -66,10 +33,10 @@ export class InputManager {
     this.slingshot.dragCurrent = { x, y };
   }
 
-  /** Current pull vector in screen pixels according to the aim mode (null when idle). */
+  /** Current pull vector in screen pixels (null when idle). */
   public getPull(): Vec2 | null {
     if (!this.slingshot.isDragging) return null;
-    return computePull(this.slingshot.dragStart, this.slingshot.dragCurrent, this.aimMode);
+    return computePull(this.slingshot.dragStart, this.slingshot.dragCurrent);
   }
 
   /** Ends the drag and returns the final pull, or null when this pointer was not dragging. */
