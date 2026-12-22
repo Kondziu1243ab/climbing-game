@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { TextureFactory } from '../../art/TextureFactory';
 import { MORAY as M } from '../../game/moray/morayConstants';
 import { creatureTextures } from './art/creatureTextures';
+import { lifeTextures } from './art/lifeTextures';
 import { REEF_ART, REEF_LOOKS } from './art/reefPalette';
 import { reefSurfaceTextures } from './art/surfaceTextures';
 import { REEF_ZONES } from './data/level3Look';
@@ -17,6 +18,9 @@ function bakeAssets(factory: TextureFactory): void {
   rock.foot(80);
   for (const r of [15, 42, 58]) rock.urchin(r);
   creatureTextures(factory).niche(76, 70);
+  const life = lifeTextures(factory);
+  life.lionFan(20);
+  life.lionBody(20);
 }
 
 function backdrop(engine: Parameters<LevelStudio['backdrop']>[0], sectionIndex: number, width: number, height: number) {

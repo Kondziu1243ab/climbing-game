@@ -56,6 +56,8 @@ export class Level3Reef extends StageScene {
     });
     this.scenery = new ReefScenery({ engine, runtime: this.runtime, clock: this.worldClock, camera: this.camera, shake: (amount) => this.shake(amount) }, PROBE);
     this.useSurfacesArt(this.scenery.surfaces);
+    this.useHazardArt(this.scenery.hazards);
+    for (const door of this.scenery.doors) this.useDoorArt(door);
   }
 
   public override onEnter(ctx: SceneContext): void {

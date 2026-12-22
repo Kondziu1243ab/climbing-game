@@ -24,6 +24,8 @@ export class ReefPolygon extends SandboxScene {
     super(engine, onBack, { level: REEF_MECHANICS_MAP, sectionPrefix: 'reef_section_', keysKey: 'reef_keys', background: REEF_WATER, ...launch });
     this.scenery = new ReefScenery({ engine, runtime: this.runtime, clock: this.worldClock, camera: this.camera, shake: (amount) => this.shake(amount) });
     this.useSurfacesArt(this.scenery.surfaces);
+    this.useHazardArt(this.scenery.hazards);
+    for (const door of this.scenery.doors) this.useDoorArt(door);
   }
 
   public override onEnter(ctx: SceneContext): void {

@@ -213,6 +213,7 @@ export class GreyboxWorldView extends Container {
   public setCovered(kinds: ReadonlySet<string>): void {
     this.currentsLayer.visible = !kinds.has('zones');
     this.shrimpsLayer.visible = !kinds.has('shrimps');
+    this.enemiesLayer.visible = !kinds.has('enemies');
   }
 
   /** Squish feedback when the player hits a bounce pad. */

@@ -16,6 +16,13 @@ import { MorayGreyboxView } from '../../../render/world/MorayGreyboxView';
 import { ReefGreyboxView } from '../../../render/world/ReefGreyboxView';
 import { TrenchGreyboxView } from '../../../render/world/TrenchGreyboxView';
 import { creatureTextures } from '../art/creatureTextures';
+import { lifeTextures } from '../art/lifeTextures';
+import { reefSurfaceTextures } from '../art/surfaceTextures';
+import { ReefDebrisView } from './ReefDebrisView';
+import { ReefDoorArt } from './ReefDoorArt';
+import { ReefHazardArt } from './ReefHazardArt';
+import { ReefHelpersView } from './ReefHelpersView';
+import { ReefWaterView } from './ReefWaterView';
 import { MorayArtView } from './MorayArtView';
 import { ReefBackdropView } from './ReefBackdropView';
 import { ReefCreaturesView } from './ReefCreaturesView';
@@ -62,6 +69,13 @@ export class ReefScenery {
   private readonly creatures: ReefCreaturesView;
   private readonly morayArt: MorayArtView;
   private readonly places: ReefPlacesView;
+  private readonly water: ReefWaterView;
+  private readonly helpers: ReefHelpersView;
+  private readonly debris: ReefDebrisView;
+  /** Shrimp and lionfish: the scene shows them in the hazards' art slot. */
+  public readonly hazards: ReefHazardArt;
+  /** The doors' art looks, for the scene too. */
+  public readonly doors: ReefDoorArt[];
   /** Art bodies that give no light: under the darkness, with a faint copy over it. */
   private readonly bodies = new Container({ label: 'reef-bodies' });
   private readonly ghost = new Ghost(this.bodies);
@@ -86,6 +100,13 @@ export class ReefScenery {
     this.creatures = new ReefCreaturesView(runtime, tex);
     this.morayArt = new MorayArtView(runtime, tex);
     this.places = new ReefPlacesView(runtime, tex, reefBackdropTextures(engine.textures));
+    const life = lifeTextures(engine.textures);
+    const rock = reefSurfaceTextures(engine.textures);
+    this.water = new ReefWaterView(runtime, tex, life);
+    this.helpers = new ReefHelpersView(runtime, tex, life, rock);
+    this.debris = new ReefDebrisView(runtime, tex, life, rock);
+    this.hazards = new ReefHazardArt(runtime, life);
+    this.doors = (runtime.level.doors ?? []).map((def) => new ReefDoorArt(def, rock, clock));
     this.bodies.addChild(this.creatures.container);
     this.surfaces.onPad = (collider) => this.creatures.bounce(collider);
   }
@@ -93,32 +114,33 @@ export class ReefScenery {
   /** Puts the layers into the scene. The greybox draws whatever has no art look yet. */
   public mount(layers: { back: Container; decor: Container; dark: Container; overDark: Container; screen: Container }, views: ViewSlots): void {
     this.views = views;
-    layers.back.addChild(this.backdrop.container);
+    // The water lies under the rock and the urchins: it must not wash them out.
+    layers.back.addChild(this.backdrop.container, this.water.container);
     layers.decor.addChild(this.bodies);
     layers.dark.addChild(this.dark.mask);
-    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.morayArt.container, this.greybox);
+    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.greybox);
     layers.screen.addChild(this.fx.container);
-    views.register('backdrop', 'art', this.backdrop.container);
+    views.register('backdrop', 'art', this.backdrop.container, this.water.container);
     views.register('surfaces', 'art', this.surfaces.glints);
-    views.register('creatures', 'art', this.bodies, this.ghost.container, this.places.container, this.morayArt.container);
+    views.register('creatures', 'art', this.bodies, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container);
   }
 
   public update(dt: number, world: Container, viewWidth: number, viewHeight: number, band: WorldBand): void {
     const art = this.views?.mode === 'art';
-    this.moray.container.visible = !art;
-    this.reef.artPuffers = art;
+    // With the art look on, the greybox keeps only the probe.
+    for (const view of [this.moray, this.reef, this.rocks, this.floors]) view.container.visible = !art;
     if (art) {
       const reduced = prefersReducedMotion();
       this.backdrop.update(dt, band, this.host.engine.getQualitySettings().parallaxLayers, reduced);
       this.creatures.update(dt, band, reduced);
+      this.water.update(dt, band, reduced);
       this.places.update(dt, band, reduced);
+      this.debris.update(dt, band);
+      this.helpers.update(dt, band);
       this.morayArt.update(dt, band);
       this.ghost.sync();
     }
-    this.reef.update(dt, band);
-    this.floors.update(dt, band);
-    this.rocks.update(dt, band);
-    if (!art) this.moray.update(dt, band);
+    if (!art) for (const view of [this.reef, this.floors, this.rocks, this.moray]) view.update(dt, band);
     this.watchCollar();
     this.fx.update(viewWidth, viewHeight);
     this.dark.update(world, viewWidth, viewHeight, band, (lights) => this.addLights(lights));
@@ -235,6 +257,9 @@ export class ReefScenery {
     this.creatures.destroy();
     this.morayArt.destroy();
     this.places.destroy();
+    this.water.destroy();
+    this.helpers.destroy();
+    this.debris.destroy();
     this.ghost.destroy();
   }
 
