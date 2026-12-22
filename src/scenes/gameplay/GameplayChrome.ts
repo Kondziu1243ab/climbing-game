@@ -11,7 +11,6 @@ import type { GameplayRuntime } from '../../game/GameplayRuntime';
 import { t } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
 import { Hud } from '../../ui/Hud';
-import type { GhostSettings } from '../../save/ghosts';
 import { PausePanel } from '../../ui/PausePanel';
 import { PillButton } from '../../ui/PillButton';
 import { TipBubble, type TipIllustration } from '../../ui/TipBubble';
@@ -29,8 +28,9 @@ export interface ChromeHooks {
   mainMenu(): void;
   /** The pause panel's graphics switch: toggles the look, returns the new label key's mode. */
   toggleGraphics(): void;
-  ghosts(): GhostSettings | null;
-  setGhosts(settings: GhostSettings): void;
+  /** The pause panel's ghost switch; null = no ghost here. */
+  ghostShown(): boolean | null;
+  showGhost(on: boolean): void;
   graphicsLabel(): string;
   /** World position → screen position (for the tip's pointer). */
   worldToGlobal(p: Vec2): Vec2;
@@ -103,8 +103,8 @@ export class GameplayChrome {
       },
       qualityLabel: () => t(`quality_${engine.getQuality()}`),
       nextQuality: () => engine.setQuality(nextQuality(engine.getQuality())),
-      getGhosts: () => hooks.ghosts(),
-      setGhosts: (settings) => hooks.setGhosts(settings),
+      getGhost: () => hooks.ghostShown(),
+      setGhost: (on) => hooks.showGhost(on),
       graphicsLabel: () => hooks.graphicsLabel(),
       toggleGraphics: () => hooks.toggleGraphics(),
     });

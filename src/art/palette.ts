@@ -221,5 +221,5 @@ export const SECRET_PALETTE = {
 /** Medal colours (level tiles). */
 export const MEDAL_PALETTE = { gold: 0xfacc15, silver: 0xcbd5e1, bronze: 0xd08b4c } as const;
 
-/** The markers of the race bar (`ui/RaceBar`). */
-export const RACE_PALETTE = { hero: 0xff7a6b, own: 0x5eead4, leader: 0xfacc15 } as const;
+/** The ghost of the player's own record (`render/world/GhostRunnerView`). */
+export const GHOST_COLOR = 0x5eead4;

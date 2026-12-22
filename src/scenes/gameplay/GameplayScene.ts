@@ -1,4 +1,3 @@
-import type { GhostSettings } from '../../save/ghosts';
 import { SecretsView } from '../../render/world/SecretsView';
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
@@ -108,7 +107,7 @@ export abstract class GameplayScene extends Scene {
   /** Greybox / art look per slot (key `V`). */
   protected readonly views = new ViewSlots('art');
   protected readonly camera: GameplayCamera;
-  protected readonly chrome: GameplayChrome;
+  private readonly chrome: GameplayChrome;
   private readonly art: ArtHost;
   private readonly aim: AimView;
   private readonly effects: ScriptEffects;
@@ -214,8 +213,8 @@ export abstract class GameplayScene extends Scene {
       mainMenu: () => this.handleBack(),
       toggleGraphics: () => engine.setViewMode(this.views.toggle()),
       graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
-      ghosts: () => this.ghostSettings(),
-      setGhosts: (settings) => this.chooseGhosts(settings),
+      ghostShown: () => this.ghostShown(),
+      showGhost: (on) => this.showGhost(on),
       worldToGlobal: (p) => this.world.toGlobal(p),
     });
     this.art = new ArtHost(this.views);
@@ -285,6 +284,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   private secretsView: SecretsView | null = null;
+  /** The recorded run, under the hero (a stage fills it). */
+  protected readonly ghostLayer = new Container();
 
   /** How long the level has waited for a portrait screen to turn (see `TURN_WAIT_S`). */
   private turnWaitS = 0;
@@ -443,12 +444,12 @@ export abstract class GameplayScene extends Scene {
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}
 
-  /** The runs to race picked in the pause panel; null = the scene has none. */
-  protected ghostSettings(): GhostSettings | null {
+  /** Whether the ghost of the player's record is shown; null = the scene has none. */
+  protected ghostShown(): boolean | null {
     return null;
   }
 
-  protected chooseGhosts(_settings: GhostSettings): void {}
+  protected showGhost(_on: boolean): void {}
 
   /** Secrets this player found in earlier runs: shown faint. */
   protected knownSecrets(): ReadonlySet<string> {
@@ -593,6 +594,7 @@ export abstract class GameplayScene extends Scene {
       this.aim.trajectoryArt,
       this.vfx.container,
       this.heroFx,
+      this.ghostLayer,
       this.playerView,
       this.worldFront,
       this.debug.world,

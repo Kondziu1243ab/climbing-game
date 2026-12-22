@@ -10,7 +10,7 @@ import { foundSecrets } from '../save/achievements';
 import { fetchOwnTimes, type OwnTimes } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
 import { syncCompletions } from '../online/completionSync';
-import { loadGhostSettings, saveGhostSettings } from '../save/ghosts';
+import { loadGhost, loadGhostShown, saveGhostShown } from '../save/ghosts';
 import { loadProgress, unlockedLevels } from '../save/progress';
 import { css } from './css';
 import { formatTime } from './formatTime';
@@ -64,34 +64,26 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     mode.textContent = `${t('rankings_difficulty')}: ${getDifficultyLabel(difficulty)}`;
     Object.assign(mode.style, { fontSize: '11px', fontWeight: '700', letterSpacing: '1.5px', textAlign: 'center', color: css(P.badgeText) });
 
-    // Which recorded runs race along: each on its own.
-    const ghosts = document.createElement('div');
-    Object.assign(ghosts.style, { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '11px', fontWeight: '700', color: css(P.badgeText) });
-    const ghostLabel = document.createElement('span');
-    ghostLabel.textContent = `${t('ghost_title')}:`;
-    ghosts.append(ghostLabel);
-    let chosen = loadGhostSettings();
-    for (const key of ['own', 'leader'] as const) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = t(`ghost_${key}`);
-      b.dataset.testid = `ghost-${key}`;
-      const paint = (): void => {
-        b.setAttribute('aria-pressed', String(chosen[key]));
-        Object.assign(b.style, {
-          padding: '6px 14px', fontSize: '12px', fontWeight: '800', fontFamily: UI_FONT, cursor: 'pointer', borderRadius: '999px',
-          color: chosen[key] ? css(UI_PALETTE.text) : css(P.pillTextOff), background: chosen[key] ? css(P.badge) : css(P.pillOff),
-          border: `1.5px solid ${css(chosen[key] ? P.pillOnStroke : P.pillOffStroke)}`,
-        } satisfies Partial<CSSStyleDeclaration>);
-      };
-      b.addEventListener('click', () => {
-        chosen = { ...chosen, [key]: !chosen[key] };
-        saveGhostSettings(chosen);
-        paint();
-      });
-      paint();
-      ghosts.append(b);
-    }
+    let ghostOn = loadGhostShown();
+    const ghost = document.createElement('button');
+    ghost.type = 'button';
+    ghost.dataset.testid = 'ghost-toggle';
+    const paintGhost = (): void => {
+      ghost.textContent = `${t('ghost_title')}: ${t(ghostOn ? 'soundOnShort' : 'soundOffShort')}`;
+      ghost.setAttribute('aria-pressed', String(ghostOn));
+      Object.assign(ghost.style, {
+        alignSelf: 'center', padding: '7px 18px', fontSize: '12px', fontWeight: '800', fontFamily: UI_FONT, cursor: 'pointer', borderRadius: '999px',
+        color: ghostOn ? css(UI_PALETTE.text) : css(P.pillTextOff), background: ghostOn ? css(P.badge) : css(P.pillOff),
+        border: `1.5px solid ${css(ghostOn ? P.pillOnStroke : P.pillOffStroke)}`,
+      } satisfies Partial<CSSStyleDeclaration>);
+    };
+    ghost.addEventListener('click', () => {
+      ghostOn = !ghostOn;
+      saveGhostShown(ghostOn);
+      paintGhost();
+      render(unlockedLevels(list, loadProgress()));
+    });
+    paintGhost();
 
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
@@ -174,6 +166,11 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
         }
         caption.append(line);
       }
+      // Whose ghost waits in the level: records from before the recordings have none.
+      if (times.length > 0 && ghostOn) {
+        const run = loadGhost(id, difficulty);
+        caption.append(text(run ? `${t('ghost_short')} ${formatTime(run.timeS)}` : t('ghost_none'), '10.5px', '600', css(P.badgeText)));
+      }
       if (open) {
         const total = SECRET_IDS[id].length;
         const found = foundSecrets(id, loadProgress()).size;
@@ -202,7 +199,7 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     } satisfies Partial<CSSStyleDeclaration>);
     press(back, () => done(null));
 
-    card.append(title, mode, ghosts, grid, status, back);
+    card.append(title, mode, ghost, grid, status, back);
     root.append(card);
     root.addEventListener('pointerdown', (e) => e.target === root && done(null));
     for (const type of ['keydown', 'keyup', 'keypress'] as const) {

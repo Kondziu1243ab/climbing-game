@@ -16,6 +16,8 @@ import { getNickname, setNickname } from '../save/profile';
 import type { LevelId } from '../levels/types';
 import { openLevelSelect } from './LevelSelectDialog';
 import { askNickname } from './NickDialog';
+import { openInstallDialog, openShareDialog } from './ShareDialog';
+import { runsInstalled } from '../app/install';
 import { openRankingsDialog } from './RankingsDialog';
 import { GameLogo, LOGO_SIZE } from './GameLogo';
 import { PillButton } from './PillButton';
@@ -60,6 +62,8 @@ const CTA = { y: 154, w: 316, h: 62 } as const;
 const MARGIN = 14;
 const ICON_R = 19;
 const LANG_BUTTON_WIDTH = 70;
+/** Language, rankings and three round icons, 8 px apart. */
+const TOP_ROW_W = LANG_BUTTON_WIDTH + 100 + 3 * ICON_R * 2 + 4 * 8;
 /** Logo, then the player's name under it. */
 const NICK_Y = LOGO_SIZE.h + 26;
 const HEADER_H = NICK_Y + 16;
@@ -91,6 +95,9 @@ export class StartMenuOverlay extends Container {
   private readonly arrows: Container[] = [];
   private readonly muteIcon = new Graphics();
   private readonly muteButton = new Container();
+  private readonly shareButton: Container;
+  /** Gone once the game runs from its icon. */
+  private readonly installButton: Container;
   private readonly langButton = new Container();
   private readonly langLabel: Text;
   private readonly nickButton: PillButton;
@@ -114,6 +121,7 @@ export class StartMenuOverlay extends Container {
   private leaving = false;
   private changingUser = false;
   private rankingsOpen = false;
+  private windowOpen = false;
   private selectingLevel = false;
   private ctaPulse: gsap.core.Timeline | null = null;
   private intro: gsap.core.Timeline | null = null;
@@ -155,7 +163,13 @@ export class StartMenuOverlay extends Container {
     this.makeButton(this.muteButton, () => this.toggleMute());
     this.rankingsButton = new PillButton(t('rankings_button'), () => void this.openRankings(), { width: 100, height: ICON_R * 2, fontSize: 11 });
     this.rankingsButton.label = 'rankings-button';
-    this.topRow.addChild(this.langButton, this.rankingsButton, this.muteButton);
+    // Share: three joined dots. Install: an arrow down into a tray.
+    this.shareButton = this.iconButton('share-button', (g) =>
+      g.moveTo(6, -6).lineTo(-6, 0).lineTo(6, 6).stroke({ width: 2, color: P.chevron }).circle(6, -6, 3.4).circle(-6, 0, 3.4).circle(6, 6, 3.4).fill({ color: P.chevron }), openShareDialog);
+    this.installButton = this.iconButton('install-button', (g) =>
+      g.moveTo(0, -9).lineTo(0, 3).moveTo(-5, -2).lineTo(0, 3).lineTo(5, -2).moveTo(-8, 3).lineTo(-8, 8).lineTo(8, 8).lineTo(8, 3).stroke({ width: 2.2, color: P.chevron, cap: 'round', join: 'round' }), openInstallDialog);
+    this.installButton.visible = !runsInstalled();
+    this.topRow.addChild(this.langButton, this.rankingsButton, this.shareButton, this.installButton, this.muteButton);
 
     // Skin choice around the hero in the tank
     applySavedSkin();
@@ -318,10 +332,12 @@ export class StartMenuOverlay extends Container {
     this.lockBadge.position.set(0, -14 * frame.scale);
 
     const right = wide ? width - MARGIN : cx + stage / 2 - MARGIN;
-    const leftEdge = wide ? cx - stage / 2 + 8 : cx - stage / 2 + MARGIN;
+    // The whole row on a narrow screen too: it may start further left than the rest.
+    const leftEdge = Math.max(4, Math.min(wide ? cx - stage / 2 + 8 : cx - stage / 2 + MARGIN, right - TOP_ROW_W));
     this.langButton.position.set(leftEdge + LANG_BUTTON_WIDTH / 2, rowY);
     this.rankingsButton.position.set(leftEdge + LANG_BUTTON_WIDTH + 8 + 50, rowY);
-    this.muteButton.position.set(right - ICON_R, rowY);
+    const icons = [this.muteButton, ...(this.installButton.visible ? [this.installButton] : []), this.shareButton];
+    icons.forEach((icon, i) => icon.position.set(right - ICON_R - i * (ICON_R * 2 + 8), rowY));
 
     this.drawShade(width, height, wide, wide ? cx - stage / 2 : this.controls.y);
     return frame;
@@ -462,6 +478,19 @@ export class StartMenuOverlay extends Container {
     }
     this.shade.rect(0, 0, width, height * 0.36).fill(this.gradient([dark(0.86), dark(0.6), dark(0)]));
     this.shade.rect(0, edge - 70, width, height - edge + 70).fill(this.gradient([dark(0), dark(0.8), dark(0.92)]));
+  }
+
+  /** A round button of the top row that opens a window over the menu. */
+  private iconButton(label: string, draw: (g: Graphics) => Graphics, open: () => Promise<void>): Container {
+    const button = new Container({ label });
+    button.addChild(new Graphics().circle(0, 0, ICON_R).fill({ color: P.button, alpha: 0.85 }).stroke({ width: 1.5, color: P.buttonStroke }), draw(new Graphics()));
+    this.makeButton(button, () => {
+      if (this.windowOpen) return;
+      this.windowOpen = true;
+      this.engine.audio.playSfx('ui_click');
+      void open().finally(() => (this.windowOpen = false));
+    });
+    return button;
   }
 
   private makeButton(target: Container, onTap: () => void): void {

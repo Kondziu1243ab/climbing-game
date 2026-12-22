@@ -4,17 +4,12 @@ import type { DifficultyId } from '../engine/difficulty';
 import { progressStorageKey } from './profile';
 import type { ProgressStore } from './progress';
 
-/** The player's own fastest recorded run, and which runs they want to race on the bar (this device only). */
+/** The player's own fastest recorded run, and whether its ghost is shown (this device only). */
 
 export interface GhostRun {
   timeS: number;
   skin: string;
   data: string;
-}
-
-export interface GhostSettings {
-  own: boolean;
-  leader: boolean;
 }
 
 const SETTINGS_KEY = 'ucieczka_z_glebin_ghost_settings';
@@ -57,14 +52,15 @@ export function saveGhost(level: LevelId, difficulty: DifficultyId, run: GhostRu
   }
 }
 
-export function loadGhostSettings(store: ProgressStore | null = defaultStore()): GhostSettings {
-  const saved = store ? (read(SETTINGS_KEY, store) as Partial<GhostSettings> | null) : null;
-  return { own: saved?.own ?? true, leader: saved?.leader ?? true };
+/** On until switched off. (Stored as `own`: earlier versions had a second ghost beside it.) */
+export function loadGhostShown(store: ProgressStore | null = defaultStore()): boolean {
+  const saved = store ? (read(SETTINGS_KEY, store) as { own?: boolean } | null) : null;
+  return saved?.own ?? true;
 }
 
-export function saveGhostSettings(settings: GhostSettings, store: ProgressStore | null = defaultStore()): void {
+export function saveGhostShown(own: boolean, store: ProgressStore | null = defaultStore()): void {
   try {
-    store?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    store?.setItem(SETTINGS_KEY, JSON.stringify({ own }));
   } catch {
     // Storage blocked: the choice lasts until the page is reloaded.
   }
