@@ -43,9 +43,13 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   check(menuOpen && m.locked && !m.lidOpen, 'start screen: menu over the prologue, the tank stays closed');
   await snap('00-start-menu');
   await tap(`${SCENE}.startMenu.getChildByLabel('start-cta', true)`);
+  await page.waitForSelector('[data-testid="level-select"]');
+  check(await page.isDisabled('[data-testid="level-tile-level2-row-oceaniczny"]'), 'level select: a new player has level 2 locked');
+  await snap('00a-level-select');
+  await page.click('[data-testid="level-tile-level1-laboratorium"]');
   await page.waitForTimeout(2200);
   m = await state();
-  check(!m.locked && m.lidOpen, 'start screen: "Start" plays the prologue and hands over control');
+  check(!m.locked && m.lidOpen, 'start screen: level 1 picked plays the prologue and hands over control');
 
   await open('#level1', PLAYING);
 
@@ -206,4 +210,13 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   await page.waitForTimeout(300);
   s = await state();
   check(s.locked && !s.lidOpen && s.station === 'NOMINAL' && !s.finished, '"Replay" restarts the level with the prologue');
+
+  // Level 2 is now open on the level select and starts from the menu.
+  await open('', PLAYING);
+  await page.waitForTimeout(800);
+  await tap(`${SCENE}.startMenu.getChildByLabel('start-cta', true)`);
+  await snap('40-level-select-unlocked');
+  await page.click('[data-testid="level-tile-level2-row-oceaniczny"]');
+  await page.waitForFunction(`${SCENE}.constructor.name === 'Level2Trench' && !document.getElementById('preloader')`, null, { timeout: 30000 });
+  check(true, 'level select: level 2 is unlocked after level 1 and starts');
 });

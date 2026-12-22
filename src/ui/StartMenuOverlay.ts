@@ -9,6 +9,8 @@ import { cycleSelectedOctopusSkin, getOctopusSkinName, getSelectedOctopusSkin } 
 import { getDifficultyDescription, getDifficultyLabel, getLanguage, getLevelName, t, toggleLanguage } from '../i18n';
 import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
+import type { LevelId } from '../levels/types';
+import { openLevelSelect } from './LevelSelectDialog';
 import { askNickname } from './NickDialog';
 import { openRankingsDialog } from './RankingsDialog';
 import { GameLogo, LOGO_SIZE } from './GameLogo';
@@ -17,8 +19,10 @@ import type { MenuFrame } from '../scenes/gameplay/GameplayCamera';
 
 /** What the start menu asks of the level scene under it. */
 export interface StartMenuActions {
-  /** "Escape" pressed: the menu has started leaving, the prologue may begin. */
+  /** The menu's own level picked: the menu has started leaving, the prologue may begin. */
   start(): void;
+  /** Another level picked on the level select. */
+  playLevel(id: LevelId): void;
   playground(): void;
   /** The selected skin changed (the hero in the tank takes it). */
   skinChanged(): void;
@@ -86,6 +90,7 @@ export class StartMenuOverlay extends Container {
   private leaving = false;
   private changingUser = false;
   private rankingsOpen = false;
+  private selectingLevel = false;
   private ctaPulse: gsap.core.Timeline | null = null;
   private intro: gsap.core.Timeline | null = null;
 
@@ -206,7 +211,7 @@ export class StartMenuOverlay extends Container {
     );
     this.cta.position.set(0, CTA.y);
     this.cta.label = 'start-cta';
-    this.makeButton(this.cta, () => this.start());
+    this.makeButton(this.cta, () => void this.chooseLevel());
     this.cta.on('pointerdown', () => void gsap.to(this.cta.scale, { x: 0.96, y: 0.96, duration: 0.08 }));
     for (const event of ['pointerup', 'pointerupoutside'] as const) this.cta.on(event, () => void gsap.to(this.cta.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
     this.controls.addChild(this.difficultyDescription, this.cta);
@@ -307,7 +312,27 @@ export class StartMenuOverlay extends Container {
     if (!getNickname()) void this.promptFirstName();
   }
 
-  /** Taps the call to action from code (tests, keyboard). */
+  /** "Start": the level select over the menu; closing it stays in the menu. */
+  private async chooseLevel(): Promise<void> {
+    if (this.leaving || this.selectingLevel) return;
+    this.selectingLevel = true;
+    this.engine.audio.playSfx('ui_click');
+    try {
+      const { LEVELS } = await import('../levels/registry');
+      const id = await openLevelSelect({ levels: LEVELS });
+      if (!id || this.destroyed) return;
+      // The first level is the one the menu lies over.
+      if (id === LEVELS[0].metadata.id) return this.start();
+      this.leaving = true;
+      this.eventMode = 'none';
+      this.engine.audio.playSfx('ui_click');
+      this.actions.playLevel(id);
+    } finally {
+      this.selectingLevel = false;
+    }
+  }
+
+  /** Leaves the menu into its own level (also a test hook). */
   public start(): void {
     if (this.leaving) return;
     this.leaving = true;

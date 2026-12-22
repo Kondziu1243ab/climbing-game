@@ -1,4 +1,4 @@
-import type { DifficultyId } from '../engine/difficulty';
+import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import { rankingKey } from '../levels/courseVersion';
 import type { LevelId } from '../levels/types';
 import { REQUEST_TIMEOUT_MS, SUPABASE_KEY, SUPABASE_URL } from './config';
@@ -57,6 +57,17 @@ export async function submitScore(nick: string, level: LevelId, difficulty: Diff
 export async function fetchLeaderboard(level: LevelId, difficulty: DifficultyId, nick: string | null, limit = 10, options: RankingOptions = {}): Promise<RankingRow[]> {
   const rows = await rpc<RawRow[] | null>('get_leaderboard', { p_level: rankingKey(level), p_difficulty: difficulty, p_limit: limit, p_nick: nick }, options);
   return (rows ?? []).map((row) => ({ rank: Number(row.rank), nick: row.nick, timeS: row.time_ms / 1000, isMe: row.is_me }));
+}
+
+/** The levels (of `levels`) whose ranking holds this player, on any difficulty. Rejects when the network fails. */
+export async function fetchRankedLevels(nick: string, levels: readonly LevelId[], options: RankingOptions = {}): Promise<Set<LevelId>> {
+  const found = await Promise.all(
+    levels.map(async (level) => {
+      const boards = await Promise.all(DIFFICULTY_ORDER.map((difficulty) => fetchLeaderboard(level, difficulty, nick, 1, options)));
+      return boards.some((rows) => rows.some((row) => row.isMe)) ? level : null;
+    }),
+  );
+  return new Set(found.filter((level) => level !== null));
 }
 
 /**

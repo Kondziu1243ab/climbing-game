@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadProgress, recordCompletion, type ProgressStore } from '../progress';
+import { loadProgress, recordCompletion, unlockedLevels, unlockLevels, type ProgressStore } from '../progress';
 
 function memoryStore(): ProgressStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -63,5 +63,36 @@ describe('progress', () => {
     store.data.set('ucieczka_z_glebin_progress', '{not json');
     expect(loadProgress(store).unlocked).toEqual(['level1-laboratorium']);
     expect(recordCompletion('level1-laboratorium', 10, { store: null }).newRecord).toBe(true);
+  });
+});
+
+describe('level select', () => {
+  const levels = [
+    { id: 'level1-laboratorium', available: true },
+    { id: 'level2-row-oceaniczny', available: true },
+    { id: 'level3-rafa', available: false },
+  ] as const;
+
+  it('opens only the first level to a new player', () => {
+    expect([...unlockedLevels(levels, loadProgress(memoryStore()))]).toEqual(['level1-laboratorium']);
+  });
+
+  it('opens the next level after a completion on this device', () => {
+    const store = memoryStore();
+    recordCompletion('level1-laboratorium', 100, { next: 'level2-row-oceaniczny', store });
+    expect(unlockedLevels(levels, loadProgress(store)).has('level2-row-oceaniczny')).toBe(true);
+  });
+
+  it('trusts the ranking of the level or of the one before it', () => {
+    const fresh = loadProgress(memoryStore());
+    for (const id of ['level1-laboratorium', 'level2-row-oceaniczny'] as const) {
+      expect(unlockedLevels(levels, fresh, new Set([id])).has('level2-row-oceaniczny')).toBe(true);
+    }
+  });
+
+  it('keeps a level that is not built yet locked', () => {
+    const store = memoryStore();
+    unlockLevels(['level3-rafa'], store);
+    expect(unlockedLevels(levels, loadProgress(store), new Set(['level2-row-oceaniczny'])).has('level3-rafa')).toBe(false);
   });
 });

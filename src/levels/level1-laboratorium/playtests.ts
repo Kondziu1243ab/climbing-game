@@ -8,6 +8,27 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-level-select',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Wybór poziomu po naciśnięciu START',
+    startSection: 0,
+    startLabel: 'Menu główne gry (wyjdź z tego testu przyciskiem powrotu)',
+    steps: [
+      'Wróć do menu głównego i naciśnij START. Ma się pokazać okno z kafelkami poziomów.',
+      'Kliknij szary kafelek z „???” — nic nie ma się stać. „WRÓĆ” ma zamknąć okno i zostawić Cię w menu.',
+      'Wybierz pierwszy poziom: ma ruszyć prolog jak dotąd. Jeśli masz odblokowany drugi, wróć do menu i wybierz drugi.',
+      'W menu zmień gracza na nową nazwę i naciśnij START: odblokowany ma być tylko pierwszy poziom. Wróć na swoją nazwę: poziomy mają wrócić.',
+      'Jeśli możesz, na drugim telefonie lub w trybie prywatnym wpisz swoją nazwę: po chwili mają się odblokować poziomy, które masz w rankingu.',
+    ],
+    check: [
+      'Czy od razu widać, który poziom jest otwarty, a który zablokowany?',
+      'Czy obrazki na kafelkach pasują do poziomów?',
+      'Czy okno mieści się na ekranie pionowo i poziomo?',
+    ],
+    report: 'Co nie pasuje w wyglądzie kafelków i czy odblokowały się właściwe poziomy?',
+  },
+  {
     id: 'level1-new-interiors',
     kind: 'stage',
     added: '2026-12-21',

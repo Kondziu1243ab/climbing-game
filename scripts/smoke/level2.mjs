@@ -52,6 +52,7 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   const other = await texts();
   check(other.every((text, i) => text && text !== start[i]), `language switch: ${start.join(' / ')} → ${other.join(' / ')}`);
   await tap(`${SCENE}.startMenu.getChildByLabel('start-cta', true)`);
+  await page.click('[data-testid="level-tile-level1-laboratorium"]');
   await page.waitForTimeout(2200);
   check((await texts()).join() === other.join(), 'the new language stays after "Start"');
 

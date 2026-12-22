@@ -78,6 +78,32 @@ function saveProgress(progress: Progress, store: ProgressStore | null = defaultS
 }
 
 /**
+ * The levels the player may pick (in play order): the first one, those opened on this device and
+ * those the ranking vouches for (the player is on the board of the level or of the one before it).
+ * A level that is not built yet stays locked.
+ */
+export function unlockedLevels(
+  levels: ReadonlyArray<{ id: LevelId; available: boolean }>,
+  progress: Progress,
+  ranked: ReadonlySet<LevelId> = new Set(),
+): Set<LevelId> {
+  const open = levels.filter(({ id, available }, i) => {
+    if (!available) return false;
+    return i === 0 || progress.unlocked.includes(id) || ranked.has(id) || ranked.has(levels[i - 1].id);
+  });
+  return new Set(open.map((level) => level.id));
+}
+
+/** Remembers on this device levels opened another way (the ranking), so they stay open offline. */
+export function unlockLevels(ids: Iterable<LevelId>, store: ProgressStore | null = defaultStore()): void {
+  const progress = loadProgress(store);
+  const added = [...ids].filter((id) => !progress.unlocked.includes(id));
+  if (added.length === 0) return;
+  progress.unlocked.push(...added);
+  saveProgress(progress, store);
+}
+
+/**
  * Records a completed level: marks it completed, unlocks `next` and keeps the best time.
  * `fullRun` is false for runs that used a checkpoint restart or a debug teleport: they count as
  * completions but never as time records.

@@ -52,6 +52,8 @@ export interface LevelMetadata {
 export interface StartMenuOptions {
   /** Where the menu's Playground button leads. */
   playground: () => void;
+  /** Opens another level picked on the level select (the menu's own level starts under it). */
+  playLevel: (id: LevelId) => void;
 }
 
 /** How a level scene is opened (from the start screen, the Playground, the test list, a hash). */
