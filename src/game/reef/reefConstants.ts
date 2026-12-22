@@ -28,6 +28,8 @@ export const REEF = {
   MANTA: { w: 100, h: 14, speed: 130 },
   /** A rider hit on an animal's back falls through it for this long: they are thrown off. */
   KNOCK_OFF_S: 1.6,
+  /** A hero stung in a current is back on the last ledge after this long. */
+  WASH_BACK_S: 0.9,
   /** Speed of a turtle coming back to a ledge below. */
   TURTLE_FETCH_SPEED: 160,
 

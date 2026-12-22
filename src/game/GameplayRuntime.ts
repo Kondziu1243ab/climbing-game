@@ -190,6 +190,8 @@ export class GameplayRuntime {
   /** The last place clung to, rock or animal (a point: gravity may turn before it is read). */
   private lastSeat: Vec2 | null = null;
   private knockedOff = false;
+  /** Seconds left until a hero stung in a current is back on the last ledge; null = not washed out. */
+  private washedS: number | null = null;
   private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; x: number; y: number } | null = null;
   /** Secrets found in this run (they stay found after restarts). */
   public readonly secretsFound = new Set<string>();
@@ -379,6 +381,7 @@ export class GameplayRuntime {
     }
     if (result.attached) this.onAttached(result.attached);
     if (this.rescue?.phase === 'wait' && this.attachedCollider === this.rescue.collider) this.boardProbe();
+    this.washedS = this.washedS === null ? null : this.washedS - worldDt;
     this.updateAbyssFall();
     this.updateValves(worldDt);
 
@@ -398,7 +401,14 @@ export class GameplayRuntime {
         let dir = knockbackDirection(hit.collider.knockback, hit.contact.normal, player.body.position);
         if (this.inNoDownwardZone(player.body.position.y)) dir = guardNoDownward(dir, L.KNOCKBACK_MIN_UP);
         const ride = player.body.state === 'ATTACHED' ? this.reef?.rides.find((r) => r.collider === this.attachedCollider) : undefined;
+        const swept = player.body.state === 'SWIMMING' && this.physics.streamAt(player.body.position) !== null;
         if (player.takeHit(dir)) {
+          if (swept) {
+            // Out of the current: it does not carry them back into the sting.
+            this.physics.streamsOff = true;
+            this.washedS = R.WASH_BACK_S;
+            this.knockedOff = true;
+          }
           if (ride) {
             // Down, past the shell: there is no landing back on it.
             ride.throwOff(R.KNOCK_OFF_S);
@@ -493,6 +503,8 @@ export class GameplayRuntime {
     this.lastHold = null;
     this.lastSeat = null;
     this.knockedOff = false;
+    this.washedS = null;
+    this.physics.streamsOff = false;
     this.quakes?.reset();
     this.collapse?.reset();
     this.mast?.reset();
@@ -876,6 +888,8 @@ export class GameplayRuntime {
     const along = (p: Vec2) => (p.x * g.x + p.y * g.y) / glen;
     if (body.state === 'ATTACHED' && this.attachedCollider) {
       this.knockedOff = false;
+      this.washedS = null;
+      this.physics.streamsOff = false;
       this.lastSeat = { ...body.position };
       // An animal's back is no place to be put back on (it swims away): the last rock counts.
       if (this.reef?.rides.some((r) => r.collider === this.attachedCollider)) return false;
@@ -897,7 +911,9 @@ export class GameplayRuntime {
     if (!band) return false;
     // The fall counts from the last thing clung to, an animal included.
     const fallen = band.deep !== undefined ? along(body.position) >= band.deep : along(body.position) - Math.min(along(this.lastSeat ?? hold), along(hold)) >= band.fall;
-    if (!fallen) return false;
+    if (!fallen && !(this.washedS !== null && this.washedS <= 0)) return false;
+    this.washedS = null;
+    this.physics.streamsOff = false;
     const back = band.restartAt;
     const a = !back && hold.collider.enabled ? GameplayRuntime.anchorOf(hold.collider) : null;
     const point = back ? { x: back.x, y: back.y } : a ? { x: a.x + hold.dx, y: a.y + hold.dy } : { ...this.checkpoints.current.spawn };

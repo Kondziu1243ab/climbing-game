@@ -27,6 +27,8 @@ export class PhysicsWorld {
   private time = 0;
   /** Seconds since the hero's last shot: right after it streams hold only weakly. */
   private sinceShot = Infinity;
+  /** Streams take no hold (a hero stung in one drops out of it). */
+  public streamsOff = false;
   private readonly padBounceTime = new Map<Collider, number>();
 
   /** Sets gravity along a unit direction (its strength stays `GRAVITY_WATER`). */
@@ -43,6 +45,7 @@ export class PhysicsWorld {
 
   /** The stream that holds a point the most (streams never add up), if any. */
   public streamAt(position: Vec2): StreamFlow | null {
+    if (this.streamsOff) return null;
     let best: StreamFlow | null = null;
     for (const zone of this.forceZones) {
       if (zone.kind !== 'stream') continue;

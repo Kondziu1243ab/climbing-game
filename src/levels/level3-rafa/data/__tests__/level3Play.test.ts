@@ -6,6 +6,7 @@ import { PHYSICS_CONSTANTS as C } from '../../../../physics/constants';
 import { launchSpeed } from '../../../../physics/slingshot';
 import type { Vec2 } from '../../../../physics/types';
 import { CP8_Y, TURTLE_LEDGES, TURTLE_URCHIN_R, TURTLE_URCHINS } from '../level3Garden';
+import { CP9_Y, LANES, RIVER_LEDGES, RIVER_URCHIN_R, STRETCHES } from '../level3Currents';
 import { ARENA_FLOOR, GREAT_STREAM } from '../level3Gate';
 import { CHASE, CP2_Y, CP3_Y, LAIR_EXIT } from '../level3Lair';
 import { LEVEL3 } from '../level3Script';
@@ -176,15 +177,29 @@ describe('helpers', () => {
     }
   });
 
-  it('every stream carries an idle hero up to a hold, unhurt', () => {
-    for (const s of LEVEL3.streams!.filter((d) => !d.off)) {
-      const r = start(8);
-      put(r, { x: s.points[0].x, y: s.points[0].y - 40 });
-      run(r, 9, () => held(r) && hero(r).y < s.points[0].y - 200);
-      expect(held(r), `stream ${s.points[0].y}: ${hero(r).x.toFixed(0)},${hero(r).y.toFixed(0)}`).toBe(true);
-      expect(hero(r).y).toBeLessThan(s.points[0].y - 200);
-      expect(r.player.hp).toBe(3);
-    }
+  describe('the river', () => {
+    it('cannot be sat out: an idle hero is stung, put back on the last ledge and a heart poorer', () => {
+      for (const [i, stretch] of STRETCHES.entries()) {
+        for (const lane of ['left', 'right'] as const) {
+          const r = start(8);
+          const from = i === 0 ? { x: 110, y: CP9_Y } : { x: RIVER_LEDGES[i - 1].x + 60, y: RIVER_LEDGES[i - 1].y };
+          put(r, { x: from.x, y: from.y - R - 1 });
+          run(r, 0.3);
+          Object.assign(r.player.body, { position: { x: LANES[lane], y: stretch.from - 10 }, velocity: { x: 0, y: -100 }, state: 'SWIMMING' });
+          run(r, 12, () => r.player.hp < 3);
+          run(r, 3, () => held(r));
+          run(r, 1);
+          expect(r.player.hp, `stretch ${i} ${lane}`).toBe(2);
+          expect(hero(r).y, `stretch ${i} ${lane}`).toBeCloseTo(from.y - R, 0);
+        }
+      }
+    });
+
+    it('has no way past a plugged current', () => {
+      // Both channels are 160 px wide: the gaps beside an urchin are narrower than the hero.
+      expect((160 - 2 * RIVER_URCHIN_R) / 2).toBeLessThan(2 * R);
+      for (const s of STRETCHES) expect(new Set(s.urchins.map((u) => u.lane)).size).toBe(2);
+    });
   });
 
   describe('the turtle', () => {

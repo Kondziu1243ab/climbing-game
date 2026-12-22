@@ -1,48 +1,98 @@
-import type { StreamDef } from '../../../game/level/LevelDef';
+import type { SolidDef, StreamDef } from '../../../game/level/LevelDef';
+import { slick } from '../../../game/level/mapKit';
 import { canyon, ledge, shrimps, urchin, type Piece } from './pieces';
 
 /**
- * 4. The Currents (−13000 → −16500): open water. Streams carry the hero from one to the next; each
- * ends over an island, so a missed change always has a place to come down. Then a quiet lagoon.
+ * 4. The River (−13000 → −16500): two currents side by side, a reef with windows between them.
+ * Urchins plug one current or the other, so the hero has to leap through a window into the free one.
+ * Two ledges to rest on; an urchin's sting puts the hero back on the last one. Then a quiet lagoon.
  */
 
 export const CP9_Y = -13030;
 export const CP10_Y = -16080;
 
-const stream = (speed: number, ...points: [number, number][]): StreamDef => ({ speed, points: points.map(([x, y]) => ({ x, y })) });
+/** Middles of the two channels. */
+export const LANES = { left: 120, right: 330 } as const;
+type Lane = keyof typeof LANES;
 
-export const STREAMS: StreamDef[] = [
-  // 4A: a gentle one to learn on
-  stream(300, [270, -13080], [330, -13330], [200, -13620], [150, -13760], [75, -13790]),
-  // 4B: the highway
-  stream(380, [190, -13830], [285, -14080], [285, -14240], [395, -14310]),
-  stream(420, [250, -14240], [165, -14500], [165, -14690], [55, -14760]),
-  stream(520, [190, -14740], [285, -14960], [285, -15150], [395, -15220]),
-  stream(420, [250, -15150], [165, -15400], [165, -15560], [55, -15630]),
-  stream(460, [200, -15600], [370, -15830], [370, -16080], [230, -16150]),
+/** Big enough to plug a channel: there is no way past one. */
+export const RIVER_URCHIN_R = 58;
+/** A window in the middle reef, from the y of its urchin down to the window's sill and up to its top. */
+export const WINDOW = { sill: 270, top: 80 } as const;
+
+/** The ledges inside the river, bottom first. */
+export const RIVER_LEDGES = [
+  { x: 165, y: -14150, w: 120 },
+  { x: 165, y: -15330, w: 120 },
 ];
+
+/** One stretch of the river: from a ledge up to the next one. */
+export interface Stretch {
+  /** Where the currents start and where they turn in over the ledge at the end. */
+  from: number;
+  to: number;
+  speed: number;
+  urchins: { lane: Lane; y: number }[];
+}
+
+export const STRETCHES: Stretch[] = [
+  { from: -13110, to: -14150, speed: 230, urchins: [{ lane: 'left', y: -13560 }, { lane: 'right', y: -13900 }] },
+  {
+    from: -14270,
+    to: -15330,
+    speed: 250,
+    urchins: [{ lane: 'right', y: -14640 }, { lane: 'left', y: -14910 }, { lane: 'right', y: -15180 }],
+  },
+  { from: -15450, to: CP10_Y, speed: 280, urchins: [{ lane: 'left', y: -15690 }, { lane: 'right', y: -15960 }] },
+];
+
+const current = (s: Stretch, lane: Lane): StreamDef => {
+  const x = LANES[lane];
+  const inward = lane === 'left' ? 1 : -1;
+  return {
+    speed: s.speed,
+    points: [
+      { x, y: s.from },
+      { x, y: s.to + 20 },
+      { x: x + inward * 40, y: s.to - 70 },
+      { x: x + inward * 70, y: s.to - 90 },
+    ],
+  };
+};
+
+export const STREAMS: StreamDef[] = STRETCHES.flatMap((s) => [current(s, 'left'), current(s, 'right')]);
+
+/** The middle reef of a stretch: slick rock with a window below each urchin. */
+function reef(s: Stretch): SolidDef[] {
+  const out: SolidDef[] = [];
+  let bottom = s.from - 80;
+  for (const u of s.urchins) {
+    const sill = u.y + WINDOW.sill;
+    if (sill < bottom) out.push(slick(200, sill, 50, bottom - sill));
+    bottom = Math.min(bottom, u.y + WINDOW.top);
+  }
+  const end = s.to + 90;
+  if (end < bottom) out.push(slick(200, end, 50, bottom - end));
+  return out;
+}
 
 export const CURRENTS: Piece = {
   solids: [
     ...canyon(-16500, -13000, 0, 450),
+    // The river runs between two narrower walls
+    slick(0, -16000, 40, 2900),
+    slick(410, -16000, 40, 2900),
+    ...STRETCHES.flatMap(reef),
+    ...STRETCHES.flatMap((s) => s.urchins.map((u) => urchin(LANES[u.lane], u.y, RIVER_URCHIN_R))),
     ledge(40, CP9_Y, 140),
-    ledge(0, -13730, 110),
-    ledge(370, -14250, 80),
-    ledge(0, -14700, 80),
-    ledge(370, -15160, 80),
-    ledge(0, -15570, 80),
-    // The gate of coral on the fast stream
-    urchin(195, -15070, 20),
-    urchin(378, -15060, 20),
+    ...RIVER_LEDGES.map((l) => ledge(l.x, l.y, l.w)),
 
     // 4C: the lagoon
-    ledge(120, CP10_Y, 170),
+    ledge(165, CP10_Y, 120),
     ledge(350, -16240, 100),
     ledge(0, -16410, 100),
   ],
   streams: STREAMS,
-  rides: [{ kind: 'manta', points: [{ x: 90, y: -14960 }, { x: 240, y: -14900 }] }],
-  enemies: [{ path: { kind: 'line', from: { x: 270, y: -14560 }, to: { x: 400, y: -14560 }, speed: 45 }, radius: 20 }],
   abyss: [{ top: -16100, bottom: CP9_Y + 20, fall: 520 }],
-  shrimps: shrimps([265, -13480], [330, -14170], [110, -14610], [225, -14960], [110, -15500]),
+  shrimps: shrimps([330, -13640], [120, -14720], [330, -15000], [120, -15840], [225, -14420]),
 };

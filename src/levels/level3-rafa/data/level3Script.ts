@@ -62,7 +62,7 @@ const LEVEL3_SCRIPT: ScriptTrigger[] = [
   { id: 'puffer-tip', when: { kind: 'above', y: -7480 }, steps: [{ type: 'tip', id: 'puffer', target: PUFFER_1 }] },
   { id: 'clam-tip', when: { kind: 'above', y: -9060 }, steps: [{ type: 'tip', id: 'clam', target: CLAM_1 }] },
   { id: 'turtle-tip', when: { kind: 'perched', rect: rect(0, CP8_Y - 60, 450, 60) }, steps: [{ type: 'tip', id: 'turtle', target: TURTLE_TRACK[0] }] },
-  { id: 'stream-tip', when: { kind: 'perched', rect: rect(0, -13090, 200, 80) }, steps: [{ type: 'tip', id: 'stream', target: STREAMS[0].points[1], at: 0.3 }] },
+  { id: 'stream-tip', when: { kind: 'perched', rect: rect(0, -13090, 200, 80) }, steps: [{ type: 'tip', id: 'stream', target: STREAMS[0].points[0], at: 0.3 }] },
 
   // Back in the shade: far ahead something red lights up and goes out
   { id: 'shade', when: { kind: 'above', y: -16700 }, steps: [{ type: 'sfx', sound: 'power_down' }] },

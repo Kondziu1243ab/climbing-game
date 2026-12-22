@@ -64,8 +64,7 @@ Zwykły odstęp między chwytami to 190–260 px. Odstępy powyżej 330 px tylko
 | 3C Małże | `-8900 → -10700` | | **CP7**. 4 małże, rozwidlenie (szybka i spokojna droga) |
 | 3D Żółw | `-10700 → -13000` | | **CP8**. Tor ok. 2600 px, 5 gałęzi do ominięcia |
 | **4. Prądy** (`currents`) | `-13000 → -16500` | `650 → 350 m` | szer. 450 px, prawie bez ścian |
-| 4A Pierwszy nurt | `-13000 → -13900` | | **CP9**, 1 łagodny prąd |
-| 4B Autostrada | `-13900 → -16000` | | 5 prądów, 1 manta |
+| 4A–4B Rzeka | `-13000 → -16000` | | **CP9**; dwa prądy obok siebie, rafa z oknami, 3 odcinki, 2 półki odpoczynku |
 | 4C Laguna | `-16000 → -16500` | | **CP10**, spokój |
 | **5. Brama Rafy** (`gate`) | `-16500 → -20500` | `350 → 200 m` | jaskinia 410 px, półcień 0,55 |
 | 5A Wejście w cień | `-16500 → -17000` | | w głębi czerwona lampka |
@@ -399,6 +398,7 @@ Prędkości prądów, żółwia i manty są takie same na każdym poziomie, bo g
 - Zamiast trzech stref bąbli w Grocie są dwie.
 - Po teście gracza tunel żółwia jest przerobiony: bez bocznych półek i bez przeskakiwania jeżowców, tylko „półka, skorupa, półka”. To jedyny odcinek bez drogi z samych półek, więc boty go pomijają, a przejazd sprawdza `level3Play.test.ts`.
 - Murena w pościgu, gdy nie ma nory pod bohaterem, wybija się prosto ze ściany na swojej wysokości.
+- Po teście gracza Prądy to jedna „rzeka”: dwa prądy, jeżowce zatykają raz jeden, raz drugi, a przeskakuje się przez okna w rafie. Trafienie w prądzie cofa na ostatnią półkę (−1 serce). Manta i ryba z tej sekcji wypadły. Przejście sprawdza `level3River.slow.test.ts`.
 - W Otchłani Poziomu 2 został daleki błysk obroży, scenka mureny przy maszcie jest usunięta.
 
 **Wpisy w liście testów:** `feature` (Basic): nory, wolna murena, prądy, rozdymki, małże, żółw. `stage`: pięć sekcji i cały poziom; do czasu oprawy z dopiskiem, że Docelowa wygląda jak Basic.
