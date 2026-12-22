@@ -33,7 +33,7 @@ import { level1TexturesStep, openStartScreen } from './app/startScreen';
       if (e.repeat) return;
       const key = e.key.toLowerCase();
       if (key === 'f') engine.perf.setVisible(!engine.perf.visible);
-      // Q cycles the graphics quality (auto → high → low), shown in the performance overlay.
+      // Q switches the graphics quality (high / low), shown in the performance overlay.
       if (key === 'q') engine.setQuality(nextQuality(engine.getQuality()));
     });
   }

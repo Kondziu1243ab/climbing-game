@@ -3,7 +3,7 @@ import { killTweens } from '../../anim/killTweens';
 import { Color, FillGradient, Graphics, Text } from 'pixi.js';
 import { prefersReducedMotion } from '../../anim/motion';
 import { UI_PALETTE } from '../../art/palette';
-import type { QualityId } from '../../art/quality';
+import { nextQuality } from '../../art/quality';
 import { UI_FONT } from '../../app/fonts';
 import type { Engine } from '../../engine/Engine';
 import { canVibrate, setVibration, vibrate, vibrationEnabled } from '../../engine/haptics';
@@ -81,7 +81,6 @@ export class GameplayChrome {
     this.backButton = new PillButton(hooks.backLabel(), () => this.openPause(), { width: 84, height: 30, fontSize: 11 });
     // On phones there is no R key: a way out of any dead end.
     this.restartButton = new PillButton('↻', () => runtime.respawn(), { width: 40, height: 30, fontSize: 15 });
-    const quality: QualityId[] = ['auto', 'high', 'low'];
     this.pausePanel = new PausePanel({
       resume: () => this.closePause(),
       mainMenu: () => {
@@ -100,7 +99,7 @@ export class GameplayChrome {
         vibrate(30);
       },
       qualityLabel: () => t(`quality_${engine.getQuality()}`),
-      nextQuality: () => engine.setQuality(quality[(quality.indexOf(engine.getQuality()) + 1) % quality.length]),
+      nextQuality: () => engine.setQuality(nextQuality(engine.getQuality())),
       graphicsLabel: () => hooks.graphicsLabel(),
       toggleGraphics: () => hooks.toggleGraphics(),
     });

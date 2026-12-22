@@ -54,7 +54,7 @@ const url = server.resolvedUrls.local[0];
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
-// Fixed quality: the auto preset would lower the resolution mid-run and change what is measured.
+// Fixed quality, so runs are comparable.
 await seedStorage(context);
 const page = await context.newPage();
 const errors = [];
