@@ -337,6 +337,20 @@ export class HeroRig extends Container {
       }
     }
 
+    if (shape.accessory === 'spikes') {
+      // A ridge of spines round the top of the head.
+      const spines = new Graphics();
+      for (let i = -3; i <= 3; i++) {
+        const a = -Math.PI / 2 + i * 0.36;
+        const [cos, sin] = [Math.cos(a), Math.sin(a)];
+        const long = i % 2 ? 9 : 14;
+        const at = (angle: number, out: number): [number, number] => [Math.cos(angle) * (shape.mantleRx + out), shape.mantleY + Math.sin(angle) * (shape.mantleRy + out)];
+        spines.poly([...at(a - 0.14, -4), cos * (shape.mantleRx + long), shape.mantleY + sin * (shape.mantleRy + long), ...at(a + 0.14, -4)]);
+      }
+      spines.fill({ color: palette.mantleShadow }).stroke({ width: 1.2, color: palette.accent, join: 'round' });
+      layer.addChild(spines);
+    }
+
     if (shape.accessory === 'captain') {
       // A tattered cape of seaweed, hanging from behind the head.
       for (const [i, x] of [-23, -15, 15, 23].entries()) {
@@ -381,6 +395,7 @@ export class HeroRig extends Container {
     if (shape.accessory === 'goggles') this.buildGoggles(layer, palette, shape);
     if (shape.accessory === 'captain') this.buildCaptain(layer, palette, shape);
     if (shape.accessory === 'reef') this.buildReef(layer, palette, shape);
+    if (shape.accessory === 'helmet') this.buildHelmet(layer, palette, shape);
 
     return layer;
   }
@@ -513,6 +528,29 @@ export class HeroRig extends Container {
       pearls.circle(x - 0.8, y - 0.8, i === 4 ? 1.3 : 0.8).fill({ color: 0xffffff });
     }
     layer.addChild(coral, pearls, star);
+  }
+
+  /** An old brass diving helmet: a glass dome with a rim, bolts and a top valve. */
+  private buildHelmet(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const rx = shape.mantleRx + 6;
+    const ry = shape.mantleRy + 6;
+    const y = shape.mantleY;
+    const neck = y + shape.mantleRy - 3;
+    const glass = new Graphics()
+      .ellipse(0, y, rx, ry)
+      .fill({ color: 0xbae6fd, alpha: 0.14 })
+      .stroke({ width: 3, color: palette.accent })
+      .moveTo(-rx + 7, y - 6)
+      .quadraticCurveTo(-rx + 10, y - ry + 9, -6, y - ry + 6)
+      .stroke({ width: 2.4, color: 0xffffff, alpha: 0.55, cap: 'round' });
+    const brass = new Graphics()
+      .roundRect(-6, y - ry - 6, 12, 7, 2)
+      .fill({ color: palette.accent })
+      .roundRect(-rx + 4, neck, (rx - 4) * 2, 9, 4)
+      .fill({ color: palette.accent })
+      .stroke({ width: 1.2, color: 0x7a5618 });
+    for (const x of [-18, -6, 6, 18]) brass.circle(x, neck + 4.5, 1.7).fill({ color: 0x7a5618 });
+    layer.addChild(glass, brass);
   }
 
   /** `Mesh.destroy` leaves the geometry (and its GPU buffers) alive: free the ropes' own. */

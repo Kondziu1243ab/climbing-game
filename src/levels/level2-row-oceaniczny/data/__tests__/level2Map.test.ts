@@ -84,7 +84,7 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
   });
 
   it('has the captain\'s log as a secret', () => {
-    expect(MAP.secrets?.map((s) => s.id)).toEqual(['captain-log']);
+    expect(MAP.secrets?.map((s) => s.id)).toEqual(['compass', 'captain-log', 'ship-bell']);
   });
 
   it('the finale: the hull crack past the door, windows under the deck, the mast, the probe, the escape', () => {

@@ -88,8 +88,12 @@ export type { GiantJellyDef, LureShoalDef, SinkingCrateDef, SiphonophoreDef };
 export type { AnglerDef, CrumbleFloorDef, DarknessStop, FallingMastDef, RescueDef, FallingRockDef, IsopodDef, JellyfishDef, LightDef, QuakeDef, SwingHookDef, ValveWheelDef };
 
 /** A hidden collectible (plan 09: the captain's log): counted on the level summary and saved. */
+/** What a secret is (its picture and its name). */
+export type SecretKind = 'tag' | 'log' | 'compass' | 'bell' | 'pearl';
+
 export interface SecretDef {
   id: string;
+  kind: SecretKind;
   x: number;
   y: number;
 }

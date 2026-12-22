@@ -152,8 +152,6 @@ export const WRECK_ART = {
   isoEdge: 0x3a2d4a,
   isoLegs: LIGHT_CODE.sting,
   isoEye: LIGHT_CODE.alarm,
-  book: 0x92400e,
-  bookPages: 0xfef3c7,
   bookGlow: LIGHT_CODE.goal,
 } as const;
 

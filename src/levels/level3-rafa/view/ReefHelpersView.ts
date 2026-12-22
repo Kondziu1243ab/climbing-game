@@ -32,23 +32,15 @@ interface Turtle {
   rear: Sprite;
 }
 
-interface Pearl {
-  id: string;
-  root: Container;
-  glow: Sprite;
-  y: number;
-}
-
 /**
  * The reef's helpers besides the pufferfish (plan 14 §3.2): clams that breathe, shake and snap, the
- * turtle that paddles and looks round for its rider, the hidden pearls, and the ring of the hero's
+ * turtle that paddles and looks round for its rider, and the ring of the hero's
  * own glow that warns of standing still too long. Every back that holds wears the mark of a hold.
  */
 export class ReefHelpersView {
   public readonly container = new Container({ label: 'reef-helpers' });
   private readonly clams = new Map<ClamCatapult, Clam>();
   private readonly turtles = new Map<RideAnimal, Turtle>();
-  private readonly pearls: Pearl[] = [];
   private readonly track = new Container();
   private readonly ring: Sprite;
   private readonly halo: Sprite;
@@ -67,13 +59,6 @@ export class ReefHelpersView {
     this.shade.scale.set((P.PLAYER_PHYSICS_R + 20) / 30);
     this.ring = new Sprite({ texture: tex.ring, anchor: 0.5, visible: false });
     this.container.addChild(this.track, this.shade, this.halo, this.ring);
-    for (const s of runtime.level.secrets ?? []) {
-      const root = new Container({ x: s.x, y: s.y });
-      const glow = new Sprite({ texture: tex.puff, anchor: 0.5, tint: C.pearlRim, alpha: 0.5 });
-      root.addChild(glow, new Sprite({ texture: life.pearl }));
-      this.container.addChild(root);
-      this.pearls.push({ id: s.id, root, glow, y: s.y });
-    }
   }
 
   public update(dt: number, band: WorldBand): void {
@@ -85,10 +70,6 @@ export class ReefHelpersView {
     if (!reef) return;
     for (const r of reef.rides) this.showTurtle(r, this.turtles.get(r) ?? this.buildTurtle(r), band);
     for (const c of reef.clams) this.showClam(c, this.clams.get(c) ?? this.buildClam(c), band);
-    for (const p of this.pearls) {
-      p.root.visible = !this.runtime.secretsFound.has(p.id) && inBand(band, p.y - 30, p.y + 30);
-      p.glow.scale.set(0.55 + 0.15 * Math.sin(this.time * 3));
-    }
     this.showGlow(reef.glow.level);
   }
 

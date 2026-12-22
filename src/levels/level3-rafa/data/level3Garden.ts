@@ -108,6 +108,8 @@ export const GARDEN: Piece = {
     { path: { kind: 'line', from: { x: 150, y: -9800 }, to: { x: 300, y: -9800 }, speed: 45 }, radius: 20 },
     { path: { kind: 'line', from: { x: 240, y: -9290 }, to: { x: 370, y: -9290 }, speed: 45 }, radius: 20 },
   ],
+  // The third pearl: up the left wall from the clams' ledges, where the way goes on to the right.
+  secrets: [{ id: 'pearl-garden', kind: 'pearl', x: 62, y: -9870 }],
   // A miss here drops the hero: back to the last ledge, a heart poorer.
   abyss: [{ top: -12990, bottom: CP8_Y, fall: 300 }],
   shrimps: shrimps([110, -7100], [225, -7500], [225, -8120], [230, -8660], [225, -8960], [235, -9250], [330, -9760], [330, -10560], [225, -11260], [225, -12100]),

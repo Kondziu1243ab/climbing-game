@@ -203,3 +203,20 @@ export const SCREEN_LIGHT = {
   white: 0xf8fdff,
   alarm: 0xff2d2d,
 } as const;
+
+/** The secrets of the levels (`art/secretTextures`). */
+export const SECRET_PALETTE = {
+  glow: 0xfde68a,
+  steel: 0xb8c4d0,
+  dark: 0x1f2937,
+  alarm: 0xef4444,
+  leather: 0x92400e,
+  paper: 0xfef3c7,
+  brass: 0xd9a441,
+  brassDark: 0x8a6420,
+  pearl: 0xfdf4ff,
+  pearlRim: 0xd88af5,
+} as const;
+
+/** Medal colours (level tiles). */
+export const MEDAL_PALETTE = { gold: 0xfacc15, silver: 0xcbd5e1, bronze: 0xd08b4c } as const;

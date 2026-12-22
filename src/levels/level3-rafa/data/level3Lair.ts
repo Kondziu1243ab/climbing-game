@@ -48,7 +48,7 @@ const BURROW_WALL: Piece = {
       },
     ],
   },
-  secrets: [{ id: 'pearl-burrow', x: 435, y: -1352 }],
+  secrets: [{ id: 'pearl-burrow', kind: 'pearl', x: 435, y: -1352 }],
   shrimps: shrimps([225, -420], [225, -960], [90, -1420]),
   lights: [
     { x: 385, y: -230, r: 60, strength: 0.6 },

@@ -64,7 +64,7 @@ export const ROCKS: Piece = {
     crab(225, -6640, 280, 0.6, 1.6),
     crab(322, -6640, 85, 2.2, 2.4),
   ],
-  secrets: [{ id: 'pearl-crack', x: 430, y: -4962 }],
+  secrets: [{ id: 'pearl-crack', kind: 'pearl', x: 430, y: -4962 }],
   shrimps: shrimps([100, -4510], [225, -4790], [350, -4830], [165, -5440], [285, -5780], [225, -6180], [225, -6470]),
   lights: [
     { x: 295, y: -4200, r: 70, strength: 0.7 },

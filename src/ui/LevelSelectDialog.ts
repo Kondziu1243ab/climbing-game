@@ -1,9 +1,12 @@
-import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
+import { MEDAL_PALETTE, START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
 import { onBackClose } from '../app/backButton';
 import type { DifficultyId } from '../engine/difficulty';
 import { getDifficultyLabel, getLevelName, t } from '../i18n';
+import { medalFor } from '../levels/medals';
+import { SECRET_IDS } from '../levels/secretIds';
 import type { LevelId, LevelModule } from '../levels/types';
+import { foundSecrets } from '../save/achievements';
 import { fetchOwnTimes, type OwnTimes } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
 import { syncCompletions } from '../online/completionSync';
@@ -129,7 +132,25 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
           ? text(`${startDepthMeters} → ${endDepthMeters} m`, '11px', '600', css(P.badgeText))
           : text(level.available ? t('levels_locked_hint') : t('levels_soon'), '11px', '600'),
       );
-      if (times.length > 0) caption.append(text(`${t('levels_best')} ${formatTime(Math.min(...times))}`, '11px', '700', css(UI_PALETTE.gold)));
+      if (times.length > 0) {
+        const best = Math.min(...times);
+        const medal = medalFor(id, best);
+        const line = text(`${t('levels_best')} ${formatTime(best)}`, '11px', '700', css(UI_PALETTE.gold));
+        if (medal) {
+          const dot = text('● ', 'inherit', 'inherit', css(MEDAL_PALETTE[medal]));
+          dot.style.display = 'inline';
+          dot.title = t(`medal_${medal}`);
+          line.prepend(dot);
+        }
+        caption.append(line);
+      }
+      if (open) {
+        const total = SECRET_IDS[id].length;
+        const found = foundSecrets(id, loadProgress()).size;
+        const stars = text('★'.repeat(found) + '☆'.repeat(total - found), '13px', '700', css(found > 0 ? UI_PALETTE.gold : P.hint));
+        stars.setAttribute('aria-label', `${t('complete_secrets')}: ${found}/${total}`);
+        caption.append(stars);
+      }
       b.setAttribute('aria-label', open ? getLevelName(id, name) : `${index + 1}. ${t('levels_locked')}`);
       b.append(picture, caption);
       press(b, () => done(id));

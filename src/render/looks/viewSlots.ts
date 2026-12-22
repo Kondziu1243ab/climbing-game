@@ -11,7 +11,7 @@ import type { ViewMode } from '../../engine/viewMode';
 
 export type { ViewMode };
 
-export type ViewSlot = 'backdrop' | 'surfaces' | 'hazards' | 'doors' | 'chase' | 'hero' | 'lighting' | 'aim' | 'creatures';
+export type ViewSlot = 'backdrop' | 'surfaces' | 'hazards' | 'doors' | 'chase' | 'hero' | 'lighting' | 'aim' | 'creatures' | 'secrets';
 
 export interface Toggleable {
   visible: boolean;

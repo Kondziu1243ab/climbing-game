@@ -365,9 +365,9 @@ describe('the way out', () => {
 });
 
 describe('extras', () => {
-  it('31 shrimps and 2 pearls, none inside rock', () => {
+  it('31 shrimps and 3 pearls, none inside rock', () => {
     expect(LEVEL3.shrimps).toHaveLength(31);
-    expect(LEVEL3.secrets).toHaveLength(2);
+    expect(LEVEL3.secrets).toHaveLength(3);
     for (const p of [...LEVEL3.shrimps, ...LEVEL3.secrets!]) {
       const inRock = LEVEL3.solids.some(({ shape: s }) => (s.kind === 'rect' ? p.x > s.x - 8 && p.x < s.x + s.w + 8 && p.y > s.y - 8 && p.y < s.y + s.h + 8 : s.kind === 'circle' && Math.hypot(p.x - s.x, p.y - s.y) < s.r + 14));
       expect(inRock, `${p.x},${p.y}`).toBe(false);

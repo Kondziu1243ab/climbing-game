@@ -28,7 +28,7 @@ export interface OctopusPalette {
   accent: number;
 }
 
-export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain' | 'reef';
+export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain' | 'reef' | 'spikes' | 'helmet';
 export type OctopusEyeLid = 'none' | 'sleepy';
 
 /**
@@ -330,6 +330,76 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       pupilRadius: 3.8,
       eyeLid: 'none',
       accessory: 'reef',
+    },
+  },
+  {
+    id: 'dread',
+    unlock: { by: 'hard' },
+    name: { pl: 'POSTRACH GŁĘBIN', en: 'DREAD OF THE DEEP' },
+    palette: {
+      glowOuter: 0xdc2626,
+      glowInner: 0xf87171,
+      tentacleA: 0x3b2f4a,
+      tentacleB: 0x2c2338,
+      tentacleTip: 0xf87171,
+      mantleShadow: 0x17121f,
+      mantle: 0x463757,
+      mantleHighlight: 0x6b5a80,
+      spot: 0xef4444,
+      spotBright: 0xfca5a5,
+      accent: 0xef4444,
+    },
+    shape: {
+      mantleRx: 26,
+      mantleRy: 26,
+      mantleY: -6,
+      tentacleCount: 6,
+      tentacleSpread: 22,
+      tentacleLength: 32,
+      tentacleWidth: 8,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.5,
+      eyeY: -3,
+      eyeRadius: 7.2,
+      pupilRadius: 3.8,
+      eyeLid: 'none',
+      accessory: 'spikes',
+    },
+  },
+  {
+    id: 'diver',
+    unlock: { by: 'secrets' },
+    name: { pl: 'ODKRYWCA', en: 'EXPLORER' },
+    palette: {
+      glowOuter: 0x5eead4,
+      glowInner: 0x99f6e4,
+      tentacleA: 0x2fa89a,
+      tentacleB: 0x23897e,
+      tentacleTip: 0xccfbf1,
+      mantleShadow: 0x10524b,
+      mantle: 0x37b8a8,
+      mantleHighlight: 0x8ee6da,
+      spot: 0xfde68a,
+      spotBright: 0xfffbeb,
+      accent: 0xd9a441,
+    },
+    shape: {
+      mantleRx: 26,
+      mantleRy: 26,
+      mantleY: -6,
+      tentacleCount: 6,
+      tentacleSpread: 22,
+      tentacleLength: 32,
+      tentacleWidth: 8,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.5,
+      eyeY: -3,
+      eyeRadius: 7.2,
+      pupilRadius: 3.8,
+      eyeLid: 'none',
+      accessory: 'helmet',
     },
   },
 ];

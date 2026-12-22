@@ -10,12 +10,13 @@ import { depthAtY } from '../../game/level/depthMapping';
 import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
+import { SECRET_IDS } from '../../levels/secretIds';
 import { STAGE_DEPTHS } from '../../levels/stageDepths';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
 import { syncCompletions } from '../../online/completionSync';
-import { hardKey, recordAchievements } from '../../save/achievements';
-import { recordCompletion } from '../../save/progress';
+import { foundSecrets, hardKey, recordAchievements, secretKey } from '../../save/achievements';
+import { loadProgress, recordCompletion } from '../../save/progress';
 import { unlockedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
 import { SkinRewardOverlay } from '../../ui/SkinRewardOverlay';
@@ -214,6 +215,20 @@ export abstract class StageScene extends GameplayScene {
     return true;
   }
 
+  protected override knownSecrets(): ReadonlySet<string> {
+    return foundSecrets(this.stage.metadata.id, loadProgress());
+  }
+
+  /** Kept at once (not only at the finish), so a secret found on a run given up still counts. */
+  protected override onSecret(id: string): void {
+    const level = this.stage.metadata.id;
+    const found = foundSecrets(level, recordAchievements([secretKey(level, id)])).size;
+    void syncCompletions().catch(() => {});
+    const kind = this.level.secrets?.find((s) => s.id === id)?.kind ?? 'log';
+    this.engine.audio.playSfx('checkpoint');
+    this.showToast('checkpoint', `★ ${t(`secret_${kind}`)} · ${found}/${SECRET_IDS[level].length}`);
+  }
+
   protected override onCheckpoint(index: number): void {
     if (index === 0) return;
     this.engine.audio.playSfx('checkpoint');
@@ -234,14 +249,15 @@ export abstract class StageScene extends GameplayScene {
     const difficulty = this.engine.getDifficulty();
     const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
-    const total = this.level.secrets?.length ?? 0;
     const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
     const progress = difficulty === 'hard' ? recordAchievements([hardKey(metadata.id)]) : result.progress;
     this.pendingRewards = unlockedSkins(progress).filter((skin) => !this.hadSkins.has(skin.id));
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});
+    const total = SECRET_IDS[metadata.id].length;
     this.overlay.show(
       {
+        level: metadata.id,
         title: t(`${textPrefix}_complete` as TranslationKey),
         timeS: r.runTime,
         jumps,
@@ -251,7 +267,7 @@ export abstract class StageScene extends GameplayScene {
         bestTimeS: result.progress.levels[metadata.id]?.best?.[difficulty] ?? null,
         usedCheckpoints: !fullRun,
         last: !next,
-        ...(total > 0 ? { secrets: { found: secrets.length, total } } : {}),
+        secrets: { found: foundSecrets(metadata.id, progress).size, total },
       },
       runRanking(metadata.id, difficulty, r.runTime, fullRun),
       getDifficultyLabel(difficulty),

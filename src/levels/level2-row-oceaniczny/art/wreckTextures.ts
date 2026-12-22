@@ -21,8 +21,6 @@ export interface WreckTextures {
   ball: Texture;
   /** Emergency lamp: a caged shade, hanging point at (0,0). */
   lamp: Texture;
-  /** Open book (the captain's log). */
-  book: Texture;
   /** Mast / yard segment, 18 wide, 64 long, from (0,0) down along +Y (stretched to length). */
   mast: Texture;
   /** A torn sail hanging from a yard: top edge on (0, 0), 80 wide, 72 long. */
@@ -88,15 +86,6 @@ function lamp(): Graphics {
   return g;
 }
 
-function book(): Graphics {
-  const g = new Graphics();
-  g.poly([-13, -6, 0, -3, 13, -6, 13, 7, 0, 10, -13, 7]).fill({ color: WRECK_ART.book });
-  g.poly([-11, -4, -1, -1, -1, 7, -11, 5]).fill({ color: WRECK_ART.bookPages });
-  g.poly([11, -4, 1, -1, 1, 7, 11, 5]).fill({ color: WRECK_ART.bookPages });
-  g.moveTo(-9, 0).lineTo(-3, 1.5).moveTo(-9, 3).lineTo(-3, 4.5).moveTo(9, 0).lineTo(3, 1.5).stroke({ width: 0.7, color: WRECK_ART.book, alpha: 0.7 });
-  return g;
-}
-
 /** A section of the wooden mast (stretched along the pole): grain, iron bands, a green film. */
 function mast(): Graphics {
   const g = new Graphics();
@@ -140,11 +129,10 @@ export function wreckTextures(factory: TextureFactory): WreckTextures {
     { key: 'wreck/isopod', build: isopod, frame: new Rectangle(-24, -14, 52, 34) },
     { key: 'wreck/ball', build: ball, frame: new Rectangle(-15, -15, 30, 30) },
     { key: 'wreck/lamp', build: lamp, frame: new Rectangle(-10, -11, 20, 24) },
-    { key: 'wreck/book', build: book, frame: new Rectangle(-15, -8, 30, 20) },
     { key: 'wreck/mast', build: mast, frame: new Rectangle(-10, 0, 20, 64) },
     { key: 'wreck/sail', build: sail, frame: new Rectangle(-40, 0, 80, 73) },
     { key: 'wreck/kelp', build: kelp, frame: new Rectangle(-6, -1, 12, 42) },
   ]);
   const get = (k: string) => t.get(`wreck/${k}`)!;
-  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), book: get('book'), mast: get('mast'), sail: get('sail'), kelp: get('kelp') };
+  return { hook: get('hook'), link: get('link'), wheel: get('wheel'), isopod: get('isopod'), ball: get('ball'), lamp: get('lamp'), mast: get('mast'), sail: get('sail'), kelp: get('kelp') };
 }

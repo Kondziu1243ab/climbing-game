@@ -47,7 +47,6 @@ export class WreckArtView {
   private readonly hooks: HookItem[] = [];
   private readonly valves: { wheel: Sprite; glow: Sprite }[] = [];
   private readonly isopods: { body: Sprite; ball: Sprite; ring: Sprite }[] = [];
-  private readonly books: { book: Sprite; glow: Sprite }[] = [];
   private readonly dust: Sprite[] = [];
   private readonly mastParts: { pole: Sprite; yards: Sprite[]; rig: Sprite[][]; sails: Sprite[]; kelp: Sprite[] } | null;
   private readonly pipes: { pts: { x: number; y: number }[]; dots: Sprite[]; valve: number }[] = [];
@@ -91,10 +90,6 @@ export class WreckArtView {
       : null;
     this.buildPipes();
     for (let i = 0; i < DUST_N; i++) this.dust.push(this.glow(WRECK_ART.rustDust, 0.05));
-    for (const _ of r.level.secrets ?? []) {
-      const glow = this.glow(WRECK_ART.bookGlow, 0.8);
-      this.books.push({ glow, book: this.sprite(this.tex.book) });
-    }
   }
 
   /** A slack rope: segments laid along a sagging curve. */
@@ -180,15 +175,6 @@ export class WreckArtView {
     r.hooks.forEach((h, i) => this.updateHook(this.hooks[i], h, band));
     r.valves.forEach((v, i) => this.updateValve(this.valves[i], v, band));
     (r.trench?.isopods ?? []).forEach((iso, i) => this.updateIsopod(this.isopods[i], iso, band));
-    (r.level.secrets ?? []).forEach((s, i) => {
-      const it = this.books[i];
-      const show = !r.secretsFound.has(s.id) && inBand(band, s.y - 20, s.y + 20);
-      it.book.visible = it.glow.visible = show;
-      if (!show) return;
-      it.book.position.set(s.x, s.y);
-      it.glow.position.set(s.x, s.y);
-      it.glow.alpha = 0.3 + 0.2 * Math.sin(this.elapsed * 3);
-    });
   }
 
   /** While the moray gathers for a strike, dust and rust flakes trickle from the ceilings in view. */

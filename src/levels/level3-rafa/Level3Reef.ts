@@ -3,7 +3,6 @@ import type { SceneContext } from '../../engine/Scene';
 import type { FailReason } from '../../game/GameplayRuntime';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import type { TranslationKey } from '../../i18n';
-import { t } from '../../i18n';
 import type { ReefEventKind } from '../../game/reef/ReefSystems';
 import type { Vec2 } from '../../physics/types';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
@@ -95,11 +94,6 @@ export class Level3Reef extends StageScene {
 
   protected override onWreckEvent(kind: WreckEventKind): void {
     this.scenery.onWreckEvent(kind);
-  }
-
-  protected override onSecret(): void {
-    this.engine.audio.playSfx('checkpoint');
-    this.showToast('checkpoint', `★ ${t('level3_secret_found')}`);
   }
 
   protected override handleExtraKey(key: string): boolean {

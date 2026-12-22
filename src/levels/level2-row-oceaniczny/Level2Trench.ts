@@ -286,11 +286,6 @@ export class Level2Trench extends StageScene {
     }
   }
 
-  protected override onSecret(_id: string): void {
-    this.engine.audio.playSfx('checkpoint');
-    this.showToast('checkpoint', `★ ${t('level2_secret_found')}`);
-  }
-
   protected override onValveOpened(_valve: ValveWheel): void {
     this.engine.audio.playSfx('valve_open');
     this.shake(3);

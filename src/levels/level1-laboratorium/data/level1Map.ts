@@ -542,6 +542,12 @@ function extra<K extends ExtraKey>(key: K): NonNullable<LevelDef[K]> {
 
 /** The shifted map plus the content of every inserted stretch (final coordinates). */
 export const LEVEL1_MAP: LevelDef = {
+  // Tags of other specimens (the octopuses met at home), on the sticky walls between ledges; final coordinates.
+  secrets: [
+    { id: 'tag-quarantine', kind: 'tag', x: 394, y: -1490 },
+    { id: 'tag-filtration', kind: 'tag', x: 434, y: -10720 },
+    { id: 'tag-lockdown', kind: 'tag', x: 434, y: -17650 },
+  ],
   ...SHIFTED_MAP,
   solids: [...SHIFTED_MAP.solids, ...LEVEL1_EXTENSIONS.flatMap((e) => e.solids)],
   shrimps: [...SHIFTED_MAP.shrimps, ...LEVEL1_EXTENSIONS.flatMap((e) => e.shrimps)],

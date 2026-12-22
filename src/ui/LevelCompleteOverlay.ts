@@ -3,6 +3,8 @@ import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import { prefersReducedMotion } from '../anim/motion';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
+import { medalFor, nextMedal } from '../levels/medals';
+import type { LevelId } from '../levels/types';
 import { pickRankingRows, type RankingRow } from '../online/leaderboard';
 import { formatTime } from './formatTime';
 import { PillButton } from './PillButton';
@@ -20,6 +22,8 @@ const RANK_ROWS = 10;
 const BUTTONS_RESERVE = 70;
 
 export interface LevelSummary {
+  /** For the medal. */
+  level: LevelId;
   title: string;
   timeS: number;
   jumps: number;
@@ -167,6 +171,13 @@ export class LevelCompleteOverlay extends Container {
     if (summary.secrets && summary.secrets.total > 0) {
       const stars = '★'.repeat(summary.secrets.found) + '☆'.repeat(Math.max(0, summary.secrets.total - summary.secrets.found));
       record = `${record ? `${record}\n` : ''}${t('complete_secrets')}: ${stars}`;
+    }
+    // The medal of the best full run (this one included), and what the next one asks.
+    if (summary.bestTimeS !== null) {
+      const medal = medalFor(summary.level, summary.bestTimeS);
+      const next = nextMedal(summary.level, summary.bestTimeS);
+      const parts = [medal ? `● ${t(`medal_${medal}`)}` : '', next ? `${t(`medal_next_${next.medal}`)} ${t('medal_missing')} ${formatTime(Math.ceil(next.gapS))}` : ''];
+      record = `${record ? `${record}\n` : ''}${parts.filter(Boolean).join(' · ')}`;
     }
     this.record.text = record;
     this.record.style.fill = summary.newRecord ? P.gold : P.textMuted;

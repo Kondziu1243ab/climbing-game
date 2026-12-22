@@ -1,3 +1,4 @@
+import { SecretsView } from '../../render/world/SecretsView';
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
 import { AnimClock } from '../../anim/AnimClock';
@@ -274,6 +275,8 @@ export abstract class GameplayScene extends Scene {
     });
   }
 
+  private secretsView: SecretsView | null = null;
+
   /** How long the level has waited for a portrait screen to turn (see `TURN_WAIT_S`). */
   private turnWaitS = 0;
 
@@ -430,6 +433,11 @@ export abstract class GameplayScene extends Scene {
 
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}
+
+  /** Secrets this player found in earlier runs: shown faint. */
+  protected knownSecrets(): ReadonlySet<string> {
+    return new Set();
+  }
 
   /** Whether entering the scene plays the level's intro cutscene. */
   protected introOnEnter(): boolean {
@@ -601,6 +609,10 @@ export abstract class GameplayScene extends Scene {
     this.greybox.register(this.views);
     art.registerChase();
     this.aim.register(this.views);
+    this.secretsView = new SecretsView(this.level.secrets ?? [], this.engine.textures, this.runtime.secretsFound, this.knownSecrets());
+    this.worldOverDark.addChild(this.secretsView.art, this.secretsView.greybox);
+    this.views.register('secrets', 'art', this.secretsView.art);
+    this.views.register('secrets', 'greybox', this.secretsView.greybox);
 
     this.container.eventMode = 'static';
     this.container.hitArea = this.hitRect;
@@ -635,6 +647,7 @@ export abstract class GameplayScene extends Scene {
     this.heroFx.destroy();
     this.vfx.destroy();
     this.art.destroy();
+    this.secretsView?.destroy();
     this.greybox.destroy();
     this.debug.destroy();
     this.worldClock.destroy();
@@ -677,6 +690,7 @@ export abstract class GameplayScene extends Scene {
     }
 
     this.greybox.update(this.engine, this.views, this.art, worldDt, this.band, reduced, this.debug.visible);
+    this.secretsView?.update(worldDt, this.band, reduced);
     const pos = player.body.position;
     // Aiming: the eyes follow the shot; idle: the last touch for a moment (design §3.4).
     const idleLook = this.pointer.lookTarget(dt);

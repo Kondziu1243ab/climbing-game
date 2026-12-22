@@ -926,7 +926,12 @@ export const LEVEL2_MAP: LevelDef = {
     failFall: 360,
   },
   rescue: RESCUE,
-  secrets: [{ id: 'captain-log', x: CAPTAIN_LOG.x, y: CAPTAIN_LOG.y }],
+  secrets: [
+    // Behind the start, in the corner of the sea floor.
+    { id: 'compass', kind: 'compass', x: 24, y: 5432 },
+    { id: 'captain-log', kind: 'log', x: CAPTAIN_LOG.x, y: CAPTAIN_LOG.y },
+    { id: 'ship-bell', kind: 'bell', x: 48, y: -7858 },
+  ],
   abyss: [
     // Open water: the garden and the shoal; the ladder under the wreck (from the river's exit).
     { top: CHIMNEY.floor + 100, bottom: ABYSS_START + 400, fall: 420 },

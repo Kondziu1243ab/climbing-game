@@ -21,7 +21,6 @@ const TURTLE = 0x65a30d;
 const MANTA = 0x3b82f6;
 const BACK = 0xf0fdf4;
 const TRACK = 0xffffff;
-const PEARL = 0xfdf4ff;
 const GLOW = 0xffd166;
 const GLOW_FULL = 0xff5a36;
 const DARK = 0x0f172a;
@@ -33,7 +32,7 @@ const hash = (n: number): number => {
 };
 
 /**
- * Greybox look of the reef's waters and helpful creatures, the pearls (secrets) and the hero's glow
+ * Greybox look of the reef's waters and helpful creatures and the hero's glow
  * from standing still (plan 13 §5). Above the darkness: edges and warnings belong to the mechanics.
  */
 export class ReefGreyboxView {
@@ -48,20 +47,13 @@ export class ReefGreyboxView {
   public update(dt: number, band: WorldBand): void {
     this.time += dt;
     const g = this.g.clear();
-    const { reef, level, secretsFound } = this.runtime;
+    const { reef } = this.runtime;
     if (!reef) return;
     for (const s of reef.streams) drawStream(g, s, this.time, band);
     for (const b of reef.bubbles) this.drawBubbles(g, b, band);
     for (const r of reef.rides) this.drawRide(g, r, band);
     for (const c of reef.clams) this.drawClam(g, c, band);
     for (const p of reef.puffers) this.drawPuffer(g, p, band);
-    for (const s of level.secrets ?? []) {
-      if (secretsFound.has(s.id) || !inBand(band, s.y - 20, s.y + 20)) continue;
-      const pulse = 0.5 + 0.5 * Math.sin(this.time * 3);
-      g.circle(s.x, s.y, 15 + pulse * 4).fill({ color: PEARL, alpha: 0.18 });
-      g.circle(s.x, s.y, 9).fill({ color: PEARL }).stroke({ width: 2, color: 0xe879f9 });
-      g.circle(s.x - 3, s.y - 3, 2.5).fill({ color: 0xffffff });
-    }
     this.drawGlow(g, reef.glow.level);
   }
 
