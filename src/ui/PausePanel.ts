@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
+import { DEBUG_TOOLS } from '../devtools/flags';
 import { t } from '../i18n';
 import { PillButton } from './PillButton';
 import { UI_FONT } from '../app/fonts';
@@ -41,7 +42,7 @@ interface Stepper {
 
 /**
  * Pause and settings (plan 03, O7): music and effects volume, mute, vibrations, graphics quality,
- * the graphic mode and the way out to the menu. No inverted aiming (review decision, §7). UI layer;
+ * the graphic mode (debug builds only) and the way out to the menu. No inverted aiming (review decision, §7). UI layer;
  * covers the scene and swallows its input while open.
  */
 export class PausePanel extends Container {
@@ -75,6 +76,7 @@ export class PausePanel extends Container {
     this.vibrationButton = new PillButton('', tap(() => actions.setVibration(!actions.getVibration())), { width: 240, height: ROW_H, fontSize: 13 });
     this.qualityButton = new PillButton('', tap(() => actions.nextQuality()), { width: 240, height: ROW_H, fontSize: 13 });
     this.graphicsButton = new PillButton('', tap(() => actions.toggleGraphics()), { width: 240, height: ROW_H, fontSize: 13 });
+    this.graphicsButton.visible = DEBUG_TOOLS;
     this.title.anchor.set(0.5);
     this.addChild(
       this.shade,
@@ -135,7 +137,7 @@ export class PausePanel extends Container {
     this.hit.height = height;
     this.shade.clear().rect(0, 0, width, height).fill({ color: P.panel, alpha: 0.7 });
     const cx = width / 2;
-    const rows = 7 + (this.vibrationButton.visible ? 1 : 0);
+    const rows = 6 + (this.vibrationButton.visible ? 1 : 0) + (this.graphicsButton.visible ? 1 : 0);
     const cardH = 60 + rows * (ROW_H + GAP) + 30;
     const cardW = Math.min(320, width - 24);
     const top = Math.max(20, (height - cardH) / 2);
@@ -158,7 +160,7 @@ export class PausePanel extends Container {
     row((ry) => this.muteButton.position.set(cx, ry));
     if (this.vibrationButton.visible) row((ry) => this.vibrationButton.position.set(cx, ry));
     row((ry) => this.qualityButton.position.set(cx, ry));
-    row((ry) => this.graphicsButton.position.set(cx, ry));
+    if (this.graphicsButton.visible) row((ry) => this.graphicsButton.position.set(cx, ry));
     row((ry) => this.menuButton.position.set(cx, ry));
   }
 
