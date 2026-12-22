@@ -37,13 +37,6 @@ const TRANSLATIONS = {
     hud_resume: 'WZNÓW',
     hud_mainMenu: 'MENU GŁÓWNE',
 
-    // Level 1 & scripted events
-
-    // End / Game Over / Victory
-
-    // Placeholder overlay
-
-    // Physics sandbox
     // Levels
     level1_keys: 'D debug • R restart od punktu • 1–6 sekcje • 7 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • V greybox • F wydajność • Q jakość',
     level2_keys: 'D debug • R restart od punktu • 1–2 sekcje • 5 pokład główny • L ciemność • I atrament • G nieśm. • T zwolnij • P pauza • V greybox • F wydajność • Q jakość',
@@ -232,13 +225,6 @@ const TRANSLATIONS = {
     hud_resume: 'RESUME',
     hud_mainMenu: 'MAIN MENU',
 
-    // Level 1 & scripted events
-
-    // End / Game Over / Victory
-
-    // Placeholder overlay
-
-    // Physics sandbox
     // Levels
     level1_keys: 'D debug • R restart at checkpoint • 1–6 sections • 7 before the chase • I ink • G god • T slow • P pause • V greybox • F perf • Q quality',
     level2_keys: 'D debug • R restart at checkpoint • 1–2 sections • 5 main deck • L darkness • I ink • G god • T slow • P pause • V greybox • F perf • Q quality',
