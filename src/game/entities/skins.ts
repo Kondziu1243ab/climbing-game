@@ -62,7 +62,7 @@ export interface OctopusShape {
   accessory: OctopusAccessory;
 }
 
-/** Finishing a level, finishing any level on hard, or finding every secret of the game. */
+/** Finishing a level, finishing every level on hard, or finding every secret of the game. */
 export type SkinUnlock = { by: 'level'; level: LevelId } | { by: 'hard' } | { by: 'secrets' };
 
 export interface OctopusSkin {

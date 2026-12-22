@@ -34,6 +34,7 @@ export function hasAllSecrets(progress: Progress): boolean {
   return (Object.keys(SECRET_IDS) as LevelId[]).every((level) => foundSecrets(level, progress).size === SECRET_IDS[level].length);
 }
 
-export function finishedOnHard(progress: Progress): boolean {
-  return [...earnedKeys(progress)].some((key) => key.startsWith('hard:'));
+export function finishedAllOnHard(progress: Progress): boolean {
+  const keys = earnedKeys(progress);
+  return (Object.keys(SECRET_IDS) as LevelId[]).every((level) => keys.has(hardKey(level)));
 }

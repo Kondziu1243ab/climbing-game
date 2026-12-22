@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getSelectedOctopusSkin, setSelectedOctopusSkin } from '../../game/entities/skins';
+import { hardKey, recordAchievements } from '../achievements';
 import { recordCompletion, type ProgressStore } from '../progress';
 import { setNickname } from '../profile';
 import { applySavedSkin, unlockedSkins, wearSkin } from '../skins';
@@ -34,6 +35,13 @@ describe('skins', () => {
     expect(ids(store)).toEqual(['oktus']);
     applySavedSkin(store);
     expect(getSelectedOctopusSkin().id).toBe('oktus');
+  });
+
+  it('opens the dread skin only when every stage is finished on hard', () => {
+    recordAchievements([hardKey('level1-laboratorium'), hardKey('level2-row-oceaniczny')], store);
+    expect(ids(store)).not.toContain('dread');
+    recordAchievements([hardKey('level3-rafa')], store);
+    expect(ids(store)).toContain('dread');
   });
 
   it('remembers the worn skin per player', () => {
