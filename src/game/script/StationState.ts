@@ -8,7 +8,7 @@
 export type StationStateId = 'NOMINAL' | 'ANOMALY' | 'WARNING' | 'ALARM' | 'BLACKOUT' | 'LOCKDOWN' | 'CHASE' | 'PURGE';
 
 export interface StationLook {
-  /** Diegetic panel text (kept in English on purpose, like real station screens). */
+  /** Diegetic panel text in English; the screens show it translated (`stationPanelText`). */
   panel: string;
   /** Panel and tint colour. */
   color: number;

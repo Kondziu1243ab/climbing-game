@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import { Color, FillGradient, Graphics, Text } from 'pixi.js';
 import { prefersReducedMotion } from '../../anim/motion';
 import { UI_PALETTE } from '../../art/palette';
@@ -21,6 +22,8 @@ export interface ChromeHooks {
   backLabel(): string;
   /** Hint at the bottom of the screen (re-read on setting and language changes). */
   hintText(): string;
+  /** The section line under the depth counter. */
+  sectionLabel(): string;
   /** The pause panel's "main menu". */
   mainMenu(): void;
   /** The pause panel's graphics switch: toggles the look, returns the new label key's mode. */
@@ -222,6 +225,9 @@ export class GameplayChrome {
   /** Re-reads texts that depend on settings or language. */
   public refreshTexts(): void {
     this.backButton.setLabel(this.hooks.backLabel());
+    this.hud.setDepthLabel(t('hud_depth'));
+    this.hud.setSection(this.hooks.sectionLabel());
+    if (this.pausePanel.isOpen) this.pausePanel.refresh();
     const hint = this.hooks.hintText();
     if (hint !== this.hintText.text) {
       this.hintText.text = hint;
@@ -252,7 +258,7 @@ export class GameplayChrome {
       ],
     });
     this.hudBg.clear().rect(0, 0, width, hudBottom + 26).fill(shade);
-    this.hud.layout(width, top);
+    this.hud.layout(width, height, top);
     this.toasts.layout(width, hudBottom + 34);
     this.sectionCard.layout(width, height * 0.28);
     this.backButton.position.set(52, top + 16);
@@ -272,7 +278,7 @@ export class GameplayChrome {
   }
 
   public stopTweens(): void {
-    gsap.killTweensOf([this.messageText, this.hintText]);
+    killTweens([this.messageText, this.hintText]);
   }
 
   public destroy(): void {

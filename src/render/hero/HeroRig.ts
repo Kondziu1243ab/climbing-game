@@ -506,7 +506,7 @@ interface Tentacle {
 }
 
 /** Frame of the baked head: the ellipse with its under-shadow and 2 px to spare (plan 06, P1). */
-export function mantleFrame(shape: OctopusShape): Rectangle {
+function mantleFrame(shape: OctopusShape): Rectangle {
   const { mantleRx: rx, mantleRy: ry, mantleY: y } = shape;
   return new Rectangle(-rx - 4, y - ry - 4, rx * 2 + 8, ry * 2 + 9);
 }

@@ -7,13 +7,8 @@ import type { StudioTabId } from './studio/StudioScene';
  * main chunk does not carry the Playground, the test list and the studio.
  */
 
-export async function createPlayground(engine: Engine, onBack: () => void): Promise<Scene> {
-  const { PlaygroundScene } = await import('./PlaygroundScene');
-  return new PlaygroundScene(engine, onBack);
-}
-
 export function openPlayground(engine: Engine, onBack: () => void): void {
-  void createPlayground(engine, onBack).then((scene) => engine.setScene(scene));
+  void import('./PlaygroundScene').then(({ PlaygroundScene }) => engine.setScene(new PlaygroundScene(engine, onBack)));
 }
 
 export async function createPlaytests(engine: Engine, onBack: () => void, nav: { level?: import('../levels/types').LevelId } = {}): Promise<Scene> {

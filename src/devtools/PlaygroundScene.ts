@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
 import type { Engine } from '../engine/Engine';
 import { Scene, type SceneContext } from '../engine/Scene';
@@ -17,7 +18,12 @@ const MARGIN = 16;
 const MAX_CONTENT_WIDTH = 420;
 const SETTING_ROW_HEIGHT = 36;
 const SETTING_ROW_GAP = 6;
-const SETTING_ROWS = 6;
+
+/** A button whose label is written again when the language or a setting changes. */
+interface LabelledButton {
+  button: PillButton;
+  label: () => string;
+}
 
 /**
  * Test playground opened from the start screen (plan 04): a dropdown with settings and three
@@ -38,10 +44,9 @@ export class PlaygroundScene extends Scene {
   private readonly settingsButton: PillButton;
   private readonly settingsPanel = new Container();
   private readonly settingsPanelBg = new Graphics();
-  private readonly settingRows: PillButton[] = [];
-  private readonly sandboxButton: PillButton;
-  private readonly galleryButton: PillButton;
-  private readonly testsButton: PillButton;
+  private readonly settingRows: readonly LabelledButton[];
+  /** The tools, top to bottom. */
+  private readonly tools: readonly LabelledButton[];
   private readonly hitRect = new Rectangle(0, 0, 1, 1);
 
   private settingsOpen = false;
@@ -54,26 +59,53 @@ export class PlaygroundScene extends Scene {
 
     this.titleText.anchor.set(0.5);
 
-    this.backButton = new PillButton('', () => this.handleBack(), { width: 84, height: 32, fontSize: 11 });
+    this.backButton = new PillButton('', () => this.leave(onBack), { width: 84, height: 32, fontSize: 11 });
     this.settingsButton = new PillButton('', () => this.toggleSettings(), { width: 200, height: 40 });
-    this.sandboxButton = new PillButton('', () => this.handleSandbox(), { width: 240, height: 48, fontSize: 16 });
-    this.sandboxButton.setActive(true);
-    this.galleryButton = new PillButton('', () => this.handleGallery(), { width: 240, height: 48, fontSize: 16 });
-    this.galleryButton.setActive(true);
-    this.testsButton = new PillButton('', () => this.handleTests(), { width: 240, height: 48, fontSize: 16 });
-    this.testsButton.setActive(true);
+    this.tools = [
+      this.tool((back) => new StudioScene(engine, back), () => t('playgroundStudio')),
+      this.tool((back) => new PlaytestScene(engine, back), () => {
+        const open = allPlaytests().length - loadDoneTests().size;
+        return open > 0 ? `${t('playgroundBugTests')} (${open})` : t('playgroundBugTests');
+      }),
+      this.tool((back) => new SandboxScene(engine, back), () => t('playgroundSandbox')),
+    ];
 
-    for (let index = 0; index < SETTING_ROWS; index++) {
-      this.settingRows.push(
-        new PillButton('', () => this.handleSettingRow(index), {
-          width: 200,
-          height: SETTING_ROW_HEIGHT,
-          fontSize: 13,
-        }),
-      );
-    }
+    const onOff = (on: boolean) => t(on ? 'soundOnShort' : 'soundOffShort');
+    this.settingRows = [
+      this.setting(
+        () => {
+          const current = DIFFICULTY_ORDER.indexOf(engine.getDifficulty());
+          engine.setDifficulty(DIFFICULTY_ORDER[(current + 1) % DIFFICULTY_ORDER.length]);
+        },
+        () => `${t('settingDifficulty')}: ${getDifficultyLabel(engine.getDifficulty())}`,
+      ),
+      this.setting(
+        () => engine.audio.setMuted(!engine.audio.getSettings().muted),
+        () => `${t('settingSound')}: ${onOff(!engine.audio.getSettings().muted)}`,
+      ),
+      this.setting(
+        () => engine.input.toggleAimMode(),
+        () => `${t('settingAimMode')}: ${t(engine.input.getAimMode() === 'slingshot' ? 'aimMode_slingshot' : 'aimMode_direct')}`,
+      ),
+      this.setting(
+        () => toggleLanguage(),
+        () => `${t('settingLanguage')}: ${getLanguage() === 'en' ? '🇬🇧 EN' : '🇵🇱 PL'}`,
+      ),
+      this.setting(
+        () => engine.setViewMode(engine.getViewMode() === 'art' ? 'greybox' : 'art'),
+        () => `${t('settingGraphics')}: ${t(engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
+      ),
+      this.setting(
+        () => {
+          // Drawings are baked into the textures at load: switching them needs a fresh page.
+          setDrawnAssetsEnabled(!drawnAssetsEnabled());
+          window.location.reload();
+        },
+        () => `${t('settingDrawings')}: ${onOff(drawnAssetsEnabled())}`,
+      ),
+    ];
 
-    this.settingsPanel.addChild(this.settingsPanelBg, ...this.settingRows);
+    this.settingsPanel.addChild(this.settingsPanelBg, ...this.settingRows.map((row) => row.button));
     this.settingsPanel.visible = false;
   }
 
@@ -88,9 +120,7 @@ export class PlaygroundScene extends Scene {
       this.titleText,
       this.backButton,
       this.settingsButton,
-      this.galleryButton,
-      this.testsButton,
-      this.sandboxButton,
+      ...this.tools.map((tool) => tool.button),
       this.settingsPanel,
     );
     this.container.addChild(this.bgLayer, this.contentLayer);
@@ -107,50 +137,39 @@ export class PlaygroundScene extends Scene {
   }
 
   public onExit(): void {
-    gsap.killTweensOf([
+    killTweens([
       this.contentLayer,
       this.backButton,
       this.settingsButton,
-      this.sandboxButton,
-      this.galleryButton,
-      this.testsButton,
       this.settingsPanel,
-      ...this.settingRows,
+      ...[...this.tools, ...this.settingRows].map((row) => row.button.scale),
     ]);
   }
 
-  private handleBack(): void {
+  /** Leaves the Playground once, whatever is tapped meanwhile. */
+  private leave(go: () => void): void {
     if (this.isLeaving) return;
     this.isLeaving = true;
     this.engine.audio.playSfx('ui_click');
-    this.onBack();
+    go();
   }
 
-  private handleSandbox(): void {
-    if (this.isLeaving) return;
-    this.isLeaving = true;
-    this.engine.audio.playSfx('ui_click');
-    const engine = this.engine;
-    const onBack = this.onBack;
-    engine.setScene(new SandboxScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
+  /** A button that opens a tool; the tool's back button leads to a fresh Playground. */
+  private tool(open: (back: () => void) => Scene, label: () => string): LabelledButton {
+    const { engine, onBack } = this;
+    const back = () => engine.setScene(new PlaygroundScene(engine, onBack));
+    const button = new PillButton('', () => this.leave(() => engine.setScene(open(back))), { width: 240, height: 48, fontSize: 16 });
+    button.setActive(true);
+    return { button, label };
   }
 
-  private handleGallery(): void {
-    if (this.isLeaving) return;
-    this.isLeaving = true;
-    this.engine.audio.playSfx('ui_click');
-    const engine = this.engine;
-    const onBack = this.onBack;
-    engine.setScene(new StudioScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
-  }
-
-  private handleTests(): void {
-    if (this.isLeaving) return;
-    this.isLeaving = true;
-    this.engine.audio.playSfx('ui_click');
-    const engine = this.engine;
-    const onBack = this.onBack;
-    engine.setScene(new PlaytestScene(engine, () => engine.setScene(new PlaygroundScene(engine, onBack))));
+  private setting(change: () => void, label: () => string): LabelledButton {
+    const tap = () => {
+      this.engine.audio.playSfx('ui_click');
+      change();
+      this.refreshTexts();
+    };
+    return { button: new PillButton('', tap, { width: 200, height: SETTING_ROW_HEIGHT, fontSize: 13 }), label };
   }
 
   private toggleSettings(): void {
@@ -163,63 +182,14 @@ export class PlaygroundScene extends Scene {
     this.refreshTexts();
   }
 
-  private handleSettingRow(index: number): void {
-    this.engine.audio.playSfx('ui_click');
-
-    if (index === 0) {
-      const current = DIFFICULTY_ORDER.indexOf(this.engine.getDifficulty());
-      this.engine.setDifficulty(DIFFICULTY_ORDER[(current + 1) % DIFFICULTY_ORDER.length]);
-    } else if (index === 1) {
-      const nextMuted = !this.engine.audio.getSettings().muted;
-      this.engine.audio.setMuted(nextMuted);
-    } else if (index === 2) {
-      this.engine.input.toggleAimMode();
-    } else if (index === 4) {
-      this.engine.setViewMode(this.engine.getViewMode() === 'art' ? 'greybox' : 'art');
-    } else if (index === 5) {
-      // Drawings are baked into the textures at load: switching them needs a fresh page.
-      setDrawnAssetsEnabled(!drawnAssetsEnabled());
-      window.location.reload();
-      return;
-    } else {
-      toggleLanguage();
-    }
-
-    this.refreshTexts();
-  }
-
   /** Writes every visible string in the current language and reflects the current settings. */
   private refreshTexts(): void {
-    const muted = this.engine.audio.getSettings().muted;
-    const language = getLanguage();
-
     this.titleText.text = t('playgroundTitle');
     this.backButton.setLabel(t('playgroundBack'));
     this.settingsButton.setLabel(
       `${t('playgroundSettings')} ${this.settingsOpen ? '▴' : '▾'}`,
     );
-    this.sandboxButton.setLabel(t('playgroundSandbox'));
-    this.galleryButton.setLabel(t('playgroundStudio'));
-    const open = allPlaytests().length - loadDoneTests().size;
-    this.testsButton.setLabel(open > 0 ? `${t('playgroundBugTests')} (${open})` : t('playgroundBugTests'));
-
-    this.settingRows[0].setLabel(
-      `${t('settingDifficulty')}: ${getDifficultyLabel(this.engine.getDifficulty())}`,
-    );
-    this.settingRows[1].setLabel(
-      `${t('settingSound')}: ${muted ? t('soundOffShort') : t('soundOnShort')}`,
-    );
-    this.settingRows[2].setLabel(
-      `${t('settingAimMode')}: ${t(this.engine.input.getAimMode() === 'slingshot' ? 'aimMode_slingshot' : 'aimMode_direct')}`,
-    );
-    this.settingRows[3].setLabel(
-      `${t('settingLanguage')}: ${language === 'en' ? '🇬🇧 EN' : '🇵🇱 PL'}`,
-    );
-    this.settingRows[4].setLabel(
-      `${t('settingGraphics')}: ${t(this.engine.getViewMode() === 'art' ? 'graphics_art' : 'graphics_basic')}`,
-    );
-    this.settingRows[5].setLabel(`${t('settingDrawings')}: ${drawnAssetsEnabled() ? t('soundOnShort') : t('soundOffShort')}`);
-
+    for (const { button, label } of [...this.tools, ...this.settingRows]) button.setLabel(label());
   }
 
   private layout(width: number, height: number): void {
@@ -253,16 +223,16 @@ export class PlaygroundScene extends Scene {
     this.settingsButton.setBox(contentWidth, 40);
     this.settingsButton.position.set(centerX, settingsY + 20);
 
-    const panelHeight = SETTING_ROWS * SETTING_ROW_HEIGHT + (SETTING_ROWS - 1) * SETTING_ROW_GAP + 16;
+    const panelHeight = this.settingRows.length * (SETTING_ROW_HEIGHT + SETTING_ROW_GAP) - SETTING_ROW_GAP + 16;
     this.settingsPanelBg
       .clear()
       .roundRect(left, 0, contentWidth, panelHeight, 14)
       .fill({ color: 0x071a2a, alpha: 1 })
       .stroke({ width: 1.2, color: 0x3a5f78 });
     this.settingsPanel.position.set(0, settingsY + 48);
-    this.settingRows.forEach((row, index) => {
-      row.setBox(contentWidth - 16, SETTING_ROW_HEIGHT);
-      row.position.set(
+    this.settingRows.forEach(({ button }, index) => {
+      button.setBox(contentWidth - 16, SETTING_ROW_HEIGHT);
+      button.position.set(
         centerX,
         8 + SETTING_ROW_HEIGHT / 2 + index * (SETTING_ROW_HEIGHT + SETTING_ROW_GAP),
       );
@@ -270,7 +240,7 @@ export class PlaygroundScene extends Scene {
 
     // The tools
     const toolW = Math.min(contentWidth, 260);
-    [this.galleryButton, this.testsButton, this.sandboxButton].forEach((button, i) => {
+    this.tools.forEach(({ button }, i) => {
       button.setBox(toolW, 52);
       button.position.set(centerX, settingsY + 96 + i * 66);
     });

@@ -8,7 +8,7 @@ import type { TextureFactory } from './TextureFactory';
 export interface LightTextures {
   /** Cone of a ceiling lamp, apex at (0, 0), pointing down. */
   cone: Texture;
-  /** Lamp fixture. */
+  /** Lamp on a bracket from the wall above it; the origin is where its light starts. */
   lamp: Texture;
   /** Soft round glow. */
   halo: Texture;
@@ -23,14 +23,15 @@ export const CONE_LENGTH = 240;
 export const CONE_HALF = 70;
 
 function cone(): Graphics {
-  // Stacked trapezoids, each shorter and narrower: bright near the lamp, fading out and to the sides.
+  // Many faint trapezoids, each shorter and narrower: bright near the lamp, fading out and to the
+  // sides without visible steps.
   const g = new Graphics();
-  const steps = 10;
+  const steps = 40;
   for (let i = 0; i < steps; i++) {
     const t = i / steps;
-    const len = CONE_LENGTH * (1 - t * 0.55);
+    const len = CONE_LENGTH * (1 - t * 0.85);
     const half = CONE_HALF * (1 - t * 0.7);
-    g.poly([-5 * (1 - t), 0, 5 * (1 - t), 0, half, len, -half, len]).fill({ color: W, alpha: 0.05 });
+    g.poly([-5 * (1 - t), 0, 5 * (1 - t), 0, half, len, -half, len]).fill({ color: W, alpha: 0.0125 });
   }
   return g;
 }
@@ -57,8 +58,18 @@ export function lightTextures(factory: TextureFactory): LightTextures {
     { key: 'light/cone', build: cone, frame: new Rectangle(-CONE_HALF - 1, 0, CONE_HALF * 2 + 2, CONE_LENGTH + 1) },
     {
       key: 'light/lamp',
-      build: () => new Graphics().roundRect(-14, -6, 28, 8, 3).fill({ color: 0x1e293b }).roundRect(-10, 0, 20, 3, 1.5).fill({ color: W }),
-      frame: new Rectangle(-15, -7, 30, 11),
+      build: () => new Graphics()
+          .roundRect(-8, -32, 16, 9, 2)
+          .fill({ color: 0x3b4b5e })
+          .rect(-2, -24, 4, 16)
+          .fill({ color: 0x2a3747 })
+          .poly([-7, -10, 7, -10, 15, 0, -15, 0])
+          .fill({ color: 0x1e293b })
+          .poly([-7, -10, 7, -10, 8, -8.6, -8, -8.6])
+          .fill({ color: 0x5b7086 })
+          .roundRect(-11, -1, 22, 3.4, 1.7)
+          .fill({ color: W }),
+      frame: new Rectangle(-16, -33, 32, 37),
     },
     { key: 'light/halo', build: halo, frame: new Rectangle(-33, -33, 66, 66) },
     { key: 'light/beam', build: beam, frame: new Rectangle(0, -23, 151, 46) },

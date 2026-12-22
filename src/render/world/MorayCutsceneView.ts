@@ -10,7 +10,7 @@ const PUPIL = 0x0c0a09;
 const COLLAR = 0x94a3b8;
 const COLLAR_GLINT = 0xf8fafc;
 
-export type MorayLook = 'eye' | 'pass' | 'coil' | 'turn';
+export type MorayLook = 'pass' | 'coil' | 'turn';
 
 interface Appearance {
   look: MorayLook;
@@ -23,8 +23,7 @@ interface Appearance {
 const ease = (u: number): number => u * u * (3 - 2 * u);
 
 /**
- * The moray in Level 2's scripted moments (plan 09 §3): an eye sliding past the portholes ('eye'),
- * a far glint of its collar in the Abyss ('pass'), its body coiled round the mast's foot ('coil')
+ * The moray in Level 2's scripted moments (plan 09 §3): a far glint of its collar in the Abyss ('pass'), its body coiled round the mast's foot ('coil')
  * and its head turning toward the hero at the escape ('turn'). Only a silhouette: section 3 brings
  * the real thing. Drawn above the darkness, on the world clock (it stops with the game).
  */
@@ -58,9 +57,6 @@ export class MorayCutsceneView {
       const alpha = Math.min(1, u / 0.2, (1 - u) / 0.2);
       const p = { x: s.at0.x + (s.at1.x - s.at0.x) * ease(u), y: s.at0.y + (s.at1.y - s.at0.y) * ease(u) };
       switch (s.look) {
-        case 'eye':
-          this.drawEye(g, p.x, p.y, 13, alpha, 1);
-          break;
         case 'pass':
           this.drawCollar(g, p.x, p.y, alpha * 0.8);
           break;

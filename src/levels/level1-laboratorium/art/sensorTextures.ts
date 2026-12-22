@@ -22,8 +22,8 @@ export interface SensorTextures {
   packet: Texture;
 }
 
-export const SENSOR_BEAM_LENGTH = 150;
-export const CONDUIT_H = 5;
+const SENSOR_BEAM_LENGTH = 150;
+const CONDUIT_H = 5;
 
 function plate(): Graphics {
   const g = new Graphics()

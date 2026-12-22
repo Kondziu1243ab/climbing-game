@@ -62,7 +62,7 @@ export const RESCUE_ART = {
 } as const;
 
 /** World px over which one zone's look fades into the next. */
-export const ZONE_BLEND_PX = 500;
+const ZONE_BLEND_PX = 500;
 
 const lookKeys = Object.keys(ZONE_LOOKS.start) as (keyof ZoneLook)[];
 
@@ -101,7 +101,7 @@ export const ABYSS_ART = {
   jellyBody: 0x8f6bd8,
   jellyRim: 0xe3d3ff,
   /** The river's jellies (a different animal: slick, glassy, barbed all along the underside). */
-  slickBody: 0x3fd0c0,
+  slickBody: 0x4cc4bc,
   slickSheen: 0xe8fffb,
   slickGlow: 0x14b8a6,
   sting: LIGHT_CODE.sting,
@@ -109,16 +109,28 @@ export const ABYSS_ART = {
   crateEdge: 0x2e1c10,
   crateStripe: 0xd9a441,
   crateLamp: LIGHT_CODE.goal,
-  siphonRope: 0x2a5a78,
   siphonNode: 0xbfe4ff,
   plank: 0x6b5a48,
   plankDark: 0x2e2620,
   plankCrack: 0xff6b35,
+  /** Tint of the river's slabs (the green-grey rock of the zone). */
+  slab: 0xa8d8cc,
+  /** Tint of a weak deck piece before it cracks: as dim as the deck beside it. */
+  weakDeck: 0x56605c,
   fishBody: 0x0d1420,
   fishEdge: 0x4a5a70,
   fishTooth: 0xe8f0f8,
   lure: LIGHT_CODE.lure,
   school: 0xffe9a8,
+} as const;
+
+/** The brine river (plan 12 D): far rock, always dimmer than anything to hold, and the heavy brine. */
+export const RIVER_ART = {
+  bank: 0x0b1a24,
+  bankLit: 0x14303c,
+  bankDark: 0x050d14,
+  brine: 0x1c5a5c,
+  brineLight: ZONE_LOOKS.river.accent,
 } as const;
 
 /** Body colours of the wreck's moving parts (plan 10 §3.7, Etap F). Glows come from `LIGHT_CODE`. */
@@ -147,7 +159,8 @@ export const WRECK_ART = {
 
 /** Material colours of Level 2's surfaces (plan 10 §3.1). They sit under the darkness: light reveals them. */
 export const SURFACE_ART = {
-  rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c },
+  rock: { base: 0x27344a, light: 0x3a4d68, dark: 0x121a29, rim: 0x5f819c, crust: 0x64748c, grain: 0x97a6ba },
+  basalt: { base: 0x0a0e15, facet: 0x151c28, sheen: 0x2b364a, seam: 0x04060a, vein: 0x3e5c72 },
   obsidian: { base: 0x111b2b, light: 0x1d2c43, dark: 0x070c15, glint: 0x6ec6e8 },
   hull: { base: 0x2f3b38, light: 0x4a5a52, dark: 0x121816, rim: 0x6f8a7c, rust: 0x9a4a22, rivet: 0xa89478 },
   hazard: { base: 0x4a1f18, light: 0x7a3022, dark: 0x1e0c09, rim: LIGHT_CODE.sting, spike: 0xff5a36 },
@@ -190,6 +203,16 @@ export const WRECK_SURF = {
   sail: 0xb8ad94,
   sailDark: 0x6a6252,
   kelp: 0x4a6a3a,
+  /** Slick surfaces (plan 11 A): oil, slime and the wet glint that says "you will not hold on". */
+  oil: 0x0a0d11,
+  iron: 0x1e252c,
+  ironLight: 0x39444e,
+  sheenViolet: 0x8a5cd0,
+  sheenTeal: 0x3ac8b0,
+  sheenGold: 0xd8b040,
+  slime: 0x4e6e52,
+  cargoDark: 0x1c2c34,
+  wet: 0xcfeaf4,
 } as const;
 
 /** Colours of the wreck's decals in the art look: stencils, ribs, portholes, pipes (plan 10 §3.1, B3). */
@@ -200,4 +223,26 @@ export const DECAL_ART = {
   glass: 0x0e2a3a,
   pipe: SURFACE_ART.hull.rust,
   detail: true,
+  plate: { fill: WRECK_SURF.plateDark, edge: WRECK_SURF.plateLight, rivet: WRECK_SURF.nail },
+} as const;
+
+/**
+ * The upright wreck's rooms (plan 12 B): the tint of each back wall gives the room its mood, and
+ * what stands against it is dimmed and cooled like the lying stretch, so it never passes for a hold.
+ */
+export const ROOM_ART = {
+  bilge: 0x56685e,
+  engine: 0x766458,
+  hold: 0x5c6e66,
+  junction: 0x687478,
+  crew: 0x6f807c,
+  mess: 0x807462,
+  stairs: 0x68788a,
+  corridor: 0x5e787e,
+  cabins: 0x6c6e8a,
+  bridge: 0x648492,
+  furniture: { tint: 0x8a9aa2, alpha: 0.6 },
+  /** The deckhouse stands farther back than the gear on the deck. */
+  farDeck: { tint: 0x6c7c86, alpha: 0.5 },
+  wallAlpha: 0.42,
 } as const;

@@ -1,3 +1,4 @@
+import { tText } from '../../../i18n';
 import { Y } from './level1Map';
 
 /**
@@ -67,8 +68,9 @@ export interface ParallaxItem {
   angle?: number;
   /** Placard icon (`placard` only). */
   icon?: 'warning' | 'bolt' | 'lock';
-  /** Sign text (`sign` only). */
+  /** Sign text (`sign` only): a translation key, and the depth written before it. */
   text?: string;
+  depth?: string;
 }
 
 const RAW_PARALLAX: readonly ParallaxItem[] = [
@@ -79,9 +81,7 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'catwalk', x: 225, y: -380, w: 450 },
   { layer: 'mid', piece: 'catwalk', x: 225, y: -1150, w: 450 },
   { layer: 'mid', piece: 'centrifuge', x: 360, y: -760 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -900, h: 1720 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -1000, h: 1560 },
-  { layer: 'near', piece: 'sign', x: 240, y: -1580, text: '3000 m · QUARANTINE' },
+  { layer: 'near', piece: 'sign', x: 240, y: -1580, depth: '3000 m', text: 'level1_section_quarantine' },
   { layer: 'near', piece: 'placard', x: 150, y: -1660, icon: 'bolt' },
 
   // --- S2 Aquariums: lighter navy, refractions, tall aquarium windows, centrifuges -------------
@@ -97,9 +97,7 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'aquarium', x: 350, y: -4350, flip: true },
   { layer: 'mid', piece: 'centrifuge', x: 240, y: -3300 },
   { layer: 'mid', piece: 'catwalk', x: 225, y: -4000, w: 450 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -3300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -3300, h: 2900 },
-  { layer: 'near', piece: 'sign', x: 120, y: -4650, text: '2850 m · AQUARIUM COLUMN' },
+  { layer: 'near', piece: 'sign', x: 334, y: -4650, depth: '2850 m', text: 'level1_section_aquariums' },
   { layer: 'near', piece: 'placard', x: 120, y: -3180, icon: 'warning' },
 
   // --- S3 Filtration: dark steel blue, steam, gauge tanks, slanted copper pipes ----------------
@@ -114,18 +112,14 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'gaugeTank', x: 120, y: -7050 },
   { layer: 'mid', piece: 'steam', x: 300, y: -5500 },
   { layer: 'mid', piece: 'steam', x: 140, y: -6650 },
-  { layer: 'near', piece: 'pipe', x: 64, y: -6300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 388, y: -6300, h: 2900 },
-  { layer: 'near', piece: 'pipe', x: 150, y: -5900, h: 440, angle: 0.5 },
-  { layer: 'near', piece: 'pipe', x: 300, y: -6950, h: 420, angle: -0.45 },
   { layer: 'near', piece: 'porthole', x: 70, y: -5450 },
   { layer: 'near', piece: 'porthole', x: 380, y: -6550 },
-  { layer: 'near', piece: 'sign', x: 300, y: -7600, text: '2350 m · FILTRATION' },
+  { layer: 'near', piece: 'sign', x: 300, y: -7600, depth: '2350 m', text: 'level1_section_filtration' },
   { layer: 'near', piece: 'placard', x: 300, y: -6780, icon: 'bolt' },
   { layer: 'near', piece: 'placard', x: 170, y: -7600, icon: 'warning' },
 
   // --- Airlock: a tight chamber, only its sign ---------------------------------------------------
-  { layer: 'near', piece: 'sign', x: 225, y: -8120, text: 'AIRLOCK' },
+  { layer: 'near', piece: 'sign', x: 225, y: -8120, text: 'level1_sign_airlock' },
   { layer: 'near', piece: 'placard', x: 140, y: -8120, icon: 'lock' },
 
   // --- S3b Machine hall: a huge space, cranes, conveyors, arms working behind --------------------
@@ -139,7 +133,7 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'arm', x: 340, y: -9100, flip: true },
   { layer: 'mid', piece: 'arm', x: 140, y: -9600 },
   { layer: 'mid', piece: 'arm', x: 320, y: -10050, flip: true },
-  { layer: 'near', piece: 'sign', x: 300, y: -10120, text: '2270 m · MACHINE HALL' },
+  { layer: 'near', piece: 'sign', x: 300, y: -10120, depth: '2270 m', text: 'level1_section_machine-hall' },
   { layer: 'near', piece: 'placard', x: 190, y: -10120, icon: 'warning' },
 
   // --- S4 Lockdown: navy turning violet, massive ribs, bulkhead rails ----------------------------
@@ -152,7 +146,7 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'mid', piece: 'centrifuge', x: 330, y: -11000 },
   { layer: 'near', piece: 'rail', x: 48, y: -11300, h: 2200 },
   { layer: 'near', piece: 'rail', x: 402, y: -11300, h: 2200 },
-  { layer: 'near', piece: 'sign', x: 130, y: -11800, text: '2180 m · LOCKDOWN NODE' },
+  { layer: 'near', piece: 'sign', x: 130, y: -11800, depth: '2180 m', text: 'level1_section_lockdown' },
   { layer: 'near', piece: 'placard', x: 330, y: -10640, icon: 'bolt' },
   { layer: 'near', piece: 'placard', x: 255, y: -11800, icon: 'lock' },
 
@@ -170,16 +164,16 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
   { layer: 'near', piece: 'porthole', x: 140, y: -13100 },
   { layer: 'near', piece: 'porthole', x: 310, y: -14100 },
   { layer: 'near', piece: 'porthole', x: 140, y: -15100 },
-  { layer: 'near', piece: 'sign', x: 225, y: -16330, text: 'PURGE // EXT' },
-  { layer: 'near', piece: 'placard', x: 150, y: -16330, icon: 'warning' },
-  { layer: 'near', piece: 'placard', x: 300, y: -16330, icon: 'warning' },
+  { layer: 'near', piece: 'sign', x: 225, y: -16330, text: 'level1_sign_exit' },
+  { layer: 'near', piece: 'placard', x: 128, y: -16330, icon: 'warning' },
+  { layer: 'near', piece: 'placard', x: 322, y: -16330, icon: 'warning' },
 ];
 
 /**
  * The parallax as placed in the level: every item's Y goes through the gaps like the map does;
  * long straight pieces (pipes, rails) stretch over a gap instead of floating apart.
  */
-export function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) => number): ParallaxItem[] {
+function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) => number): ParallaxItem[] {
   return items.map((item) => {
     const stretches = item.h !== undefined && item.angle === undefined && (item.piece === 'pipe' || item.piece === 'rail');
     if (!stretches) return { ...item, y: fn(item.y) };
@@ -187,6 +181,12 @@ export function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) =>
     const bottom = fn(item.y + item.h! / 2);
     return { ...item, y: (top + bottom) / 2, h: bottom - top };
   });
+}
+
+/** What a sign says in the current language. */
+export function signText(item: Pick<ParallaxItem, 'text' | 'depth'>): string {
+  const label = tText(item.text ?? '');
+  return item.depth ? `${item.depth} · ${label}` : label;
 }
 
 export const LEVEL1_PARALLAX: readonly ParallaxItem[] = shiftParallax(RAW_PARALLAX, Y);

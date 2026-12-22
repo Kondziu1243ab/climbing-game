@@ -46,6 +46,89 @@ export const SECTION_PALETTES: Record<SectionId, SectionPalette> = {
   shaft: { bgTop: 0x07142a, bgBottom: 0x140308, far: 0x0a1426, mid: 0x111a2c, near: 0x1a1d29, accent: 0x38bdf8, accent2: 0xdc2626, structure: 0x2a2f3d },
 };
 
+export const SECTION_IDS = Object.keys(SECTION_PALETTES) as SectionId[];
+
+/** What the walls and shelves of a section are made of (plan 12, F). */
+export interface WallMaterial {
+  base: number;
+  /** Lit lips, bolts, handles. */
+  light: number;
+  /** Grooves and shaded lips. */
+  dark: number;
+  /** Surface of fittings set into the wall. */
+  inset: number;
+  /** Second material: copper, paint, labels. */
+  trim: number;
+  trimLight: number;
+  /** Deposit, rust, grime. */
+  stain: number;
+  /** Face of a pressure gauge. */
+  gauge: number;
+}
+
+export const WALL_MATERIALS: Record<SectionId, WallMaterial> = {
+  // Clean, light panels.
+  quarantine: { base: 0x5f7888, light: 0x9db4c0, dark: 0x263845, inset: 0x6d8796, trim: 0x67b8c9, trimLight: 0xa5dbe5, stain: 0x344a57, gauge: 0xdbe7ec },
+  // Wet steel under a green mineral deposit.
+  aquariums: { base: 0x2f5160, light: 0x5d8592, dark: 0x11262f, inset: 0x284653, trim: 0x4c8c86, trimLight: 0x86bdb2, stain: 0x6f9f8d, gauge: 0xc9d8d2 },
+  // Grey steel, copper pipes, limescale streaks.
+  filtration: { base: 0x414d58, light: 0x74828e, dark: 0x1a2229, inset: 0x36414b, trim: 0xa0623a, trimLight: 0xd09a68, stain: 0x8f8f7e, gauge: 0xd9d4c0 },
+  // Heavy plate eaten by rust.
+  'machine-hall': { base: 0x54433a, light: 0x8a7060, dark: 0x211814, inset: 0x473830, trim: 0xb5622a, trimLight: 0xd98a4a, stain: 0x9a4f26, gauge: 0xd8c8b0 },
+  // Dark armour with worn warning paint.
+  lockdown: { base: 0x373446, light: 0x625e78, dark: 0x14121c, inset: 0x2d2a3a, trim: 0xb58f2a, trimLight: 0xdcbc62, stain: 0x1a1724, gauge: 0xc9c4d8 },
+  // Black ribs, soot.
+  shaft: { base: 0x232833, light: 0x464f60, dark: 0x0a0c12, inset: 0x2b3140, trim: 0x6b2b34, trimLight: 0x94505a, stain: 0x0a0c12, gauge: 0xb8bfcc },
+};
+
+/** Back wall and equipment of a section's interior (plan 12, G): dim, close to the water's tone. */
+export interface RoomPalette {
+  wall: number;
+  wallLight: number;
+  wallDark: number;
+  prop: number;
+  propLight: number;
+  propDark: number;
+  /** A muted second colour: guide lines, copper, worn paint. */
+  accent: number;
+}
+
+export const ROOM_PALETTES: Record<SectionId, RoomPalette> = {
+  quarantine: { wall: 0x10283a, wallLight: 0x1b3c50, wallDark: 0x081826, prop: 0x1b3547, propLight: 0x2c4b5e, propDark: 0x0a1926, accent: 0x265362 },
+  aquariums: { wall: 0x0d2233, wallLight: 0x173348, wallDark: 0x06131e, prop: 0x182f43, propLight: 0x29465c, propDark: 0x081521, accent: 0x24505a },
+  filtration: { wall: 0x17222b, wallLight: 0x263642, wallDark: 0x0b1218, prop: 0x273743, propLight: 0x3f5463, propDark: 0x0d161d, accent: 0x4c3424 },
+  'machine-hall': { wall: 0x201814, wallLight: 0x35281f, wallDark: 0x100b09, prop: 0x34281f, propLight: 0x523e2f, propDark: 0x140e0b, accent: 0x68401f },
+  lockdown: { wall: 0x1b1628, wallLight: 0x2e2740, wallDark: 0x0d0a15, prop: 0x2c2540, propLight: 0x463c5e, propDark: 0x100c1a, accent: 0x642638 },
+  shaft: { wall: 0x0e131c, wallLight: 0x1c2532, wallDark: 0x06080d, prop: 0x1a222e, propLight: 0x2d3949, propDark: 0x07090e, accent: 0x541f28 },
+};
+
+/** Tanks, feeders, status screens and portholes on the walls (plan 12, H–I). */
+export const FITTING_PALETTE = {
+  steel: 0x34495a,
+  steelLight: 0x5d7688,
+  steelDark: 0x0c1721,
+  waterDark: 0x072033,
+  water: 0x124b66,
+  shine: 0xc7ecf5,
+  sand: 0x5a6156,
+  weed: 0x1f6b57,
+  plankton: 0x7deccf,
+  hole: 0x02060b,
+  ok: 0x2dd4bf,
+  warn: 0xf59e0b,
+  label: 0x9cc4d4,
+  screen: 0x07131d,
+  feed: 0xb06a3c,
+  feedLight: 0xd9a06a,
+  feedDark: 0x3a2418,
+} as const;
+
+/** Rubber of the bouncy membranes: greener than the grip mat, so the two are never confused. */
+export const PAD_RUBBER = { base: 0x5f9e2e, light: 0xb7e36a } as const;
+
+/** The one sign of a surface you can stick to: a turquoise rubber mat along the edge. Matte, no glow. */
+export const GRIP_MAT = { base: 0x2b9a8e, edge: 0x8fe3d5, dark: 0x14524f } as const;
+
 /** World px over which one section's palette fades into the next. */
 export const SECTION_BLEND_PX = 400;
 
@@ -78,7 +161,7 @@ export function sectionPaletteAt(
 }
 
 /** Per-token mix of two palettes. */
-export function mixPalettes(a: SectionPalette, b: SectionPalette, t: number): SectionPalette {
+function mixPalettes(a: SectionPalette, b: SectionPalette, t: number): SectionPalette {
   const out = {} as SectionPalette;
   for (const key of Object.keys(a) as (keyof SectionPalette)[]) out[key] = lerpColor(a[key], b[key], t);
   return out;
@@ -162,6 +245,14 @@ export const SCIENTIST_PALETTE = {
   glasses: 0x94a3b8,
   mug: 0xe2e8f0,
   notes: 0xfef3c7,
+  skinLight: 0xfbe3d2,
+  mouth: 0x5b2a2a,
+  coatLight: 0xffffff,
+  coverallLight: 0xfbbf24,
+  helmetLight: 0xfef08a,
+  shirt: 0x7ea3b8,
+  trousersShade: 0x1e293b,
+  hairGreyLight: 0xc7ced8,
 } as const;
 
 /** Observation windows: rooms behind armoured glass, their props and the glass itself. */
@@ -196,6 +287,17 @@ export const WINDOW_PALETTE = {
   /** Light running along the cable from the gallery panel to the net housings. */
   cableLight: 0xef4444,
   breath: 0xe0f2fe,
+  /** Furnished back wall of the rooms (plan 12). */
+  wallTop: 0x1f3a52,
+  wallMid: 0x16293d,
+  seam: 0x0a1522,
+  trim: 0x2f4a63,
+  lamp: 0xe6f6ff,
+  paper: 0xd8d2b8,
+  ink: 0x2b3a4a,
+  marker: 0xd9534f,
+  furniture: 0x24394f,
+  furnitureLight: 0x3f5d78,
 } as const;
 
 /** Shrimps to collect (plan 03, K8): warm coral against the cold lab, with a soft halo. */
@@ -206,10 +308,10 @@ export const SHRIMP_PALETTE = {
   halo: 0xfb7185,
 } as const;
 
-/** Force currents (plan 03, K8): the hall suction's streaks and chevrons. */
+/** Force currents (plan 03, K8): the hall suction's streaks and comets. */
 export const CURRENT_PALETTE = {
   streak: 0x7dd3fc,
-  chevron: 0x7dd3fc,
+  comet: 0x7dd3fc,
   /** Bubbles pulled into the intake fans. */
   bubble: 0xbae6fd,
 } as const;

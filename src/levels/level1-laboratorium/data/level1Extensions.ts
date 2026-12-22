@@ -137,7 +137,7 @@ const aquariumsLanes: Level1Extension = {
  */
 const E0 = base(GAP_CARGO_ELEVATOR.at);
 /** Bottom and top Y of the cabin's track (its top-left corner). */
-export const CARGO_ELEVATOR = { id: 'cargo-elevator', bottom: E0 - 30, top: E0 - 690 };
+const CARGO_ELEVATOR = { id: 'cargo-elevator', bottom: E0 - 30, top: E0 - 690 };
 const cargoElevator: Level1Extension = {
   solids: [
     // Shaft walls; below them the bottom stop stays open on both sides, so the cabin can be boarded
@@ -255,7 +255,7 @@ const hall: Level1Extension = {
  * diagonally from the left shelf up to the exit, back and forth. Ride it out of the hall.
  */
 const J0 = base(GAP_HALL_GANTRY.at);
-export const HALL_EXIT_GANTRY = { id: 'hall-exit-gantry', from: { x: 40, y: J0 - 40 }, to: { x: 290, y: J0 - 470 } };
+const HALL_EXIT_GANTRY = { id: 'hall-exit-gantry', from: { x: 40, y: J0 - 40 }, to: { x: 290, y: J0 - 470 } };
 const hallExit: Level1Extension = {
   solids: [G(0, J0 - 480, 14, 460), G(436, J0 - 480, 14, 460)],
   platforms: [{ id: HALL_EXIT_GANTRY.id, kind: 'shuttle', from: HALL_EXIT_GANTRY.from, to: HALL_EXIT_GANTRY.to, w: 90, h: 16, travel: 4, dwell: 1.6 }],

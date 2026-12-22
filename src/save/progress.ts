@@ -1,3 +1,4 @@
+import { courseVersion } from '../levels/courseVersion';
 import type { LevelId } from '../levels/types';
 import { progressStorageKey } from './profile';
 
@@ -9,8 +10,10 @@ import { progressStorageKey } from './profile';
 
 export interface LevelRecord {
   completed: boolean;
-  /** Best full-run time in seconds (null until completed). */
+  /** Best full-run time in seconds (null until a full run on the current course). */
   bestTimeS: number | null;
+  /** The course `bestTimeS` was run on (`levels/courseVersion`); missing = the first one. */
+  course?: number;
   /** Secrets ever found in this level (plan 09: the captain's log). */
   secrets?: string[];
 }
@@ -40,7 +43,7 @@ function defaultStore(): ProgressStore | null {
   }
 }
 
-export function emptyProgress(): Progress {
+function emptyProgress(): Progress {
   return { levels: {}, unlocked: ['level1-laboratorium'] };
 }
 
@@ -52,6 +55,10 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     const parsed = JSON.parse(raw) as Partial<Progress>;
     const progress = emptyProgress();
     if (parsed.levels && typeof parsed.levels === 'object') progress.levels = parsed.levels;
+    // A time from an older course is not a record any more.
+    for (const [id, record] of Object.entries(progress.levels)) {
+      if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) record.bestTimeS = null;
+    }
     if (Array.isArray(parsed.unlocked)) {
       for (const id of parsed.unlocked) if (!progress.unlocked.includes(id)) progress.unlocked.push(id);
     }
@@ -61,13 +68,39 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
   }
 }
 
-export function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
+function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
   if (!store) return;
   try {
     store.setItem(progressStorageKey(store), JSON.stringify(progress));
   } catch {
     // Storage full or blocked: progress stays in memory only.
   }
+}
+
+/**
+ * The levels the player may pick (in play order): the first one, those opened on this device and
+ * those the ranking vouches for (the player is on the board of the level or of the one before it).
+ * A level that is not built yet stays locked.
+ */
+export function unlockedLevels(
+  levels: ReadonlyArray<{ id: LevelId; available: boolean }>,
+  progress: Progress,
+  ranked: ReadonlySet<LevelId> = new Set(),
+): Set<LevelId> {
+  const open = levels.filter(({ id, available }, i) => {
+    if (!available) return false;
+    return i === 0 || progress.unlocked.includes(id) || ranked.has(id) || ranked.has(levels[i - 1].id);
+  });
+  return new Set(open.map((level) => level.id));
+}
+
+/** Remembers on this device levels opened another way (the ranking), so they stay open offline. */
+export function unlockLevels(ids: Iterable<LevelId>, store: ProgressStore | null = defaultStore()): void {
+  const progress = loadProgress(store);
+  const added = [...ids].filter((id) => !progress.unlocked.includes(id));
+  if (added.length === 0) return;
+  progress.unlocked.push(...added);
+  saveProgress(progress, store);
 }
 
 /**
@@ -90,6 +123,7 @@ export function recordCompletion(
   progress.levels[level] = {
     completed: true,
     bestTimeS: newRecord ? timeS : previousBestS,
+    ...(courseVersion(level) > 1 ? { course: courseVersion(level) } : {}),
     ...(secrets.length > 0 ? { secrets } : {}),
   };
   if (options.next && !progress.unlocked.includes(options.next)) progress.unlocked.push(options.next);

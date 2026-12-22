@@ -63,6 +63,8 @@ export interface RuntimeEvents {
   /** A floor of the wreck started to crack / gave way. */
   crumbleCracked?(floor: CrumbleFloor): void;
   crumbleFell?(floor: CrumbleFloor): void;
+  /** A quake broke a pipe open (plan 11 B). */
+  pipeBurst?(jet: BubbleJet): void;
   /** The moray struck the wreck (a quake). */
   quake?(): void;
   /** The mast reached its lean and holds there, groaning. */
@@ -163,7 +165,7 @@ export class GameplayRuntime {
   public readonly valves: ValveWheel[] = [];
   /** Script countdown (the wreck sliding away): seconds left and the total, null when off. */
   public timer: { left: number; total: number } | null = null;
-  /** Level 2, the wreck (plan 09): cracking floors, the moray's strikes, the mast of the finale. */
+  /** Level 2, the wreck (plan 09): cracking floors, quakes, the mast of the finale. */
   public readonly crumbles: CrumbleFloor[] = [];
   public readonly quakes: Quakes | null = null;
   /** Level 2 (plan 11): the wreck's hidden collapse clock (only with quakes). */
@@ -446,7 +448,8 @@ export class GameplayRuntime {
     for (const valve of this.valves) valve.reset();
     for (const floor of this.crumbles) {
       floor.reset();
-      if (floor.def.goneAbove !== undefined && point.spawn.y <= floor.def.goneAbove) floor.collapse();
+      const { goneAbove, behindY } = floor.def;
+      if ((goneAbove !== undefined && point.spawn.y <= goneAbove) || (behindY !== undefined && point.spawn.y < behindY)) floor.collapse();
     }
     for (const j of this.giantJellies) j.reset();
     for (const c of this.crates) c.reset();
@@ -912,7 +915,7 @@ export class GameplayRuntime {
     body.surfaceNormal.y = ride.heroNormal.y;
   }
 
-  /** Cracking floors (standing on one, or a quake) and the moray's strikes. */
+  /** Cracking floors (standing on one, left behind, or a quake) and the wreck's quakes. */
   private updateWreck(dt: number): void {
     const body = this.player.body;
     for (const floor of this.crumbles) {
@@ -920,6 +923,7 @@ export class GameplayRuntime {
         floor.stand();
         this.events.crumbleCracked?.(floor);
       }
+      if (this.attachedCollider !== floor.collider && floor.leftBehind(body.position.y)) this.events.crumbleCracked?.(floor);
       if (!floor.update(dt)) continue;
       this.events.crumbleFell?.(floor);
       this.script?.signal(`crumble:${floor.collider.id}`);
@@ -931,6 +935,8 @@ export class GameplayRuntime {
         this.attachedCollider = null;
       }
     }
+    // The wreck waits out cutscenes (and the wait for the phone to be turned): no clock, no strikes.
+    if (this.controlsLocked) return;
     const collapse = this.updateCollapse(dt);
     if (!this.quakes?.update(dt)) return;
     // A strike: what is near the hero reacts (floors crack, scrap drops, tables slide). The further
@@ -946,7 +952,11 @@ export class GameplayRuntime {
       floor.shake();
       if (whole && floor.state === 'cracking') this.events.crumbleCracked?.(floor);
     }
-    for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && near(rock.def.y, rock.def.y + rock.fall)) rock.trigger();
+    for (const rock of this.trench?.rocks ?? []) if (rock.def.onQuake && near(rock.lane.top, rock.lane.bottom)) rock.trigger();
+    for (const jet of this.jets) {
+      const { y: jy } = jet.zone.origin;
+      if (jet.def.quake && near(jy, jy) && jet.burst()) this.events.pipeBurst?.(jet);
+    }
     for (const platform of this.platforms) {
       if (platform.def.quake && near(platform.shape.y - 40, platform.shape.y + 40)) platform.start();
     }
@@ -1193,12 +1203,14 @@ export class GameplayRuntime {
         // Without `drop` the hero holds on to their shelf while gravity turns, so nothing moves; with it
         // they let go and fall onto the shelf that is now under them.
         const body = this.player.body;
-        if (action.drop && !instant && body.state === 'ATTACHED') {
-          body.state = 'SWIMMING';
+        if (action.drop && !instant) {
           body.velocity.x = 0;
           body.velocity.y = 0;
-          this.player.reattachCooldown = 0;
-          this.attachedCollider = null;
+          if (body.state === 'ATTACHED') {
+            body.state = 'SWIMMING';
+            this.player.reattachCooldown = 0;
+            this.attachedCollider = null;
+          }
         }
         break;
       }

@@ -1,5 +1,5 @@
 import type { CheckpointDef, LevelDef, SectionDef, SolidDef } from '../../game/level/LevelDef';
-import type { RectShape, Vec2 } from '../../physics/types';
+import { hazard as H, onTop, rect, sideWalls as walls, slick as N, sticky as S, UP } from '../../game/level/mapKit';
 
 /**
  * Physics sandbox test map, written as plain data so it is easy to tweak.
@@ -11,32 +11,11 @@ import type { RectShape, Vec2 } from '../../physics/types';
 const PX_PER_METER = 10;
 const START_DEPTH_M = 3000;
 
-const R = 16;
-const UP = { x: 0, y: -1 };
-
-function rect(x: number, y: number, w: number, h: number): RectShape {
-  return { kind: 'rect', x, y, w, h };
-}
-
-const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'SAFE_STICKY' });
-const N = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'NON_STICKY' });
 const B = (x: number, y: number, w: number, h: number, bounceSpeed?: number): SolidDef => ({
   shape: rect(x, y, w, h),
   surface: 'BOUNCE_PAD',
   bounceSpeed,
 });
-const H = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'HAZARD' });
-
-/** Side walls from `top` to `bottom` with the given surface. */
-function walls(top: number, bottom: number, surface: 'SAFE_STICKY' | 'NON_STICKY'): SolidDef[] {
-  const make = surface === 'SAFE_STICKY' ? S : N;
-  return [make(-40, top, 40, bottom - top), make(450, top, 40, bottom - top)];
-}
-
-/** Spawn point standing on top of a ledge whose top edge is at `ledgeTop`. */
-function onTop(x: number, ledgeTop: number): Vec2 {
-  return { x, y: ledgeTop - R };
-}
 
 const FINISH = rect(130, -7200, 190, 24);
 const TOP_Y = -7340;

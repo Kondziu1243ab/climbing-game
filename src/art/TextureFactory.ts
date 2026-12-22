@@ -15,7 +15,7 @@ interface Baked {
  * Logical size limit of one atlas. At resolution 2 that is 4096 device px, the safe maximum on
  * phone GPUs (plan 03 §2.1).
  */
-export const ATLAS_MAX = 2048;
+const ATLAS_MAX = 2048;
 
 export interface AtlasEntry {
   key: string;

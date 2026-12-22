@@ -198,7 +198,7 @@ function split(path: ReachNode[], waits: number[]): Pick<ReplayResult, 'waits' |
  * finds, and a route can be fragile (a landing that a real run misses by a few px); a level is
  * passable when *some* route can be played, so the next settings pick a different route.
  */
-export const ROUTE_SEARCH_VARIANTS: readonly ReachOptions[] = [
+const ROUTE_SEARCH_VARIANTS: readonly ReachOptions[] = [
   {},
   { angles: 36 },
   { angles: 44 },
@@ -219,16 +219,18 @@ export interface PlayableRoute {
 /**
  * Finds a route for a section that the real runtime can play with every hazard running: the first
  * search variant whose route replays cleanly. When none does, returns the default variant's result
- * (so the failure message is the usual one).
+ * (so the failure message is the usual one). It lets go of the thread after every variant: a search
+ * takes tens of seconds, and Vitest's worker gives up when it cannot report for 60 s.
  */
-export function findPlayableRoute(
+export async function findPlayableRoute(
   level: LevelDef,
   sectionIndex: number,
   replay: ReplayOptions = {},
   variants: readonly ReachOptions[] = ROUTE_SEARCH_VARIANTS,
-): PlayableRoute {
+): Promise<PlayableRoute> {
   let first: PlayableRoute | null = null;
   for (let i = 0; i < variants.length; i++) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
     const route = checkSectionRoute(level, sectionIndex, variants[i]);
     if (!route.passable) {
       first ??= { route, run: { landed: 0, shots: 0, waits: [], platformWaits: [], rides: 0, timeS: 0, minChaseGap: null, blockedAt: 0, reason: 'no route' }, attempts: i + 1 };

@@ -1,5 +1,5 @@
 /**
- * The moray striking the wreck from outside (plan 09 §4.5): once started by the script, a rumble
+ * The wreck shaking itself apart (plan 11; before that the moray struck it): once started, a rumble
  * (`telegraph`, dust falls where something will drop) and then a strike, every `period` seconds.
  * Each strike breaks the quake floors, drops the quake scrap and starts the quake platforms near
  * the hero (the runtime does that). No countdown: the pressure is the world changing around you.

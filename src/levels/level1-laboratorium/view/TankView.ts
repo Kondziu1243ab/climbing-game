@@ -1,4 +1,4 @@
-import gsap from 'gsap';
+import { killTweens } from '../../../anim/killTweens';
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../anim/AnimClock';
 import { hazardTextures } from '../art/hazardTextures';
@@ -152,7 +152,7 @@ export class TankView implements DoorArt {
   }
 
   private kill(): void {
-    gsap.killTweensOf([this.lid, this.latch]);
+    killTweens([this.lid, this.latch]);
   }
 
   private sheen(x: number, y: number, alpha: number, length: number): Sprite {

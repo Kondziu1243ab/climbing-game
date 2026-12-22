@@ -2,7 +2,7 @@ import type { Vec2 } from '../../physics/types';
 
 export const SHRIMP_RADIUS = 7;
 /** In the sandbox eaten shrimps come back so sections can be retried. */
-export const SHRIMP_RESPAWN_S = 6;
+const SHRIMP_RESPAWN_S = 6;
 
 /**
  * Ink pickup (§6.2). Collected when it overlaps the player's pickup radius.

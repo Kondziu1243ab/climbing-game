@@ -104,6 +104,12 @@ export const SFX_RECIPES: Record<SoundId, SynthRecipe> = {
   glass_break: [noise('highpass', 5000, 2000, 0.35, 0.3), osc('triangle', 2900, 1500, 0.4, 0.08), noise('lowpass', 900, 200, 0.9, 0.22, { delay: 0.12, attack: 0.1 })],
   airlock_pump: [noise('bandpass', 500, 300, 1.4, 0.24, { q: 2, attack: 0.25 }), osc('sine', 60, 60, 1.4, 0.12, { attack: 0.25 })],
   hall_down: [osc('sawtooth', 160, 25, 1.8, 0.14), noise('lowpass', 1500, 100, 1.8, 0.2)],
+  // Steel under strain: a slow, narrow squeal over a low groan.
+  hull_creak: [
+    noise('bandpass', 340, 190, 1.2, 0.3, { q: 14, attack: 0.3 }),
+    osc('sawtooth', 88, 52, 1.3, 0.05, { attack: 0.25 }),
+    noise('bandpass', 620, 500, 0.4, 0.14, { q: 18, attack: 0.1, delay: 0.55 }),
+  ],
   fail_sting: [
     osc('triangle', 392, 392, 0.25, 0.16),
     osc('triangle', 311, 311, 0.25, 0.16, { delay: 0.22 }),

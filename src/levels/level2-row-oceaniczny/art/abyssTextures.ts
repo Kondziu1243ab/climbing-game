@@ -11,9 +11,8 @@ export interface AbyssTextures {
   /** Jelly bell, 120 wide: top line of the grippy cap at y = 0, dome above, skirt below. */
   bell: Texture;
   /**
-   * The river's jelly bell, 120 wide (plan 10 follow-up): a taller glassy dome with a bright
-   * specular streak and slime drips at the flanks, barbs along the whole underside. Same anchor
-   * as `bell` (the top line of the cap at y = 0).
+   * The river's jelly bell, 120 wide (plan 12 D): the garden jelly's soft bell, taller and glossy,
+   * a frill along the whole hem (all of its underside stings). Same anchor as `bell`.
    */
   slickBell: Texture;
   /** One stinging strand hanging down from y = 0, 64 long. */
@@ -22,8 +21,10 @@ export interface AbyssTextures {
   crate: Texture;
   /** Position lamp of a crate (white, tinted). */
   lamp: Texture;
-  /** Node of the living ladder, white-blue core (white, tinted). */
+  /** Node of the living ladder: a bright core between two soft bells (white, tinted). */
   node: Texture;
+  /** The ladder's stem between two nodes, 108 long from y = 0 down (white, tinted). */
+  stem: Texture;
   /** Lure fish facing +X: dark body, teeth; the lure is a separate glow. */
   fish: Texture;
   /** Wooden shelf tile 48×16 (stretched to the shelf). */
@@ -55,32 +56,37 @@ function bell(): Graphics {
 
 function slickBell(): Graphics {
   const g = new Graphics();
-  // Tall glassy dome, inner dome, outline.
-  g.moveTo(-60, 14).bezierCurveTo(-64, -40, 64, -40, 60, 14).closePath().fill({ color: W, alpha: 0.5 });
-  g.moveTo(-46, 12).bezierCurveTo(-48, -26, 48, -26, 46, 12).closePath().fill({ color: W, alpha: 0.28 });
-  g.moveTo(-60, 14).bezierCurveTo(-64, -40, 64, -40, 60, 14).stroke({ width: 2, color: W, alpha: 0.95 });
-  // The wet shine: a bright streak and a spot on the upper left.
-  g.moveTo(-40, -6).bezierCurveTo(-42, -22, -26, -30, -10, -30).stroke({ width: 4, color: W, alpha: 1 });
-  g.circle(-2, -29, 2.4).fill({ color: W });
-  // Slime drips at the flanks.
-  for (const dx of [-57, 55, 34, -30]) {
-    g.moveTo(dx, 12).lineTo(dx, 22).stroke({ width: 2, color: W, alpha: 0.7 });
-    g.circle(dx, 26, 3.2).fill({ color: W, alpha: 0.85 });
+  // The garden jelly's river cousin: the same soft bell, taller and wet all over. Layers of glass,
+  // no hard outline.
+  g.moveTo(-60, 12).bezierCurveTo(-62, -42, 62, -42, 60, 12).quadraticCurveTo(0, 22, -60, 12).closePath().fill({ color: W, alpha: 0.4 });
+  g.moveTo(-50, 11).bezierCurveTo(-52, -32, 52, -32, 50, 11).quadraticCurveTo(0, 18, -50, 11).closePath().fill({ color: W, alpha: 0.16 });
+  g.moveTo(-30, 10).bezierCurveTo(-30, -20, 30, -20, 30, 10).quadraticCurveTo(0, 15, -30, 10).closePath().fill({ color: W, alpha: 0.2 });
+  // Canals running from the crown to the hem.
+  for (let i = -3; i <= 3; i++) g.moveTo(i * 5, -26 + Math.abs(i) * 1.2).quadraticCurveTo(i * 15, -14, i * 16.5, 12);
+  g.stroke({ width: 1, color: W, alpha: 0.28 });
+  g.moveTo(-59, 9).bezierCurveTo(-60, -41, 60, -41, 59, 9).stroke({ width: 1.2, color: W, alpha: 0.55 });
+  // The wet shine sliding off the crown.
+  g.moveTo(-43, -8).bezierCurveTo(-39, -20, -28, -25, -15, -27).stroke({ width: 4.5, color: W, alpha: 0.85, cap: 'round' });
+  g.circle(-5, -27.5, 2).fill({ color: W, alpha: 0.85 });
+  // A soft hem of lappets, each with a short stinging frill.
+  for (let i = 0; i < 9; i++) {
+    const x = -52 + i * 13;
+    const y = 13 + 3 * Math.cos((x / 60) * (Math.PI / 2));
+    g.moveTo(x, y).quadraticCurveTo(x + 2, y + 6, x - 1, y + 11).stroke({ width: 2, color: W, alpha: 0.4, cap: 'round' });
+    g.ellipse(x, y, 6.6, 4).fill({ color: W, alpha: 0.55 });
   }
-  // Barbs all along the underside (the whole underside stings).
-  for (let x = -54; x <= 54; x += 9) g.poly([x - 4.5, 13, x + 4.5, 13, x, 25]).fill({ color: W, alpha: 0.9 });
-  // The cap line: a thin glossy rim, broken in the middle by the shine.
-  g.roundRect(-52, -1.2, 40, 2.4, 1.2).fill({ color: W, alpha: 0.8 });
-  g.roundRect(12, -1.2, 40, 2.4, 1.2).fill({ color: W, alpha: 0.8 });
   return g;
 }
 
 function strand(): Graphics {
   const g = new Graphics();
-  g.moveTo(0, 0);
-  for (let k = 1; k <= 8; k++) g.lineTo(Math.sin(k * 1.3) * 2.2, k * 8);
-  g.stroke({ width: 1.8, color: W, alpha: 0.9 });
-  for (let k = 2; k <= 8; k += 2) g.circle(Math.sin(k * 1.3) * 2.2, k * 8, 1.5).fill({ color: W });
+  // A soft S, thinner and fainter toward its end.
+  for (const [k, width, alpha] of [[0, 2.2, 0.9], [1, 1.7, 0.75], [2, 1.2, 0.55]] as const) {
+    const y = k * 21;
+    const side = k % 2 ? -1 : 1;
+    g.moveTo(0, y).bezierCurveTo(side * 4, y + 6, side * 4, y + 15, 0, y + 21).stroke({ width, color: W, alpha, cap: 'round' });
+  }
+  for (const [x, y] of [[2.6, 9], [-2.6, 31], [2.4, 52]]) g.circle(x, y, 1.4).fill({ color: W, alpha: 0.8 });
   return g;
 }
 
@@ -107,8 +113,28 @@ function lamp(): Graphics {
 
 function node(): Graphics {
   const g = new Graphics();
-  g.circle(0, 0, 11).fill({ color: W, alpha: 0.35 }).stroke({ width: 1.8, color: W, alpha: 0.9 });
-  g.circle(-2, -2, 4.5).fill({ color: W, alpha: 0.9 });
+  // One member of the colony: two soft swimming bells around a bright core to hold.
+  for (const side of [-1, 1]) {
+    g.moveTo(side * 3, -9).bezierCurveTo(side * 16, -17, side * 24, -5, side * 19, 6).quadraticCurveTo(side * 11, 9, side * 5, 8).closePath().fill({ color: W, alpha: 0.24 });
+    g.moveTo(side * 5, -6).bezierCurveTo(side * 13, -11, side * 18, -3, side * 15, 4).stroke({ width: 1, color: W, alpha: 0.4 });
+    g.moveTo(side * 19, 6).quadraticCurveTo(side * 11, 9, side * 5, 8).stroke({ width: 1.6, color: W, alpha: 0.5, cap: 'round' });
+  }
+  g.ellipse(0, 0, 9, 11).fill({ color: W, alpha: 0.4 });
+  g.ellipse(0, 0, 9, 11).stroke({ width: 1.2, color: W, alpha: 0.7 });
+  g.ellipse(-1, -2, 4.5, 6).fill({ color: W, alpha: 0.9 });
+  return g;
+}
+
+/** The living stem between two nodes, 108 long, with small leaves of tissue along it. */
+function stem(): Graphics {
+  const g = new Graphics();
+  g.moveTo(0, 0).bezierCurveTo(3, 30, -3, 78, 0, 108).stroke({ width: 4.5, color: W, alpha: 0.28 });
+  g.moveTo(0, 0).bezierCurveTo(3, 30, -3, 78, 0, 108).stroke({ width: 1.4, color: W, alpha: 0.8 });
+  for (let i = 0; i < 6; i++) {
+    const y = 20 + i * 13;
+    const side = i % 2 ? -1 : 1;
+    g.moveTo(0, y).quadraticCurveTo(side * 9, y - 6, side * 10, y + 5).quadraticCurveTo(side * 4, y + 6, 0, y).fill({ color: W, alpha: 0.4 });
+  }
   return g;
 }
 
@@ -170,7 +196,7 @@ function rockShape(w: number): Graphics {
     const r = w * (0.78 + 0.22 * ((i * 37) % 5) / 4);
     pts.push(Math.cos(a) * r, Math.sin(a) * r);
   }
-  g.poly(pts).fill({ color: SURFACE_ART.rock.base }).stroke({ width: 2, color: SURFACE_ART.rock.rim });
+  g.poly(pts).fill({ color: SURFACE_ART.rock.base });
   g.poly([-w * 0.4, -w * 0.3, 0, -w * 0.55, w * 0.1, -w * 0.15]).fill({ color: SURFACE_ART.rock.light, alpha: 0.6 });
   return g;
 }
@@ -190,7 +216,8 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     { key: 'abyss/strand', build: strand, frame: new Rectangle(-6, 0, 12, 66) },
     { key: 'abyss/crate', build: crate, frame: new Rectangle(0, 0, 90, 46) },
     { key: 'abyss/lamp', build: lamp, frame: new Rectangle(-6, -6, 12, 12) },
-    { key: 'abyss/node', build: node, frame: new Rectangle(-13, -13, 26, 26) },
+    { key: 'abyss/node', build: node, frame: new Rectangle(-24, -18, 48, 32) },
+    { key: 'abyss/stem', build: stem, frame: new Rectangle(-12, 0, 24, 108) },
     { key: 'abyss/fish', build: fish, frame: new Rectangle(-14, -16, 30, 26) },
     { key: 'abyss/plank', build: plank, frame: new Rectangle(0, 0, 48, 16) },
     { key: 'abyss/crack', build: crack, frame: new Rectangle(0, 0, 48, 16) },
@@ -207,6 +234,7 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     crate: get('crate'),
     lamp: get('lamp'),
     node: get('node'),
+    stem: get('stem'),
     fish: get('fish'),
     plank: get('plank'),
     crack: get('crack'),

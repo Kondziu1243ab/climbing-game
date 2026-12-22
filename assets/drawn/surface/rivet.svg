@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 6 6" width="96" height="96">
-  <!-- surface/rivet — domed rivet head, lit from the upper left (plan 06, P2). -->
-  <circle cx="0.25" cy="0.35" r="2.5" fill="#0d262e" opacity="0.9"/>
-  <circle cx="0" cy="0" r="2.1" fill="#3a7f85"/>
-  <circle cx="-0.5" cy="-0.55" r="1.2" fill="#6fb3b4"/>
-  <circle cx="-0.8" cy="-0.9" r="0.45" fill="#e6fffb"/>
-</svg>

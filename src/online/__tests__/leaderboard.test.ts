@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchLeaderboard, pickRankingRows, submitAndFetch, submitScore, type FetchLike } from '../leaderboard';
+import { fetchLeaderboard, fetchRankedLevels, pickRankingRows, submitAndFetch, submitScore, type FetchLike } from '../leaderboard';
 
 function fakeFetch(responses: Array<{ status?: number; body?: unknown }>): { fn: FetchLike; calls: Array<{ url: string; body: unknown; headers: Record<string, string> }> } {
   const calls: Array<{ url: string; body: unknown; headers: Record<string, string> }> = [];
@@ -22,6 +22,15 @@ describe('leaderboard client', () => {
     expect(calls[0].url).toBe('https://x.test/rest/v1/rpc/submit_score');
     expect(calls[0].body).toEqual({ p_nick: 'Ola', p_level: 'level1-laboratorium', p_difficulty: 'hard', p_time_ms: 91235 });
     expect(calls[0].headers.apikey).toBe('key');
+  });
+
+  it('Level 2 has a new ranking since the lying wreck lengthened it (plan 11 E); old results stay under the old name', async () => {
+    const { fn, calls } = fakeFetch([{ status: 204 }, { body: [] }]);
+    await submitAndFetch('level2-row-oceaniczny', 'normal', 'Ola', 300, true, { ...base, fetchImpl: fn });
+    const levels = calls.map((c) => (c.body as { p_level: string }).p_level);
+    expect(levels).toEqual(['level2-row-oceaniczny-v2', 'level2-row-oceaniczny-v2']);
+    // The server's format for a level name.
+    for (const level of levels) expect(level).toMatch(/^level[0-9]+-[a-z0-9-]{1,40}$/);
   });
 
   it('maps ranking rows to seconds and numbers', async () => {
@@ -63,5 +72,17 @@ describe('pickRankingRows', () => {
   it('keeps the own row last when it is further down', () => {
     const mine = rows.map((r) => (r.rank === 12 ? { ...r, isMe: true } : r));
     expect(pickRankingRows(mine, 5).map((r) => r.rank)).toEqual([1, 2, 3, 4, 12]);
+  });
+});
+
+describe('levels the ranking knows the player on', () => {
+  it('counts a level with the player on the board of any difficulty', async () => {
+    const fn: FetchLike = async (_url, init) => {
+      const { p_level, p_difficulty } = JSON.parse(String(init?.body)) as { p_level: string; p_difficulty: string };
+      const mine = p_level === 'level1-laboratorium' && p_difficulty === 'hard';
+      return new Response(JSON.stringify([{ rank: 1, nick: 'Ktoś', time_ms: 90000, is_me: mine }]));
+    };
+    const ranked = await fetchRankedLevels('Ola', ['level1-laboratorium', 'level2-row-oceaniczny'], { ...base, fetchImpl: fn });
+    expect([...ranked]).toEqual(['level1-laboratorium']);
   });
 });

@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
@@ -6,8 +7,11 @@ import { PillButton } from './PillButton';
 import { UI_FONT } from '../app/fonts';
 
 const FONT = UI_FONT;
+/** Height of the title's place at the top of the card (px). */
+const TITLE_BAND = 56;
+
 /** The whole escape: from the lab floor to the surface. */
-export const ROUTE_BOTTOM_M = 3000;
+const ROUTE_BOTTOM_M = 3000;
 
 export interface FailSummary {
   title: string;
@@ -46,8 +50,8 @@ export class FailOverlay extends Container {
 
   constructor(onRetry: () => void, onMenu: () => void) {
     super({ label: 'fail-overlay' });
-    this.retryButton = new PillButton(t('fail_retry'), onRetry, { width: 230, height: 52, fontSize: 16 });
-    this.menuButton = new PillButton(t('hud_mainMenu'), onMenu, { width: 160, height: 36, fontSize: 12 });
+    this.retryButton = new PillButton('', onRetry, { width: 230, height: 52, fontSize: 16 });
+    this.menuButton = new PillButton('', onMenu, { width: 160, height: 36, fontSize: 12 });
     this.title.anchor.set(0.5);
     this.depthText.anchor.set(1, 0.5);
     this.sectionText.anchor.set(1, 0.5);
@@ -65,12 +69,15 @@ export class FailOverlay extends Container {
 
   public show(summary: FailSummary, reduced: boolean): void {
     this.summary = summary;
+    // Read here, not when built: the language can change in the start menu in between.
+    this.retryButton.setLabel(t('fail_retry'));
+    this.menuButton.setLabel(t('hud_mainMenu'));
     this.title.text = summary.title;
     this.depthText.text = `${Math.round(summary.depth)} m`;
     this.sectionText.text = summary.section;
     this.visible = true;
     this.layout(this.w, this.h);
-    gsap.killTweensOf([this, this.reveal, this.retryButton.scale]);
+    killTweens([this, this.reveal, this.retryButton.scale]);
     gsap.fromTo(this, { alpha: 0 }, { alpha: 1, duration: 0.35, ease: 'power1.out' });
     // The route bar fills up to the spot reached ("so close!").
     if (reduced) this.reveal.k = 1;
@@ -79,7 +86,7 @@ export class FailOverlay extends Container {
   }
 
   public hide(): void {
-    gsap.killTweensOf([this, this.reveal]);
+    killTweens([this, this.reveal]);
     this.visible = false;
   }
 
@@ -89,14 +96,15 @@ export class FailOverlay extends Container {
     this.hit.width = width;
     this.hit.height = height;
     this.shade.clear().rect(0, 0, width, height).fill({ color: P.panel, alpha: 0.6 });
-    const cardW = Math.min(360, width - 28);
-    const cardH = Math.min(440, height - 220);
+    const { cardW, cardH, top } = this.cardBox();
     const cx = width / 2;
-    const top = Math.max(70, height * 0.42 - cardH / 2);
     this.card.clear().roundRect(cx - cardW / 2, top, cardW, cardH, 18).fill({ color: P.panel, alpha: 0.9 }).stroke({ width: 2, color: P.danger, alpha: 0.55 });
-    this.title.position.set(cx, top + 36);
     this.title.style.wordWrap = true;
     this.title.style.wordWrapWidth = cardW - 32;
+    // A long reason shrinks to the band above the route bars.
+    this.title.scale.set(1);
+    this.title.scale.set(Math.min(1, TITLE_BAND / this.title.height));
+    this.title.position.set(cx, top + 8 + TITLE_BAND / 2);
     this.depthText.position.set(cx + cardW / 2 - 22, top + 100);
     this.sectionText.position.set(cx + cardW / 2 - 22, top + 132);
     // Thumb zone: the main action low on the screen.
@@ -105,8 +113,13 @@ export class FailOverlay extends Container {
     this.drawRoute();
   }
 
+  private cardBox(): { cardW: number; cardH: number; top: number } {
+    const cardH = Math.min(440, this.h - 220);
+    return { cardW: Math.min(360, this.w - 28), cardH, top: Math.max(70, this.h * 0.42 - cardH / 2) };
+  }
+
   public override destroy(): void {
-    gsap.killTweensOf([this, this.reveal]);
+    killTweens([this, this.reveal]);
     super.destroy({ children: true });
   }
 
@@ -120,10 +133,9 @@ export class FailOverlay extends Container {
     for (const l of this.labels) l.destroy();
     this.labels.length = 0;
     if (!s) return;
-    const cardW = Math.min(360, this.w - 28);
-    const cardH = Math.min(440, this.h - 220);
+    const { cardW, cardH, top: cardTop } = this.cardBox();
     const left = this.w / 2 - cardW / 2;
-    const top = Math.max(70, this.h * 0.42 - cardH / 2) + 70;
+    const top = cardTop + 70;
     const barH = cardH - 100;
     const k = this.reveal.k;
 

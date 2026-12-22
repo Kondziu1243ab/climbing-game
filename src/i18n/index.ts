@@ -8,18 +8,11 @@ const TRANSLATIONS = {
   pl: {
     // Start screen
     gameTitle: 'UCIECZKA Z GŁĘBIN',
-    gameSubtitle: 'Obiekt #08 czeka na sygnał do ucieczki',
-    difficultyHeading: 'POZIOM TRUDNOŚCI',
     startButton: 'START',
-    continueButton: 'KONTYNUUJ',
-    resetProgress: 'RESETUJ POSTĘP',
-    soundOn: 'DŹWIĘK: WŁ',
-    soundOff: 'DŹWIĘK: WYŁ',
     testHero: 'TESTING',
     playgroundTitle: 'PLAYGROUND',
     playgroundBack: '← MENU',
     playgroundSettings: 'USTAWIENIA',
-    playgroundHeroLabel: 'Obiekt #08 • podgląd',
     settingDifficulty: 'Trudność',
     settingSound: 'Dźwięk',
     settingLanguage: 'Język',
@@ -36,7 +29,6 @@ const TRANSLATIONS = {
     quality_auto: 'AUTO',
     quality_high: 'WYSOKA',
     quality_low: 'NISKA',
-    controlsHint: 'Przeciągnij i puść w dowolnym miejscu, aby wystrzelić',
     languageLabel: 'JĘZYK',
 
     // Difficulty
@@ -48,38 +40,16 @@ const TRANSLATIONS = {
     difficulty_hard_desc: '2 ♥ • Szybkie zagrożenia • Oszczędny atrament',
 
     // HUD
-    hud_menu: 'MENU',
-    hud_restart: 'RESTART',
     hud_depth: 'GŁĘBOKOŚĆ',
-    hud_shrimps: 'KREWETKI',
-    hud_ink: 'ATRAMENT',
     hud_pause: 'PAUZA',
     hud_resume: 'WZNÓW',
-    hud_restartFromStart: 'OD POCZĄTKU (3000 m)',
     hud_mainMenu: 'MENU GŁÓWNE',
-    hud_caughtInBulkhead: 'ZŁAPANA W ŚLUZIE!',
-    hud_outOfStamina: 'KONIEC SIŁ',
-    hud_fromCheckpoint: 'OD PUNKTU KONTROLNEGO (2200 m)',
 
     // Level 1 & scripted events
-    level1_title: 'POZIOM 1: LABORATORIUM',
-    level1_subtitle: 'Komora kwarantanny • Uciekaj w górę!',
-    level2_title: 'POZIOM 2: RÓW OCEANICZNY',
-    level3_title: 'POZIOM 3: RAFA KORALOWA',
-    level4_title: 'POZIOM 4: WRZAKOWISKO STATKÓW',
 
     // End / Game Over / Victory
-    gameOver_title: 'ZŁAPANY!',
-    gameOver_subtitle: 'Obiekt #08 wrócił do zbiornika.',
-    victory_title: 'POZIOM UKOŃCZONY!',
-    victory_next: 'NASTĘPNY POZIOM',
-    victory_menu: 'WRÓĆ DO MENU',
-    tryAgain: 'SPRÓBUJ PONOWNIE',
 
     // Placeholder overlay
-    placeholder_badge: 'WKRÓTCE',
-    placeholder_back: 'WRÓĆ DO MENU',
-    placeholder_next: 'NASTĘPNY POZIOM',
 
     // Physics sandbox
     playgroundSandbox: 'PIASKOWNICA FIZYKI',
@@ -99,8 +69,6 @@ const TRANSLATIONS = {
     sandbox_keys: 'D debug • R respawn • 1–0 sekcje • I atrament • G nieśm. • T zwolnij • P pauza • . klatka • M sterowanie • V greybox • F wydajność • Q jakość',
     sandbox_dead: 'KONIEC SIŁ — powrót do punktu kontrolnego',
     sandbox_finish: 'META!',
-    sandbox_noInk: 'BRAK ATRAMENTU',
-    sandbox_height: 'GŁĘBOKOŚĆ',
     sandbox_section_start: 'START • podłoga i ściany przyssawne',
     sandbox_section_ledges: 'ZYGZAK PÓŁEK • celowanie ze ściany',
     sandbox_section_glass: 'SZKŁO • odbicia, bez odnawiania atramentu',
@@ -112,8 +80,8 @@ const TRANSLATIONS = {
     sandbox_section_tunnel: 'TEST TUNELOWANIA • 1250 px/s w szybę 4 px',
     sandbox_section_finish: 'META',
     // Levels
-    level_keys: 'D debug • R restart od punktu • 1–6 sekcje • 7 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
-    level_fail_hp: 'KONIEC SIŁ — powrót do punktu kontrolnego',
+    level1_keys: 'D debug • R restart od punktu • 1–6 sekcje • 7 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
+    level2_keys: 'D debug • R restart od punktu • 1–2 sekcje • 5 pokład główny • L ciemność • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
     level_checkpoint: 'PUNKT KONTROLNY',
     level_fail_caught: 'DOGONIŁY CIĘ GRODZIE! — powrót do punktu kontrolnego',
     playgroundStudio: 'STUDIO OPRAWY',
@@ -139,7 +107,7 @@ const TRANSLATIONS = {
     level2_secret_found: 'Sekret: dziennik kapitana',
     level2_abyss_fall: 'Otchłań wyrzuciła cię z powrotem',
     level2_rotate_phone: 'Obróć telefon poziomo',
-    level2_rotate_back: 'Rzeka za Tobą — obróć telefon z powrotem pionowo',
+    level2_rotate_back: 'Obróć telefon z powrotem pionowo',
     level_tip_shoal: 'Te małe światełka to latarenki ryb głębinowych — każda ryba gryzie. Błysk atramentu je rozgania i gasi, ale ryby dalej tam są, tylko ich nie widać.',
     level_tip_river: 'Podwodna rzeka! Ciężka, słona woda płynie po dnie i ciągnie wszystko w bok. Teraz „dół” jest tam, dokąd płynie prąd.',
     level_tip_chimney: 'Skalny komin: ściany są śliskie, trzymają tylko małe występy. Jeden zły skok i spadasz na samo dno komina.',
@@ -165,6 +133,23 @@ const TRANSLATIONS = {
     'level1_section_machine-hall': 'HALA MASZYN',
     level1_section_lockdown: 'WĘZEŁ BLOKADY',
     level1_section_shaft: 'SZYB WENTYLACYJNY',
+    // Level 1: wall signs and status screens
+    level1_sign_airlock: 'ŚLUZA',
+    level1_sign_exit: 'WYLOT DO OCEANU',
+    level1_sign_feed: 'KARMA',
+    level1_panel_nominal: 'STAN: NORMA',
+    level1_panel_anomaly: 'ANOMALIA',
+    level1_panel_breach_sector_1: 'WYŁOM — SEKTOR 1',
+    level1_panel_alert: 'ALARM',
+    level1_panel_no_signal: 'BRAK SYGNAŁU',
+    level1_panel_lockdown: 'BLOKADA',
+    level1_panel_lockdown_initiated: 'BLOKADA W TOKU',
+    level1_panel_purge: 'PRZEDMUCH',
+    level1_panel_pressure_surge: 'SKOK CIŚNIENIA',
+    level1_panel_high_voltage: 'WYSOKIE NAPIĘCIE',
+    level1_panel_airlock_cycle: 'CYKL ŚLUZY',
+    level1_panel_machine_hall: 'HALA MASZYN',
+    level1_panel_emergency_power: 'ZASILANIE AWARYJNE',
     level_hint_first_shot: 'Przeciągnij i puść, żeby wystrzelić się z procy',
     level_tip_liftCall: 'Winda stoi bez zasilania. Wystrzel się tuż obok czujnika przy półce — atrament go zewrze i winda zacznie kursować.',
     level_tip_sensor: 'Ten czerwony czujnik steruje wszystkimi ramionami z siatkami w tej części laboratorium. Wystrzel się tuż obok niego — atrament go oślepi i ramiona się wyłączą.',
@@ -201,10 +186,19 @@ const TRANSLATIONS = {
     rankings_button: 'RANKINGI',
     rankings_title: 'Rankingi',
     rankings_close: 'ZAMKNIJ',
+    levels_title: 'WYBIERZ POZIOM',
+    levels_locked: 'Zablokowany',
+    levels_locked_hint: 'Ukończ poprzedni poziom',
+    levels_soon: 'Wkrótce',
+    levels_checking: 'Sprawdzam ranking…',
+    levels_offline: 'Brak połączenia z rankingiem — widać postęp z tego urządzenia.',
+    levels_back: 'WRÓĆ',
+    levels_best: 'Rekord',
     rankings_difficulty: 'Trudność',
     rankings_level: 'Poziom',
     level_placeholder: 'w budowie',
-    start_badge: 'PROJEKT ABYSS • 3000 m',
+    logo_top: 'UCIECZKA',
+    logo_main: 'Z GŁĘBIN',
     loading_title: 'WCZYTYWANIE',
     loading_fonts: 'CZCIONKI',
     loading_textures: 'GRAFIKA LABORATORIUM',
@@ -233,18 +227,11 @@ const TRANSLATIONS = {
   en: {
     // Start screen
     gameTitle: 'ESCAPE FROM THE DEEP',
-    gameSubtitle: 'Subject #08 awaits the escape signal',
-    difficultyHeading: 'DIFFICULTY',
     startButton: 'START',
-    continueButton: 'CONTINUE',
-    resetProgress: 'RESET PROGRESS',
-    soundOn: 'SOUND: ON',
-    soundOff: 'SOUND: OFF',
     testHero: 'TESTING',
     playgroundTitle: 'PLAYGROUND',
     playgroundBack: '← MENU',
     playgroundSettings: 'SETTINGS',
-    playgroundHeroLabel: 'Subject #08 • preview',
     settingDifficulty: 'Difficulty',
     settingSound: 'Sound',
     settingLanguage: 'Language',
@@ -261,7 +248,6 @@ const TRANSLATIONS = {
     quality_auto: 'AUTO',
     quality_high: 'HIGH',
     quality_low: 'LOW',
-    controlsHint: 'Drag and release anywhere to launch',
     languageLabel: 'LANGUAGE',
 
     // Difficulty
@@ -273,38 +259,16 @@ const TRANSLATIONS = {
     difficulty_hard_desc: '2 ♥ • Fast hazards • Scarce ink',
 
     // HUD
-    hud_menu: 'MENU',
-    hud_restart: 'RESTART',
     hud_depth: 'DEPTH',
-    hud_shrimps: 'SHRIMPS',
-    hud_ink: 'INK',
     hud_pause: 'PAUSE',
     hud_resume: 'RESUME',
-    hud_restartFromStart: 'FROM START (3000 m)',
     hud_mainMenu: 'MAIN MENU',
-    hud_caughtInBulkhead: 'CAUGHT IN AIRLOCK!',
-    hud_outOfStamina: 'OUT OF STAMINA',
-    hud_fromCheckpoint: 'FROM CHECKPOINT (2200 m)',
 
     // Level 1 & scripted events
-    level1_title: 'LEVEL 1: LABORATORY',
-    level1_subtitle: 'Quarantine tank • Escape upward!',
-    level2_title: 'LEVEL 2: OCEAN TRENCH',
-    level3_title: 'LEVEL 3: CORAL REEF',
-    level4_title: 'LEVEL 4: SHIPWRECK GRAVEYARD',
 
     // End / Game Over / Victory
-    gameOver_title: 'CAPTURED!',
-    gameOver_subtitle: 'Subject #08 was returned to the tank.',
-    victory_title: 'LEVEL COMPLETE!',
-    victory_next: 'NEXT LEVEL',
-    victory_menu: 'BACK TO MENU',
-    tryAgain: 'TRY AGAIN',
 
     // Placeholder overlay
-    placeholder_badge: 'COMING SOON',
-    placeholder_back: 'BACK TO MENU',
-    placeholder_next: 'NEXT LEVEL',
 
     // Physics sandbox
     playgroundSandbox: 'PHYSICS SANDBOX',
@@ -324,8 +288,6 @@ const TRANSLATIONS = {
     sandbox_keys: 'D debug • R respawn • 1–0 sections • I ink • G god • T slow • P pause • . frame • M controls • V greybox • F perf • Q quality',
     sandbox_dead: 'OUT OF STAMINA — back to checkpoint',
     sandbox_finish: 'FINISH!',
-    sandbox_noInk: 'NO INK',
-    sandbox_height: 'DEPTH',
     sandbox_section_start: 'START • sticky floor and walls',
     sandbox_section_ledges: 'ZIG-ZAG LEDGES • aiming from walls',
     sandbox_section_glass: 'GLASS • bounces, no ink refill',
@@ -337,8 +299,8 @@ const TRANSLATIONS = {
     sandbox_section_tunnel: 'TUNNELLING TEST • 1250 px/s into 4 px glass',
     sandbox_section_finish: 'FINISH',
     // Levels
-    level_keys: 'D debug • R restart at checkpoint • 1–6 sections • 7 before the chase • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
-    level_fail_hp: 'OUT OF STAMINA — back to checkpoint',
+    level1_keys: 'D debug • R restart at checkpoint • 1–6 sections • 7 before the chase • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
+    level2_keys: 'D debug • R restart at checkpoint • 1–2 sections • 5 main deck • L darkness • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
     level_checkpoint: 'CHECKPOINT',
     level_fail_caught: 'THE BULKHEADS CAUGHT YOU! — back to checkpoint',
     playgroundStudio: 'ART STUDIO',
@@ -364,7 +326,7 @@ const TRANSLATIONS = {
     level2_secret_found: "Secret: the captain's log",
     level2_abyss_fall: 'The abyss threw you back',
     level2_rotate_phone: 'Turn your phone sideways',
-    level2_rotate_back: 'The river is behind you — turn your phone upright again',
+    level2_rotate_back: 'Turn your phone upright again',
     level_tip_shoal: 'Those little lights are the lures of deep-sea fish — and every fish bites. An ink flash scatters them and puts the lights out, but the fish are still there, unseen.',
     level_tip_river: 'An underwater river! Heavy, salty water flows along the bottom and drags everything sideways. "Down" is now where the current flows.',
     level_tip_chimney: 'A rock chimney: the walls are slick, only the small knobs hold. One bad jump and you fall all the way to its bottom.',
@@ -390,6 +352,23 @@ const TRANSLATIONS = {
     'level1_section_machine-hall': 'MACHINE HALL',
     level1_section_lockdown: 'LOCKDOWN HUB',
     level1_section_shaft: 'VENTILATION SHAFT',
+    // Level 1: wall signs and status screens
+    level1_sign_airlock: 'AIRLOCK',
+    level1_sign_exit: 'PURGE // EXT',
+    level1_sign_feed: 'FEED',
+    level1_panel_nominal: 'NOMINAL',
+    level1_panel_anomaly: 'ANOMALY',
+    level1_panel_breach_sector_1: 'BREACH — SECTOR 1',
+    level1_panel_alert: 'ALERT',
+    level1_panel_no_signal: 'NO SIGNAL',
+    level1_panel_lockdown: 'LOCKDOWN',
+    level1_panel_lockdown_initiated: 'LOCKDOWN INITIATED',
+    level1_panel_purge: 'PURGE',
+    level1_panel_pressure_surge: 'PRESSURE SURGE',
+    level1_panel_high_voltage: 'HIGH VOLTAGE',
+    level1_panel_airlock_cycle: 'AIRLOCK CYCLE',
+    level1_panel_machine_hall: 'MACHINE HALL',
+    level1_panel_emergency_power: 'EMERGENCY POWER',
     level_hint_first_shot: 'Drag and release to fling yourself',
     level_tip_liftCall: 'The lift has no power. Shoot right next to the sensor by the ledge — the ink shorts it and the lift starts running.',
     level_tip_sensor: 'This red sensor controls every net arm in this part of the lab. Shoot right next to it — the ink blinds it and the arms shut down.',
@@ -426,10 +405,19 @@ const TRANSLATIONS = {
     rankings_button: 'RANKINGS',
     rankings_title: 'Rankings',
     rankings_close: 'CLOSE',
+    levels_title: 'CHOOSE A LEVEL',
+    levels_locked: 'Locked',
+    levels_locked_hint: 'Finish the previous level',
+    levels_soon: 'Coming soon',
+    levels_checking: 'Checking the ranking…',
+    levels_offline: 'No connection to the ranking — showing progress from this device.',
+    levels_back: 'BACK',
+    levels_best: 'Best',
     rankings_difficulty: 'Difficulty',
     rankings_level: 'Level',
     level_placeholder: 'under construction',
-    start_badge: 'PROJECT ABYSS • 3000 m',
+    logo_top: 'ESCAPE FROM',
+    logo_main: 'THE DEEP',
     loading_title: 'LOADING',
     loading_fonts: 'FONTS',
     loading_textures: 'LAB GRAPHICS',
@@ -480,7 +468,7 @@ export function getLanguage(): LanguageId {
   return currentLanguage;
 }
 
-export function setLanguage(lang: LanguageId): void {
+function setLanguage(lang: LanguageId): void {
   if (currentLanguage === lang) return;
   currentLanguage = lang;
   try {
@@ -523,6 +511,11 @@ export function t(key: TranslationKey): string {
 /** Text for a key if it is one, otherwise the text itself (level data may hold either). */
 export function tText(textOrKey: string): string {
   return textOrKey in TRANSLATIONS[currentLanguage] ? t(textOrKey as TranslationKey) : textOrKey;
+}
+
+/** Text of a station status screen: translated by its English text, falling back to it. */
+export function stationPanelText(panel: string): string {
+  return tText(`level1_panel_${panel.replace(/[^A-Z0-9]+/g, '_').toLowerCase()}`).replace(/^level1_panel_.*$/, panel);
 }
 
 /** Display name of a level: translated by id, falling back to its metadata name. */

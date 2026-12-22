@@ -68,7 +68,7 @@ export type ScriptAction =
    * `seconds: 0` stops it. Real time; Easy gets more of it. Not replayed after a restart.
    */
   | { type: 'timer'; seconds: number }
-  /** Level 2: the moray's strikes on the wreck start (`now`: the first one right away) or stop. */
+  /** Level 2: the wreck's quakes start (`now`: the first one right away) or stop. */
   | { type: 'quakes'; on: boolean; now?: boolean }
   /** Level 2 (plan 11): the wreck's hidden collapse clock — a fresh budget for this stretch, 0 stops it. */
   | { type: 'collapse'; seconds: number }
@@ -88,8 +88,12 @@ export type ScriptAction =
    * lock the controls around it). Lasting effects only: not replayed after a restart.
    */
   | { type: 'cameraPan'; target: Vec2; duration: number; hold: number }
-  /** The moray shows itself for a moment (cutscene look; scene-side): an eye or its body passing. */
-  | { type: 'moray'; look: 'eye' | 'pass' | 'coil' | 'turn'; at0: Vec2; at1?: Vec2; duration: number }
+  /** Loose things fly as the wreck rolls onto its side or rights itself (plan 11 D; scene-side). */
+  | { type: 'tumble'; way: 'over' | 'upright' }
+  /** A crack runs along the hull from `from` to `to` (plan 11 B); replayed whole on restarts. */
+  | { type: 'hullCrack'; from: Vec2; to: Vec2; duration: number }
+  /** The moray shows itself for a moment (cutscene look; scene-side): its collar, coil or head. */
+  | { type: 'moray'; look: 'pass' | 'coil' | 'turn'; at0: Vec2; at1?: Vec2; duration: number }
   | { type: 'controls'; locked: boolean }
   /** Camera shake (screen px). */
   | { type: 'shake'; amount: number }
@@ -152,6 +156,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'cameraPan',
   'moray',
   'rescue',
+  'tumble',
 ]);
 
 interface PendingStep {
@@ -239,6 +244,8 @@ export class LevelScript {
 
   private fire(trigger: ScriptTrigger): void {
     this.fired.set(trigger.id, this.time);
+    // A new turn of the view is asked for: forget an earlier `viewTurned` (a level may turn twice).
+    if (trigger.steps.some((s) => s.type === 'turnView')) this.signals.delete('viewTurned');
     for (const step of trigger.steps) {
       this.pending.push({ due: this.time + (step.at ?? 0), order: this.order++, action: stripAt(step) });
     }

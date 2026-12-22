@@ -118,7 +118,7 @@ export async function preloadDrawnAssets(): Promise<void> {
 }
 
 /** The loaded drawing texture for `key`, or null while there is none. */
-export function drawnTexture(key: string): Texture | null {
+function drawnTexture(key: string): Texture | null {
   return loaded.get(key) ?? null;
 }
 

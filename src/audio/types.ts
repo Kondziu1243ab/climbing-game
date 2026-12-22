@@ -48,7 +48,9 @@ export type SoundId =
   | 'ui_back'
   | 'platform_start'
   | 'glass_crack'
-  | 'glass_break';
+  | 'glass_break'
+  // Level 2: the lying wreck (plan 11 D)
+  | 'hull_creak';
 
 /** Every `SoundId` (the gallery console and the completeness test walk this list). */
 export const SOUND_IDS: readonly SoundId[] = [
@@ -92,11 +94,11 @@ export const SOUND_IDS: readonly SoundId[] = [
   'platform_start',
   'glass_crack',
   'glass_break',
+  'hull_creak',
 ];
 
 /** Looping sounds started and stopped by the game (machine hall). */
 export type LoopId = 'hall_machines';
-export const LOOP_IDS: readonly LoopId[] = ['hall_machines'];
 
 export interface AudioSettings {
   muted: boolean;

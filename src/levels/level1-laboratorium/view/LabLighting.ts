@@ -196,7 +196,7 @@ export class LabLighting {
 
   private addLamp(x: number, y: number, i: number): void {
     const cone = new Sprite({ texture: this.tex.cone, anchor: { x: 0.5, y: 0 }, x, y: y + 2, blendMode: 'add' });
-    const fixture = new Sprite({ texture: this.tex.lamp, anchor: 0.5, x, y });
+    const fixture = new Sprite({ texture: this.tex.lamp, x, y });
     this.glows.addChild(cone);
     this.fixtures.addChild(fixture);
     const motes: Mote[] = [];

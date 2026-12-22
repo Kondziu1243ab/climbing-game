@@ -1,45 +1,17 @@
 /**
- * Browser smoke test of the dev tools (plan 04): ``npm run smoke:devtools` (`--shots` keeps screenshots)`.
+ * Browser smoke test of the dev tools: `npm run smoke:devtools`.
  *
  * Studio: every tab opens; the asset catalog lists the game's real textures and every group opens in
  * the full-screen viewer on every background, as code and as drawn; every animation opens in the
  * full-screen player, runs a few frames framed on screen and is destroyed; the studio's own
- * textures are released on exit. Also opens the test list (level picker → level page). Screenshots only with `--shots`.
+ * textures are released on exit. Also opens the Playground and the test list. Setup and options: `kit.mjs`.
  */
-import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'vite';
+import { runSmoke, SCENE } from './kit.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-const SHOTS = process.argv.includes('--shots');
-const OUT = 'smoke-output';
-if (SHOTS) mkdirSync(OUT, { recursive: true });
+await runSmoke(async ({ page, errors, check, snap, open }) => {
+  const scene = (expr) => page.evaluate(`(() => { const s = ${SCENE}; return ${expr}; })()`);
 
-const failures = [];
-const check = (ok, message) => {
-  console.log(`${ok ? '✓' : '✗'} ${message}`);
-  if (!ok) failures.push(message);
-};
-
-const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
-await server.listen();
-const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 420, height: 820 } });
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e) + (process.env.STACK ? '\n' + e.stack : '')));
-page.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text());
-});
-const shot = async (name) => {
-  if (SHOTS) await page.screenshot({ path: `${OUT}/${name}.png` });
-};
-const scene = (expr) => page.evaluate(`(() => { const s = window.__engine.currentScene; return ${expr}; })()`);
-
-try {
-  await page.goto(`${url}#studio-assets`);
-  await page.waitForFunction('window.__engine && window.__engine.currentScene && window.__engine.currentScene.currentTab');
+  await open('#studio-assets', `window.__engine && ${SCENE} && ${SCENE}.currentTab`);
   await page.waitForTimeout(500);
 
   // Assets, category 1: finished items (default) → full-screen player, assembled, with their parts
@@ -48,7 +20,7 @@ try {
   check(items.length >= 15, `studio assets: ${items.length} finished items`);
   await scene('(s.activeTab.openItems.add("Przeszkody"), s.activeTab.openItems.add("Drzwi i maszyny"), s.activeTab.rebuild(), 1)');
   await page.waitForTimeout(600);
-  await shot('studio-items-catalog');
+  await snap('studio-items-catalog');
   const noParts = await scene('s.activeTab.itemList.filter((i) => s.activeTab.partsOf(i).length === 0).map((i) => i.label)');
   check(noParts.length === 0, `studio assets: every finished item lists its parts${noParts.length ? ` (none: ${noParts.join(', ')})` : ''}`);
   await scene('(s.activeTab.openItem(0), 1)');
@@ -57,7 +29,7 @@ try {
     await page.waitForTimeout(80);
     if (errors.length) break;
   }
-  await shot('studio-item-player');
+  await snap('studio-item-player');
   await scene('(s.activeTab.showPartsOf(s.activeTab.itemList[0]), 1)');
   check(await scene("s.activeScreen === null && s.activeTab.currentMode === 'parts'"), 'studio assets: "Części" narrows the catalog to the parts of the item');
   check(errors.length === 0, 'studio assets: every finished item opens assembled without errors');
@@ -70,7 +42,7 @@ try {
   check(groups.length >= 10, `studio assets: ${groups.length} groups (${groups.join(', ')})`);
   await scene('(groups => { for (const g of groups) s.activeTab.openParts.add(g); s.activeTab.rebuild(); return 1; })(s.activeTab.groups())');
   await page.waitForTimeout(300);
-  await shot('studio-assets-catalog');
+  await snap('studio-assets-catalog');
   const modes = [['checker', 0, false], ['white', 0, false], ['game', 3, false], ['dark', 0, true]];
   for (const group of groups) {
     await scene(`(s.activeTab.openAsset('${group}', 0), 1)`);
@@ -78,7 +50,7 @@ try {
       await scene(`(Object.assign(s.activeTab.viewSettings, { background: '${mode}', section: ${section}, drawn: ${drawn} }), s.activeScreen.step(1), 1)`);
       await page.waitForTimeout(30);
     }
-    if (group === groups[0]) await shot('studio-asset-viewer');
+    if (group === groups[0]) await snap('studio-asset-viewer');
     await scene('(s.closeScreen(), 1)');
   }
   const viewerGone = await scene('s.activeScreen === null && s.content.visible');
@@ -115,7 +87,7 @@ try {
     if (!fits) badViews.push(name);
     if (['Pokrywa zbiornika (prolog)', 'Śluza (dolne i górne drzwi)', 'Pościg grodzi'].includes(name)) {
       await page.waitForTimeout(2500);
-      await shot(`studio-anim-${name}`);
+      await snap(`studio-anim-${name}`);
     }
   }
   check(badViews.length === 0, `studio animations: every animation's whole motion fits on screen${badViews.length ? ` (not: ${badViews.join(', ')})` : ''}`);
@@ -127,35 +99,22 @@ try {
     await scene(`(s.open('${tab}'), 1)`);
     await page.waitForTimeout(300);
   }
-  await shot('studio-palette');
+  await snap('studio-palette');
 
   // Leaving frees the studio's own textures
   await scene('(s.onBack(), 1)');
   await page.waitForTimeout(300);
   const sceneName = await scene('s.constructor.name');
   check(sceneName === 'PlaygroundScene', `studio: back leads to the Playground, loaded on demand (${sceneName})`);
-  await shot('playground');
+  await snap('playground');
   const left = await page.evaluate("window.__engine.textures.entries('studio/').length");
   check(left === 0, 'studio: its own textures are released on exit');
 
   // Test list: level picker → level page
-  await page.goto('about:blank');
-  await page.goto(`${url}#tests`);
-  await page.waitForFunction('window.__engine && window.__engine.currentScene');
-  await page.waitForTimeout(400);
-  await shot('tests-levels');
-  await page.goto('about:blank');
-  await page.goto(`${url}#tests-level1`);
-  await page.waitForFunction('window.__engine && window.__engine.currentScene');
-  await page.waitForTimeout(400);
-  await shot('tests-level1');
-  check(errors.length === 0, 'test list opens (level picker and level page)');
-} catch (e) {
-  failures.push(String(e));
-  console.error(e);
-} finally {
-  check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
-  await browser.close();
-  await server.close();
-}
-process.exit(failures.length ? 1 : 0);
+  for (const name of ['tests', 'tests-level1', 'tests-level2']) {
+    await open(`#${name}`);
+    await page.waitForTimeout(400);
+    await snap(name);
+  }
+  check(errors.length === 0, 'test list opens (level picker and level pages)');
+});

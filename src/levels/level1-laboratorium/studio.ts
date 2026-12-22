@@ -11,8 +11,11 @@ import { ChaseArtView } from './view/ChaseArtView';
 import { BulkheadChase } from '../../game/hazards/BulkheadChase';
 import { InkCloud } from '../../game/hazards/InkCloud';
 import type { DoorDef } from '../../game/level/LevelDef';
-import { LEVEL1_PARALLAX } from './data/level1Parallax';
+import { LEVEL1_PARALLAX, signText } from './data/level1Parallax';
 import { LEVEL1_BACKDROP } from './data/level1Backdrop';
+import { stationPanelText, t } from '../../i18n';
+import { FITTING_PALETTE } from './art/labPalette';
+import { LabFittingsView } from './view/LabFittingsView';
 import { LabParallaxView } from './view/LabParallaxView';
 import { createLabHazardArt } from './view/labHazardArt';
 import { LabWindowsView } from './view/scientists/LabWindowsView';
@@ -84,7 +87,7 @@ function bakeAssets(factory: TextureFactory): void {
   const lid = LEVEL1.doors?.find((d) => d.id === 'tank-lid');
   tankTextures(factory, lid?.shape.w ?? 200);
   // Dynamic pieces: one texture per sign text and per placard icon.
-  const texts = new Set(LEVEL1_PARALLAX.filter((i) => i.piece === 'sign').map((i) => i.text ?? ''));
+  const texts = new Set(LEVEL1_PARALLAX.filter((i) => i.piece === 'sign').map((i) => signText(i)));
   for (const text of texts) signTexture(factory, text);
   for (const icon of ['warning', 'bolt', 'lock'] as PlacardIcon[]) placardTexture(factory, icon);
 }
@@ -95,12 +98,16 @@ function bakeAssets(factory: TextureFactory): void {
 
 function backdrop(engine: Parameters<LevelStudio['backdrop']>[0], sectionIndex: number, width: number, height: number) {
   const section = LEVEL1.sections[sectionIndex] ?? LEVEL1.sections[0];
-  const view = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH);
+  const view = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH, LEVEL1_BACKDROP);
   const scale = width / C.WORLD_WIDTH;
   const worldH = height / scale;
   const centre = (section.top + section.bottom) / 2;
   const band = { top: centre - worldH / 2, bottom: centre + worldH / 2 };
   const container = new Container({ label: 'studio-backdrop' });
+  const fittings = new LabFittingsView(LEVEL1_BACKDROP, engine.textures);
+  fittings.setStation(stationPanelText('NOMINAL'), FITTING_PALETTE.ok);
+  fittings.setFeedLabel(t('level1_sign_feed'));
+  view.container.addChild(fittings.container);
   view.container.scale.set(scale);
   view.container.y = -band.top * scale;
   const clip = new Graphics().rect(0, 0, width, height).fill({ color: 0xffffff });

@@ -6,8 +6,9 @@ import { LURE_FISH_R } from '../../../game/abyss/LureShoal';
 import { SIPHONOPHORE_WAVE_S } from '../../../game/abyss/Siphonophore';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { abyssTextures, type AbyssTextures } from '../art/abyssTextures';
+import { riverTextures, type RiverTextures } from '../art/riverTextures';
 import { trenchBackdropTextures } from '../art/backdropTextures';
-import { ABYSS_ART, LIGHT_CODE } from '../art/trenchPalette';
+import { ABYSS_ART, LIGHT_CODE, zoneAt } from '../art/trenchPalette';
 
 const ADD = 'add' as BLEND_MODES;
 const STRANDS = 6;
@@ -31,6 +32,8 @@ interface JellyItem {
 }
 interface CrateItem {
   root: Container;
+  /** The container itself, under the darkness; `root` keeps its lamp and bubbles over it. */
+  solid: Container;
   body: Sprite;
   lamp: Sprite;
   glow: Sprite;
@@ -38,7 +41,7 @@ interface CrateItem {
 }
 interface LadderItem {
   rope: Sprite[];
-  nodes: { body: Sprite; glow: Sprite }[];
+  nodes: { body: Sprite; glow: Sprite; tails: Sprite[] }[];
 }
 interface FishItem {
   body: Sprite;
@@ -46,24 +49,31 @@ interface FishItem {
   bulb: Sprite;
 }
 interface PlankItem {
+  /** The boards, under the darkness. */
   root: Container;
+  /** The glowing cracks, over it: a warning is never hidden. */
+  warn: Container;
   plank: Sprite;
   crack: Sprite;
   glow: Sprite;
   pieces: Sprite[];
+  /** A slab of river rock; the wreck's floors are boards. */
+  rock: boolean;
 }
 
 /**
  * Art look of the Abyss's living platforms (plan 10 §3.2, Etap D): giant jellyfish, containers, the
  * living ladder, lure-fish shoals, shoals of small fish and the cracking shelves. Reads state from
- * the runtime, owns sprites only (no per-frame Graphics) and sits over the darkness like the
- * greybox view it replaces: what moves, carries or hurts must stay readable. Lights are additive
- * glows in the colour code of `LIGHT_CODE`; every body is drawn without an "up", so the river's
+ * the runtime, owns sprites only (no per-frame Graphics). What gives light (jellies, the ladder,
+ * fish, lamps, warnings) is in `container`, over the darkness; what does not (containers, boards)
+ * is in `body`, under it (plan 12 A). Lights are additive glows in the colour code of `LIGHT_CODE`; every body is drawn without an "up", so the river's
  * quarter turn needs no special case beyond the jelly's own side flag.
  */
 export class AbyssArtView {
   public readonly container = new Container({ label: 'abyss-art' });
+  public readonly body = new Container({ label: 'abyss-body' });
   private readonly tex: AbyssTextures;
+  private readonly river: RiverTextures;
   private readonly soft: import('pixi.js').Texture;
   private readonly jellies: JellyItem[] = [];
   private readonly crates: CrateItem[] = [];
@@ -78,6 +88,7 @@ export class AbyssArtView {
     textures: TextureFactory,
   ) {
     this.tex = abyssTextures(textures);
+    this.river = riverTextures(textures);
     this.soft = trenchBackdropTextures(textures).soft;
     const r = runtime;
     for (const j of r.giantJellies) this.jellies.push(this.makeJelly(j.w, !!j.def.side));
@@ -85,7 +96,7 @@ export class AbyssArtView {
     for (const s of r.siphonophores) this.ladders.push(this.makeLadder(s.nodes.length));
     for (const shoal of r.shoals) this.shoals.push(shoal.fish.map(() => this.makeFish()));
     for (let i = 0; i < (r.trench?.schools.length ?? 0); i++) this.schools.push(Array.from({ length: SCHOOL_FISH }, () => this.glowDot()));
-    for (const f of r.crumbles) this.planks.push(this.makePlank(f.collider.shape.kind === 'capsule'));
+    for (const f of r.crumbles) this.planks.push(this.makePlank(f));
   }
 
   private glow(tint: number, size = 1): Sprite {
@@ -134,24 +145,29 @@ export class AbyssArtView {
     const glow = this.glow(ABYSS_ART.crateLamp, 0.9);
     glow.position.copyFrom(lamp.position);
     const bubbles = Array.from({ length: 3 }, () => new Sprite({ texture: this.soft, anchor: 0.5, alpha: 0, tint: LIGHT_CODE.probe }));
-    root.addChild(body, glow, lamp, ...bubbles);
+    const solid = new Container({ visible: false });
+    solid.addChild(body);
+    this.body.addChild(solid);
+    root.addChild(glow, lamp, ...bubbles);
     this.container.addChild(root);
-    return { root, body, lamp, glow, bubbles };
+    return { root, solid, body, lamp, glow, bubbles };
   }
 
   private makeLadder(n: number): LadderItem {
     const rope: Sprite[] = [];
     const nodes: LadderItem['nodes'] = [];
     for (let i = 0; i < n; i++) {
-      const piece = new Sprite({ texture: this.soft, anchor: { x: 0.5, y: 0 }, tint: ABYSS_ART.siphonRope, alpha: 0, visible: false });
+      const piece = new Sprite({ texture: this.tex.stem, tint: ABYSS_ART.siphonNode, alpha: 0.5, visible: false });
       this.container.addChild(piece);
       rope.push(piece);
     }
     for (let i = 0; i < n; i++) {
       const glow = this.glow(ABYSS_ART.siphonNode, 1.1);
-      const body = new Sprite({ texture: this.tex.node, anchor: 0.5, tint: ABYSS_ART.siphonNode, visible: false });
+      const body = new Sprite({ texture: this.tex.node, tint: ABYSS_ART.siphonNode, visible: false });
+      const tails = [-1, 1].map((side) => new Sprite({ texture: this.tex.strand, x: side * 12, y: 6, tint: ABYSS_ART.siphonNode, alpha: 0.4, scale: { x: side * 0.7, y: 0.55 } }));
+      body.addChild(...tails);
       this.container.addChild(glow, body);
-      nodes.push({ body, glow });
+      nodes.push({ body, glow, tails });
     }
     return { rope, nodes };
   }
@@ -165,17 +181,24 @@ export class AbyssArtView {
     return { body, glow, bulb };
   }
 
-  private makePlank(stairs: boolean): PlankItem {
+  private makePlank(floor: PlankLike): PlankItem {
+    const s = floor.collider.shape;
+    const stairs = s.kind === 'capsule';
+    const rock = s.kind === 'rect' && zoneAt(s.y).id === 'river';
     const root = new Container({ visible: false });
-    const plank = new Sprite({ texture: this.tex.plank });
+    const texture = s.kind === 'rect' && rock ? this.river.slab(Math.max(s.w, s.h), Math.min(s.w, s.h)) : this.tex.plank;
+    const plank = new Sprite({ texture, tint: rock ? ABYSS_ART.slab : 0xffffff });
     const crack = new Sprite({ texture: this.tex.crack, tint: ABYSS_ART.plankCrack, blendMode: ADD, alpha: 0 });
     const glow = this.glow(ABYSS_ART.plankCrack, 1.2);
     glow.alpha = 0;
-    const pieces = Array.from({ length: FRAGMENTS }, () => new Sprite({ texture: this.tex.plank, visible: false }));
-    root.addChild(plank, crack, glow, ...pieces);
+    const pieces = Array.from({ length: FRAGMENTS }, () => new Sprite({ texture: rock ? this.river.shard : this.tex.plank, tint: rock ? ABYSS_ART.slab : 0xffffff, visible: false }));
+    root.addChild(plank, ...pieces);
     root.label = stairs ? 'stairs' : 'plank';
-    this.container.addChild(root);
-    return { root, plank, crack, glow, pieces };
+    this.body.addChild(root);
+    const warn = new Container({ visible: false });
+    warn.addChild(crack, glow);
+    this.container.addChild(warn);
+    return { root, warn, plank, crack, glow, pieces, rock };
   }
 
   public reset(): void {
@@ -188,7 +211,7 @@ export class AbyssArtView {
     const anim = reducedMotion ? 0.3 : 1;
     r.giantJellies.forEach((j, i) => this.updateJelly(this.jellies[i], j, band, anim));
     r.crates.forEach((c, i) => this.updateCrate(this.crates[i], c, band));
-    r.siphonophores.forEach((s, i) => this.updateLadder(this.ladders[i], s, band));
+    r.siphonophores.forEach((s, i) => this.updateLadder(this.ladders[i], s, band, anim));
     r.shoals.forEach((s, i) => this.updateShoal(this.shoals[i], s, band));
     (r.trench?.schools ?? []).forEach((s, i) => this.updateSchool(this.schools[i], s, band));
     r.crumbles.forEach((f, i) => this.updatePlank(this.planks[i], f, band));
@@ -230,9 +253,10 @@ export class AbyssArtView {
   private updateCrate(it: CrateItem, c: CrateLike, band: WorldBand): void {
     const s = c.shape;
     const visible = inBand(band, s.y - 60, s.y + s.h + 20);
-    it.root.visible = visible;
+    it.root.visible = it.solid.visible = visible;
     if (!visible) return;
     it.root.position.set(s.x, s.y);
+    it.solid.position.set(s.x, s.y);
     it.glow.alpha = 0.35 + (c.drop > 1 ? 0.25 * Math.sin(this.elapsed * 8) : 0);
     it.bubbles.forEach((b, k) => {
       if (c.drop <= 1) {
@@ -246,7 +270,7 @@ export class AbyssArtView {
     });
   }
 
-  private updateLadder(it: LadderItem, s: SiphonLike, band: WorldBand): void {
+  private updateLadder(it: LadderItem, s: SiphonLike, band: WorldBand, anim: number): void {
     const visible = inBand(band, s.def.top - 40, s.def.bottom + 40);
     const pts = s.nodes.map((n) => n.shape as { x: number; y: number });
     const n = pts.length;
@@ -267,6 +291,7 @@ export class AbyssArtView {
       node.body.position.set(p.x, p.y);
       node.body.scale.set(0.9 + 0.2 * glow);
       node.body.alpha = 0.55 + 0.45 * glow;
+      node.tails.forEach((t, k) => (t.rotation = Math.sin(this.elapsed * 1.7 * anim + i * 1.3 + k * 2) * 0.22));
       node.glow.position.set(p.x, p.y);
       node.glow.alpha = glow * 0.9;
       const next = pts[i + 1];
@@ -276,8 +301,8 @@ export class AbyssArtView {
         const len = Math.hypot(dx, dy);
         rope.position.set(p.x, p.y);
         rope.rotation = Math.atan2(dy, dx) - Math.PI / 2;
-        rope.scale.set(2 / 66, len / 66);
-        rope.alpha = 0.8;
+        rope.scale.set(1, len / 108);
+        rope.alpha = 0.45 + 0.4 * glow;
       }
     });
   }
@@ -323,56 +348,71 @@ export class AbyssArtView {
     const s = floor.collider.shape;
     if (s.kind === 'rect') {
       const visible = inBand(band, s.y - 10, s.y + s.h + 200);
-      it.root.visible = visible;
+      it.root.visible = it.warn.visible = visible;
       if (!visible) return;
       const gx = this.runtime.sideways;
       it.root.position.set(s.x, s.y);
-      it.root.rotation = 0;
-      it.plank.scale.set(s.w / 48, s.h / 16);
-      it.crack.scale.set(s.w / 48, s.h / 16);
+      it.warn.position.set(s.x, s.y);
+      it.root.rotation = it.warn.rotation = 0;
+      // Drawn along its length: one standing on end lies level once the world is turned.
+      const onEnd = it.rock && s.h > s.w;
+      const len = onEnd ? s.h : s.w;
+      const thick = onEnd ? s.w : s.h;
+      for (const piece of [it.plank, it.crack]) {
+        piece.rotation = onEnd ? -Math.PI / 2 : 0;
+        piece.y = onEnd ? s.h : 0;
+      }
+      if (!it.rock) it.plank.scale.set(len / 48, thick / 16);
+      it.crack.scale.set(len / 48, thick / 16);
       it.glow.position.set(s.w / 2, s.h / 2);
       it.glow.scale.set(Math.max(s.w, s.h) / 24);
       this.shelfState(it, floor, s.w, s.h, gx);
     } else if (s.kind === 'capsule') {
       const visible = inBand(band, Math.min(s.ay, s.by) - 20, Math.max(s.ay, s.by) + 200) && floor.state !== 'fallen';
-      it.root.visible = visible;
+      it.root.visible = it.warn.visible = visible;
       if (!visible) return;
       const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
       it.root.position.set(s.ax, s.ay);
-      it.root.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      it.warn.position.set(s.ax, s.ay);
+      it.root.rotation = it.warn.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);
       it.plank.position.set(0, -s.r);
       it.plank.scale.set(len / 48, (s.r * 2) / 16);
       it.crack.position.set(0, -s.r);
       it.crack.scale.set(len / 48, (s.r * 2) / 16);
       it.glow.position.set(len / 2, 0);
       it.glow.scale.set(len / 40);
-      this.shelfState(it, floor, len, s.r * 2, false, true);
+      this.shelfState(it, floor, len, s.r * 2, false);
     }
   }
 
   /** Cracking: the cracks glow and shake; fallen: pieces tumble along gravity and fade. */
-  private shelfState(it: PlankItem, floor: PlankLike, w: number, h: number, sideways: boolean, stairs = false): void {
+  private shelfState(it: PlankItem, floor: PlankLike, w: number, h: number, sideways: boolean): void {
     const fallen = floor.state === 'fallen';
+    // A weak stretch of deck (plan 11 B) is as dim as the deck around it until it cracks.
+    const dim = floor.def.behindY !== undefined && floor.state === 'whole' ? ABYSS_ART.weakDeck : it.rock ? ABYSS_ART.slab : 0xffffff;
+    it.plank.tint = dim;
     it.plank.visible = !fallen;
     const cracking = floor.state === 'cracking';
     it.crack.alpha = cracking ? 0.4 + 0.6 * floor.progress : 0;
     it.glow.alpha = cracking ? 0.25 + 0.5 * floor.progress : 0;
-    it.plank.x = (cracking ? Math.sin(this.elapsed * 50) * 1.5 : 0) + (stairs ? 0 : 0);
+    it.plank.x = cracking ? Math.sin(this.elapsed * 50) * 1.5 : 0;
     const t = Math.min(1, floor.fallenFor / 0.9);
     it.pieces.forEach((p, k) => {
       p.visible = fallen && t < 1;
       if (!p.visible) return;
       const along = (k + 0.5) / FRAGMENTS;
       const fall = t * t * 180 + k * 4;
-      p.scale.set((sideways ? h : w / FRAGMENTS) / 48, (sideways ? w : h) / 16);
+      if (!it.rock) p.scale.set((sideways ? h : w / FRAGMENTS) / 48, (sideways ? w : h) / 16);
       p.alpha = 1 - t;
       p.rotation = t * (k % 2 ? 0.6 : -0.5);
-      if (sideways) p.position.set(fall, h * along);
+      if (it.rock && !sideways) p.position.set(w * along, fall);
+      else if (sideways) p.position.set(fall, h * along);
       else p.position.set(w * along - w / FRAGMENTS / 2, fall);
     });
   }
 
   public destroy(): void {
+    this.body.destroy({ children: true });
     this.container.destroy({ children: true });
   }
 }

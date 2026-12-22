@@ -17,10 +17,7 @@ export interface SandboxConfig {
   blackoutSection?: number;
 }
 
-/** Looked up by level: the base constructor already asks for section names. */
-const CONFIGS = new Map<LevelDef, SandboxConfig>();
-
-export const PHYSICS_SANDBOX_CONFIG: SandboxConfig = { level: SANDBOX_MAP, sectionPrefix: 'sandbox_section_', keysKey: 'sandbox_keys' };
+const PHYSICS_SANDBOX_CONFIG: SandboxConfig = { level: SANDBOX_MAP, sectionPrefix: 'sandbox_section_', keysKey: 'sandbox_keys' };
 
 /**
  * Sandbox: a test map for the core mechanics from `designs/physics-main-mechanics.md`
@@ -37,12 +34,13 @@ export class SandboxScene extends GameplayScene {
   private toolsOpen = false;
   /** Blackout toggled by hand (key B / tool), independent of the blackout section. */
   private manualBlackout = false;
-  private configValue: SandboxConfig | null = null;
 
-  constructor(engine: Engine, onBack: () => void, config: SandboxConfig = PHYSICS_SANDBOX_CONFIG) {
-    CONFIGS.set(config.level, config);
-    super(engine, { level: config.level, musicTrack: 'level1_lab', onBack });
-    this.configValue = config;
+  constructor(
+    engine: Engine,
+    onBack: () => void,
+    private readonly variant: SandboxConfig = PHYSICS_SANDBOX_CONFIG,
+  ) {
+    super(engine, { level: variant.level, sectionPrefix: variant.sectionPrefix, musicTrack: 'level1_lab', onBack });
 
     const runtime = this.runtime;
     const player = runtime.player;
@@ -71,10 +69,6 @@ export class SandboxScene extends GameplayScene {
     gsap.killTweensOf(this.toolsPanel);
   }
 
-  protected sectionName(index: number): string {
-    return t(`${this.variant.sectionPrefix}${this.level.sections[index].id}` as TranslationKey);
-  }
-
   protected override keysHint(): string {
     return t(this.variant.keysKey);
   }
@@ -90,10 +84,6 @@ export class SandboxScene extends GameplayScene {
       return true;
     }
     return false;
-  }
-
-  private get variant(): SandboxConfig {
-    return this.configValue ?? CONFIGS.get(this.level) ?? PHYSICS_SANDBOX_CONFIG;
   }
 
   private toggleBlackout(): void {

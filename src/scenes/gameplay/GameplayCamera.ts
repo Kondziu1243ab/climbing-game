@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import type { Container } from 'pixi.js';
 import type { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
@@ -25,9 +26,14 @@ const RIVER_TOP_MARGIN = 150;
 const CHASE_PLAYER_SCREEN_Y = 0.48;
 /** How fast the framing moves to / from the chase layout (1/s). */
 const CHASE_FRAME_RATE = 1.6;
-/** Start menu close-up (O8): extra zoom and where the floor sits on screen (fraction of height). */
-const MENU_ZOOM = 1.5;
-const MENU_FLOOR_Y = 0.74;
+
+/** Start menu close-up (O8), in screen px. */
+export interface MenuFrame {
+  x: number;
+  /** Where the top of the start floor (world Y 0) sits on screen. */
+  floorY: number;
+  scale: number;
+}
 
 /** Scale that fits the 450 px channel (plus side margins) into a frame of this size. */
 function fitScale(width: number, height: number): number {
@@ -50,6 +56,8 @@ export class GameplayCamera {
    * start menu; tweening it to 0 glides into the normal gameplay camera.
    */
   public readonly menuCam = { on: 0 };
+  /** Where the menu wants the scene: screen point of the floor under the hero and the world scale. */
+  public menuFrame: MenuFrame = { x: 0, floorY: 0, scale: 1 };
   /** World Y range on screen (plus a margin) in the current frame: views skip work outside it. */
   public band: WorldBand = ALL_WORLD;
   public viewWidth = 1;
@@ -105,14 +113,20 @@ export class GameplayCamera {
 
   /** World scale on screen now: fit, script zoom, beat zoom and the start-menu close-up. */
   public viewScale(): number {
-    return this.worldScale * this.zoomState.zoom * this.beatCam.zoom * (1 + (MENU_ZOOM - 1) * this.menuCam.on);
+    const play = this.worldScale * this.zoomState.zoom * this.beatCam.zoom;
+    return play + (this.menuFrame.scale - play) * this.menuCam.on;
   }
 
   /** Width of the screen margin beside the 450 px channel, in world px (side frames, J3). */
   public get sideMarginWorld(): number {
     const scale = this.viewScale();
     // A beat's lean shifts the channel sideways: the wider side decides.
-    return Math.max(0, (this.frameW / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x));
+    return Math.max(0, (this.frameW / scale - C.WORLD_WIDTH) / 2 + Math.abs(this.beatCam.x) + Math.abs(this.menuShift()) / scale);
+  }
+
+  /** How far the menu moves the shaft off the middle of the screen (px). */
+  private menuShift(): number {
+    return this.menuCam.on > 0 ? (this.menuFrame.x - this.viewWidth / 2) * this.menuCam.on : 0;
   }
 
   /** After a respawn: the chase framing matches whether the chase is running. */
@@ -122,7 +136,7 @@ export class GameplayCamera {
 
   /** A restart replays the script: zoom and lean go back to normal. */
   public resetScripted(): void {
-    gsap.killTweensOf([this.zoomState, this.beatCam]);
+    killTweens([this.zoomState, this.beatCam]);
     Object.assign(this.beatCam, { x: 0, y: 0, zoom: 1 });
     this.zoomState.zoom = 1;
   }
@@ -215,11 +229,11 @@ export class GameplayCamera {
     let viewY = camera.y + this.beatCam.y;
     const menu = this.menuCam.on;
     if (menu > 0) {
-      // Under the start menu the floor sits at MENU_FLOOR_Y of the screen (below it: the menu buttons).
-      const menuY = this.level.floorY - ((MENU_FLOOR_Y - anchorY) * fh) / scale;
+      // Under the start menu the floor sits where the menu leaves room for it.
+      const menuY = -(this.menuFrame.floorY - anchorY * fh) / scale;
       viewY += (menuY - viewY) * menu;
     }
-    const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale - this.followX * u * scale + shake.offsetX;
+    const px = (fw - C.WORLD_WIDTH * scale) / 2 - this.beatCam.x * scale - this.followX * u * scale + shake.offsetX + this.menuShift();
     const py = fh * anchorY - viewY * scale + shake.offsetY;
     // Turned: the frame's middle sits on the screen's middle, rotated by up to +90°.
     const angle = (u * Math.PI) / 2;

@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../../../../anim/killTweens';
 import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import type { AnimClock } from '../../../../anim/AnimClock';
 import { hazardTextures } from '../../art/hazardTextures';
@@ -7,6 +8,7 @@ import { atmosphereTextures, WATER_GLOW_RADIUS } from '../../art/atmosphereTextu
 import { WINDOW_PALETTE as P } from '../../art/labPalette';
 import { scientistTextures, type ScientistTextures } from '../../art/scientistTextures';
 import type { TextureFactory } from '../../../../art/TextureFactory';
+import { windowRoomTextures } from '../../art/windowRoomTextures';
 import { WINDOW_FRAME_SLICE, windowTextures, type WindowTextures } from '../../art/windowTextures';
 import type { ScientistReaction } from '../../../../game/script/LevelScript';
 import type { StationStateId } from '../../../../game/script/StationState';
@@ -18,7 +20,6 @@ import { copyPose, restPose, type RigPose } from './rigPose';
 import { buildReaction, endReaction, type SceneSpots } from './scientistScenes';
 import { ScientistRig, type IdleLoop } from './ScientistRig';
 
-/** Reactions after which the machinery of the room stays switched on (red). */
 /** Time for the rooms' light to follow a station change (s). */
 const MOOD_S = 0.6;
 
@@ -31,6 +32,7 @@ function lerpColor(a: number, b: number, t: number): number {
   return ch(16) | ch(8) | ch(0);
 }
 
+/** Reactions after which the machinery of the room stays switched on (red). */
 const PRESSES: ReadonlySet<ScientistReaction> = new Set(['pressPanel', 'cutPower', 'pressButton', 'slamConsole']);
 const FRAME_PAD = 5;
 const BAND_PAD = 20;
@@ -47,6 +49,10 @@ interface Person {
   fog: Sprite;
   /** The item once put down (mug on the desk, notes on the floor). */
   putDown: Sprite | null;
+  /** Loose pages that flutter down when the notes are dropped. */
+  sheets: Sprite[];
+  /** 0 → 1 while the dropped things fall from the hand (x, y) to the floor. */
+  fall: { t: number; x: number; y: number };
   room: Room;
 }
 
@@ -68,6 +74,12 @@ interface Room {
   people: Person[];
   /** Screens, panel lamps: flicker and switch to red when the machinery is pressed. */
   lights: { sprite: Sprite; idle: number }[];
+  /** Blips running along the monitors' curves. */
+  blips: { sprite: Sprite; x: number; y: number }[];
+  /** Valve levers, the main breaker or the red button: what the hands really move. */
+  handles: Sprite[];
+  /** Position of the main breaker / button: 0 rest … 1 thrown. */
+  thrown: { t: number };
   /** Tap ripples still spreading on the glass. */
   rings: Sprite[];
   cover: Sprite | null;
@@ -125,7 +137,8 @@ export class LabWindowsView {
     this.halo = lightTextures(textures).halo;
     this.waterGlow = atmosphereTextures(textures).waterGlow;
     this.container.addChild(this.cablesLayer);
-    for (const def of windows) this.rooms.push(this.buildRoom(def));
+    const walls = windowRoomTextures(textures, windows);
+    windows.forEach((def, i) => this.rooms.push(this.buildRoom(def, walls[i])));
   }
 
   /** Plays a scientist's reaction; `instant` jumps to its end pose (restarts). */
@@ -136,10 +149,11 @@ export class LabWindowsView {
     const pose = person.rig.pose;
     gsap.killTweensOf(pose);
     const spots = this.spots(person);
-    person.rig.idle = reaction === 'idle' ? person.idle : reaction === 'runLevers' ? 'tug' : 'breathe';
+    person.rig.idle = reaction === 'idle' ? person.idle : reaction === 'runLevers' && instant ? 'tug' : 'breathe';
     if (instant) {
       endReaction(reaction, pose, spots);
       if (PRESSES.has(reaction)) this.switchOn(room, true);
+      person.fall.t = 1;
       return;
     }
     const tl = this.clock.sequence();
@@ -155,6 +169,9 @@ export class LabWindowsView {
         if (reaction === 'cutPower') this.vfx?.sparks(spots.propX, room.def.y + room.def.h - 30, 8, P.spark);
       },
       flash: () => this.flashLights(room),
+      pull: () => this.throwHandle(room, 0.15),
+      cover: () => this.openCover(room, false),
+      grab: () => void (person.rig.idle = 'tug'),
       steam: () => {
         const x = spots.propX;
         const y = room.def.y + room.def.h - 26;
@@ -168,9 +185,11 @@ export class LabWindowsView {
     for (const room of this.rooms) {
       gsap.killTweensOf(room.flash);
       room.flash.a = 0;
+      gsap.killTweensOf(room.thrown);
+      room.thrown.t = 0;
       room.on = false;
       for (const ring of room.rings) {
-        gsap.killTweensOf([ring, ring.scale]);
+        killTweens([ring, ring.scale]);
         ring.destroy();
       }
       room.rings.length = 0;
@@ -188,6 +207,7 @@ export class LabWindowsView {
         gsap.killTweensOf(person.rig.pose);
         copyPose(person.rig.pose, person.rest);
         person.rig.idle = person.idle;
+        person.fall.t = 0;
       }
     }
   }
@@ -205,7 +225,8 @@ export class LabWindowsView {
     if (instant) this.mood = target;
   }
 
-  public update(dt: number, band: WorldBand, reduced: boolean): void {
+  /** @param target Oktuś (world): the people's eyes follow him. */
+  public update(dt: number, band: WorldBand, reduced: boolean, target: { x: number; y: number } | null = null): void {
     this.time += dt;
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / MOOD_S);
@@ -227,9 +248,15 @@ export class LabWindowsView {
         light.sprite.tint = room.on ? P.panelOn : light.idle;
         light.sprite.alpha = flicker * blink;
       }
+      room.blips.forEach((blip, i) => {
+        const u = reduced ? 0.6 : (this.time * 0.45 + i * 0.4) % 1;
+        blip.sprite.position.set(blip.x - 8 + u * 16, blip.y + 3 - Math.max(0, Math.sin(u * 7.2)) * 6);
+        blip.sprite.alpha = blink;
+      });
+      this.updateHandles(room);
       for (const person of room.people) {
         const rig = person.rig;
-        rig.apply(dt, !reduced);
+        rig.apply(dt, !reduced, target);
         const fog = rig.pose.fog;
         person.fog.visible = fog > 0.01;
         if (person.fog.visible) {
@@ -239,8 +266,9 @@ export class LabWindowsView {
         }
         if (person.putDown) {
           const down = !rig.holding;
-          if (down && !person.putDown.visible && def.prop !== 'console') person.putDown.x = rig.pose.x + 7;
+          if (down && person.sheets.length > 0) this.dropNotes(person, person.putDown, dt);
           person.putDown.visible = down;
+          for (const sheet of person.sheets) sheet.visible = down;
         }
       }
     }
@@ -264,7 +292,7 @@ export class LabWindowsView {
     };
   }
 
-  private buildRoom(def: ObservationWindow): Room {
+  private buildRoom(def: ObservationWindow, wallTexture: Texture): Room {
     const root = new Container({ label: 'window' });
     const interior = new Container();
     const glass = new Container();
@@ -273,16 +301,8 @@ export class LabWindowsView {
     interior.tint = this.mood;
     interior.alpha = 0.92;
 
-    const wall = new Sprite({ texture: Texture.WHITE, tint: P.wall });
-    wall.position.set(def.x, def.y);
-    wall.setSize(def.w, def.h);
-    const floor = new Sprite({ texture: Texture.WHITE, tint: P.floor });
-    floor.position.set(def.x, floorY - 2);
-    floor.setSize(def.w, def.h - (floorY - 2 - def.y));
-    interior.addChild(wall, floor);
-    const cabinet = new Sprite(this.tex.cabinet);
-    cabinet.position.set(def.x + 8, def.y + 10);
-    interior.addChild(cabinet);
+    interior.addChild(new Sprite({ texture: wallTexture, x: def.x, y: def.y }));
+    if (def.prop === 'console' || def.prop === 'panel') interior.addChild(new Sprite({ texture: this.tex.cabinet, x: def.x + 8, y: def.y + 10 }));
 
     // The room's light spills into the water around the pane: the room's mood colour, added.
     const spill = new Sprite({ texture: this.waterGlow, anchor: 0.5, blendMode: 'add', tint: this.mood, alpha: SPILL_ALPHA });
@@ -290,7 +310,7 @@ export class LabWindowsView {
     spill.scale.set((def.w * SPILL_REACH) / (2 * WATER_GLOW_RADIUS), (def.h * SPILL_REACH * 1.4) / (2 * WATER_GLOW_RADIUS));
     root.addChild(spill);
 
-    const room: Room = { def, root, interior, glass, people: [], lights: [], rings: [], cover: null, cables: [], on: false, flash: { a: 0 }, spill };
+    const room: Room = { def, root, interior, glass, people: [], lights: [], blips: [], handles: [], thrown: { t: 0 }, rings: [], cover: null, cables: [], on: false, flash: { a: 0 }, spill };
     const propX = def.x + (def.propX ?? def.w - 20);
     let deskTop = floorY;
     if (def.prop) deskTop = this.buildProp(room, def.prop, propX, floorY);
@@ -316,11 +336,13 @@ export class LabWindowsView {
         putDown.visible = false;
         interior.addChild(putDown);
       }
+      const sheets = placement.item === 'notes' ? [0, 1, 2].map(() => new Sprite({ texture: this.sci.sheet, visible: false })) : [];
+      if (sheets.length > 0) interior.addChild(...sheets);
       interior.addChild(rig.view);
       const fog = new Sprite({ texture: this.tex.breath, tint: P.breath, visible: false });
       fog.anchor.set(0.5);
       glass.addChild(fog);
-      const person: Person = { id: placement.id, rig, rest, idle, fog, putDown, room };
+      const person: Person = { id: placement.id, rig, rest, idle, fog, putDown, sheets, fall: { t: 0, x: 0, y: 0 }, room };
       room.people.push(person);
       this.people.set(placement.id, person);
     }
@@ -373,6 +395,11 @@ export class LabWindowsView {
         for (const [dx, dy] of [[-9, -36], [11, -33]] as const) {
           add(this.tex.monitor, x + dx, floorY + dy);
           room.lights.push({ sprite: add(this.tex.screen, x + dx, floorY + dy), idle: P.monitor });
+          const blip = add(this.halo, x + dx, floorY + dy);
+          blip.anchor.set(0.5);
+          blip.scale.set(0.07);
+          blip.tint = P.breath;
+          room.blips.push({ sprite: blip, x: x + dx, y: floorY + dy });
         }
         return floorY - 20;
       }
@@ -382,13 +409,16 @@ export class LabWindowsView {
         return floorY;
       }
       case 'levers':
+        for (let i = 0; i < 3; i++) room.handles.push(add(this.tex.valveHandle, x - 10 + i * 10, floorY - 9));
         add(this.tex.levers, x, floorY);
         return floorY;
       case 'lever':
         add(this.tex.lever, x, floorY);
+        room.handles.push(add(this.tex.mainHandle, x, floorY - 28));
         return floorY;
       case 'button':
         add(this.tex.button, x, floorY);
+        room.handles.push(add(this.tex.buttonCap, x, floorY - 28));
         room.cover = add(this.tex.buttonCover, x - 8, floorY - 31);
         return floorY;
     }
@@ -454,11 +484,8 @@ export class LabWindowsView {
   /** The room's machinery switches to red; `instant` also lights its cables at once. */
   private switchOn(room: Room, instant: boolean): void {
     room.on = true;
-    if (room.cover) {
-      gsap.killTweensOf(room.cover);
-      if (instant) room.cover.rotation = -1.6;
-      else this.clock.to(room.cover, { rotation: -1.6, duration: 0.2, ease: 'back.out(2)' });
-    }
+    if (instant || room.cover) this.openCover(room, instant);
+    this.throwHandle(room, instant ? 0 : 0.06);
     if (instant) {
       for (const cable of room.cables) {
         gsap.killTweensOf(cable.state);
@@ -467,6 +494,55 @@ export class LabWindowsView {
         cable.state.flash = 0;
       }
     }
+  }
+
+  private openCover(room: Room, instant: boolean): void {
+    if (!room.cover) return;
+    gsap.killTweensOf(room.cover);
+    if (instant) room.cover.rotation = -1.6;
+    else this.clock.to(room.cover, { rotation: -1.6, duration: 0.14, ease: 'back.out(2)' });
+  }
+
+  private throwHandle(room: Room, duration: number): void {
+    gsap.killTweensOf(room.thrown);
+    if (duration <= 0) room.thrown.t = 1;
+    else this.clock.to(room.thrown, { t: 1, duration, ease: 'power3.in' });
+  }
+
+  private updateHandles(room: Room): void {
+    const { t } = room.thrown;
+    if (room.def.prop === 'lever') room.handles[0].rotation = t * 2;
+    else if (room.def.prop === 'button') room.handles[0].y = room.def.y + room.def.h - 32 + t * 3;
+    else if (room.def.prop === 'levers') {
+      // The nearest valve moves with the technician's hand; the others stay stuck.
+      const tug = room.people.reduce((most, p) => Math.max(most, p.rig.tugging), 0);
+      room.handles[2].rotation = tug * -0.35;
+    }
+  }
+
+  /** The clipboard drops, its pages flutter down after it and stay on the floor. */
+  private dropNotes(person: Person, notes: Sprite, dt: number): void {
+    const { fall, rig } = person;
+    const floorY = person.room.def.y + person.room.def.h - 5;
+    if (!notes.visible) {
+      if (fall.t === 0) rig.handR(this.point);
+      else this.point.x = person.rest.x + 7;
+      fall.x = this.point.x;
+      fall.y = fall.t === 0 ? this.point.y : floorY;
+    }
+    fall.t = Math.min(1, fall.t + dt / 1.5);
+    const quick = Math.min(1, fall.t * 4.5);
+    notes.position.set(fall.x, fall.y + (floorY - fall.y) * quick * quick);
+    notes.rotation = 1.35 * quick;
+    person.sheets.forEach((sheet, i) => {
+      const u = Math.min(1, fall.t * (1.35 - i * 0.17));
+      const settle = 1 - u;
+      const side = i - 1;
+      sheet.position.set(fall.x + side * 16 * u + 4 + Math.sin(u * 9 + i * 2) * 6 * settle, fall.y - 12 * Math.sin(Math.min(1, u * 3) * Math.PI) + (floorY - fall.y) * u * u);
+      sheet.rotation = Math.sin(u * 8 + i) * settle + side * 0.5;
+      // Pages lie flat once down.
+      sheet.scale.y = 0.3 + 0.7 * settle;
+    });
   }
 
   private flashLights(room: Room): void {

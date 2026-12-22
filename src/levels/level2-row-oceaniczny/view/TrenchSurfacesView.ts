@@ -1,22 +1,28 @@
-import { Container, NineSliceSprite, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
-import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
+import { lyingTextures, type LyingTextures } from '../art/lyingTextures';
+import { BASALT_TILE, BOULDER_VARIANTS, CRUST_STRIP, FACE_STRIP, POROUS_TILE, rockTextures, type RockTextures } from '../art/rockTextures';
+import { trenchSurfaceTextures, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { WRECK_SURF, zoneAt } from '../art/trenchPalette';
-import { PLANK_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
-import { HULL_L, HULL_R } from '../data/level2Map';
+import { PLANK_TILE, SLIME_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
+import { ENGINE_BLOCK, HULL_L, HULL_R, SIDE_EXIT, SIDE_LEDGES, SIDE_START } from '../data/level2Map';
 import { rand } from './backdropLooks';
+import { LYING_TOP } from './LyingWreckView';
+import { chunkAt, trenchSlab } from './trenchSprites';
 
 /** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
 const ZONE_ROCK_TINT: Partial<Record<string, number>> = { chimney: 0xe0b8a0, river: 0xa8d8cc, shoal: 0xc8d4ff, garden: 0xd8c8ff };
 
 /** World px of Y per detail chunk; one visibility switch per chunk. */
 const CHUNK_PX = 512;
-/** Spacing of edge details along a long side (px). */
-const DETAIL_STEP = 96;
+/** Rock no bigger than this on either side is drawn for its own size; bigger slabs are tiled. */
+const MAX_PIECE = 260;
+/** The visible width of the level: a side at or beyond it is never seen. */
+const VIEW_W = 450;
 
 /** Which material a solid is made of: hull plates inside the wreck, rock elsewhere. */
 export function materialOf(solid: SolidDef, centreY: number): TrenchMaterial {
@@ -26,6 +32,15 @@ export function materialOf(solid: SolidDef, centreY: number): TrenchMaterial {
   return zone === 'wreck' || zone === 'deck' ? 'hull' : 'rock';
 }
 
+/** A grippy piece of the lying wreck (plan 11): it is seen with the world turned. */
+function isLying(solid: SolidDef, r: RectShape): boolean {
+  if (solid.surface !== 'SAFE_STICKY') return false;
+  return r === SIDE_EXIT || (r.y >= LYING_TOP && r.y + r.h <= SIDE_START);
+}
+
+/** What hangs under a lying ledge, in turn along the way (nothing that looks like another hold). */
+const UNDER_LEDGE = ['mattress', 'legs', 'crate', 'hatch', null] as const;
+
 interface Body {
   view: Container;
   top: number;
@@ -33,8 +48,8 @@ interface Body {
 }
 
 /**
- * Level 2's surfaces in their art look (plan 10 §3.1, Etap B): basalt, obsidian, hull plates and
- * hazard spikes as 9-slice sprites of one atlas, with barnacles, cracks, rivets and rust streaks
+ * Level 2's surfaces in their art look (plan 10 §3.1, plan 12 C): porous rock and black basalt in
+ * the Abyss, the sunken ship's own planks and plating in the wreck, hazard spikes as 9-slices; details
  * scattered by a fixed pattern (the same on every run). Capsules (the wreck's stairs) are stretched
  * slabs along the slope. Sits under the darkness: light shows it.
  */
@@ -46,10 +61,14 @@ export class TrenchSurfacesView implements SurfacesArt {
   private readonly chunks = new Map<number, Container>();
   private readonly tex: TrenchSurfaceTextures;
   private readonly wreck: WreckSurfaceTextures;
+  private readonly lying: LyingTextures;
+  private readonly rock: RockTextures;
 
   constructor(level: LevelDef, textures: TextureFactory) {
     this.tex = trenchSurfaceTextures(textures);
     this.wreck = wreckSurfaceTextures(textures);
+    this.lying = lyingTextures(textures);
+    this.rock = rockTextures(textures);
     for (const solid of level.solids) {
       const s = solid.shape;
       if (s.kind === 'rect') this.addRect(solid, s);
@@ -73,60 +92,94 @@ export class TrenchSurfacesView implements SurfacesArt {
     this.container.destroy({ children: true });
   }
 
-  private body(material: TrenchMaterial, w: number, h: number): NineSliceSprite {
-    return new NineSliceSprite({
-      texture: this.tex.body[material],
-      leftWidth: TRENCH_SLICE,
-      topHeight: TRENCH_SLICE,
-      rightWidth: TRENCH_SLICE,
-      bottomHeight: TRENCH_SLICE,
-      width: Math.max(w, TRENCH_SLICE * 2),
-      height: Math.max(h, TRENCH_SLICE * 2),
-    });
-  }
-
   private detail(texture: Sprite['texture'], x: number, y: number, rotation = 0, alpha = 1, scaleX = 1, scaleY = 1): void {
     const s = new Sprite({ texture, anchor: 0.5, x, y, rotation, alpha });
     s.scale.set(scaleX, scaleY);
-    const index = Math.floor(y / CHUNK_PX);
-    let c = this.chunks.get(index);
-    if (!c) {
-      c = new Container();
-      this.chunks.set(index, c);
-    }
-    c.addChild(s);
+    chunkAt(this.chunks, Math.floor(y / CHUNK_PX)).addChild(s);
   }
 
   private addRect(solid: SolidDef, r: RectShape): void {
     const material = materialOf(solid, r.y + r.h / 2);
+    if (material === 'hull' && isLying(solid, r)) {
+      if (r.h > r.w) this.addLyingLedge(r);
+      else this.addLyingBulkhead(r);
+      return;
+    }
     if (material === 'hull') {
       this.addHull(r);
       return;
     }
-    const body = this.body(material, r.w, r.h);
+    const zone = zoneAt(r.y + r.h / 2).id;
+    if (material === 'obsidian' && (zone === 'wreck' || zone === 'deck')) {
+      this.addSlick(r);
+      return;
+    }
+    if (material !== 'hazard') {
+      this.addStone(solid, r, zone);
+      return;
+    }
+    const body = trenchSlab(this.tex.body[material], r.w, r.h);
     body.position.set(r.x, r.y);
-    if (material === 'rock') body.tint = ZONE_ROCK_TINT[zoneAt(r.y + r.h / 2).id] ?? 0xffffff;
     this.bodiesLayer.addChild(body);
     this.bodies.push({ view: body, top: r.y, bottom: r.y + r.h });
+  }
 
-    const horizontal = r.w >= r.h;
-    const along = horizontal ? r.w : r.h;
+  /**
+   * The rock of the Abyss (plan 12 C): what holds is porous with a pale crust on top, what does not
+   * is smooth black basalt. Small pieces are drawn for their size; walls tile a face and hang a
+   * ragged strip along every side open to the water.
+   */
+  private addStone(solid: SolidDef, r: RectShape, zone: string): void {
+    const slick = solid.surface === 'NON_STICKY';
     const seed = Math.round(r.x * 7 + r.y * 13);
-    const n = Math.floor(along / DETAIL_STEP);
-    for (let i = 0; i < n; i++) {
-      const at = (i + 0.2 + rand(i, seed) * 0.6) * DETAIL_STEP;
-      const side = rand(i, seed + 5) > 0.5 ? 1 : 0;
-      // Details hug the long edges (the playable faces), a few sit mid-face.
-      const edge = TRENCH_SLICE * 0.55;
-      const cross = side ? (horizontal ? r.h : r.w) - edge : edge;
-      const px = horizontal ? r.x + at : r.x + cross;
-      const py = horizontal ? r.y + cross : r.y + at;
-      if (material === 'rock') {
-        this.detail(this.tex.barnacle, px, py, horizontal ? 0 : Math.PI / 2, 0.85, 0.6 + rand(i, seed + 9) * 0.5);
-        if (i % 3 === 0) this.detail(this.tex.crack, horizontal ? px : r.x + r.w / 2, horizontal ? r.y + r.h / 2 : py, rand(i, seed + 2) * 3, 0.7);
-      } else if (material === 'obsidian') {
-        this.detail(this.tex.glint, horizontal ? px : r.x + r.w / 2, horizontal ? r.y + r.h / 2 : py, horizontal ? -0.3 : Math.PI / 2 - 0.3, 0.9, 0.5 + rand(i, seed + 4));
+    const group = new Container();
+    const tint = slick ? 0xffffff : (ZONE_ROCK_TINT[zone] ?? 0xffffff);
+    if (r.w <= MAX_PIECE && r.h <= MAX_PIECE) {
+      const texture = slick ? this.rock.column(r.w, r.h) : this.rock.boulder(r.w, r.h, Math.floor(rand(1, seed) * BOULDER_VARIANTS));
+      group.addChild(new Sprite({ texture, x: r.x, y: r.y, tint }));
+    } else {
+      const tile = slick ? BASALT_TILE : { w: POROUS_TILE, h: POROUS_TILE };
+      const fill = new TilingSprite({ texture: slick ? this.rock.basalt : this.rock.porous, width: r.w, height: r.h });
+      fill.position.set(r.x, r.y);
+      // World-aligned, so neighbouring slabs continue each other.
+      fill.tilePosition.set(-(((r.x % tile.w) + tile.w) % tile.w), -(((r.y % tile.h) + tile.h) % tile.h));
+      fill.tint = tint;
+      group.addChild(fill);
+      if (slick) this.faces(group, r, seed);
+      else {
+        const crust = new TilingSprite({ texture: this.rock.crust, width: r.w, height: CRUST_STRIP.h });
+        crust.position.set(r.x, r.y - CRUST_STRIP.above);
+        crust.tint = tint;
+        group.addChild(crust);
       }
+    }
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 20, bottom: r.y + r.h + 20 });
+  }
+
+  /** The ragged sides of a basalt slab, wherever they are on screen, and veins along the tall ones. */
+  private faces(group: Container, r: RectShape, seed: number): void {
+    const inside = FACE_STRIP.inside;
+    const strip = (length: number, x: number, y: number, rotation = 0, flip = false): void => {
+      const t = new TilingSprite({ texture: this.rock.face, width: FACE_STRIP.w, height: length });
+      t.position.set(x, y);
+      t.rotation = rotation;
+      if (flip) t.scale.x = -1;
+      group.addChild(t);
+    };
+    const right = r.x + r.w;
+    const openRight = right < VIEW_W;
+    const openLeft = r.x > 0;
+    if (openRight) strip(r.h, right - inside, r.y);
+    if (openLeft) strip(r.h, r.x + inside, r.y, 0, true);
+    // The top and the underside.
+    strip(r.w, r.x, r.y + inside, -Math.PI / 2);
+    strip(r.w, right, r.y + r.h - inside, Math.PI / 2);
+    if (r.h < 400) return;
+    for (let y = r.y + 90, i = 0; y < r.y + r.h - 60; y += 150 + rand(i, seed + 71) * 130, i++) {
+      const away = 24 + rand(i, seed + 72) * 40;
+      const x = openRight ? right - away : r.x + away;
+      this.detail(this.rock.vein, x, y, (rand(i, seed + 73) - 0.5) * 0.9, 1, rand(i, seed + 74) > 0.5 ? 1 : -1, 0.7 + rand(i, seed + 75) * 0.6);
     }
   }
 
@@ -165,6 +218,91 @@ export class TrenchSurfacesView implements SurfacesArt {
     else this.dressWall(r, seed);
   }
 
+  /**
+   * A foothold of the lying wreck: a stretch of planking and steel, level on the turned screen,
+   * with rust under it and something from a cabin dangling below. Drawn in its own frame turned
+   * −90°: x = along the ledge, y = down (the new gravity).
+   */
+  private addLyingLedge(r: RectShape): void {
+    const len = r.h;
+    const thick = r.w;
+    const seed = Math.round(r.x * 7 + r.y * 13);
+    const group = new Container();
+    group.position.set(r.x, r.y + r.h);
+    group.rotation = -Math.PI / 2;
+    const under = new Container();
+    const top = new TilingSprite({ texture: this.wreck.planks, width: len, height: thick });
+    group.addChild(under, top);
+    const hang = (texture: Texture, x: number, scale = 1, alpha = 0.85): void => {
+      const s = new Sprite({ texture, x, y: thick - 1, alpha });
+      s.scale.set(scale);
+      under.addChild(s);
+    };
+    for (let x = 8, i = 0; x < len - 6; x += 17 + rand(i, seed + 61) * 14, i++) {
+      if (rand(i, seed + 62) < 0.55) continue;
+      hang(this.wreck.rusticle, x, 0.3 + rand(i, seed + 63) * 0.3, 0.75);
+    }
+    const index = SIDE_LEDGES.indexOf(r);
+    const kind = index < 0 ? null : UNDER_LEDGE[index % UNDER_LEDGE.length];
+    if (kind) hang(this.lying[kind], len * (0.35 + rand(1, seed) * 0.3));
+    // Torn ends.
+    for (const [x, side] of [[3, -1], [len - 3, 1]] as const) {
+      const end = new Sprite({ texture: this.wreck.tear, anchor: 0.5, x, y: thick / 2 });
+      end.scale.set(side * 0.7, thick / 24);
+      group.addChild(end);
+    }
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 60, bottom: r.y + r.h + 60 });
+  }
+
+  /**
+   * A bulkhead standing across the lying stretch: once a deck, so its planking faces the way on
+   * (right on the turned screen). Its free end is torn.
+   */
+  private addLyingBulkhead(r: RectShape): void {
+    const length = r.w;
+    const thick = r.h;
+    const group = new Container();
+    group.position.set(r.x, r.y + r.h);
+    group.rotation = -Math.PI / 2;
+    // Planks running down the wall, the wooden face on the right.
+    const deck = new TilingSprite({ texture: this.wreck.planks, width: length, height: thick });
+    deck.rotation = Math.PI / 2;
+    deck.position.set(thick, 0);
+    group.addChild(deck);
+    const fromFloor = r.x + r.w >= HULL_R - 2;
+    const end = new Sprite({ texture: this.wreck.tear, anchor: 0.5, x: thick / 2, y: fromFloor ? 3 : length - 3 });
+    end.rotation = fromFloor ? -Math.PI / 2 : Math.PI / 2;
+    end.scale.set(0.7, thick / 24);
+    group.addChild(end);
+    this.bodiesLayer.addChild(group);
+    this.bodies.push({ view: group, top: r.y - 20, bottom: r.y + r.h + 20 });
+  }
+
+  /**
+   * The wreck's slick surfaces (plan 11 A): the engine block black with oil, and everything else a
+   * container wall under slime. Both carry wet slanted glints; obsidian stays in the Abyss.
+   */
+  private addSlick(r: RectShape): void {
+    let view: Container;
+    if (r === ENGINE_BLOCK) {
+      const s = new Sprite({ texture: this.wreck.engine, x: r.x, y: r.y });
+      s.setSize(r.w, r.h);
+      view = s;
+    } else {
+      const t = new TilingSprite({ texture: this.wreck.slime, width: r.w, height: r.h });
+      t.position.set(r.x, r.y);
+      t.tilePosition.set(-(((r.x % SLIME_TILE) + SLIME_TILE) % SLIME_TILE), -(((r.y % SLIME_TILE) + SLIME_TILE) % SLIME_TILE));
+      const group = new Container();
+      group.addChild(t);
+      // The faces fall into shade: wet, but never outlined.
+      for (const x of [r.x, r.x + r.w - 1.5]) group.addChild(new Sprite({ texture: Texture.WHITE, tint: WRECK_SURF.seam, alpha: 0.6, x, y: r.y, width: 1.5, height: r.h }));
+      view = group;
+    }
+    this.bodiesLayer.addChild(view);
+    this.bodies.push({ view, top: r.y, bottom: r.y + r.h });
+  }
+
   private dressDeck(r: RectShape, seed: number): void {
     const w = this.wreck;
     const atLeft = r.x <= HULL_L + 2;
@@ -201,15 +339,10 @@ export class TrenchSurfacesView implements SurfacesArt {
 
   private dressWall(r: RectShape, seed: number): void {
     const w = this.wreck;
-    // The shell walls (half off screen) get breaches to the open water; inner bulkheads do not.
+    // Frames, patches and gashes on the shell walls are the wreck view's (`UprightWreckView`).
     const shell = r.x < 0 || r.x + r.w > HULL_R + 1;
     const face = r.x < 0 ? r.x + r.w : r.x;
     const inward = r.x < 0 ? 1 : -1;
-    if (shell) {
-      for (let y = r.y + 200, i = 0; y < r.y + r.h - 60; y += 420 + rand(i, seed + 41) * 420, i++) {
-        this.detail(w.breach, face - inward * 20, y, rand(i, seed + 42) * 0.6 - 0.3, 0.95, 0.85, 0.85 + rand(i, seed + 43) * 0.3);
-      }
-    }
     // Growth sticking out of the faces into the rooms.
     const growth = [w.anemone, w.sponge, w.fan];
     for (let y = r.y + 60, i = 0; y < r.y + r.h - 30; y += 90 + rand(i, seed + 51) * 120, i++) {
@@ -226,13 +359,7 @@ export class TrenchSurfacesView implements SurfacesArt {
   private detailAt(texture: Texture, x: number, y: number, scaleX: number, scaleY: number, alpha = 1, rotation = 0): void {
     const s = new Sprite({ texture, x, y, alpha, rotation });
     s.scale.set(scaleX, scaleY);
-    const index = Math.floor(y / CHUNK_PX);
-    let c = this.chunks.get(index);
-    if (!c) {
-      c = new Container();
-      this.chunks.set(index, c);
-    }
-    c.addChild(s);
+    chunkAt(this.chunks, Math.floor(y / CHUNK_PX)).addChild(s);
   }
 
   /** Stairs and other slopes: a slab stretched along the segment. */
@@ -249,7 +376,7 @@ export class TrenchSurfacesView implements SurfacesArt {
       this.bodies.push({ view: t, top: Math.min(s.ay, s.by) - s.r, bottom: Math.max(s.ay, s.by) + s.r });
       return;
     }
-    const body = this.body(material, len + s.r * 2, s.r * 2);
+    const body = trenchSlab(this.tex.body[material], len + s.r * 2, s.r * 2);
     body.pivot.set(s.r, body.height / 2);
     body.position.set(s.ax, s.ay);
     body.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);

@@ -12,7 +12,7 @@ export interface WorldBand {
 }
 
 /** Extra world px kept around the screen: objects pop in before they are visible, and shakes stay covered. */
-export const BAND_MARGIN = 160;
+const BAND_MARGIN = 160;
 
 /**
  * World Y range shown on screen for a camera centred so that `cameraY` sits at `playerScreenY`

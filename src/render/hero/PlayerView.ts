@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../../anim/motion';
 import gsap from 'gsap';
+import { killTweens } from '../../anim/killTweens';
 import { Container } from 'pixi.js';
 import type { AnimClock } from '../../anim/AnimClock';
 import type { TextureFactory } from '../../art/TextureFactory';
@@ -248,7 +249,7 @@ export class PlayerView extends Container {
    */
   public playGlass(impactSpeed: number): void {
     const k = Math.min(impactSpeed / 900, 1);
-    gsap.killTweensOf([this.squash, this.surprise]);
+    killTweens([this.squash, this.surprise]);
     this.clock.fromTo(
       this.squash,
       { x: 1 + 0.28 * k + 0.08, y: 1 - 0.24 * k - 0.06 },
@@ -274,7 +275,7 @@ export class PlayerView extends Container {
 
   /** @param kind 'electric' flickers blue-white sparks instead of the usual red flash. */
   public playHit(kind: 'normal' | 'electric' = 'normal'): void {
-    gsap.killTweensOf([this.flash, this.squash, this.surprise]);
+    killTweens([this.flash, this.squash, this.surprise]);
     // Shrinks from the blow, eyes wide open (design §3.3).
     this.clock.fromTo(this.squash, { x: 0.78, y: 0.78 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2)' });
     this.clock.fromTo(this.surprise, { v: kind === 'electric' ? 0.45 : 0.3 }, { v: 0, duration: 0.9, ease: 'power2.out' });
@@ -300,7 +301,7 @@ export class PlayerView extends Container {
    * @param window world point to glance at, or null to only slow down.
    */
   public playBeat(duration: number, window: Vec2 | null, from: Vec2): void {
-    gsap.killTweensOf([this.calm, this.glance]);
+    killTweens([this.calm, this.glance]);
     const hold = Math.max(0.3, duration);
     this.clock
       .sequence()
@@ -321,7 +322,7 @@ export class PlayerView extends Container {
 
   /** Startle (tank lid pops open): wide eyes and a short tremble. */
   public playStartle(): void {
-    gsap.killTweensOf([this.surprise, this.tremble]);
+    killTweens([this.surprise, this.tremble]);
     this.clock.fromTo(this.surprise, { v: 0.4 }, { v: 0, duration: 1.2, ease: 'power2.out' });
     this.clock.fromTo(this.tremble, { v: 1 }, { v: 0, duration: 0.7, ease: 'power1.out' });
   }
@@ -337,7 +338,7 @@ export class PlayerView extends Container {
    * dark and a stronger own glow.
    */
   public playFinale(): void {
-    gsap.killTweensOf([this.squash, this.boost, this.glance]);
+    killTweens([this.squash, this.boost, this.glance]);
     this.clock.fromTo(this.squash, { x: 0.6, y: 1.55 }, { x: 1, y: 1, duration: 1.6, ease: 'elastic.out(1, 0.35)' });
     this.clock.fromTo(this.boost, { v: 1 }, { v: 0.6, duration: 2.5, ease: 'sine.out' });
     this.clock
@@ -350,7 +351,7 @@ export class PlayerView extends Container {
 
   /** Back to rest (restart, respawn): no flares, flashes or squash left over. */
   public reset(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance]);
+    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance]);
     this.surprise.v = 0;
     this.calm.v = 1;
     this.failState.sink = 0;
@@ -377,7 +378,7 @@ export class PlayerView extends Container {
   }
 
   public override destroy(): void {
-    gsap.killTweensOf([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.octopus]);
+    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.octopus]);
     // Every Graphics of the octopus owns its context (none is shared): free them too.
     super.destroy({ children: true, context: true });
   }

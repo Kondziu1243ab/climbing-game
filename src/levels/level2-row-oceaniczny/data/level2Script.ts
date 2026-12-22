@@ -2,7 +2,6 @@ import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { LevelDef } from '../../../game/level/LevelDef';
 import {
   BAY,
-  BAY_VALVE,
   BRIDGE_FLOOR,
   ABYSS_START,
   BRIDGE_WINDOWS,
@@ -18,7 +17,6 @@ import {
   SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
-  CREW_FLOOR,
   DECK_BILGE,
   ENGINE_TOP,
   FLASH_TIP_AT,
@@ -26,11 +24,14 @@ import {
   KEEL_Y,
   LEVEL2_MAP,
   MAIN_DECK,
+  SIDE_EXIT,
+  SIDE_PERCH,
+  SIDE_START,
   MAST_BASE,
   MAST_FALL_Y,
   MESS_FLOOR,
-  MORAY_EYE_Y,
-  PORTHOLE_ROW,
+  HULL_CRACK,
+  HULL_CRACK_Y,
   RESCUE,
   RESCUE_RIDE_S,
   SILENCE_Y,
@@ -48,7 +49,7 @@ import {
  * are listed bottom → top.
  */
 
-export const LEVEL2_SCRIPT: ScriptTrigger[] = [
+const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // The exit: the station's valve slams shut below, the glow dies, the eyes adapt to the dark.
   {
     id: 'intro',
@@ -208,20 +209,26 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
 
-  // Past the bulkhead door: the moray's eye slides along the portholes. Then the first strike.
+  // Past the bulkhead door the wreck starts to give (plan 11 B): the hull tears open, the lamps die,
+  // then the first strike.
   {
-    id: 'moray-eye',
-    when: { kind: 'above', y: MORAY_EYE_Y },
+    id: 'hull-crack',
+    when: { kind: 'above', y: HULL_CRACK_Y },
     steps: [
       { type: 'controls', locked: true },
-      { type: 'cameraPan', target: PORTHOLE_ROW[1], duration: 0.8, hold: 3.2 },
-      { type: 'moray', look: 'eye', at0: PORTHOLE_ROW[0], at1: PORTHOLE_ROW[PORTHOLE_ROW.length - 1], duration: 3.4, at: 0.6 },
-      { type: 'sfx', sound: 'hall_down', at: 0.8 },
-      { type: 'darkness', to: 0.98, duration: 0.6, at: 0.6 },
-      { type: 'darkness', to: 0.96, duration: 1, at: 4 },
-      { type: 'quakes', on: true, now: true, at: 4.2 },
-      { type: 'collapse', seconds: COLLAPSE_S.crew, at: 4.2 },
-      { type: 'controls', locked: false, at: 4.4 },
+      { type: 'cameraPan', target: { x: 225, y: (HULL_CRACK.from.y + HULL_CRACK.to.y) / 2 }, duration: 0.6, hold: 1.9 },
+      { type: 'hullCrack', from: HULL_CRACK.from, to: HULL_CRACK.to, duration: 1.6, at: 0.5 },
+      { type: 'sfx', sound: 'glass_crack', at: 0.5 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 0.6 },
+      { type: 'shake', amount: 6, at: 0.6 },
+      { type: 'sfx', sound: 'hall_down', at: 1.2 },
+      { type: 'shake', amount: 4, at: 1.4 },
+      { type: 'darkness', to: 0.99, duration: 0.2, at: 1.6 },
+      { type: 'flicker', at: 1.8 },
+      { type: 'darkness', to: 0.96, duration: 0.8, at: 2.2 },
+      { type: 'quakes', on: true, now: true, at: 2.4 },
+      { type: 'collapse', seconds: COLLAPSE_S.crew, at: 2.4 },
+      { type: 'controls', locked: false, at: 2.8 },
     ],
   },
   // The hidden collapse clock (plan 11): a fresh stretch where each checkpoint is (just below its
@@ -240,6 +247,57 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
   { id: 'bridge-windows', when: { kind: 'signal', name: 'glass:bridge-windows' }, steps: [{ type: 'shake', amount: 4 }, { type: 'sfx', sound: 'section_sting' }] },
+
+  // Out through the bridge windows the wreck rolls onto its side (plan 11 C): the hero is caught on
+  // the roof, the view turns, and only then gravity pulls toward the hull's side.
+  {
+    id: 'side-enter',
+    when: { kind: 'above', y: SIDE_START - 20 },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'catch', pos: SIDE_PERCH, normal: { x: 0, y: -1 } },
+      { type: 'door', id: 'side-seal', open: false },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 10 },
+      { type: 'flicker', at: 0.2 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 0.3 },
+      { type: 'sfx', sound: 'hull_creak', at: 0.3 },
+      { type: 'tumble', way: 'over', at: 0.1 },
+      { type: 'turnView', on: true, at: 0.4 },
+    ],
+  },
+  {
+    id: 'side-turned',
+    when: { kind: 'signal', name: 'viewTurned', after: 'side-enter' },
+    steps: [
+      { type: 'sfx', sound: 'bulkhead_slam' },
+      { type: 'shake', amount: 8 },
+      { type: 'gravity', side: true, drop: true, at: 0.4 },
+      { type: 'collapse', seconds: COLLAPSE_S.side, at: 0.4 },
+      { type: 'controls', locked: false, at: 1.6 },
+    ],
+  },
+  // The far ledge: the wreck slides onto a rock and rights itself; the hero drops onto the plate that
+  // shuts beneath them, and the hatch of the main deck opens above.
+  {
+    id: 'side-exit',
+    when: { kind: 'perched', after: 'side-turned', rect: { kind: 'rect', x: SIDE_EXIT.x - 40, y: SIDE_EXIT.y - 10, w: SIDE_EXIT.w + 80, h: SIDE_EXIT.h + 20 } },
+    steps: [
+      { type: 'controls', locked: true },
+      { type: 'sfx', sound: 'hall_down' },
+      { type: 'shake', amount: 8 },
+      { type: 'sfx', sound: 'hull_creak', at: 0.2 },
+      { type: 'tumble', way: 'upright', at: 0.3 },
+      { type: 'door', id: 'side-exit-seal', open: false, at: 0.3 },
+      { type: 'gravity', side: false, drop: true, at: 0.6 },
+      { type: 'turnView', on: false, at: 0.6 },
+      { type: 'sfx', sound: 'bulkhead_slam', at: 1.5 },
+      { type: 'shake', amount: 16, at: 1.5 },
+      { type: 'flicker', at: 1.6 },
+      { type: 'door', id: 'bridge-hatch', open: true, at: 2.0 },
+      { type: 'controls', locked: false, at: 2.6 },
+    ],
+  },
 
   // The main deck: open water. Halfway up the mast the moray coils round its foot — no words.
   // The mast leans and holds while the probe of the depths glides in above its tip; then the whole wreck
@@ -302,11 +360,6 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
 ];
-
-/** The valve wheel at the bottom of the lower hold (exported for tests and tools). */
-export const BAY_WHEEL = BAY_VALVE;
-/** The crew deck floor: the checkpoint before the moray's first appearance. */
-export const CREW_CHECKPOINT_Y = CREW_FLOOR;
 
 /** Level 2 as played: the map with its script. */
 export const LEVEL2: LevelDef = { ...LEVEL2_MAP, script: LEVEL2_SCRIPT };

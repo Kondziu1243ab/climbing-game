@@ -192,7 +192,7 @@ const SHOCK_SPARKS = 10;
 const NO_TINT = 0xffffff;
 const MARK_POOL = 8;
 /** How long suction marks stay on glass (plan 03, I4: ~1.5 s). */
-export const MARK_LIFE_S = 1.5;
+const MARK_LIFE_S = 1.5;
 
 class Particle {
   public life = 0;

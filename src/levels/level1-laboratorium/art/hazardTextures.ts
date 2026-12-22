@@ -1,5 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
 import { HAZARD_PALETTE, HERO_FX, SURFACE_PALETTE } from '../../../art/palette';
+import { WALL_MATERIALS } from './labPalette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 
 /**
@@ -41,8 +42,8 @@ export interface HazardTextures {
 export const INK_PUFF_R = 32;
 
 export const TUBE_SLICE = 3;
-export const HOOP_W = 14;
-export const HOOP_H = 78;
+const HOOP_W = 14;
+const HOOP_H = 78;
 export const REACH_W = 150;
 
 export const NOZZLE_WIDTH = 48;
@@ -83,7 +84,8 @@ function glow(): Graphics {
 function housing(hall: boolean): Graphics {
   const w = 26;
   const h = 46;
-  const steel = hall ? SURFACE_PALETTE.NON_STICKY : SURFACE_PALETTE.SAFE_STICKY;
+  const m = WALL_MATERIALS.filtration;
+  const steel = hall ? SURFACE_PALETTE.NON_STICKY : { base: m.base, detail: m.inset, rim: m.light };
   const g = new Graphics().roundRect(0, 0, w, h, 3).fill({ color: hall ? HAZARD_PALETTE.housing : steel.base });
   if (hall) {
     // Lacquered casing: two panels with a gloss stripe.

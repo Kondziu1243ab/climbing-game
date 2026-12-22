@@ -25,6 +25,10 @@ export interface RigPose {
   foreR: number;
   /** Wide eyes (0 calm … 1 frightened). */
   eyes: number;
+  /** Brows: -1 angry … 0 … 1 worried. */
+  brow: number;
+  /** Mouth: 0 closed … 1 wide open. */
+  mouth: number;
   /** 1 while the right hand holds the scientist's item (mug, notes), 0 once put down. */
   hold: number;
   /** Breath mist on the glass in front of the face (0–1). */
@@ -32,7 +36,7 @@ export interface RigPose {
 }
 
 export function restPose(x: number, partial: Partial<RigPose> = {}): RigPose {
-  return { x, depth: 0, bob: 0, lean: 0, look: 0, nod: 0, armL: 0.12, armR: 0.12, foreL: 0.1, foreR: 0.1, eyes: 0, hold: 0, fog: 0, ...partial };
+  return { x, depth: 0, bob: 0, lean: 0, look: 0, nod: 0, armL: 0.12, armR: 0.12, foreL: 0.1, foreR: 0.1, eyes: 0, brow: 0, mouth: 0, hold: 0, fog: 0, ...partial };
 }
 
 /** Every pose field (GSAP adds its own cache property to tweened objects; it is never copied). */

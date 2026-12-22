@@ -16,14 +16,21 @@ export interface CrumbleFloorDef {
   backS?: number;
   /** A restart at a spawn at or above this Y finds it already fallen (a passage the hero has been through). */
   goneAbove?: number;
+  /**
+   * A floor that gives way behind the hero (plan 11 B): it falls once the hero has climbed above
+   * this Y, never while they stand on it. Standing on it does nothing.
+   */
+  behindY?: number;
 }
 
 export type CrumbleState = 'whole' | 'cracking' | 'fallen';
 
 /** Cracking after a quake: a short warning before it drops. */
 export const QUAKE_FUSE_S = 0.45;
+/** A floor behind the hero cracks this long before it drops. */
+const BEHIND_FUSE_S = 0.7;
 /** How long the falling pieces are shown dropping (views). */
-export const CRUMBLE_FALL_S = 0.9;
+const CRUMBLE_FALL_S = 0.9;
 
 export class CrumbleFloor {
   public readonly collider: Collider;
@@ -42,7 +49,7 @@ export class CrumbleFloor {
 
   /** The hero hangs on it this step. */
   public stand(): void {
-    if (this.state !== 'whole') return;
+    if (this.state !== 'whole' || this.def.behindY !== undefined) return;
     this.state = 'cracking';
     this.fuse = this.holdS;
   }
@@ -57,6 +64,14 @@ export class CrumbleFloor {
     }
   }
 
+  /** The hero is at `y`: a floor left behind starts to give way (true on the step it does). */
+  public leftBehind(y: number): boolean {
+    if (this.def.behindY === undefined || this.state !== 'whole' || y >= this.def.behindY) return false;
+    this.state = 'cracking';
+    this.fuse = BEHIND_FUSE_S;
+    return true;
+  }
+
   /** Advances; true on the step it gives way. */
   public update(dt: number): boolean {
     if (this.state === 'fallen') {
@@ -66,7 +81,7 @@ export class CrumbleFloor {
     }
     if (this.state !== 'cracking') return false;
     this.fuse -= dt;
-    const total = Math.max(this.holdS, QUAKE_FUSE_S);
+    const total = this.def.behindY !== undefined ? BEHIND_FUSE_S : Math.max(this.holdS, QUAKE_FUSE_S);
     this.progress = Math.min(1, 1 - this.fuse / total);
     if (this.fuse > 0) return false;
     this.state = 'fallen';

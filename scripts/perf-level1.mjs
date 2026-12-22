@@ -1,5 +1,6 @@
 /**
- * Performance test of Level 1 (plan 03, H1 and P1): `npm run perf`.
+ * Performance test of Level 1 (plan 03, H1 and P1): `npm run perf`. `--level=2` measures Level 2
+ * (plan 12): the whole-level fly-through, then heavy places of the abyss and the wreck.
  *
  * Builds the game in the `perf` mode (production code with the debug hooks `window.__engine` and
  * `window.__perf`), serves it with `vite preview` and opens `#level1` in headless Chromium as a
@@ -10,11 +11,13 @@
  * Output: a table in the console and a JSON report in `perf-output/` (`latest.json` and a dated copy).
  *
  * Options:
+ *   --level=2          measure Level 2 instead of Level 1
  *   --cpu=4            CPU throttling rate (1 = no throttling)
  *   --seconds=4        measurement time per scenario
  *   --compare=<file>   compare with an earlier report; exit 1 when a scenario's CPU p95 grew by more
  *                      than 35 % and 1 ms (regression guard on the same machine)
  *   --strict           also exit 1 when a scenario breaks the budget (frame p95 > 20 ms or hitches)
+ *   --debug            readable build and full stack traces of page errors (not for timing)
  *
  * Without a GPU (cloud containers, CI) Chromium rasterizes WebGL in software (SwiftShader, shown as
  * `gpu` in the report): the frame time then measures that rasterizer, not the game, and does not
@@ -23,27 +26,21 @@
  * Needs Playwright with Chromium, like `npm run smoke`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { build, preview } from 'vite';
+import { loadChromium, seedStorage } from './smoke/kit.mjs';
 
-const require = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch {
-  console.error('Playwright is missing: npm i -D playwright && npx playwright install chromium');
-  process.exit(1);
-}
-
+const chromium = loadChromium();
 const arg = (name, fallback) => {
   const hit = process.argv.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
   if (!hit) return fallback;
   return hit.includes('=') ? hit.slice(hit.indexOf('=') + 1) : true;
 };
+const LEVEL = Number(arg('level', 1));
 const CPU = Number(arg('cpu', 4));
 const SECONDS = Number(arg('seconds', 4));
 const COMPARE = arg('compare', null);
 const STRICT = Boolean(arg('strict', false));
+const DEBUG = Boolean(arg('debug', false));
 const BUDGET = { frameP95: 20, spikes: 0 };
 
 const OUT = 'perf-output';
@@ -51,25 +48,17 @@ const DIST = `${OUT}/dist`;
 mkdirSync(OUT, { recursive: true });
 
 console.log('Building (mode perf)…');
-await build({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST, emptyOutDir: true } });
+await build({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST, emptyOutDir: true, ...(DEBUG ? { minify: false } : {}) } });
 const server = await preview({ mode: 'perf', logLevel: 'warn', build: { outDir: DIST }, preview: { port: 4179, strictPort: false } });
 const url = server.resolvedUrls.local[0];
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
 // Fixed quality: the auto preset would lower the resolution mid-run and change what is measured.
-await context.addInitScript(() => {
-  try {
-    window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
-    // A saved player name: otherwise the first launch asks for one before the menu works.
-    window.localStorage.setItem('ucieczka_z_glebin_nick', 'Smoke');
-  } catch {
-    // about:blank has no storage
-  }
-});
+await seedStorage(context);
 const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+page.on('pageerror', (e) => errors.push(DEBUG ? String(e.stack) : String(e)));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
 });
@@ -99,7 +88,7 @@ let startMs = 0;
 let gpu = 'unknown';
 try {
   const t0 = Date.now();
-  await page.goto(`${url}#level1`);
+  await page.goto(`${url}#level${LEVEL}`);
   await page.waitForFunction(`window.__engine && ${SC} && ${SC}.runtime`);
   startMs = Date.now() - t0;
   gpu = await run(`(() => { const gl = window.__engine.app.renderer.gl; if (!gl) return window.__engine.app.renderer.name;
@@ -109,6 +98,10 @@ try {
   await invincible();
 
   console.log('Scenarios:');
+  if (LEVEL === 2) {
+    // The script would lock the controls or turn the screen mid-measurement.
+    await run(`${RT}.script = null`);
+  }
   // Fly-through: the camera pans over the whole level from the floor to the valve.
   await run(`(() => {
     const r = ${RT}; const sc = ${SC};
@@ -125,6 +118,18 @@ try {
   results.push({ name: 'przelot całego poziomu', ...(await run('window.__perf.snapshot()')) });
   console.log(`  ${'przelot całego poziomu'.padEnd(22)} done`);
   await run('clearInterval(window.__fly)');
+
+  if (LEVEL === 2) {
+    // Heavy places (plan 12): lots of creatures, rock, furnished rooms, the mast.
+    const places = [['ogród meduz', 225, 4600], ['ławica', 225, 3450], ['komin', 225, 2000], ['zęzy', 120, -3350], ['mesa', 225, -7450], ['kajuty', 225, -10200], ['pokład i maszt', 90, -14720]];
+    for (const [name, x, y] of places) {
+      await run(`(() => { clearInterval(window.__pin); const r = ${RT}; const b = r.player.body; window.__pin = setInterval(() => { r.player.hp = 99; b.position.x = ${x}; b.position.y = ${y}; b.velocity.x = 0; b.velocity.y = 0; b.state = 'SWIMMING'; if (r.collapse) r.collapse.left = 80; }, 16); })()`);
+      await wait(1800);
+      await measure(name);
+    }
+    await run('clearInterval(window.__pin)');
+    throw new Error('done');
+  }
 
   const sections = await run(`${RT}.level.sections.map((s) => s.id)`);
   for (let i = 0; i < sections.length; i++) {
@@ -162,8 +167,10 @@ try {
   await run(`(() => { const r = ${RT}; const f = r.level.finish; r.player.respawn({ x: 225, y: f.y + f.h + 40 }); r.player.body.state = 'SWIMMING'; r.player.body.velocity.y = -300; })()`);
   await measure('finał', 2500);
 } catch (e) {
-  errors.push(String(e));
-  console.error(e);
+  if (e.message !== 'done') {
+    errors.push(String(e));
+    console.error(e);
+  }
 } finally {
   await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));
@@ -200,10 +207,11 @@ const report = {
   results,
   errors,
 };
+const suffix = LEVEL === 1 ? '' : `-level${LEVEL}`;
 const stamp = report.date.replace(/[:.]/g, '-');
-writeFileSync(`${OUT}/latest.json`, JSON.stringify(report, null, 2));
-writeFileSync(`${OUT}/perf-${stamp}.json`, JSON.stringify(report, null, 2));
-console.log(`Report: ${OUT}/latest.json`);
+writeFileSync(`${OUT}/latest${suffix}.json`, JSON.stringify(report, null, 2));
+writeFileSync(`${OUT}/perf${suffix}-${stamp}.json`, JSON.stringify(report, null, 2));
+console.log(`Report: ${OUT}/latest${suffix}.json`);
 
 const failures = [];
 if (errors.length) failures.push(`console errors: ${errors.join(' | ')}`);

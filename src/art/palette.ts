@@ -169,9 +169,31 @@ export const START_MENU_PALETTE = {
   pillTextOff: 0xcbd5e1,
   cta: 0xff7a66,
   ctaStroke: 0xffcdb8,
-  ctaGlow: 0xff8a75,
   ctaText: 0x071320,
   hint: 0x64748b,
   muteOff: 0x64748b,
   muteCross: 0xff5c6c,
+  /** Logo: letters from the lit surface down to the deep, their dark edge; tentacles in greys (tinted). */
+  logoTop: 0xffffff,
+  logoMid: 0x9be8ff,
+  logoDeep: 0x1c86c9,
+  logoEdge: 0x04182b,
+  logoWhite: 0xffffff,
+  logoGrey: 0xc9a9b4,
+  /** Bottom panel and the lit, thick call to action. */
+  panel: 0x081c2d,
+  panelStroke: 0x24506a,
+  track: 0x04111d,
+  ctaTop: 0xff9c82,
+  ctaBottom: 0xf2583f,
+  ctaLip: 0x9c2f22,
+  ctaShine: 0xffffff,
+} as const;
+
+/** Level select tiles (the small picture of each level): water from top to bottom and three tones of shapes. */
+export const LEVEL_TILE_PALETTE = {
+  'level1-laboratorium': { top: 0x12476b, bottom: 0x041120, dark: 0x0b2a40, mid: 0x3a6f8c, light: 0x9be8ff, accent: 0xff7a66 },
+  'level2-row-oceaniczny': { top: 0x0a2740, bottom: 0x01060d, dark: 0x081522, mid: 0x3d4f5e, light: 0x67e8f9, accent: 0xfde68a },
+  'level3-rafa': { top: 0x1f8fa8, bottom: 0x07374f, dark: 0x0d4a55, mid: 0xf08a6c, light: 0xffd2b0, accent: 0xf472b6 },
+  'level4-statki': { top: 0x8fd3f4, bottom: 0x0e5f8a, dark: 0x0a2c42, mid: 0x1c86c9, light: 0xf0f9ff, accent: 0xff5c6c },
 } as const;

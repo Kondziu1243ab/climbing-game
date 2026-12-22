@@ -35,7 +35,8 @@ export interface LevelSummary {
   secrets?: { found: number; total: number };
 }
 
-export { formatTime };
+/** Captions of the four numbers, in order. */
+const STAT_KEYS = ['complete_time', 'complete_jumps', 'complete_shrimps', 'complete_hits'] as const;
 
 interface Stat {
   label: Text;
@@ -99,13 +100,13 @@ export class LevelCompleteOverlay extends Container {
 
   constructor(onNext: () => void, onReplay: () => void) {
     super();
-    this.nextButton = new PillButton(t('complete_next'), onNext, { width: 150, height: 46, fontSize: 15 });
-    this.replayButton = new PillButton(t('complete_replay'), onReplay, { width: 130, height: 40, fontSize: 13 });
+    this.nextButton = new PillButton('', onNext, { width: 150, height: 46, fontSize: 15 });
+    this.replayButton = new PillButton('', onReplay, { width: 130, height: 40, fontSize: 13 });
     this.nextButton.setActive(true);
     this.title.anchor.set(0.5);
     this.record.anchor.set(0.5);
-    this.stats = [t('complete_time'), t('complete_jumps'), t('complete_shrimps'), t('complete_hits')].map((name) => {
-      const label = new Text({ text: name.toUpperCase(), style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textMuted, letterSpacing: 1.5 } });
+    this.stats = STAT_KEYS.map(() => {
+      const label = new Text({ text: '', style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textMuted, letterSpacing: 1.5 } });
       const value = new Text({ text: '0', style: { fontFamily: FONT_FAMILY, fontSize: 24, fontWeight: '900', fill: P.text } });
       label.anchor.set(0.5);
       value.anchor.set(0.5);
@@ -113,7 +114,7 @@ export class LevelCompleteOverlay extends Container {
     });
     this.rankHeading.anchor.set(0.5);
     this.rankStatus.anchor.set(0.5);
-    this.retryButton = new PillButton(t('ranking_retry'), () => this.loadRanking(), { width: 100, height: 28, fontSize: 11 });
+    this.retryButton = new PillButton('', () => this.loadRanking(), { width: 100, height: 28, fontSize: 11 });
     this.rankLines = Array.from({ length: RANK_ROWS }, () => {
       const style = { fontFamily: FONT_FAMILY, fontSize: 13, fontWeight: '700' as const, fill: P.text };
       const rank = new Text({ text: '', style: { ...style, fill: P.textMuted } });
@@ -151,7 +152,11 @@ export class LevelCompleteOverlay extends Container {
     this.revealed = false;
     this.rankState = { kind: 'idle' };
     this.rankHeading.text = t('ranking_title');
+    // Read here, not when built: the language can change in the start menu in between.
     this.retryButton.setLabel(t('ranking_retry'));
+    this.nextButton.setLabel(t('complete_next'));
+    this.replayButton.setLabel(t('complete_replay'));
+    this.stats.forEach(({ label }, i) => (label.text = t(STAT_KEYS[i]).toUpperCase()));
     this.title.text = summary.title;
     let record = '';
     if (summary.newRecord) record = t('complete_record');

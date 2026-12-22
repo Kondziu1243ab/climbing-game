@@ -1,5 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
 import { HAZARD_PALETTE, HERO_FX } from '../art/palette';
+import { drawBubble } from '../art/heroTextures';
 import type { TextureFactory } from '../art/TextureFactory';
 
 /**
@@ -15,13 +16,7 @@ export function vfxFrames(factory: TextureFactory): Texture[] {
   const pieces = factory.atlas('vfx', [
     {
       key: 'vfx/bubble',
-      build: () =>
-        new Graphics()
-          .circle(0, 0, 6)
-          .fill({ color: HERO_FX.bubble, alpha: 0.12 })
-          .stroke({ width: 1.3, color: HERO_FX.bubble, alpha: 0.85 })
-          .circle(-2, -2.2, 1.5)
-          .fill({ color: HERO_FX.glint, alpha: 0.9 }),
+      build: drawBubble,
       frame: centred(7.5),
     },
     {

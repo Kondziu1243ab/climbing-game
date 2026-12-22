@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { killTweens } from '../anim/killTweens';
 import { Container, Graphics, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
@@ -37,7 +38,7 @@ export class SectionCard extends Container {
     const h = 36;
     this.bg.clear().roundRect(-w / 2, -h / 2, w, h, 8).fill({ color: P.panel, alpha: 0.78 }).stroke({ width: 1, color: P.pillStroke, alpha: 0.35 });
     this.accent.clear().rect(-w / 2 + 10, -h / 2 + 8, 3, h - 16).fill({ color: P.accent }).rect(w / 2 - 13, -h / 2 + 8, 3, h - 16).fill({ color: P.accent });
-    gsap.killTweensOf([this, this.scale]);
+    killTweens([this, this.scale]);
     this.visible = true;
     const tl = gsap.timeline({ onComplete: () => (this.visible = false) });
     if (reduced) tl.fromTo(this, { alpha: 0 }, { alpha: 1, duration: 0.3 });
@@ -48,7 +49,7 @@ export class SectionCard extends Container {
   }
 
   public hide(): void {
-    gsap.killTweensOf([this, this.scale]);
+    killTweens([this, this.scale]);
     this.alpha = 0;
     this.visible = false;
   }
@@ -87,6 +88,8 @@ export class ToastStack extends Container {
       onComplete: () => {
         const i = this.items.indexOf(item);
         if (i >= 0) this.items.splice(i, 1);
+        // A restack may still be moving it.
+        killTweens([item, item.scale]);
         item.destroy({ children: true });
       },
     });
@@ -97,7 +100,7 @@ export class ToastStack extends Container {
 
   public clear(): void {
     for (const item of this.items) {
-      gsap.killTweensOf([item, item.scale]);
+      killTweens([item, item.scale]);
       item.destroy({ children: true });
     }
     this.items.length = 0;

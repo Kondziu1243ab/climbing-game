@@ -20,10 +20,10 @@ interface Current {
   dir: Vec2;
   speed: number;
   root: Container;
-  /** Streaks and chevrons (hidden once the machines are off; the fans stay). */
+  /** Streaks and comets (hidden once the machines are off; the fans stay). */
   flow: Container;
   streaks: TilingSprite;
-  chevrons: TilingSprite;
+  comets: TilingSprite;
   fans: { rotor: Sprite; x: number; y: number }[];
   /** Machine power 0..1: the flow, the fans and the visibility all scale with it. */
   power: number;
@@ -43,7 +43,7 @@ interface ShrimpParts {
  * Shrimps and directional currents in the art look (plan 03, K8):
  * - shrimps: a curled coral shrimp with a soft halo (it reads in the dark), bobbing and flicking
  *   its tail; eaten, it pops (swells and fades) with a puff of bubbles;
- * - currents: soft streaks and chevrons flowing along the force; machine-driven ones (with a group)
+ * - currents: soft streaks and comets flowing along the force; machine-driven ones (with a group)
  *   have intake fans, and once the group sensor is shorted they wind down smoothly (the flow slows,
  *   fans spin down, the streaks fade) instead of vanishing at once.
  * Shrimps sit in `lit` (they keep their light in a blackout), currents in `unlit`.
@@ -92,11 +92,11 @@ export class FaunaView implements HazardArt {
       if (!on || c.power <= 0) continue;
       // Ease-out of the flow: speed falls with the square of the power (a coasting stop).
       const flow = c.speed * c.power * c.power * dt;
-      c.chevrons.tilePosition.x += c.dir.x * flow;
-      c.chevrons.tilePosition.y += c.dir.y * flow;
+      c.comets.tilePosition.x += c.dir.x * flow * 1.3;
+      c.comets.tilePosition.y += c.dir.y * flow * 1.3;
       c.streaks.tilePosition.x += c.dir.x * flow * 1.7;
       c.streaks.tilePosition.y += c.dir.y * flow * 1.7;
-      c.chevrons.alpha = 0.32 * c.power;
+      c.comets.alpha = 0.5 * c.power;
       c.streaks.alpha = (reduced ? 0.18 : 0.3) * c.power;
       for (const fan of c.fans) fan.rotor.rotation += dt * 9 * c.power * c.power;
       // Bubbles drawn into the fans while they run.
@@ -157,13 +157,13 @@ export class FaunaView implements HazardArt {
     const root = new Container();
     const common = { x: rect.x, y: rect.y, width: rect.w, height: rect.h, blendMode: 'add' as const };
     const streaks = new TilingSprite({ texture: this.tex.streaks, tint: CURRENT_PALETTE.streak, ...common });
-    const chevrons = new TilingSprite({ texture: this.tex.chevrons, tint: CURRENT_PALETTE.chevron, ...common });
-    // Chevrons point +y in the tile: turn the tiles' content toward the force.
+    const comets = new TilingSprite({ texture: this.tex.comets, tint: CURRENT_PALETTE.comet, ...common });
+    // Comets fall toward +y in the tile: turn the tiles' content toward the force.
     const angle = Math.atan2(force.y, force.x) - Math.PI / 2;
-    chevrons.tileTransform.rotation = angle;
+    comets.tileTransform.rotation = angle;
     streaks.tileTransform.rotation = angle;
     const flow = new Container();
-    flow.addChild(streaks, chevrons);
+    flow.addChild(streaks, comets);
     root.addChild(flow);
     this.unlit.addChild(root);
     return {
@@ -174,7 +174,7 @@ export class FaunaView implements HazardArt {
       root,
       flow,
       streaks,
-      chevrons,
+      comets,
       fans: [],
       power: 1,
       bubbleClock: 0,

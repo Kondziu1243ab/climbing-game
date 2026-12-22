@@ -1,8 +1,5 @@
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
-
-/** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
-const TURN_WAIT_S = 6;
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
@@ -21,7 +18,7 @@ import type { RespawnPoint } from '../../game/level/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
-import { t } from '../../i18n';
+import { onLanguageChange, t, type TranslationKey } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
 import { DIFFICULTY_ORDER } from '../../engine/difficulty';
 import type { Anglerfish } from '../../game/enemies/Anglerfish';
@@ -40,7 +37,7 @@ import type { WorldBand } from '../../render/looks/worldBand';
 import type { ViewMode } from '../../engine/viewMode';
 import { AimView } from './AimView';
 import { ArtHost } from './ArtHost';
-import { GameplayCamera } from './GameplayCamera';
+import { GameplayCamera, type MenuFrame } from './GameplayCamera';
 import { GameplayChrome } from './GameplayChrome';
 import { GameplayKeys } from './GameplayKeys';
 import { GameplayPointer } from './GameplayPointer';
@@ -50,13 +47,17 @@ import { ScriptDirector } from './ScriptDirector';
 import { ScriptEffects } from './ScriptEffects';
 
 /** Level 2 runtime moments passed to `onWreckEvent`. */
-export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled' | 'collapseGroan' | 'collapseCaveIn';
+export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled' | 'collapseGroan' | 'collapseCaveIn' | 'pipeBurst';
 
+/** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
+const TURN_WAIT_S = 6;
 /** How long a failure message stays (s): through the restart, long enough to read. */
-export const FAIL_MESSAGE_S = 2.8;
+const FAIL_MESSAGE_S = 2.8;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
+  /** Key prefix of the section names (`<prefix><section id>`). */
+  sectionPrefix: string;
   musicTrack: MusicTrackId;
   onBack: () => void;
   /** Background gradient (top, bottom). */
@@ -132,6 +133,7 @@ export abstract class GameplayScene extends Scene {
   private director!: ScriptDirector;
   private keys!: GameplayKeys;
   private pointer!: GameplayPointer;
+  private unwatchLanguage: (() => void) | null = null;
 
   constructor(engine: Engine, config: GameplaySceneConfig) {
     super();
@@ -168,6 +170,7 @@ export abstract class GameplayScene extends Scene {
         crumbleCracked: (floor) => this.onWreckEvent('crumbleCracked', floor),
         crumbleFell: (floor) => this.onWreckEvent('crumbleFell', floor),
         quake: () => this.onWreckEvent('quake'),
+        pipeBurst: () => this.onWreckEvent('pipeBurst'),
         collapse: (kind) => this.onWreckEvent(kind === 'groan' ? 'collapseGroan' : 'collapseCaveIn'),
         mastStrike: () => this.onWreckEvent('mastStrike'),
         mastTopple: () => this.onWreckEvent('mastTopple'),
@@ -199,6 +202,7 @@ export abstract class GameplayScene extends Scene {
     this.chrome = new GameplayChrome(engine, this.runtime, {
       backLabel: () => this.backLabel(),
       hintText: () => this.hintTextFor(),
+      sectionLabel: () => this.hudSectionLabel(this.runtime.sectionIndex),
       mainMenu: () => this.handleBack(),
       toggleGraphics: () => engine.setViewMode(this.views.toggle()),
       graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
@@ -317,6 +321,11 @@ export abstract class GameplayScene extends Scene {
     return this.camera.menuCam;
   }
 
+  /** Where the start menu wants the hero and how close. */
+  protected setMenuFrame(frame: MenuFrame): void {
+    this.camera.menuFrame = frame;
+  }
+
   protected get hud(): GameplayChrome['hud'] {
     return this.chrome.hud;
   }
@@ -340,7 +349,9 @@ export abstract class GameplayScene extends Scene {
   // ---------------------------------------------------------------------------
 
   /** Human-readable name of a section (HUD and world labels). */
-  protected abstract sectionName(index: number): string;
+  protected sectionName(index: number): string {
+    return t(`${this.config.sectionPrefix}${this.level.sections[index].id}` as TranslationKey);
+  }
 
   /** Hint at the bottom of the screen (hidden after the first shot, shown again on text changes). */
   protected hintTextFor(): string {
@@ -602,7 +613,7 @@ export abstract class GameplayScene extends Scene {
     this.pointer.attach(this.container);
     window.addEventListener('keydown', this.keys.handleKeyDown);
 
-    chrome.hud.setDepthLabel(t('sandbox_height'));
+    this.unwatchLanguage = onLanguageChange(() => this.refreshTexts());
     this.layout(ctx.width, ctx.height);
     this.runtime.respawn({ intro: this.introOnEnter() });
   }
@@ -612,6 +623,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   public onExit(): void {
+    this.unwatchLanguage?.();
+    this.unwatchLanguage = null;
     window.removeEventListener('keydown', this.keys.handleKeyDown);
     this.pointer.detach();
     this.engine.input.cancelDrag();
@@ -651,10 +664,12 @@ export abstract class GameplayScene extends Scene {
     this.camera.setTurn(this.wantsTurn(), false);
     // The script waits for the turn to finish before it changes gravity.
     // A portrait screen gets a few seconds to be turned; a phone locked in portrait plays the
-    // river unturned (down = the screen's side) instead of waiting forever.
+    // sideways stretch unturned (down = the screen's side) instead of waiting forever.
     const portraitWait = this.runtime.viewTurned && this.viewWidth <= this.viewHeight;
     this.turnWaitS = portraitWait ? this.turnWaitS + dt : 0;
-    if ((this.wantsTurn() && this.camera.turn.u >= 0.999) || this.turnWaitS > TURN_WAIT_S) this.runtime.script?.signal('viewTurned');
+    const unturned = this.turnWaitS > TURN_WAIT_S;
+    if ((this.wantsTurn() && this.camera.turn.u >= 0.999) || unturned) this.runtime.script?.signal('viewTurned');
+    this.chrome.hud.setSideways(unturned);
     this.camera.update(dt, launch);
     this.effects.update();
     this.hitFlash.update();
@@ -737,8 +752,9 @@ export abstract class GameplayScene extends Scene {
     this.chrome.showMessage(text, color, duration, sticky);
   }
 
-  /** Re-reads texts that depend on settings or language. Subclasses extend it. */
+  /** Re-reads every text that stays on screen: settings or the language changed. Subclasses extend it. */
   protected refreshTexts(): void {
+    this.greybox.worldView.refreshLabels();
     this.chrome.refreshTexts();
   }
 

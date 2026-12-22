@@ -45,7 +45,9 @@ export type KnockbackRule =
   | { kind: 'up-inward' }
   | { kind: 'fixed'; dir: Vec2 }
   /** Falling rock: thrown sideways away from the axis it falls along (a little up), never down. */
-  | { kind: 'sideways' };
+  | { kind: 'sideways' }
+  /** The same for a piece falling toward +X (gravity turned): thrown along Y, a little toward −X. */
+  | { kind: 'sideways-y' };
 
 /** Feedback category of a hazard hit (views pick the effect). */
 export type HazardTag = 'generic' | 'electric' | 'net' | 'clamp' | 'sting' | 'bite' | 'rock';

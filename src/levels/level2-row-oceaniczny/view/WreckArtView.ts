@@ -29,8 +29,8 @@ interface HookItem {
 /**
  * Art look of the wreck's moving parts (plan 10 §3.7, Etap F): emergency lamps (they blink, and all
  * of them flicker while the moray rumbles), crane hooks on chains, valve wheels with a work lamp,
- * isopods and the captain's log. Sprites only; drawn over the darkness like the greybox view.
- * Bulkheads and the mast keep the greybox until their own stages.
+ * isopods, the mast and the captain's log. Sprites only. What gives light or must warn is in
+ * `container`, over the darkness; steel, wood and rope are in `body`, under it (plan 12 A).
  */
 const hash = (n: number): number => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -40,6 +40,7 @@ const anim = (reduced: boolean): number => (reduced ? 0.3 : 1);
 
 export class WreckArtView {
   public readonly container = new Container({ label: 'wreck-art' });
+  public readonly body = new Container({ label: 'wreck-body' });
   private readonly tex: WreckTextures;
   private readonly soft: Texture;
   private readonly lamps: { shade: Sprite; glow: Sprite }[] = [];
@@ -69,23 +70,23 @@ export class WreckArtView {
     }
     for (const h of r.hooks) {
       const n = Math.ceil(h.def.length / LINK_STEP) + 2;
-      const links = Array.from({ length: n }, () => this.sprite(this.tex.link));
+      const links = Array.from({ length: n }, () => this.sprite(this.tex.link, this.body));
       const glow = this.glow(WRECK_ART.hookGrip, 0.6);
-      const ring = this.sprite(this.tex.hook);
+      const ring = this.sprite(this.tex.hook, this.body);
       this.hooks.push({ links, ring, glow });
     }
-    for (const _ of r.valves) this.valves.push({ wheel: this.sprite(this.tex.wheel), glow: this.glow(WRECK_ART.bookGlow, 0.9) });
+    for (const _ of r.valves) this.valves.push({ wheel: this.sprite(this.tex.wheel, this.body), glow: this.glow(WRECK_ART.bookGlow, 0.9) });
     for (const _ of r.trench?.isopods ?? []) {
       const ring = this.glow(WRECK_ART.isoLegs, 0.8);
       this.isopods.push({ body: this.sprite(this.tex.isopod), ball: this.sprite(this.tex.ball), ring });
     }
     this.mastParts = r.mast
       ? {
-          pole: this.sprite(this.tex.mast),
-          yards: r.mast.def.yards.map(() => this.sprite(this.tex.mast)),
+          pole: this.sprite(this.tex.mast, this.body),
+          yards: r.mast.def.yards.map(() => this.sprite(this.tex.mast, this.body)),
           rig: r.mast.def.yards.flatMap(() => [this.rope(), this.rope()]),
-          sails: r.mast.def.yards.map(() => this.sprite(this.tex.sail)),
-          kelp: KELP_AT.map(() => this.sprite(this.tex.kelp)),
+          sails: r.mast.def.yards.map(() => this.sprite(this.tex.sail, this.body)),
+          kelp: KELP_AT.map(() => this.sprite(this.tex.kelp, this.body)),
         }
       : null;
     this.buildPipes();
@@ -100,7 +101,7 @@ export class WreckArtView {
   private rope(): Sprite[] {
     return Array.from({ length: ROPE_SEGMENTS }, () => {
       const s = new Sprite({ texture: Texture.WHITE, tint: WRECK_ART.rigging, alpha: 0.6, visible: false });
-      this.container.addChild(s);
+      this.body.addChild(s);
       return s;
     });
   }
@@ -131,9 +132,9 @@ export class WreckArtView {
     }
   }
 
-  private sprite(t: Texture): Sprite {
+  private sprite(t: Texture, into: Container = this.container): Sprite {
     const s = new Sprite({ texture: t, visible: false });
-    this.container.addChild(s);
+    into.addChild(s);
     return s;
   }
 
@@ -198,7 +199,9 @@ export class WreckArtView {
       d.visible = i < n;
       if (i >= n) return;
       const fall = (this.elapsed * (0.6 + hash(i) * 0.5) * speed + hash(i + 7)) % 1;
-      d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
+      // With the ship on its side the flakes fall across it, toward what is now the floor.
+      if (this.runtime.sideways) d.position.set(40 + fall * 370, band.top + hash(i + 3) * (band.bottom - band.top));
+      else d.position.set(40 + hash(i + 3) * 370, band.top + fall * (band.bottom - band.top));
       d.alpha = 0.7 * rumble * (1 - fall);
     });
   }
@@ -350,6 +353,7 @@ export class WreckArtView {
   }
 
   public destroy(): void {
+    this.body.destroy({ children: true });
     this.container.destroy({ children: true });
   }
 }

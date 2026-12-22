@@ -41,10 +41,11 @@ const RECIPES: Record<ZoneId, Partial<Record<TrenchLayerId, readonly [Silhouette
   garden: { far: ['ridge', 900], mid: ['boulder', 1500] },
   shoal: { far: ['ridge', 800], mid: ['spire', 700] },
   chimney: { far: ['ridge', 900], mid: ['boulder', 900] },
-  river: { far: ['ridge', 1000], mid: ['boulder', 1300] },
+  // The river has its own bed and ceiling rocks, drawn for the turned view (`RiverView`).
+  river: {},
   ladder: { far: ['ridge', 1200] },
   wreck: { far: ['hull', 1100], mid: ['rib', 900], near: ['chain', 1500] },
-  deck: { far: ['hull', 1400], mid: ['spire', 1000] },
+  deck: { far: ['hull', 420], mid: ['spire', 620] },
 };
 
 /** Where on X the silhouettes may stand (world px; the channel is 0..450, the screen shows more). */
@@ -155,7 +156,7 @@ export function deepLightFade(lightY: number, cameraY: number, reach = 1100): nu
 
 /** One pass of the explorer lasts this long (s); between passes it is gone for `EXPLORER_GAP_S`. */
 export const EXPLORER_PASS_S = 18;
-export const EXPLORER_GAP_S: readonly [number, number] = [38, 70];
+const EXPLORER_GAP_S: readonly [number, number] = [38, 70];
 
 /** Zones where the explorer may be seen (never in the wreck: there the dark is closed). */
 export const EXPLORER_ZONES: ReadonlySet<ZoneId> = new Set<ZoneId>(['garden', 'shoal', 'river', 'ladder']);
