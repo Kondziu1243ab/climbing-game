@@ -13,6 +13,7 @@ import type { ToastIcon } from '../../ui/Toasts';
 import { jetForce } from '../../physics/PhysicsWorld';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../render/hero/HeroFx';
+import { heroMood } from '../../render/hero/heroMood';
 import { PlayerView } from '../../render/hero/PlayerView';
 import type { RespawnPoint } from '../../game/level/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
@@ -704,7 +705,7 @@ export abstract class GameplayScene extends Scene {
       : idleLook;
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
     this.playerView.gravityAngle = Math.atan2(this.runtime.physics.gravity.y, this.runtime.physics.gravity.x) - Math.PI / 2;
-    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet);
+    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet, heroMood(this.runtime));
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
     this.heroFx.update(worldDt);

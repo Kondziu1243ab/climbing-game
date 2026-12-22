@@ -56,6 +56,9 @@ export class ScriptDirector {
       case 'launchPlayer':
         if (!instant) this.d.playerView.playFinale();
         break;
+      case 'whiteOut':
+        if (!instant) this.d.playerView.playDazzle();
+        break;
       case 'shake':
         this.d.shake(action.amount);
         break;

@@ -1,4 +1,5 @@
-import { Application } from 'pixi.js';
+import { Application, Rectangle, type Texture } from 'pixi.js';
+import { SceneCurtain } from './SceneCurtain';
 import { loadSavedQuality, QUALITY_PRESETS, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
 import { TextureFactory } from '../art/TextureFactory';
 import { FrameGate } from './FrameGate';
@@ -42,6 +43,7 @@ export class Engine {
   private viewMode: ViewMode = loadSavedViewMode();
   private currentScene: Scene | null = null;
   private accumulator = 0;
+  private curtain: SceneCurtain | null = null;
   /** 60 fps cap on high-refresh screens (the ticker runs only on accepted refreshes). */
   private readonly frameGate = new FrameGate();
 
@@ -119,6 +121,7 @@ export class Engine {
     // otherwise the screen blinks empty until the next frame.
     this.app.renderer.on('resize', (width: number, height: number) => {
       if (!this.currentScene) return;
+      this.dropCurtain();
       this.currentScene.onResize(width, height);
       this.currentScene.onUpdate(0);
       this.app.render();
@@ -138,7 +141,14 @@ export class Engine {
   }
 
   public setScene(scene: Scene): void {
+    this.dropCurtain();
+    let old: Texture | null = null;
     if (this.currentScene) {
+      // The picture the curtain wipes away.
+      old = this.app.renderer.generateTexture({
+        target: this.currentScene.container,
+        frame: new Rectangle(0, 0, this.app.screen.width, this.app.screen.height),
+      });
       this.audio.stopAll();
       this.currentScene.onExit();
       this.app.stage.removeChild(this.currentScene.container);
@@ -147,12 +157,21 @@ export class Engine {
 
     this.currentScene = scene;
     this.app.stage.addChild(scene.container);
+    if (old) {
+      this.curtain = new SceneCurtain(old, this.app.screen.width, this.app.screen.height, () => this.dropCurtain());
+      this.app.stage.addChild(this.curtain);
+    }
     // The performance overlay stays above every scene.
     this.app.stage.addChild(this.perf.overlay);
     scene.onEnter({
       width: this.app.screen.width,
       height: this.app.screen.height,
     });
+  }
+
+  private dropCurtain(): void {
+    this.curtain?.finish();
+    this.curtain = null;
   }
 
   /** The phone's "back": the scene on screen handles it; false = nothing to go back from. */

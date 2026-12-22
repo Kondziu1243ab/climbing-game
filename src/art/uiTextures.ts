@@ -78,7 +78,7 @@ export function uiTextures(factory: TextureFactory): UiTextures {
       build: () => {
         const g = new Graphics();
         for (let i = 0; i < 5; i++) g.circle(0, 0, 9 - i * 1.4).fill({ color: W, alpha: 0.07 + i * 0.03 });
-        return g.circle(0, 0, 2.6).fill({ color: W });
+        return g.circle(0, 0, 4).fill({ color: P.pill, alpha: 0.7 }).circle(0, 0, 2.6).fill({ color: W });
       },
       frame: new Rectangle(-10, -10, 20, 20),
     },

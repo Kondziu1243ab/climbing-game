@@ -1,6 +1,6 @@
 import type { Playtest } from '../types';
 
-const SAME_LOOK = 'Oprawa tego poziomu powstaje po kawałku: część rzeczy w grafice Docelowa wygląda jeszcze jak w Basic.';
+const SAME_LOOK = 'Grafikę (Basic albo Docelowa) wybierasz przed startem.';
 
 /**
  * Manual playtests of Level 3 (plan 13): Playground → "Lista testów" → Rafa Koralowa. New entries go
@@ -8,6 +8,30 @@ const SAME_LOOK = 'Oprawa tego poziomu powstaje po kawałku: część rzeczy w g
  * the mechanics polygon (0 = arena); the others start in the level, where the thing first appears.
  */
 export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
+  {
+    id: 'level3-art-full',
+    kind: 'stage',
+    added: '2026-12-22',
+    title: 'Cała nowa grafika Poziomu 3 i przejścia',
+    startSection: 0,
+    startLabel: 'Start poziomu, dno Legowiska',
+    steps: [
+      'Wybierz grafikę Docelowa i przejdź cały poziom.',
+      'Na starcie patrz, jak spada sonda i jak porywa ją paszcza mureny.',
+      'W skałkach wejdź do wody z bąblami i do białego błysku, w ogrodzie użyj małży i przejedź się na żółwiu.',
+      'Popłyń prądami, pokonaj murenę na arenie i wypłyń wielkim prądem na sam koniec.',
+      'Na końcu wróć do menu albo zagraj ponownie: przejście zakrywa fala bąbelków.',
+    ],
+    check: [
+      'Czy wszędzie widać, na czym da się usiąść, a co rani?',
+      'Czy Oktusia dobrze widać w jasnej wodzie?',
+      'Czy widać, że się boi mureny, chowa w kryjówce, płynie z prądem i zapada w małżę?',
+      'Czy fala bąbelków między ekranami podoba się i nie przeszkadza?',
+      'Czy zakończenie (cień statku i biel) robi wrażenie?',
+      'Czy telefon nie przycina, zwłaszcza w ogrodzie, prądach i na arenie?',
+    ],
+    report: 'Które miejsce albo scenka wygląda najsłabiej i czy można już otworzyć Poziom 3 dla graczy.',
+  },
   {
     id: 'level3-art-pilot',
     kind: 'stage',

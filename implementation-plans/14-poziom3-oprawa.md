@@ -1,6 +1,6 @@
 # 14 — Poziom 3 „Rafa Koralowa”: grafika Docelowa, przejścia i animacje
 
-> **Status:** zaakceptowany (2026-12-22). Etapy A i B zrobione, **czeka na ocenę pilota przez gracza**.
+> **Status:** zaakceptowany (2026-12-22). Pilot zaakceptowany, etapy A–I zbudowane i na `main`; zostaje ocena na telefonie, lista „Niezrobione” w §6 i zgoda na otwarcie poziomu.
 > **Poprzednie plany:** [`13`](13-poziom3-basic.md) (cały poziom w Basic), [`10`](10-poziom2-oprawa.md) i [`12`](12-poziom2-spojnosc-oprawy.md) (oprawa Poziomu 2, wzór i lekcje), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG).
 > **Design:** [środowisko](../designs/level3-rafa/opis-srodowiska-grafiki.md), [animacje](../designs/level3-rafa/opis-animacji.md), [mieszkańcy](../designs/level3-rafa/opis-przeciwnikow.md), [przejścia między etapami](<../designs/przejscia-pomiedzy etapami.md>).
 > **Bez zmian:** mapa, kolizje, trudność i tryb Basic. Widoki tylko czytają stan gry. Wyjątki to scenki z §4: zmieniają czas kroków skryptu i blokadę sterowania.
@@ -181,30 +181,30 @@ Po każdym etapie: `typecheck`, testy, zrzuty kontrolne, wpis na liście testów
 **B. Pilot stylu** — *punkt decyzji gracza*
 - [x] Dwa krótkie kawałki w pełnej oprawie: początek Legowiska z mureną w norze oraz pierwsze ekrany Ogrodu z rozdymką i ukwiałem.
 - [x] Przejście przez okno światła, bo to największy kontrast w poziomie.
-- [ ] **Do oceny na telefonie:** czy styl się podoba, czy widać, co jest chwytem, a co rani. Reszta rusza po akceptacji.
+- [x] **Do oceny na telefonie:** czy styl się podoba, czy widać, co jest chwytem, a co rani. Reszta rusza po akceptacji.
 
 **C. Skały i tła całego poziomu**
-- [ ] Powierzchnie i tła pięciu sekcji, płynne mieszanie kolorów, ogólne granice sekcji z §4.2.
+- [x] Powierzchnie i tła pięciu sekcji, płynne mieszanie kolorów, ogólne granice sekcji z §4.2.
 
 **D. Legowisko**
-- [ ] Pełny `MorayRig`, nory, wybicie ze ściany, pościg, kryjówki, dym, pękające półki.
+- [x] Pełny `MorayRig`, nory, wybicie ze ściany, pościg, kryjówki, dym, pękające półki.
 - [ ] Scenki: „Zgaszona latarnia” i szczelina.
 
 **E. Skałki**
-- [ ] Grota Bąbli, kraby, szczeliny z mchem, perły.
+- [x] Grota Bąbli, kraby, szczeliny z mchem, perły.
 
 **F. Żywy Ogród**
-- [ ] Rozdymki, małże, skrzydlice, jeżowce, żółw z całą jazdą, życie w tle.
+- [x] Rozdymki, małże, skrzydlice, jeżowce, żółw z całą jazdą, życie w tle.
 
 **G. Rzeka**
-- [ ] Dwa nurty, okna w rafie, jeżowce, zabranie przez wodę na półkę, laguna.
+- [x] Dwa nurty, okna w rafie, jeżowce, zabranie przez wodę na półkę, laguna.
 
 **H. Brama Rafy**
-- [ ] Gardziel, arena, pęknięcia i snopy słońca, ryk, odwrócone ciążenie.
+- [x] Gardziel, arena, pęknięcia i snopy słońca, ryk, odwrócone ciążenie.
 - [ ] Scenki: odejście mureny i wylot nad rafę.
 
 **I. Oktuś, HUD i kurtyna**
-- [ ] Pozy z §3.3, obwódki HUD, wspólna kurtyna między poziomami.
+- [x] Pozy z §3.3, obwódki HUD, wspólna kurtyna między poziomami.
 
 **J. Całość**
 - [ ] Przegląd zrzutów całej trasy w obu trybach, pomiar płynności, pełny test `stage` na telefonie.
@@ -219,6 +219,12 @@ Po każdym etapie: `typecheck`, testy, zrzuty kontrolne, wpis na liście testów
 - Pomiar w kontenerze bez karty graficznej: czas pracy procesora na klatkę bez zmian, samo rysowanie jest cięższe. Płynność trzeba potwierdzić na telefonie.
 
 ---
+
+**Niezrobione względem planu** (stan 2026-12-22):
+- „Zgaszona latarnia” jako scenka między poziomami: jest fala bąbelków, a na starcie Poziomu 3 spadająca sonda i atak paszczy.
+- Osobne scenki na granicach Ogród→Rzeka, Rzeka→Brama i gardziel→arena: działają tylko mieszanie kolorów, przybliżenia kamery i czerwona lampka.
+- Koniec walki: pęka obroża i rusza biała kolumna prądu, ale sklepienie się nie zawala.
+- Wylot nad rafę bez widoku rafy z góry (oddalenie, cień statku, biel).
 
 ## 7. Testy
 

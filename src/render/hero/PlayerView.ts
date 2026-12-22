@@ -7,6 +7,7 @@ import type { TextureFactory } from '../../art/TextureFactory';
 import { AIM_REST, aimLook, approach, fallWorry, flightTrail, inkGlow } from '../../game/entities/heroLook';
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Vec2 } from '../../physics/types';
+import { CALM_MOOD, type HeroMood } from './heroMood';
 import { HeroRig } from './HeroRig';
 import { getSelectedOctopusSkin, type OctopusSkin } from '../../game/entities/skins';
 import type { Player } from '../../game/entities/Player';
@@ -76,6 +77,10 @@ export class PlayerView extends Container {
   private readonly glance = { x: 0, y: 0, on: 0 };
   private readonly glancePoint = { x: 0, y: 0 };
   private elapsed = 0;
+  /** Smoothed pose of the surroundings (plan 14 §3.3). */
+  private readonly mood = { ...CALM_MOOD };
+  /** Narrowed eyes on coming out into bright light (1 → 0). */
+  private readonly dazzle = { v: 0 };
   /** Smoothed worry of a fast fall (0..1) and flight trail of the tentacles (0..1). */
   private worry = 0;
   private trail = 0;
@@ -119,7 +124,7 @@ export class PlayerView extends Container {
   /**
    * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
    */
-  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false): void {
+  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false, mood: HeroMood = CALM_MOOD): void {
     this.elapsed += dt;
     this.sinceLaunch += dt;
     const body = player.body;
@@ -128,6 +133,9 @@ export class PlayerView extends Container {
     this.scale.set(zoom);
     this.position.set(body.position.x, body.position.y + this.failState.sink - ((zoom - 1) * VISUAL_SIZE) / 2);
     this.jet = approach(this.jet, inJet ? 1 : 0, 10, dt);
+    for (const key of ['glow', 'hiding', 'fear', 'bubbles', 'current', 'ride', 'clam'] as const) {
+      this.mood[key] = approach(this.mood[key], mood[key], 8, dt);
+    }
 
     const attached = body.state === 'ATTACHED';
     const speed = Math.hypot(body.velocity.x, body.velocity.y);
@@ -159,9 +167,12 @@ export class PlayerView extends Container {
     // Attached: flattened a little against the wall, breathing slowly (design §4, ATTACHED).
     const breath = body.state === 'ATTACHED' ? Math.sin(this.elapsed * 2.2) * 0.025 : 0;
     const flat = body.state === 'ATTACHED' ? 0.04 : 0;
+    const m = this.mood;
+    // Curled up in hiding, sunk into a clam, drawn out by a current.
+    const curl = 1 - 0.14 * m.hiding;
     this.octopus.setSquashStretch(
-      this.squash.x * (1 - speedStretch * 0.5) * (1 + flat - breath * 0.5),
-      this.squash.y * (1 + speedStretch) * (1 - flat + breath),
+      this.squash.x * (1 - speedStretch * 0.5) * (1 + flat - breath * 0.5) * curl * (1 + 0.14 * m.clam - 0.1 * m.current),
+      this.squash.y * (1 + speedStretch) * (1 - flat + breath) * curl * (1 - 0.14 * m.clam + 0.12 * m.current),
     );
 
     this.syncAim(aim, body.state === 'ATTACHED', dt);
@@ -169,7 +180,10 @@ export class PlayerView extends Container {
     // Bioluminescence follows the ink on the body (design §3.1).
     const ink = player.infiniteInk ? 1 : player.ink / C.INK_MAX;
     const look = inkGlow(ink, this.elapsed, this.boost.v);
-    this.octopus.setGlow(look.spots, look.glow, look.pale);
+    // Lit up by fear the spots race; in hiding the light is held in.
+    const pulse = this.mood.glow * (0.5 + 0.5 * Math.sin(this.elapsed * 13));
+    const dim = 1 - 0.6 * this.mood.hiding;
+    this.octopus.setGlow(Math.min(1, look.spots * dim + pulse * 0.6), Math.min(1, look.glow * dim + pulse * 0.5), look.pale);
 
     // Tremble (startle, jet): a fast jitter of the body inside the view.
     const shake = Math.max(this.tremble.v, this.jet * 0.6);
@@ -181,7 +195,18 @@ export class PlayerView extends Container {
     const mix = (target: number) => Math.round(255 + (target - 255) * f);
     this.octopus.tint = this.silhouette ? SILHOUETTE_TINT : (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
 
-    if (lookTarget) {
+    const watch = aim ? null : mood.watch;
+    if (watch && this.parent) {
+      const g = this.parent.toGlobal(watch);
+      this.octopus.lookAt(g.x, g.y);
+    } else if (this.mood.glow > 0.4 && !aim && this.parent) {
+      // Darting eyes
+      const step = Math.floor(this.elapsed * 5);
+      this.glancePoint.x = body.position.x + Math.sin(step * 12.9) * 160;
+      this.glancePoint.y = body.position.y + Math.sin(step * 7.7) * 100;
+      const g = this.parent.toGlobal(this.glancePoint);
+      this.octopus.lookAt(g.x, g.y);
+    } else if (lookTarget) {
       this.octopus.lookAt(lookTarget.x, lookTarget.y);
     } else if (this.glance.on > 0 && this.parent) {
       this.glancePoint.x = body.position.x + this.glance.x * 140;
@@ -222,19 +247,27 @@ export class PlayerView extends Container {
     // Tentacles: taut while aiming, streaming in waves behind the head in flight (design §4),
     // flared over the head in a worried fall.
     const tension = now.tension;
-    const trail = this.trail;
-    const restSpread = attached ? 1.3 : 1;
+    const m = this.mood;
+    const trail = Math.max(this.trail, m.current, m.bubbles * 0.5);
+    const restSpread = (attached ? 1.3 : 1) * (1 - 0.45 * m.fear - 0.35 * m.hiding) * (1 + 0.25 * m.ride);
     this.octopus.setTentacles(
       restSpread + 0.45 * tension,
       (1 - 0.85 * tension) * (1 + 0.3 * trail + 0.4 * this.worry),
-      (1 + 0.6 * tension) * (1 + 0.9 * trail + 1.2 * this.worry + 1.6 * this.jet) * this.calm.v,
+      (1 + 0.6 * tension) * (1 + 0.9 * trail + 1.2 * this.worry + 1.6 * this.jet + 0.8 * m.ride) * this.calm.v,
       (1 + 0.12 * tension) * (1 + 0.14 * trail),
     );
     this.octopus.setTentacleTrail(trail);
-    this.octopus.setTentacleFlare(this.worry);
-    const wide = Math.max(this.worry * 0.28, this.surprise.v);
-    this.octopus.setLids(now.squint * (1 - Math.min(1, this.worry + this.surprise.v * 3)));
+    this.octopus.setTentacleFlare(Math.max(this.worry, m.bubbles * 0.5));
+    const wide = Math.max(this.worry * 0.28, this.surprise.v, m.fear * 0.28, m.clam * 0.18);
+    const lids = Math.max(now.squint * (1 - Math.min(1, this.worry + this.surprise.v * 3)), m.hiding * 0.35, this.dazzle.v);
+    this.octopus.setLids(lids);
     this.octopus.setEyeScale(1 + wide);
+  }
+
+  /** Out into bright light: the eyes narrow and get used to it. */
+  public playDazzle(): void {
+    gsap.killTweensOf(this.dazzle);
+    this.clock.fromTo(this.dazzle, { v: 0.7 }, { v: 0, duration: 1.6, ease: 'power2.in' });
   }
 
   public playLaunch(): void {

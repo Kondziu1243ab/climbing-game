@@ -73,13 +73,13 @@ export class Hud extends Container {
   private readonly depthText: BitmapText;
   private readonly sectionText = new Text({
     text: '',
-    style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textMuted, letterSpacing: 1 },
+    style: { fontFamily: FONT_FAMILY, fontSize: 10, fontWeight: '700', fill: P.textSoft, letterSpacing: 1, stroke: { color: P.pill, width: 3 } },
   });
 
   /** The live run clock under the ink bar. */
   private readonly timeText = new Text({
     text: '0:00.0',
-    style: { fontFamily: FONT_FAMILY, fontSize: 13, fontWeight: '800', fill: P.textSoft, letterSpacing: 0.5 },
+    style: { fontFamily: FONT_FAMILY, fontSize: 13, fontWeight: '800', fill: P.textSoft, letterSpacing: 0.5, stroke: { color: P.pill, width: 3 } },
   });
 
   private lastDepth = Number.NaN;

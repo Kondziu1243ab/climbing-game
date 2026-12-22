@@ -9,6 +9,7 @@ import type { CreatureTextures } from '../art/creatureTextures';
 import type { LifeTextures } from '../art/lifeTextures';
 import { REEF_ART as C, reefLookAt } from '../art/reefPalette';
 import { CAP, type ReefSurfaceTextures } from '../art/surfaceTextures';
+import { WINDOW_Y } from '../data/level3Rocks';
 
 /** How far the lid of an open clam is folded back (rad). */
 const LID_OPEN = 1.95;
@@ -52,6 +53,8 @@ export class ReefHelpersView {
   private readonly track = new Container();
   private readonly ring: Sprite;
   private readonly halo: Sprite;
+  /** In bright water a soft dark patch keeps the coral hero apart from the background. */
+  private readonly shade: Sprite;
   private time = 0;
 
   constructor(
@@ -61,8 +64,10 @@ export class ReefHelpersView {
     private readonly surfaces: ReefSurfaceTextures,
   ) {
     this.halo = new Sprite({ texture: tex.puff, anchor: 0.5, visible: false });
+    this.shade = new Sprite({ texture: tex.puff, anchor: 0.5, visible: false, tint: 0x04202c, alpha: 0.45 });
+    this.shade.scale.set((P.PLAYER_PHYSICS_R + 20) / 30);
     this.ring = new Sprite({ texture: tex.ring, anchor: 0.5, visible: false });
-    this.container.addChild(this.track, this.halo, this.ring);
+    this.container.addChild(this.track, this.shade, this.halo, this.ring);
     for (const s of runtime.level.secrets ?? []) {
       const root = new Container({ x: s.x, y: s.y });
       const glow = new Sprite({ texture: tex.puff, anchor: 0.5, tint: C.pearlRim, alpha: 0.5 });
@@ -73,6 +78,9 @@ export class ReefHelpersView {
   }
 
   public update(dt: number, band: WorldBand): void {
+    const hero = this.runtime.player.body.position;
+    this.shade.visible = hero.y < WINDOW_Y;
+    this.shade.position.set(hero.x, hero.y);
     this.time += dt;
     const reef = this.runtime.reef;
     if (!reef) return;
