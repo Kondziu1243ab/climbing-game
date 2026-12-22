@@ -1,3 +1,4 @@
+import type { TranslationKey } from '../i18n';
 import gsap from 'gsap';
 import { killTweens } from '../anim/killTweens';
 import { Circle, Color, Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
@@ -19,6 +20,13 @@ import { openRankingsDialog } from './RankingsDialog';
 import { GameLogo, LOGO_SIZE } from './GameLogo';
 import { PillButton } from './PillButton';
 import type { MenuFrame } from '../scenes/gameplay/GameplayCamera';
+
+/** What the start menu says under a locked skin, by the level that opens it. */
+const LOCK_HINTS: Partial<Record<LevelId, TranslationKey>> = {
+  'level1-laboratorium': 'skin_locked_level1',
+  'level2-row-oceaniczny': 'skin_locked_level2',
+  'level3-rafa': 'skin_locked_level3',
+};
 
 /** What the start menu asks of the level scene under it. */
 export interface StartMenuActions {
@@ -331,7 +339,7 @@ export class StartMenuOverlay extends Container {
     this.skinName.y = locked ? -7 : 0;
     this.lockHint.visible = this.lockBadge.visible = locked;
     this.lockHint.y = 8;
-    if (locked) this.lockHint.text = t(this.browsed.unlockedBy === 'level1-laboratorium' ? 'skin_locked_level1' : 'skin_locked_level2');
+    if (locked) this.lockHint.text = t(LOCK_HINTS[this.browsed.unlockedBy!] ?? 'skin_locked_level1');
     this.logo.refreshSkin();
     this.actions.skinChanged(this.browsed, locked);
   }

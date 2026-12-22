@@ -380,6 +380,7 @@ export class HeroRig extends Container {
 
     if (shape.accessory === 'goggles') this.buildGoggles(layer, palette, shape);
     if (shape.accessory === 'captain') this.buildCaptain(layer, palette, shape);
+    if (shape.accessory === 'reef') this.buildReef(layer, palette, shape);
 
     return layer;
   }
@@ -460,6 +461,58 @@ export class HeroRig extends Container {
       .fill({ color: 0x241a14 });
     hat.rotation = -0.05;
     layer.addChild(patch, earring, hat);
+  }
+
+  /** Coral sprigs on the head, a string of pearls round the neck and a starfish on the brow. */
+  private buildReef(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const top = shape.mantleY - shape.mantleRy;
+    const coral = new Graphics();
+    // Two branching sprigs, the left one taller.
+    for (const [x, h, lean] of [
+      [-13, 17, -1],
+      [13, 13, 1],
+    ]) {
+      const y = top + 6;
+      coral
+        .moveTo(x, y)
+        .quadraticCurveTo(x + lean * 2, y - h * 0.6, x + lean * 5, y - h)
+        .moveTo(x + lean * 1.5, y - h * 0.45)
+        .lineTo(x - lean * 5, y - h * 0.8)
+        .moveTo(x + lean * 3, y - h * 0.65)
+        .lineTo(x + lean * 10, y - h * 0.75)
+        .stroke({ width: 3.6, color: palette.accent, cap: 'round' })
+        .circle(x + lean * 5, y - h, 2.4)
+        .circle(x - lean * 5, y - h * 0.8, 2.2)
+        .circle(x + lean * 10, y - h * 0.75, 2.2)
+        .fill({ color: 0xffd0b8 });
+    }
+
+    const star = new Graphics()
+      .poly(
+        Array.from({ length: 10 }, (_, i) => {
+          const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+          const r = i % 2 ? 3 : 7;
+          return [Math.cos(a) * r, Math.sin(a) * r];
+        }).flat(),
+      )
+      .fill({ color: 0xffb454 })
+      .stroke({ width: 1.2, color: 0xc2410c, join: 'round' })
+      .circle(0, 0, 1.3)
+      .fill({ color: 0xfff1d6 });
+    star.position.set(11, shape.mantleY - shape.mantleRy * 0.5);
+    star.rotation = 0.3;
+
+    // Low under the head: any higher and the string reads as a toothy grin.
+    const neck = shape.mantleY + shape.mantleRy - 3;
+    const pearls = new Graphics();
+    for (let i = 0; i <= 8; i++) {
+      const k = i / 8;
+      const x = -18 + 36 * k;
+      const y = neck - 4 + Math.sin(k * Math.PI) * 7;
+      pearls.circle(x, y, i === 4 ? 4 : 2.1).fill({ color: i === 4 ? palette.accent : 0xf8f4ff }).stroke({ width: 0.8, color: palette.mantleShadow });
+      pearls.circle(x - 0.8, y - 0.8, i === 4 ? 1.3 : 0.8).fill({ color: 0xffffff });
+    }
+    layer.addChild(coral, pearls, star);
   }
 
   /** `Mesh.destroy` leaves the geometry (and its GPU buffers) alive: free the ropes' own. */

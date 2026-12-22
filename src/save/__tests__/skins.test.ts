@@ -25,6 +25,8 @@ describe('skins', () => {
     expect(ids(store)).toEqual(['oktus', 'runaway']);
     recordCompletion('level2-row-oceaniczny', 100, { next: 'level3-rafa', store });
     expect(ids(store)).toEqual(['oktus', 'runaway', 'captain']);
+    recordCompletion('level3-rafa', 100, { next: 'level4-statki', store });
+    expect(ids(store)).toEqual(['oktus', 'runaway', 'captain', 'reef']);
   });
 
   it('counts a stage opened or ranked elsewhere', () => {

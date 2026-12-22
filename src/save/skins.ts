@@ -11,6 +11,7 @@ import { loadProgress, saveProgress, type Progress, type ProgressStore } from '.
 const OPENS: Partial<Record<LevelId, LevelId>> = {
   'level1-laboratorium': 'level2-row-oceaniczny',
   'level2-row-oceaniczny': 'level3-rafa',
+  'level3-rafa': 'level4-statki',
 };
 
 export function isSkinUnlocked(skin: OctopusSkin, progress: Progress): boolean {

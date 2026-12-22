@@ -9,6 +9,20 @@ const SAME_LOOK = 'Grafikę (Basic albo Docelowa) wybierasz przed startem.';
  */
 export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level3-skin',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Nowy strój: Strażnik Rafy',
+    startSection: 0,
+    startLabel: 'Menu główne (nie trzeba uruchamiać testu)',
+    steps: [
+      'W menu głównym strzałkami obok Oktusia dojdź do zamkniętego stroju z napisem „Ukończ Etap 3”.',
+      'Strzałkami wróć do któregoś z otwartych strojów, żeby porównać.',
+    ],
+    check: ['Czy strój (fioletowy, z koralami, perłami i rozgwiazdą) Ci się podoba?', 'Czy różni się wyraźnie od pozostałych?'],
+    report: 'Co zmienić w kolorach albo dodatkach. Strój odblokuje się dopiero po otwarciu Poziomu 3 dla graczy.',
+  },
+  {
     id: 'level3-art-full',
     kind: 'stage',
     added: '2026-12-22',

@@ -193,6 +193,7 @@ const TRANSLATIONS = {
     reward_later: 'PÓŹNIEJ',
     skin_locked_level1: 'Ukończ Etap 1',
     skin_locked_level2: 'Ukończ Etap 2',
+    skin_locked_level3: 'Ukończ Etap 3',
 
     // Player name and ranking
     nick_label: 'GRACZ',
@@ -439,6 +440,7 @@ const TRANSLATIONS = {
     reward_later: 'LATER',
     skin_locked_level1: 'Finish Stage 1',
     skin_locked_level2: 'Finish Stage 2',
+    skin_locked_level3: 'Finish Stage 3',
 
     // Player name and ranking
     nick_label: 'PLAYER',

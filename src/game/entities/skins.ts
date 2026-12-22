@@ -28,7 +28,7 @@ export interface OctopusPalette {
   accent: number;
 }
 
-export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain';
+export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain' | 'reef';
 export type OctopusEyeLid = 'none' | 'sleepy';
 
 /**
@@ -291,6 +291,42 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       pupilRadius: 3.2,
       eyeLid: 'none',
       accessory: 'captain',
+    },
+  },
+  // Level 3 reward: the reef's friend, with a coral crown, a string of pearls and a starfish.
+  {
+    id: 'reef',
+    unlockedBy: 'level3-rafa',
+    name: { pl: 'STRAŻNIK RAFY', en: 'REEF KEEPER' },
+    palette: {
+      glowOuter: 0xf0abfc,
+      glowInner: 0xf5d0fe,
+      tentacleA: 0xb184e8,
+      tentacleB: 0x9a6fd6,
+      tentacleTip: 0xfdf2ff,
+      mantleShadow: 0x5b3a8c,
+      mantle: 0xc59cf2,
+      mantleHighlight: 0xefe0ff,
+      spot: 0xfde68a,
+      spotBright: 0xfffbeb,
+      accent: 0xff9e7a,
+    },
+    shape: {
+      mantleRx: 26,
+      mantleRy: 26,
+      mantleY: -6,
+      tentacleCount: 6,
+      tentacleSpread: 22,
+      tentacleLength: 32,
+      tentacleWidth: 8,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.5,
+      eyeY: -3,
+      eyeRadius: 7.2,
+      pupilRadius: 3.8,
+      eyeLid: 'none',
+      accessory: 'reef',
     },
   },
 ];
