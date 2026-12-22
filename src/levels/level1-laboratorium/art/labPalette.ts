@@ -161,7 +161,7 @@ export function sectionPaletteAt(
 }
 
 /** Per-token mix of two palettes. */
-export function mixPalettes(a: SectionPalette, b: SectionPalette, t: number): SectionPalette {
+function mixPalettes(a: SectionPalette, b: SectionPalette, t: number): SectionPalette {
   const out = {} as SectionPalette;
   for (const key of Object.keys(a) as (keyof SectionPalette)[]) out[key] = lerpColor(a[key], b[key], t);
   return out;

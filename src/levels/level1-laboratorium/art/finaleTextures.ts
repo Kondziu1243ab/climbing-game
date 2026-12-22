@@ -15,7 +15,7 @@ export interface FinaleTextures {
   glow: Texture;
 }
 
-export const DOME_W = 300;
+const DOME_W = 300;
 export const DOME_H = 170;
 
 /** Window centres of the dome (relative to its base centre), shared by the body and the band. */

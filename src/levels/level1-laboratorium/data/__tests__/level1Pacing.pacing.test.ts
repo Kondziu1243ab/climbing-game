@@ -43,8 +43,8 @@ describe('level 1 pacing (slow)', () => {
   const rows: Row[] = [];
 
   MAP.sections.forEach((s, i) => {
-    it(`measures section ${i + 1} (${s.id})`, () => {
-      const { route, run } = findPlayableRoute(MAP, i);
+    it(`measures section ${i + 1} (${s.id})`, async () => {
+      const { route, run } = await findPlayableRoute(MAP, i);
       expect(run.blockedAt, run.reason).toBeNull();
       const ys = hazardYs(s.top, s.bottom);
       const edges = [s.bottom, ...ys, s.top];
@@ -71,7 +71,7 @@ describe('level 1 pacing (slow)', () => {
     }, 120_000);
   });
 
-  it('writes the report and checks the whole level', () => {
+  it('writes the report and checks the whole level', async () => {
     expect(rows).toHaveLength(MAP.sections.length);
     const total = rows.reduce((a, r) => a + r.timeS, 0);
     const lines = [

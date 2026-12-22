@@ -22,6 +22,8 @@ export interface ChromeHooks {
   backLabel(): string;
   /** Hint at the bottom of the screen (re-read on setting and language changes). */
   hintText(): string;
+  /** The section line under the depth counter. */
+  sectionLabel(): string;
   /** The pause panel's "main menu". */
   mainMenu(): void;
   /** The pause panel's graphics switch: toggles the look, returns the new label key's mode. */
@@ -223,6 +225,9 @@ export class GameplayChrome {
   /** Re-reads texts that depend on settings or language. */
   public refreshTexts(): void {
     this.backButton.setLabel(this.hooks.backLabel());
+    this.hud.setDepthLabel(t('hud_depth'));
+    this.hud.setSection(this.hooks.sectionLabel());
+    if (this.pausePanel.isOpen) this.pausePanel.refresh();
     const hint = this.hooks.hintText();
     if (hint !== this.hintText.text) {
       this.hintText.text = hint;

@@ -40,7 +40,7 @@ export interface MovingPlatformDef {
 /** A shuttle never stands still for less than this (the player must be able to land on it). */
 export const MIN_PLATFORM_DWELL_S = 0.8;
 /** A ride is never faster than this, whatever the difficulty (readable motion). */
-export const MIN_PLATFORM_TRAVEL_S = 1;
+const MIN_PLATFORM_TRAVEL_S = 1;
 /** The platform trembles for this long before every ride (telegraph). */
 export const PLATFORM_TELEGRAPH_S = 0.45;
 

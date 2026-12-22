@@ -22,7 +22,7 @@ export interface TankTextures {
 
 const W = 0xffffff;
 /** Lid plate thickness (matches the door collider). */
-export const TANK_LID_H = 12;
+const TANK_LID_H = 12;
 export const TANK_SHEEN_H = 120;
 
 function lid(width: number): Graphics {

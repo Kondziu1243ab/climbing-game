@@ -1,7 +1,8 @@
 import { LAB_CONSTANTS as L } from '../../../game/hazards/labConstants';
 import type { CheckpointDef, DepthStop, DoorDef, LevelDef, SectionDef, SolidDef } from '../../../game/level/LevelDef';
+// S = steel (sticky), G = armoured glass (slick), M = elastic membrane.
+import { membrane as M, norm, onTop, rect, slick as G, sticky as S, UP } from '../../../game/level/mapKit';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
-import type { RectShape, Vec2 } from '../../../physics/types';
 import { LEVEL1_GAPS } from './level1Gaps';
 import { LEVEL1_EXTENSIONS } from './level1Extensions';
 import { makeShift, shiftLevel } from './levelShift';
@@ -18,8 +19,6 @@ import { makeShift, shiftLevel } from './levelShift';
  */
 
 const W = C.WORLD_WIDTH;
-const R = C.PLAYER_PHYSICS_R;
-const UP: Vec2 = { x: 0, y: -1 };
 
 export type Level1SectionId = 'quarantine' | 'aquariums' | 'filtration' | 'machine-hall' | 'lockdown' | 'shaft';
 
@@ -64,27 +63,6 @@ const LANDING_Y_OFFSET = 40;
 
 // --- Helpers ----------------------------------------------------------------------
 
-function rect(x: number, y: number, w: number, h: number): RectShape {
-  return { kind: 'rect', x, y, w, h };
-}
-
-/** Steel: SAFE_STICKY. */
-const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'SAFE_STICKY' });
-/** Armoured glass: NON_STICKY. */
-const G = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'NON_STICKY' });
-/** Elastic membrane (BOUNCE_PAD, lab bounce speed), optionally angled ("flipper"). */
-const M = (x: number, y: number, w: number, h: number, dir?: Vec2): SolidDef => ({
-  shape: rect(x, y, w, h),
-  surface: 'BOUNCE_PAD',
-  bounceSpeed: L.MEMBRANE_SPEED,
-  bounceDirection: dir,
-});
-
-function norm(x: number, y: number): Vec2 {
-  const len = Math.hypot(x, y);
-  return { x: x / len, y: y / len };
-}
-
 /** Left wall block from outside the world to `edge`, between `top` and `bottom`. */
 function leftWall(top: number, bottom: number, edge = 0, glass = false): SolidDef {
   return (glass ? G : S)(-40, top, 40 + edge, bottom - top);
@@ -93,10 +71,6 @@ function leftWall(top: number, bottom: number, edge = 0, glass = false): SolidDe
 /** Right wall block from `edge` to outside the world. */
 function rightWall(top: number, bottom: number, edge: number = W, glass = false): SolidDef {
   return (glass ? G : S)(edge, top, W + 40 - edge, bottom - top);
-}
-
-function onTop(x: number, ledgeTop: number): Vec2 {
-  return { x, y: ledgeTop - R };
 }
 
 // --- Sections and depth -----------------------------------------------------------
@@ -549,7 +523,6 @@ const yTop = (r: { top: number }): number => Y(r.top);
 
 export const TANK = { left: RAW_TANK.left, right: RAW_TANK.right, top: yTop(RAW_TANK) };
 export const LAB_SENSOR = { x: RAW_LAB_SENSOR.x, y: Y(RAW_LAB_SENSOR.y) };
-export const HALL_SENSOR = { x: RAW_HALL_SENSOR.x, y: Y(RAW_HALL_SENSOR.y) };
 export const AIRLOCK = { left: RAW_AIRLOCK.left, right: RAW_AIRLOCK.right, bottom: Y(RAW_AIRLOCK.bottom), top: Y(RAW_AIRLOCK.top) };
 export const AIRLOCK_TRIGGER_Y = Y(RAW_AIRLOCK_TRIGGER_Y);
 export const HALL = { top: Y(RAW_HALL.top), bottom: Y(RAW_HALL.bottom) };

@@ -20,16 +20,10 @@ export const LEVELS: readonly LevelModule[] = [
   placeholder({ id: 'level4-statki', name: 'Strefa Fal i Statków', startDepthMeters: 200, endDepthMeters: 0, musicTrack: 'level4_surface' }),
 ];
 
-export const LEVEL_ORDER: readonly LevelMetadata[] = LEVELS.map((level) => level.metadata);
-
 export function getLevel(id: LevelId): LevelModule {
   const found = LEVELS.find((level) => level.metadata.id === id);
   if (!found) throw new Error(`Unknown level id: ${id}`);
   return found;
-}
-
-export function getMetadata(id: LevelId): LevelMetadata {
-  return getLevel(id).metadata;
 }
 
 /** Opens a level; "Next" on its summary leads to the next level of the order (or back). */

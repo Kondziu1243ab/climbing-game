@@ -6,6 +6,7 @@ import type { LevelId } from '../levels/types';
 import { fetchLeaderboard, type RankingRow } from '../online/leaderboard';
 import { getNickname } from '../save/profile';
 import { formatTime } from './formatTime';
+import { css } from './css';
 
 export interface RankingsDialogOptions {
   /** Levels that have a ranking (the registry's playable ones), in play order. */
@@ -14,8 +15,6 @@ export interface RankingsDialogOptions {
 }
 
 const SHOWN_ROWS = 20;
-const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
-
 /**
  * The "Rankings" window of the main menu: pick a difficulty and a level, see the best times of that
  * pair (top 20, the player's own row highlighted, and added at the end when further down).

@@ -99,7 +99,6 @@ export const SOUND_IDS: readonly SoundId[] = [
 
 /** Looping sounds started and stopped by the game (machine hall). */
 export type LoopId = 'hall_machines';
-export const LOOP_IDS: readonly LoopId[] = ['hall_machines'];
 
 export interface AudioSettings {
   muted: boolean;

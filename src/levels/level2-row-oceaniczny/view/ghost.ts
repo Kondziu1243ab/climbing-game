@@ -1,7 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 
 /** How strongly a thing that gives no light still shows in the dark (plan 12 A). */
-export const GHOST_ALPHA = 0.35;
+const GHOST_ALPHA = 0.35;
 
 /**
  * A faint copy of the things that give no light (plan 12 A). The originals lie under the darkness,

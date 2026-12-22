@@ -2,6 +2,7 @@ import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
 import { t } from '../i18n';
 import { isValidNickname, NICK_MAX, sanitizeNickname } from '../save/profile';
+import { css } from './css';
 
 export interface NickDialogOptions {
   /** The name shown in the field at the start (the current player when switching). */
@@ -9,8 +10,6 @@ export interface NickDialogOptions {
   /** Switching players can be cancelled; the very first name cannot. */
   cancellable: boolean;
 }
-
-const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
 /**
  * Asks for a nickname in a small window over the game. It is an HTML layer (not PixiJS) because

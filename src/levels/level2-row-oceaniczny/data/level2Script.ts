@@ -2,7 +2,6 @@ import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import type { LevelDef } from '../../../game/level/LevelDef';
 import {
   BAY,
-  BAY_VALVE,
   BRIDGE_FLOOR,
   ABYSS_START,
   BRIDGE_WINDOWS,
@@ -18,7 +17,6 @@ import {
   SHOAL_TIP_AT,
   CABINS_FLOOR,
   COLLAR_GLINT,
-  CREW_FLOOR,
   DECK_BILGE,
   ENGINE_TOP,
   FLASH_TIP_AT,
@@ -51,7 +49,7 @@ import {
  * are listed bottom → top.
  */
 
-export const LEVEL2_SCRIPT: ScriptTrigger[] = [
+const LEVEL2_SCRIPT: ScriptTrigger[] = [
   // The exit: the station's valve slams shut below, the glow dies, the eyes adapt to the dark.
   {
     id: 'intro',
@@ -362,11 +360,6 @@ export const LEVEL2_SCRIPT: ScriptTrigger[] = [
     ],
   },
 ];
-
-/** The valve wheel at the bottom of the lower hold (exported for tests and tools). */
-export const BAY_WHEEL = BAY_VALVE;
-/** The crew deck floor: the checkpoint before the moray's first appearance. */
-export const CREW_CHECKPOINT_Y = CREW_FLOOR;
 
 /** Level 2 as played: the map with its script. */
 export const LEVEL2: LevelDef = { ...LEVEL2_MAP, script: LEVEL2_SCRIPT };

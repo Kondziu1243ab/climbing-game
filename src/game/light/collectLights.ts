@@ -4,7 +4,7 @@ import { TRENCH_CONSTANTS as T } from '../hazards/trenchConstants';
 import { auraRadius, blinkLevel, type LightSource } from './LightField';
 
 /** The darkness view draws at most this many lights (the nearest ones win). */
-export const MAX_LIGHTS = 34;
+const MAX_LIGHTS = 34;
 
 /**
  * Every light of the Ocean Trench right now, as the darkness view draws it: the hero's own aura,

@@ -21,10 +21,10 @@ import { WRECK_SURF as C } from './trenchPalette';
 export const PLATING_TILE = 64;
 export const SLIME_TILE = 64;
 /** The frame of the engine block drawing (the block's size on the map). */
-export const ENGINE_FRAME = { w: 170, h: 290 } as const;
+const ENGINE_FRAME = { w: 170, h: 290 } as const;
 export const PLANK_TILE = { w: 96, h: 24 } as const;
 /** Height of the wooden planking on top of a deck tile. */
-export const PLANK_TOP = 8;
+const PLANK_TOP = 8;
 
 export interface WreckSurfaceTextures {
   plating: Texture;

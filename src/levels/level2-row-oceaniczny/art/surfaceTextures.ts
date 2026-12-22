@@ -8,7 +8,7 @@ import { SURFACE_ART } from './trenchPalette';
  * stretched wall never smears); details are small sprites scattered by the view. A drawing in
  * `assets/drawn/trench/*.svg` with the same frame replaces any key.
  */
-export const TRENCH_TILE = 48;
+const TRENCH_TILE = 48;
 export const TRENCH_SLICE = 14;
 
 export type TrenchMaterial = 'rock' | 'obsidian' | 'hull' | 'hazard';

@@ -43,7 +43,7 @@ function defaultStore(): ProgressStore | null {
   }
 }
 
-export function emptyProgress(): Progress {
+function emptyProgress(): Progress {
   return { levels: {}, unlocked: ['level1-laboratorium'] };
 }
 
@@ -68,7 +68,7 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
   }
 }
 
-export function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
+function saveProgress(progress: Progress, store: ProgressStore | null = defaultStore()): void {
   if (!store) return;
   try {
     store.setItem(progressStorageKey(store), JSON.stringify(progress));

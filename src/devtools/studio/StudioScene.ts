@@ -20,7 +20,7 @@ const MAX_CATALOG_WIDTH = 1200;
 const TAP_SLOP = 8;
 
 export type StudioTabId = 'assets' | 'animations' | 'hero' | 'palette';
-export const STUDIO_TABS: readonly { id: StudioTabId; label: string }[] = [
+const STUDIO_TABS: readonly { id: StudioTabId; label: string }[] = [
   { id: 'assets', label: 'Assety' },
   { id: 'animations', label: 'Animacje' },
   { id: 'hero', label: 'Bohater' },

@@ -18,7 +18,7 @@ export const SURFACE_COLORS: Record<SurfaceType, { fill: number; stroke: number 
   HAZARD: { fill: 0x991b1b, stroke: 0xf87171 },
 };
 
-export function drawShape(g: Graphics, shape: Shape): Graphics {
+function drawShape(g: Graphics, shape: Shape): Graphics {
   switch (shape.kind) {
     case 'rect':
       return g.rect(shape.x, shape.y, shape.w, shape.h);
@@ -65,6 +65,7 @@ export class GreyboxWorldView extends Container {
   private readonly shrimpsLayer = new Container();
   private readonly enemiesLayer = new Container();
   private readonly labelsLayer = new Container();
+  private readonly sectionTexts: Text[] = [];
 
   private readonly padViews = new Map<Collider, Graphics>();
   private readonly pulsingViews: { hazard: PulsingHazard; view: Graphics }[] = [];
@@ -90,14 +91,14 @@ export class GreyboxWorldView extends Container {
     pulsing: PulsingHazard[],
     shrimps: Shrimp[],
     enemies: PatrolEnemy[],
-    sectionLabel: (id: string, index: number) => string,
+    private readonly sectionLabel: (index: number) => string,
   ) {
     super();
 
     // Channel background so the 450 px play area reads on wide screens.
     this.channel.rect(0, map.topY, C.WORLD_WIDTH, map.floorY - map.topY).fill({ color: 0x0a2033 });
 
-    this.drawSections(map, sectionLabel);
+    this.drawSections(map);
     this.zonesLayer.addChild(this.currentsLayer);
     for (const zone of map.zones) this.drawZone(zone);
 
@@ -368,21 +369,28 @@ export class GreyboxWorldView extends Container {
     this.labelsLayer.addChild(g);
   }
 
-  private drawSections(map: LevelDef, sectionLabel: (id: string, index: number) => string): void {
+  /** The language changed: section names are written again. */
+  public refreshLabels(): void {
+    this.sectionTexts.forEach((label, index) => (label.text = this.sectionLabel(index)));
+  }
+
+  private drawSections(map: LevelDef): void {
     const lines = new Graphics();
-    map.sections.forEach((section, index) => {
+    map.sections.forEach((section) => {
       for (let x = 0; x < C.WORLD_WIDTH; x += 16) {
         lines.moveTo(x, section.bottom).lineTo(x + 8, section.bottom);
       }
       const label = new Text({
-        text: sectionLabel(section.id, index),
+        text: '',
         style: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '700', fill: 0x7dd3fc, letterSpacing: 1 },
       });
       label.alpha = 0.55;
       label.anchor.set(1, 0);
       label.position.set(C.WORLD_WIDTH - 6, section.bottom + 4);
       this.labelsLayer.addChild(label);
+      this.sectionTexts.push(label);
     });
+    this.refreshLabels();
     lines.stroke({ width: 1, color: 0x7dd3fc, alpha: 0.18 });
     this.labelsLayer.addChild(lines);
   }

@@ -1,6 +1,5 @@
-import { LAB_CONSTANTS as L } from '../../../game/hazards/labConstants';
-import type { CheckpointDef, LevelDef, SectionDef, SolidDef } from '../../../game/level/LevelDef';
-import type { RectShape, Vec2 } from '../../../physics/types';
+import type { CheckpointDef, LevelDef, SectionDef } from '../../../game/level/LevelDef';
+import { membrane as M, norm, onTop, rect, sideWalls as walls, slick as N, sticky as S, UP } from '../../../game/level/mapKit';
 
 /**
  * Level 1 mechanics polygon ("POLIGON ETAPU 1"): one section per laboratory mechanic from
@@ -12,36 +11,6 @@ import type { RectShape, Vec2 } from '../../../physics/types';
 
 const PX_PER_METER = 10;
 const START_DEPTH_M = 3000;
-const R = 16;
-const UP = { x: 0, y: -1 };
-
-function rect(x: number, y: number, w: number, h: number): RectShape {
-  return { kind: 'rect', x, y, w, h };
-}
-
-const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'SAFE_STICKY' });
-const N = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'NON_STICKY' });
-/** Elastic membrane (BOUNCE_PAD with the lab bounce speed), optionally angled. */
-const M = (x: number, y: number, w: number, h: number, bounceDirection?: Vec2): SolidDef => ({
-  shape: rect(x, y, w, h),
-  surface: 'BOUNCE_PAD',
-  bounceSpeed: L.MEMBRANE_SPEED,
-  bounceDirection,
-});
-
-function walls(top: number, bottom: number, surface: 'SAFE_STICKY' | 'NON_STICKY'): SolidDef[] {
-  const make = surface === 'SAFE_STICKY' ? S : N;
-  return [make(-40, top, 40, bottom - top), make(450, top, 40, bottom - top)];
-}
-
-function onTop(x: number, ledgeTop: number): Vec2 {
-  return { x, y: ledgeTop - R };
-}
-
-function norm(x: number, y: number): Vec2 {
-  const len = Math.hypot(x, y);
-  return { x: x / len, y: y / len };
-}
 
 const TOP_Y = -8000;
 const FINISH = rect(130, -7900, 190, 24);

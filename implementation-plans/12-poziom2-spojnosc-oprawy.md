@@ -1,6 +1,6 @@
 # Plan 12 — Wyrównanie oprawy obu poziomów do leżącego wraku
 
-> **Status:** zaakceptowany 2026-12-21 (w ciemności: przygaszone, ale widoczne), w trakcie wdrażania. Tego samego dnia rozszerzony o Poziom 1 (część 2).
+> **Status:** zaakceptowany 2026-12-21 (w ciemności: przygaszone, ale widoczne), wdrożony (2026-12-21). Tego samego dnia rozszerzony o Poziom 1 (część 2).
 > **Wzorzec:** leżący wrak (plan 11 D) — ściana w tle, przygaszone wyposażenie, wyraźne chwyty z drewna, rzeczy pod ciemnością.
 > **Poprzednie plany:** [`10`](10-poziom2-oprawa.md) (oprawa Poziomu 2), [`11`](11-poziom2-ucieczka-z-wraku.md) (ucieczka z wraku).
 > **Bez zmian (oba poziomy):** mapa, kolizje, mechanika, tryb Basic. Zmieniają się widoki i tekstury.

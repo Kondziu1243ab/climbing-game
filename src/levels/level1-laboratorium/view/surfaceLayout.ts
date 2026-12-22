@@ -13,11 +13,11 @@ export interface Placement {
   rotation: number;
 }
 
-export const PLATE_SPACING = 170;
-export const PLATE_MIN_THICKNESS = 26;
-export const GLINT_SPACING = 150;
+const PLATE_SPACING = 170;
+const PLATE_MIN_THICKNESS = 26;
+const GLINT_SPACING = 150;
 /** Seal and bevel of a pane, which the gloss leaves free. */
-export const GLASS_EDGE = 3;
+const GLASS_EDGE = 3;
 
 const horizontal = (r: RectShape) => r.w >= r.h;
 
@@ -44,7 +44,7 @@ export function plates(r: RectShape): Placement[] {
   );
 }
 
-export const SEAM_MIN_LENGTH = 200;
+const SEAM_MIN_LENGTH = 200;
 
 export interface Seam extends Placement {
   /** Length of the seam across the solid (the texture is scaled to it). */
@@ -144,10 +144,10 @@ export function padArrow(r: RectShape, direction: { x: number; y: number } | und
   return { x: cx, y: cy, rotation: Math.atan2(dir.y, dir.x) };
 }
 
-export const BREATH_PERIOD_S = 2.4;
-export const BREATH_PX = 1.2;
+const BREATH_PERIOD_S = 2.4;
+const BREATH_PX = 1.2;
 /** How much of the thickness a full bounce squash takes away. */
-export const SQUASH_DEPTH = 0.42;
+const SQUASH_DEPTH = 0.42;
 
 /**
  * Size of a membrane: breathing at rest (thickness ±`BREATH_PX`) and a squash on a bounce
@@ -176,7 +176,7 @@ export interface GripRun {
 }
 
 /** Edges shorter than this get no mat. */
-export const GRIP_MIN = 10;
+const GRIP_MIN = 10;
 
 /** `[from, to]` minus the given spans. */
 export function subtractSpans(from: number, to: number, spans: readonly (readonly [number, number])[]): [number, number][] {

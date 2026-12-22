@@ -20,7 +20,7 @@ const AIRLOCK_OPEN_S = 1.5;
 /** Camera zoom in the machine hall (shows how far a fall goes). */
 const HALL_ZOOM = 0.62;
 
-export const LEVEL1_SCRIPT: ScriptTrigger[] = [
+const LEVEL1_SCRIPT: ScriptTrigger[] = [
   // Prologue: a tremor, the lights dip, the tank lid pops open, control is handed over.
   {
     id: 'intro',

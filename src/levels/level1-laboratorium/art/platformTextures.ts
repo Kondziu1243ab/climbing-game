@@ -31,7 +31,7 @@ export const DECK_SLICE = 8;
 export const STRIPE_W = 12;
 export const GLASS_SLICE = 6;
 export const BELT_SLICE = 9;
-export const CRACK_SIZE = 64;
+const CRACK_SIZE = 64;
 
 const W = 0xffffff;
 

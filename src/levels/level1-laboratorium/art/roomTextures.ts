@@ -12,7 +12,7 @@ import { ROOM_PALETTES, SECTION_IDS, type RoomPalette, type SectionId } from './
  * - `backdrop/room-<id>-sill` (450 wide beam, lit from above) and `-post` (stretched in height):
  *   the frame of an opening.
  */
-export const ROOM_TILE = { w: 225, h: 300 } as const;
+const ROOM_TILE = { w: 225, h: 300 } as const;
 export const SILL_H = 26;
 export const POST_W = 20;
 

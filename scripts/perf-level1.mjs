@@ -26,18 +26,10 @@
  * Needs Playwright with Chromium, like `npm run smoke`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { build, preview } from 'vite';
+import { loadChromium, seedStorage } from './smoke/kit.mjs';
 
-const require = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch {
-  console.error('Playwright is missing: npm i -D playwright && npx playwright install chromium');
-  process.exit(1);
-}
-
+const chromium = loadChromium();
 const arg = (name, fallback) => {
   const hit = process.argv.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
   if (!hit) return fallback;
@@ -63,15 +55,7 @@ const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
 // Fixed quality: the auto preset would lower the resolution mid-run and change what is measured.
-await context.addInitScript(() => {
-  try {
-    window.localStorage.setItem('ucieczka_z_glebin_quality', 'high');
-    // A saved player name: otherwise the first launch asks for one before the menu works.
-    window.localStorage.setItem('ucieczka_z_glebin_nick', 'Smoke');
-  } catch {
-    // about:blank has no storage
-  }
-});
+await seedStorage(context);
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(DEBUG ? String(e.stack) : String(e)));

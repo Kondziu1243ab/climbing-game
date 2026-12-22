@@ -42,8 +42,8 @@ export interface HazardTextures {
 export const INK_PUFF_R = 32;
 
 export const TUBE_SLICE = 3;
-export const HOOP_W = 14;
-export const HOOP_H = 78;
+const HOOP_W = 14;
+const HOOP_H = 78;
 export const REACH_W = 150;
 
 export const NOZZLE_WIDTH = 48;

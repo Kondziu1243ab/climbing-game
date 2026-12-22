@@ -23,9 +23,9 @@ export const GLASS_HIT_COOLDOWN_S = 0.3;
 /** How long the surge lasts after the glass breaks (s). */
 export const GLASS_SURGE_S = 0.9;
 /** Surge acceleration (px/s², gravity in water is 420). */
-export const GLASS_SURGE_FORCE = 520;
+const GLASS_SURGE_FORCE = 520;
 /** The surge fills a box this wide beside the broken glass (px). */
-export const GLASS_SURGE_REACH = 150;
+const GLASS_SURGE_REACH = 150;
 
 export class BreakableGlass {
   public readonly collider: Collider;

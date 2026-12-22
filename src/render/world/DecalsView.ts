@@ -16,7 +16,7 @@ export interface DecalLook {
   plate?: { fill: number; edge: number; rivet: number };
 }
 
-export const GREYBOX_DECALS: DecalLook = { stencil: 0xe7e5e4, rib: 0x64748b, porthole: 0x94a3b8, glass: 0x0c4a6e, pipe: 0x78716c };
+const GREYBOX_DECALS: DecalLook = { stencil: 0xe7e5e4, rib: 0x64748b, porthole: 0x94a3b8, glass: 0x0c4a6e, pipe: 0x78716c };
 
 /**
  * Ship-likeness for the wreck (plan 09 §2): stencilled deck names, hull ribs, portholes and pipes,

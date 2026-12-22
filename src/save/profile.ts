@@ -6,11 +6,11 @@ import type { ProgressStore } from './progress';
  * browser.
  */
 
-export const NICK_STORAGE_KEY = 'ucieczka_z_glebin_nick';
+const NICK_STORAGE_KEY = 'ucieczka_z_glebin_nick';
 /** Progress saved before player names existed; the first name picked adopts it. */
-export const LEGACY_PROGRESS_KEY = 'ucieczka_z_glebin_progress';
+const LEGACY_PROGRESS_KEY = 'ucieczka_z_glebin_progress';
 
-export const NICK_MIN = 2;
+const NICK_MIN = 2;
 export const NICK_MAX = 16;
 
 function defaultStore(): ProgressStore | null {
@@ -36,7 +36,7 @@ export function isValidNickname(nick: string): boolean {
 }
 
 /** Lower-cased form used to tell players apart (the ranking ignores letter case too). */
-export function nicknameKey(nick: string): string {
+function nicknameKey(nick: string): string {
   return nick.toLowerCase();
 }
 

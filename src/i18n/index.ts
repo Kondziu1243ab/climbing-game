@@ -9,15 +9,10 @@ const TRANSLATIONS = {
     // Start screen
     gameTitle: 'UCIECZKA Z GŁĘBIN',
     startButton: 'START',
-    continueButton: 'KONTYNUUJ',
-    resetProgress: 'RESETUJ POSTĘP',
-    soundOn: 'DŹWIĘK: WŁ',
-    soundOff: 'DŹWIĘK: WYŁ',
     testHero: 'TESTING',
     playgroundTitle: 'PLAYGROUND',
     playgroundBack: '← MENU',
     playgroundSettings: 'USTAWIENIA',
-    playgroundHeroLabel: 'Obiekt #08 • podgląd',
     settingDifficulty: 'Trudność',
     settingSound: 'Dźwięk',
     settingLanguage: 'Język',
@@ -45,38 +40,16 @@ const TRANSLATIONS = {
     difficulty_hard_desc: '2 ♥ • Szybkie zagrożenia • Oszczędny atrament',
 
     // HUD
-    hud_menu: 'MENU',
-    hud_restart: 'RESTART',
     hud_depth: 'GŁĘBOKOŚĆ',
-    hud_shrimps: 'KREWETKI',
-    hud_ink: 'ATRAMENT',
     hud_pause: 'PAUZA',
     hud_resume: 'WZNÓW',
-    hud_restartFromStart: 'OD POCZĄTKU (3000 m)',
     hud_mainMenu: 'MENU GŁÓWNE',
-    hud_caughtInBulkhead: 'ZŁAPANA W ŚLUZIE!',
-    hud_outOfStamina: 'KONIEC SIŁ',
-    hud_fromCheckpoint: 'OD PUNKTU KONTROLNEGO (2200 m)',
 
     // Level 1 & scripted events
-    level1_title: 'POZIOM 1: LABORATORIUM',
-    level1_subtitle: 'Komora kwarantanny • Uciekaj w górę!',
-    level2_title: 'POZIOM 2: RÓW OCEANICZNY',
-    level3_title: 'POZIOM 3: RAFA KORALOWA',
-    level4_title: 'POZIOM 4: WRZAKOWISKO STATKÓW',
 
     // End / Game Over / Victory
-    gameOver_title: 'ZŁAPANY!',
-    gameOver_subtitle: 'Obiekt #08 wrócił do zbiornika.',
-    victory_title: 'POZIOM UKOŃCZONY!',
-    victory_next: 'NASTĘPNY POZIOM',
-    victory_menu: 'WRÓĆ DO MENU',
-    tryAgain: 'SPRÓBUJ PONOWNIE',
 
     // Placeholder overlay
-    placeholder_badge: 'WKRÓTCE',
-    placeholder_back: 'WRÓĆ DO MENU',
-    placeholder_next: 'NASTĘPNY POZIOM',
 
     // Physics sandbox
     playgroundSandbox: 'PIASKOWNICA FIZYKI',
@@ -96,8 +69,6 @@ const TRANSLATIONS = {
     sandbox_keys: 'D debug • R respawn • 1–0 sekcje • I atrament • G nieśm. • T zwolnij • P pauza • . klatka • M sterowanie • V greybox • F wydajność • Q jakość',
     sandbox_dead: 'KONIEC SIŁ — powrót do punktu kontrolnego',
     sandbox_finish: 'META!',
-    sandbox_noInk: 'BRAK ATRAMENTU',
-    sandbox_height: 'GŁĘBOKOŚĆ',
     sandbox_section_start: 'START • podłoga i ściany przyssawne',
     sandbox_section_ledges: 'ZYGZAK PÓŁEK • celowanie ze ściany',
     sandbox_section_glass: 'SZKŁO • odbicia, bez odnawiania atramentu',
@@ -109,8 +80,8 @@ const TRANSLATIONS = {
     sandbox_section_tunnel: 'TEST TUNELOWANIA • 1250 px/s w szybę 4 px',
     sandbox_section_finish: 'META',
     // Levels
-    level_keys: 'D debug • R restart od punktu • 1–6 sekcje • 7 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
-    level_fail_hp: 'KONIEC SIŁ — powrót do punktu kontrolnego',
+    level1_keys: 'D debug • R restart od punktu • 1–6 sekcje • 7 przed pościgiem • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
+    level2_keys: 'D debug • R restart od punktu • 1–2 sekcje • 5 pokład główny • L ciemność • I atrament • G nieśm. • T zwolnij • P pauza • M sterowanie • V greybox • F wydajność • Q jakość',
     level_checkpoint: 'PUNKT KONTROLNY',
     level_fail_caught: 'DOGONIŁY CIĘ GRODZIE! — powrót do punktu kontrolnego',
     playgroundStudio: 'STUDIO OPRAWY',
@@ -249,15 +220,10 @@ const TRANSLATIONS = {
     // Start screen
     gameTitle: 'ESCAPE FROM THE DEEP',
     startButton: 'START',
-    continueButton: 'CONTINUE',
-    resetProgress: 'RESET PROGRESS',
-    soundOn: 'SOUND: ON',
-    soundOff: 'SOUND: OFF',
     testHero: 'TESTING',
     playgroundTitle: 'PLAYGROUND',
     playgroundBack: '← MENU',
     playgroundSettings: 'SETTINGS',
-    playgroundHeroLabel: 'Subject #08 • preview',
     settingDifficulty: 'Difficulty',
     settingSound: 'Sound',
     settingLanguage: 'Language',
@@ -285,38 +251,16 @@ const TRANSLATIONS = {
     difficulty_hard_desc: '2 ♥ • Fast hazards • Scarce ink',
 
     // HUD
-    hud_menu: 'MENU',
-    hud_restart: 'RESTART',
     hud_depth: 'DEPTH',
-    hud_shrimps: 'SHRIMPS',
-    hud_ink: 'INK',
     hud_pause: 'PAUSE',
     hud_resume: 'RESUME',
-    hud_restartFromStart: 'FROM START (3000 m)',
     hud_mainMenu: 'MAIN MENU',
-    hud_caughtInBulkhead: 'CAUGHT IN AIRLOCK!',
-    hud_outOfStamina: 'OUT OF STAMINA',
-    hud_fromCheckpoint: 'FROM CHECKPOINT (2200 m)',
 
     // Level 1 & scripted events
-    level1_title: 'LEVEL 1: LABORATORY',
-    level1_subtitle: 'Quarantine tank • Escape upward!',
-    level2_title: 'LEVEL 2: OCEAN TRENCH',
-    level3_title: 'LEVEL 3: CORAL REEF',
-    level4_title: 'LEVEL 4: SHIPWRECK GRAVEYARD',
 
     // End / Game Over / Victory
-    gameOver_title: 'CAPTURED!',
-    gameOver_subtitle: 'Subject #08 was returned to the tank.',
-    victory_title: 'LEVEL COMPLETE!',
-    victory_next: 'NEXT LEVEL',
-    victory_menu: 'BACK TO MENU',
-    tryAgain: 'TRY AGAIN',
 
     // Placeholder overlay
-    placeholder_badge: 'COMING SOON',
-    placeholder_back: 'BACK TO MENU',
-    placeholder_next: 'NEXT LEVEL',
 
     // Physics sandbox
     playgroundSandbox: 'PHYSICS SANDBOX',
@@ -336,8 +280,6 @@ const TRANSLATIONS = {
     sandbox_keys: 'D debug • R respawn • 1–0 sections • I ink • G god • T slow • P pause • . frame • M controls • V greybox • F perf • Q quality',
     sandbox_dead: 'OUT OF STAMINA — back to checkpoint',
     sandbox_finish: 'FINISH!',
-    sandbox_noInk: 'NO INK',
-    sandbox_height: 'DEPTH',
     sandbox_section_start: 'START • sticky floor and walls',
     sandbox_section_ledges: 'ZIG-ZAG LEDGES • aiming from walls',
     sandbox_section_glass: 'GLASS • bounces, no ink refill',
@@ -349,8 +291,8 @@ const TRANSLATIONS = {
     sandbox_section_tunnel: 'TUNNELLING TEST • 1250 px/s into 4 px glass',
     sandbox_section_finish: 'FINISH',
     // Levels
-    level_keys: 'D debug • R restart at checkpoint • 1–6 sections • 7 before the chase • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
-    level_fail_hp: 'OUT OF STAMINA — back to checkpoint',
+    level1_keys: 'D debug • R restart at checkpoint • 1–6 sections • 7 before the chase • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
+    level2_keys: 'D debug • R restart at checkpoint • 1–2 sections • 5 main deck • L darkness • I ink • G god • T slow • P pause • M controls • V greybox • F perf • Q quality',
     level_checkpoint: 'CHECKPOINT',
     level_fail_caught: 'THE BULKHEADS CAUGHT YOU! — back to checkpoint',
     playgroundStudio: 'ART STUDIO',
@@ -510,7 +452,7 @@ export function getLanguage(): LanguageId {
   return currentLanguage;
 }
 
-export function setLanguage(lang: LanguageId): void {
+function setLanguage(lang: LanguageId): void {
   if (currentLanguage === lang) return;
   currentLanguage = lang;
   try {

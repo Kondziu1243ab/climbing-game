@@ -16,7 +16,7 @@ import type { TextureFactory } from '../../../art/TextureFactory';
  *   texture: shading across a thick wall, lit on the channel side, plan 06 etap 2); `surface/hazard-stripes` is a texture of its own
  *   (tiled: `TilingSprite` switches its source to `repeat`, which must not touch the atlas).
  */
-export const SURFACE_TILE = 40;
+const SURFACE_TILE = 40;
 export const SURFACE_SLICE = 12;
 /** Width of the gloss texture: scaled to a pane's thickness. */
 export const GLOSS = 32;
@@ -33,7 +33,7 @@ export interface SurfaceTextures {
   wallShade: Texture;
 }
 
-export const WALL_SHADE_W = 32;
+const WALL_SHADE_W = 32;
 
 const T = SURFACE_TILE;
 const tile = new Rectangle(0, 0, T, T);

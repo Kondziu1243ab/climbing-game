@@ -28,9 +28,9 @@ export type CrumbleState = 'whole' | 'cracking' | 'fallen';
 /** Cracking after a quake: a short warning before it drops. */
 export const QUAKE_FUSE_S = 0.45;
 /** A floor behind the hero cracks this long before it drops. */
-export const BEHIND_FUSE_S = 0.7;
+const BEHIND_FUSE_S = 0.7;
 /** How long the falling pieces are shown dropping (views). */
-export const CRUMBLE_FALL_S = 0.9;
+const CRUMBLE_FALL_S = 0.9;
 
 export class CrumbleFloor {
   public readonly collider: Collider;

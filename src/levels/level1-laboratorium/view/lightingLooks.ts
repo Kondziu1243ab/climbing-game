@@ -8,11 +8,11 @@ import type { StationStateId } from '../../../game/script/StationState';
  */
 
 /** Multiply wash = white mixed towards the state colour by `wash · WASH_GAIN` (multiply never brightens). */
-export const WASH_GAIN = 1.6;
-export const ALARM_PULSE_HZ = 0.8;
+const WASH_GAIN = 1.6;
+const ALARM_PULSE_HZ = 0.8;
 /** Beacon spin (radians per second); slower when reduced motion is preferred. */
-export const BEACON_SPIN = 5;
-export const BEACON_SPIN_REDUCED = 0.8;
+const BEACON_SPIN = 5;
+const BEACON_SPIN_REDUCED = 0.8;
 
 const WHITE = 0xffffff;
 

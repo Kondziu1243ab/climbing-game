@@ -20,9 +20,9 @@ export interface FaunaTextures {
   comets: Texture;
 }
 
-export const STREAK_TILE = { w: 96, h: 160 };
-export const COMET_TILE = { w: 144, h: 190 } as const;
-export const FAN_R = 30;
+const STREAK_TILE = { w: 96, h: 160 };
+const COMET_TILE = { w: 144, h: 190 } as const;
+const FAN_R = 30;
 
 function shrimp(): Graphics {
   const p = SHRIMP_PALETTE;

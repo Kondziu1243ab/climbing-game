@@ -61,17 +61,19 @@ export function inkPuffTexture(factory: TextureFactory): Texture {
   );
 }
 
-/** Bubble: thin ring with a highlight. */
+/** Bubble: thin ring with a highlight (also a frame of the world particles). */
+export const drawBubble = (): Graphics =>
+  new Graphics()
+    .circle(0, 0, 6)
+    .fill({ color: HERO_FX.bubble, alpha: 0.12 })
+    .stroke({ width: 1.3, color: HERO_FX.bubble, alpha: 0.85 })
+    .circle(-2, -2.2, 1.5)
+    .fill({ color: HERO_FX.glint, alpha: 0.9 });
+
 export function bubbleTexture(factory: TextureFactory): Texture {
   return factory.bake(
     'hero/fx/bubble',
-    () =>
-      new Graphics()
-        .circle(0, 0, 6)
-        .fill({ color: HERO_FX.bubble, alpha: 0.12 })
-        .stroke({ width: 1.3, color: HERO_FX.bubble, alpha: 0.85 })
-        .circle(-2, -2.2, 1.5)
-        .fill({ color: HERO_FX.glint, alpha: 0.9 }),
+    drawBubble,
     new Rectangle(-7.5, -7.5, 15, 15),
   );
 }

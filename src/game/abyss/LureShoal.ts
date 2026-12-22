@@ -22,8 +22,8 @@ export interface LureShoalDef {
 
 export const LURE_FISH_R = 8;
 /** Seconds the lights stay out after a flash, and how far the fish scatter (px). */
-export const LURE_DARK_S = 3.2;
-export const LURE_SCATTER = 130;
+const LURE_DARK_S = 3.2;
+const LURE_SCATTER = 130;
 
 export interface LureFish {
   readonly collider: Collider;

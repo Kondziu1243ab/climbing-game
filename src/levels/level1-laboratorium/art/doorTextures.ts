@@ -27,7 +27,7 @@ export interface DoorTextures {
 
 export const PLATE_SLICE = 6;
 export const GASKET_SLICE = 5;
-export const STRIPE_TILE_H = 8;
+const STRIPE_TILE_H = 8;
 export const RIVET_TILE_H = 6;
 
 function plate(): Graphics {

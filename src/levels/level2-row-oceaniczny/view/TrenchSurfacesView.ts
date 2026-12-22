@@ -1,4 +1,4 @@
-import { Container, NineSliceSprite, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { Collider, RectShape } from '../../../physics/types';
@@ -6,12 +6,13 @@ import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { lyingTextures, type LyingTextures } from '../art/lyingTextures';
 import { BASALT_TILE, BOULDER_VARIANTS, CRUST_STRIP, FACE_STRIP, POROUS_TILE, rockTextures, type RockTextures } from '../art/rockTextures';
-import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
+import { trenchSurfaceTextures, type TrenchMaterial, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { WRECK_SURF, zoneAt } from '../art/trenchPalette';
 import { PLANK_TILE, SLIME_TILE, wreckSurfaceTextures, type WreckSurfaceTextures } from '../art/wreckSurfaceTextures';
 import { ENGINE_BLOCK, HULL_L, HULL_R, SIDE_EXIT, SIDE_LEDGES, SIDE_START } from '../data/level2Map';
 import { rand } from './backdropLooks';
 import { LYING_TOP } from './LyingWreckView';
+import { chunkAt, trenchSlab } from './trenchSprites';
 
 /** Rock takes a tint per zone: warm basalt in the chimney, green-grey by the brine, cold in the shoal (B4). */
 const ZONE_ROCK_TINT: Partial<Record<string, number>> = { chimney: 0xe0b8a0, river: 0xa8d8cc, shoal: 0xc8d4ff, garden: 0xd8c8ff };
@@ -32,7 +33,7 @@ export function materialOf(solid: SolidDef, centreY: number): TrenchMaterial {
 }
 
 /** A grippy piece of the lying wreck (plan 11): it is seen with the world turned. */
-export function isLying(solid: SolidDef, r: RectShape): boolean {
+function isLying(solid: SolidDef, r: RectShape): boolean {
   if (solid.surface !== 'SAFE_STICKY') return false;
   return r === SIDE_EXIT || (r.y >= LYING_TOP && r.y + r.h <= SIDE_START);
 }
@@ -91,28 +92,10 @@ export class TrenchSurfacesView implements SurfacesArt {
     this.container.destroy({ children: true });
   }
 
-  private body(material: TrenchMaterial, w: number, h: number): NineSliceSprite {
-    return new NineSliceSprite({
-      texture: this.tex.body[material],
-      leftWidth: TRENCH_SLICE,
-      topHeight: TRENCH_SLICE,
-      rightWidth: TRENCH_SLICE,
-      bottomHeight: TRENCH_SLICE,
-      width: Math.max(w, TRENCH_SLICE * 2),
-      height: Math.max(h, TRENCH_SLICE * 2),
-    });
-  }
-
   private detail(texture: Sprite['texture'], x: number, y: number, rotation = 0, alpha = 1, scaleX = 1, scaleY = 1): void {
     const s = new Sprite({ texture, anchor: 0.5, x, y, rotation, alpha });
     s.scale.set(scaleX, scaleY);
-    const index = Math.floor(y / CHUNK_PX);
-    let c = this.chunks.get(index);
-    if (!c) {
-      c = new Container();
-      this.chunks.set(index, c);
-    }
-    c.addChild(s);
+    chunkAt(this.chunks, Math.floor(y / CHUNK_PX)).addChild(s);
   }
 
   private addRect(solid: SolidDef, r: RectShape): void {
@@ -135,7 +118,7 @@ export class TrenchSurfacesView implements SurfacesArt {
       this.addStone(solid, r, zone);
       return;
     }
-    const body = this.body(material, r.w, r.h);
+    const body = trenchSlab(this.tex.body[material], r.w, r.h);
     body.position.set(r.x, r.y);
     this.bodiesLayer.addChild(body);
     this.bodies.push({ view: body, top: r.y, bottom: r.y + r.h });
@@ -376,13 +359,7 @@ export class TrenchSurfacesView implements SurfacesArt {
   private detailAt(texture: Texture, x: number, y: number, scaleX: number, scaleY: number, alpha = 1, rotation = 0): void {
     const s = new Sprite({ texture, x, y, alpha, rotation });
     s.scale.set(scaleX, scaleY);
-    const index = Math.floor(y / CHUNK_PX);
-    let c = this.chunks.get(index);
-    if (!c) {
-      c = new Container();
-      this.chunks.set(index, c);
-    }
-    c.addChild(s);
+    chunkAt(this.chunks, Math.floor(y / CHUNK_PX)).addChild(s);
   }
 
   /** Stairs and other slopes: a slab stretched along the segment. */
@@ -399,7 +376,7 @@ export class TrenchSurfacesView implements SurfacesArt {
       this.bodies.push({ view: t, top: Math.min(s.ay, s.by) - s.r, bottom: Math.max(s.ay, s.by) + s.r });
       return;
     }
-    const body = this.body(material, len + s.r * 2, s.r * 2);
+    const body = trenchSlab(this.tex.body[material], len + s.r * 2, s.r * 2);
     body.pivot.set(s.r, body.height / 2);
     body.position.set(s.ax, s.ay);
     body.rotation = Math.atan2(s.by - s.ay, s.bx - s.ax);

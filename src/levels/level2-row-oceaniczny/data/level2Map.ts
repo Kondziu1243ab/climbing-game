@@ -26,6 +26,8 @@ import type { BreakableGlassDef } from '../../../game/hazards/BreakableGlass';
 import type { MovingPlatformDef } from '../../../game/hazards/MovingPlatform';
 import type { RescueDef } from '../../../game/wreck/RescueRide';
 import { TRENCH_CONSTANTS as T } from '../../../game/hazards/trenchConstants';
+// S = hull plate with barnacles (sticky), G = oily, slimy or smooth (slick), H = torn hull edge (hurts).
+import { hazard as H, onTop, PLAYER_R as R, rect, slick as G, sticky as S, UP } from '../../../game/level/mapKit';
 import { PHYSICS_CONSTANTS as C } from '../../../physics/constants';
 import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
 
@@ -55,8 +57,6 @@ import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
  */
 
 const W = C.WORLD_WIDTH;
-const R = C.PLAYER_PHYSICS_R;
-const UP: Vec2 = { x: 0, y: -1 };
 
 export type Level2SectionId = 'abyss' | 'wreck';
 
@@ -99,7 +99,7 @@ const DECK_BRIDGE_ROOF = -12060;
  * the superstructure runs `SIDE_LEN` further, then it rights itself and the main deck follows.
  */
 export const SIDE_START = DECK_BRIDGE_ROOF - DECK;
-export const SIDE_LEN = 2500;
+const SIDE_LEN = 2500;
 export const MAIN_DECK = SIDE_START - SIDE_LEN;
 /** Top of the level (the canyon above the wreck). */
 const LEVEL_TOP = MAIN_DECK - 1516;
@@ -111,7 +111,7 @@ const ABYSS_TOP = KEEL_Y + 50;
  * start, the garden, the shoal, the chimney and the river's entrance) sits this many px lower than
  * it used to, which stretches the river between its entrance and the (unmoved) wreck.
  */
-export const RIVER_EXTRA = 1800;
+const RIVER_EXTRA = 1800;
 export const ABYSS_START = 3650 + RIVER_EXTRA;
 
 const sections: SectionDef[] = [
@@ -126,13 +126,6 @@ const depth: DepthStop[] = [
 
 // --- Helpers ------------------------------------------------------------------------------------
 
-const rect = (x: number, y: number, w: number, h: number): RectShape => ({ kind: 'rect', x, y, w, h });
-/** Hull plate with barnacles: SAFE_STICKY. */
-const S = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'SAFE_STICKY' });
-/** Oily machinery, slick containers, rusted plating, smooth rock: NON_STICKY. */
-const G = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'NON_STICKY' });
-/** Torn, jagged hull edges: HAZARD. */
-const H = (x: number, y: number, w: number, h: number): SolidDef => ({ shape: rect(x, y, w, h), surface: 'HAZARD' });
 const capsule = (ax: number, ay: number, bx: number, by: number, r = 11): CapsuleShape => ({ kind: 'capsule', ax, ay, bx, by, r });
 
 const solids: SolidDef[] = [];
@@ -186,7 +179,7 @@ const pipe = (y: number, side: 'left' | 'right', length: number): void =>
   });
 
 /** How far above a weak floor the hero must climb before it gives way behind them. */
-export const BEHIND_MARGIN = 220;
+const BEHIND_MARGIN = 220;
 
 /** `weak` ([x, width]): a stretch of the deck that falls once the hero has left it behind (plan 11 B). */
 function deck(bottom: number, openings: [number, number][], door?: { id: string; style?: DoorDef['style'] }, weak?: [number, number]): void {
@@ -247,7 +240,7 @@ const isopodTop = (x0: number, x1: number, y: number, phase = 0): void =>
 // jellyfish and cracking shelves) and the living ladder up to the keel of the wreck.
 
 /** The ABYSS outflow valve the hero is spat out of (the intro slams it shut under them). */
-export const ABYSS_VALVE = rect(165, ABYSS_START, 120, 16);
+const ABYSS_VALVE = rect(165, ABYSS_START, 120, 16);
 /** The first crate, out of the hero's light: the ink-flash tip points at it. */
 export const FLASH_TIP_AT: Vec2 = { x: 295, y: ABYSS_START - 230 };
 /** The first giant jellyfish (its tip). */
@@ -266,12 +259,12 @@ export const RIVER_LEDGE = rect(110, -380 + RIVER_EXTRA, 130, 24);
 /** The river: gravity pulls toward +X between these Y; its floor (X) and the shelves at both ends. */
 export const RIVER = { bottom: -380 + RIVER_EXTRA, top: -2300, floorX: 430 };
 /** The left edge of the river: every plate across it starts here, the slick rock ceiling (−X) is right behind it. */
-export const RIVER_LEFT = -40;
+const RIVER_LEFT = -40;
 /** The ceiling's underside (world X): worms crawl along it. */
 export const RIVER_CEILING_X = 20;
 export const RIVER_GATE_WALL = rect(125, RIVER.bottom - 240, 100, 24);
 /** The rest of the ceiling over the ledge: solid and slick, so the hero can only cling above the ledge. */
-export const RIVER_GATE_SIDES = [rect(RIVER_LEFT, RIVER.bottom - 240, 125 - RIVER_LEFT, 24), rect(225, RIVER.bottom - 240, 225, 24)];
+const RIVER_GATE_SIDES = [rect(RIVER_LEFT, RIVER.bottom - 240, 125 - RIVER_LEFT, 24), rect(225, RIVER.bottom - 240, 225, 24)];
 /** The shelf that grows beside the ledge once the world has turned: the hero falls onto it (it is then beneath them). */
 export const RIVER_START_SHELF = rect(300, RIVER.bottom - 90, 40, 140);
 export const RIVER_EXIT_SHELF = rect(290, -2300, 40, 180);
@@ -505,7 +498,7 @@ export const BAY_VALVE: Vec2 = { x: BAY.x0 + T.VALVE_R, y: -5250 };
 // Middle: through a porthole into the captain's cabin (a dead end: the log, an aquarium, shrimps).
 // Right: the hole down into the lower hold.
 
-export const JUNCTION_HOLE = { x: 330, w: HULL_R - 330 };
+const JUNCTION_HOLE = { x: 330, w: HULL_R - 330 };
 export const CABIN = { x0: 170, x1: 310, top: DECK_A, floor: -6380 };
 export const CAPTAIN_LOG: Vec2 = { x: 270, y: -6470 };
 /** The aquarium with the little octopus (views). */
@@ -719,16 +712,15 @@ export const SIDE_PERCH: Vec2 = { x: BRIDGE_WINDOWS.x - 40, y: SIDE_START - R };
 export const SIDE_LANDING = rect(HULL_R - 26, along(96), 26, 96);
 /** The ledge at the far end: clinging to it rights the wreck. */
 export const SIDE_EXIT = sideLedge(300, 2200, 120);
-/** The window shuts behind the hero; the plate under the exit ledge shuts once the wreck is upright. */
-export const SIDE_SEAL = BRIDGE_WINDOWS;
-export const SIDE_EXIT_SEAL = rect(-40, MAIN_DECK + 350, W + 80, 20);
+/** The plate under the exit ledge: shuts once the wreck is upright (the window, `side-seal`, behind the hero). */
+const SIDE_EXIT_SEAL = rect(-40, MAIN_DECK + 350, W + 80, 20);
 /** Floor breaches (progress from, to). */
 export const SIDE_BREACHES: readonly (readonly [number, number])[] = [
   [560, 760],
   [1280, 1520],
 ];
 /** Where pieces tear off the lying wreck: progress and plate width (0: a small piece). */
-export const SIDE_FALLS: readonly (readonly [number, number])[] = [
+const SIDE_FALLS: readonly (readonly [number, number])[] = [
   [150, 0],
   [340, 80],
   [460, 0],
@@ -813,7 +805,6 @@ const BRIDGE_HATCH = rect(BRIDGE_WINDOWS.x, MAIN_DECK - 8, BRIDGE_WINDOWS.w, 8);
 
 // --- Checkpoints, darkness, level ---------------------------------------------------------------
 
-const onTop = (x: number, top: number): Vec2 => ({ x, y: top - R });
 
 /**
  * Worms (isopods) on the river's ceiling (−X): one on Easy, two on Normal, three on Hard. They crawl back and
@@ -856,7 +847,7 @@ const checkpoints: CheckpointDef[] = [
 ];
 
 // Closes behind the hero when the river turns the world, so there is no way back to the old orientation.
-export const RIVER_SEAL = rect(RIVER_LEFT, RIVER.bottom + 6, 490 - RIVER_LEFT, 24);
+const RIVER_SEAL = rect(RIVER_LEFT, RIVER.bottom + 6, 490 - RIVER_LEFT, 24);
 // The way in is shut by rock plates over the ledge (the middle one crumbles); they break once the world is
 // on its side. The landing shelf grows beside the ledge at that moment.
 RIVER_GATE_SIDES.forEach((shape, i) => doors.push({ id: `river-gate-${i}`, shape, surface: 'NON_STICKY', style: 'slide' }));
@@ -865,11 +856,11 @@ doors.push({ id: 'river-seal', shape: RIVER_SEAL, surface: 'NON_STICKY', open: t
 // The river's far end is walled off (a rock plate) until the world has turned back upright, so the
 // exit shelf cannot be flown past; once it turns, the plate breaks open and a second plate grows
 // under the shelf — there is no way back down into the river either.
-export const RIVER_CAP = rect(RIVER_LEFT, RIVER.top - 24, 490 - RIVER_LEFT, 24);
+const RIVER_CAP = rect(RIVER_LEFT, RIVER.top - 24, 490 - RIVER_LEFT, 24);
 export const RIVER_EXIT_SEAL = rect(RIVER_LEFT, RIVER_EXIT_SHELF.y + RIVER_EXIT_SHELF.h + 30, 490 - RIVER_LEFT, 24);
 doors.push({ id: 'river-cap', shape: RIVER_CAP, surface: 'NON_STICKY', style: 'slide' });
 doors.push({ id: 'river-exit-seal', shape: RIVER_EXIT_SEAL, surface: 'SAFE_STICKY', open: true, style: 'slide' });
-doors.push({ id: 'side-seal', shape: SIDE_SEAL, surface: 'NON_STICKY', open: true, style: 'slide' });
+doors.push({ id: 'side-seal', shape: BRIDGE_WINDOWS, surface: 'NON_STICKY', open: true, style: 'slide' });
 doors.push({ id: 'side-exit-seal', shape: SIDE_EXIT_SEAL, surface: 'SAFE_STICKY', open: true, style: 'slide' });
 doors.unshift({ id: 'abyss-valve', shape: ABYSS_VALVE, surface: 'SAFE_STICKY', open: true, style: 'lid' });
 

@@ -40,7 +40,7 @@ export class GreyboxWorld {
       runtime.pulsing,
       runtime.shrimps,
       runtime.enemies,
-      (_id, index) => `${(index + 1) % 10} · ${sectionName(index)}`,
+      (index) => `${(index + 1) % 10} · ${sectionName(index)}`,
     );
     this.worldView.groupOnline = (group) => !runtime.isGroupOffline(group);
     this.hazards = new HazardsGreyboxView(runtime);

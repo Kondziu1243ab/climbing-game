@@ -13,7 +13,7 @@ import type { TextureFactory } from '../../../art/TextureFactory';
  */
 export const WATER_GLOW_RADIUS = 64;
 export const CAUSTIC_SIZE = 96;
-export const WASH_W = 16;
+const WASH_W = 16;
 export const WASH_H = 64;
 
 export interface AtmosphereTextures {

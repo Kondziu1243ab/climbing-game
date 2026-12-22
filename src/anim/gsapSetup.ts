@@ -10,9 +10,6 @@ import { CustomWiggle } from 'gsap/CustomWiggle';
  * PixiPlugin is not used: it does support PixiJS v8, but needs `registerPIXI()` with the whole
  * `pixi.js` namespace. Pixi objects already expose `x`, `y`, `rotation`, `alpha` and `scale` as
  * plain properties GSAP can tween; colours are interpolated in our own code (palette helpers).
- *
- * GSDevTools is for the art gallery in dev builds only: `loadDevTools()` imports it lazily, so
- * production bundles never include it.
  */
 gsap.registerPlugin(CustomEase, CustomWiggle, CustomBounce);
 
@@ -34,12 +31,4 @@ if (typeof window !== 'undefined') {
   CustomWiggle.create(EASES.rattle, { wiggles: 5, type: 'easeOut' });
   CustomBounce.create(EASES.limpDrop, { strength: 0.45, squash: 0 });
   CustomEase.create(EASES.netShoot, 'M0,0 C0.12,0.7 0.2,1.12 0.42,1.08 0.62,1.04 0.78,0.99 1,1');
-}
-
-/** GSDevTools for scrubbing timelines; resolves to null outside dev builds. */
-export async function loadDevTools(): Promise<typeof import('gsap/GSDevTools').GSDevTools | null> {
-  if (!import.meta.env.DEV) return null;
-  const { GSDevTools } = await import('gsap/GSDevTools');
-  gsap.registerPlugin(GSDevTools);
-  return GSDevTools;
 }

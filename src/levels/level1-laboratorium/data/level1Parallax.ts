@@ -173,7 +173,7 @@ const RAW_PARALLAX: readonly ParallaxItem[] = [
  * The parallax as placed in the level: every item's Y goes through the gaps like the map does;
  * long straight pieces (pipes, rails) stretch over a gap instead of floating apart.
  */
-export function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) => number): ParallaxItem[] {
+function shiftParallax(items: readonly ParallaxItem[], fn: (y: number) => number): ParallaxItem[] {
   return items.map((item) => {
     const stretches = item.h !== undefined && item.angle === undefined && (item.piece === 'pipe' || item.piece === 'rail');
     if (!stretches) return { ...item, y: fn(item.y) };

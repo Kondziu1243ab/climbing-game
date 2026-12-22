@@ -12,10 +12,13 @@ import { LevelScript } from '../script/LevelScript';
  *
  * A bot explores the level with real physics, shooting only from ATTACHED positions (full ink
  * after every attach, no mid-water shots, no shrimps): from each attach point it tries a fan of
- * launch directions and powers and records where it attaches next. A section counts as passable
- * Only robust shots count: the same shot aimed slightly off must land on the same spot.
- * A section counts as passable when the bot gets from the section spawn to an attach point above the section top (or onto the
- * finish platform in the last section).
+ * launch directions and powers and records where it attaches next. Only robust shots count: the
+ * same shot aimed slightly off must land on the same spot. A section counts as passable when the
+ * bot gets from its spawn to an attach point above its top (or onto the finish platform in the last
+ * section). `stretchBetween` checks a part of a level between two checkpoints instead.
+ *
+ * Unknown to the bot (leave such places out): sideways gravity, valve wheels, hooks, floating
+ * crates and living platforms, crumbling floors, glass that has to be broken.
  *
  * Moving platforms (plan 05): each platform stands as a static solid at both ends of its track.
  * Attaching to one adds a "ride" edge to the same spot at the other end (a shuttle rides both
@@ -214,6 +217,20 @@ function robust(
 function platformEnd(colliderId: string): { index: number; end: 'a' | 'b' } | null {
   const m = /^plat-(\d+)-([ab])$/.exec(colliderId);
   return m ? { index: Number(m[1]), end: m[2] as 'a' | 'b' } : null;
+}
+
+/** The level with one section reaching from checkpoint `from` to checkpoint `to` (section 0), for the bots. */
+export function stretchBetween(level: LevelDef, from: string, to: string): LevelDef {
+  const find = (id: string) => {
+    const checkpoint = level.checkpoints.find((c) => c.id === id);
+    if (!checkpoint) throw new Error(`no checkpoint "${id}"`);
+    return checkpoint;
+  };
+  const { spawn, spawnNormal } = find(from);
+  const top = find(to).activateY + 1;
+  const stretch = { id: `${from}→${to}`, bottom: spawn.y + 40, top, spawn, spawnNormal };
+  // A section above it, so that the stretch does not count as the last one (which ends on the finish).
+  return { ...level, sections: [stretch, { ...stretch, id: 'above', bottom: top, top: top - 1 }] };
 }
 
 /** Checks that the bot can climb from a section's spawn past its top (see the module comment). */

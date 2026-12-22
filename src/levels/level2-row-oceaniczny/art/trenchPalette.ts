@@ -62,7 +62,7 @@ export const RESCUE_ART = {
 } as const;
 
 /** World px over which one zone's look fades into the next. */
-export const ZONE_BLEND_PX = 500;
+const ZONE_BLEND_PX = 500;
 
 const lookKeys = Object.keys(ZONE_LOOKS.start) as (keyof ZoneLook)[];
 

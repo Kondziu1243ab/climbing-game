@@ -22,8 +22,6 @@ export interface StartMenuActions {
   playground(): void;
   /** The selected skin changed (the hero in the tank takes it). */
   skinChanged(): void;
-  /** The language changed (the scene refreshes its own texts). */
-  languageChanged(): void;
 }
 
 interface DifficultyPill {
@@ -454,7 +452,6 @@ export class StartMenuOverlay extends Container {
     this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
     for (const pill of this.pills) pill.label.text = getDifficultyLabel(pill.id);
     this.difficultyDescription.text = getDifficultyDescription(this.engine.getDifficulty());
-    this.actions.languageChanged();
   }
 
   private toggleMute(): void {

@@ -25,7 +25,7 @@ export function staticWorldFor(level: LevelDef): PhysicsWorld {
  * Drops a body just off `spawn` (along `normal`, normally up) and reports whether it attaches
  * there, away from static hazards. A spawn on a side face (Level 2's river) falls toward it.
  */
-export function spawnRests(world: PhysicsWorld, spawn: Vec2, normal: Vec2 = { x: 0, y: -1 }): string | null {
+function spawnRests(world: PhysicsWorld, spawn: Vec2, normal: Vec2 = { x: 0, y: -1 }): string | null {
   const g = { ...world.gravity };
   world.setGravityDir(-normal.x, -normal.y);
   const result = dropOnto(world, spawn, normal);

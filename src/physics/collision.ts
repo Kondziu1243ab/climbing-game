@@ -1,4 +1,4 @@
-import type { CapsuleShape, CircleShape, Contact, RectShape, Shape, Vec2 } from './types';
+import type { CapsuleShape, CircleShape, Contact, RectShape, Shape } from './types';
 
 /**
  * Pure collision helpers for the player's circle against rectangles and circles.
@@ -78,8 +78,4 @@ export function circleVsShape(cx: number, cy: number, r: number, shape: Shape): 
     case 'capsule':
       return circleVsCapsule(cx, cy, r, shape);
   }
-}
-
-export function circleOverlapsShape(center: Vec2, r: number, shape: Shape): boolean {
-  return circleVsShape(center.x, center.y, r, shape) !== null;
 }

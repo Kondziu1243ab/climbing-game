@@ -60,7 +60,7 @@ describe('level 1 map: structure', () => {
 });
 
 describe('level 1 map: design rules', () => {
-  // The route bots (a minute of CPU) live in level1Map.route.slow.test.ts: `npm run test:slow`.
+  // The route bots (a minute of CPU) live in level1Route.*.slow.test.ts: `npm run test:slow`.
   it('no hazard ever reaches a section spawn or a checkpoint', () => {
     const runtime = new GameplayRuntime(MAP, {
       time: new TimeController(),

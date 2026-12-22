@@ -156,7 +156,7 @@ export function deepLightFade(lightY: number, cameraY: number, reach = 1100): nu
 
 /** One pass of the explorer lasts this long (s); between passes it is gone for `EXPLORER_GAP_S`. */
 export const EXPLORER_PASS_S = 18;
-export const EXPLORER_GAP_S: readonly [number, number] = [38, 70];
+const EXPLORER_GAP_S: readonly [number, number] = [38, 70];
 
 /** Zones where the explorer may be seen (never in the wreck: there the dark is closed). */
 export const EXPLORER_ZONES: ReadonlySet<ZoneId> = new Set<ZoneId>(['garden', 'shoal', 'river', 'ladder']);

@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { START_MENU_PALETTE, UI_PALETTE } from '../art/palette';
 import { t, type TranslationKey } from '../i18n';
 import { UI_FONT } from './fonts';
+import { css } from '../ui/css';
 
 /** One loading step: its label, its share of the bar and the work (reporting 0–1 progress). */
 export interface PreloadStep {
@@ -9,8 +10,6 @@ export interface PreloadStep {
   weight: number;
   run(progress: (fraction: number) => void): Promise<void> | void;
 }
-
-const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
 /** Lets the browser paint the bar between steps (the steps themselves are synchronous bakes). */
 export const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));

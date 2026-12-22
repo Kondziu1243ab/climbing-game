@@ -27,7 +27,7 @@ export interface Room {
 const CHAMBER_FLOOR = MAIN_DECK + 350;
 
 /** The rooms of the upright wreck, bottom to top. */
-export const ROOMS: readonly Room[] = [
+const ROOMS: readonly Room[] = [
   { mood: 'bilge', floor: KEEL_Y - 40, ceiling: DECK_BILGE },
   { mood: 'engine', floor: DECK_BILGE - DECK, ceiling: DECK_ENGINE },
   { mood: 'hold', floor: DECK_ENGINE - DECK, ceiling: DECK_JUNCTION },

@@ -19,7 +19,7 @@ export const SHELF_SLICE_X = 14;
 export const SHELF_SLICE_Y = 7;
 export const MODULE_W = 30;
 export const MAT_LENGTH = 64;
-export const MAT_DEPTH = 6;
+const MAT_DEPTH = 6;
 
 export interface MaterialTextures {
   wall: Texture;

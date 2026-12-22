@@ -1,8 +1,5 @@
 import { Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import { maxDragPx } from '../../physics/slingshot';
-
-/** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
-const TURN_WAIT_S = 6;
 import { AnimClock } from '../../anim/AnimClock';
 import { prefersReducedMotion } from '../../anim/motion';
 import type { MusicTrackId } from '../../audio/types';
@@ -21,7 +18,7 @@ import type { RespawnPoint } from '../../game/level/checkpoints';
 import { GameplayRuntime, type FailReason, type LaunchOutcome } from '../../game/GameplayRuntime';
 import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
-import { t } from '../../i18n';
+import { onLanguageChange, t, type TranslationKey } from '../../i18n';
 import type { Vec2 } from '../../physics/types';
 import { DIFFICULTY_ORDER } from '../../engine/difficulty';
 import type { Anglerfish } from '../../game/enemies/Anglerfish';
@@ -52,11 +49,15 @@ import { ScriptEffects } from './ScriptEffects';
 /** Level 2 runtime moments passed to `onWreckEvent`. */
 export type WreckEventKind = 'crumbleCracked' | 'crumbleFell' | 'quake' | 'mastStrike' | 'mastTopple' | 'probeReady' | 'probeBoarded' | 'abyssFall' | 'repelled' | 'collapseGroan' | 'collapseCaveIn' | 'pipeBurst';
 
+/** Seconds a portrait screen gets to be turned before a sideways stretch starts anyway. */
+const TURN_WAIT_S = 6;
 /** How long a failure message stays (s): through the restart, long enough to read. */
-export const FAIL_MESSAGE_S = 2.8;
+const FAIL_MESSAGE_S = 2.8;
 
 export interface GameplaySceneConfig {
   level: LevelDef;
+  /** Key prefix of the section names (`<prefix><section id>`). */
+  sectionPrefix: string;
   musicTrack: MusicTrackId;
   onBack: () => void;
   /** Background gradient (top, bottom). */
@@ -132,6 +133,7 @@ export abstract class GameplayScene extends Scene {
   private director!: ScriptDirector;
   private keys!: GameplayKeys;
   private pointer!: GameplayPointer;
+  private unwatchLanguage: (() => void) | null = null;
 
   constructor(engine: Engine, config: GameplaySceneConfig) {
     super();
@@ -200,6 +202,7 @@ export abstract class GameplayScene extends Scene {
     this.chrome = new GameplayChrome(engine, this.runtime, {
       backLabel: () => this.backLabel(),
       hintText: () => this.hintTextFor(),
+      sectionLabel: () => this.hudSectionLabel(this.runtime.sectionIndex),
       mainMenu: () => this.handleBack(),
       toggleGraphics: () => engine.setViewMode(this.views.toggle()),
       graphicsLabel: () => t(this.views.mode === 'art' ? 'graphics_art' : 'graphics_basic'),
@@ -346,7 +349,9 @@ export abstract class GameplayScene extends Scene {
   // ---------------------------------------------------------------------------
 
   /** Human-readable name of a section (HUD and world labels). */
-  protected abstract sectionName(index: number): string;
+  protected sectionName(index: number): string {
+    return t(`${this.config.sectionPrefix}${this.level.sections[index].id}` as TranslationKey);
+  }
 
   /** Hint at the bottom of the screen (hidden after the first shot, shown again on text changes). */
   protected hintTextFor(): string {
@@ -608,7 +613,7 @@ export abstract class GameplayScene extends Scene {
     this.pointer.attach(this.container);
     window.addEventListener('keydown', this.keys.handleKeyDown);
 
-    chrome.hud.setDepthLabel(t('sandbox_height'));
+    this.unwatchLanguage = onLanguageChange(() => this.refreshTexts());
     this.layout(ctx.width, ctx.height);
     this.runtime.respawn({ intro: this.introOnEnter() });
   }
@@ -618,6 +623,8 @@ export abstract class GameplayScene extends Scene {
   }
 
   public onExit(): void {
+    this.unwatchLanguage?.();
+    this.unwatchLanguage = null;
     window.removeEventListener('keydown', this.keys.handleKeyDown);
     this.pointer.detach();
     this.engine.input.cancelDrag();
@@ -745,8 +752,9 @@ export abstract class GameplayScene extends Scene {
     this.chrome.showMessage(text, color, duration, sticky);
   }
 
-  /** Re-reads texts that depend on settings or language. Subclasses extend it. */
+  /** Re-reads every text that stays on screen: settings or the language changed. Subclasses extend it. */
   protected refreshTexts(): void {
+    this.greybox.worldView.refreshLabels();
     this.chrome.refreshTexts();
   }
 

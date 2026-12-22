@@ -41,7 +41,7 @@ export interface FallLane {
 }
 
 /** Half the thickness of a falling plate (its hitbox). */
-export const PLATE_HALF_H = 9;
+const PLATE_HALF_H = 9;
 
 /**
  * Falling rock or wreck scrap (`opis-przeciwnikow.md` §4): hangs hidden at the overhang, sheds

@@ -21,7 +21,7 @@ export interface WireTextures {
   glow: Texture;
 }
 
-export const CABLE_STRIP_H = 7;
+const CABLE_STRIP_H = 7;
 
 function cable(): Graphics {
   return new Graphics()

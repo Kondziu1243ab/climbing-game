@@ -5,9 +5,10 @@ import type { HazardArt, HazardKind } from '../../../render/contracts/hazardArt'
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { trenchBackdropTextures } from '../art/backdropTextures';
 import { deckTextures } from '../art/deckTextures';
-import { trenchSurfaceTextures, TRENCH_SLICE, type TrenchSurfaceTextures } from '../art/surfaceTextures';
+import { trenchSurfaceTextures, type TrenchSurfaceTextures } from '../art/surfaceTextures';
 import { LIGHT_CODE, SURFACE_ART } from '../art/trenchPalette';
 import { wreckSurfaceTextures } from '../art/wreckSurfaceTextures';
+import { trenchSlab } from './trenchSprites';
 
 const BUBBLES = 6;
 const STREAM = 14;
@@ -58,7 +59,7 @@ export class TrenchHazardArt implements HazardArt {
       this.platforms.push({ rail, body });
     }
     for (const g of runtime.breakables) {
-      const pane = this.slab('obsidian', g.shape.w, g.shape.h);
+      const pane = trenchSlab(this.tex.body.obsidian, g.shape.w, g.shape.h);
       pane.alpha = 0.75;
       const cracks = Array.from({ length: 4 }, () => new Sprite({ texture: this.tex.crack, anchor: 0.5, tint: LIGHT_CODE.probe, alpha: 0.8, visible: false }));
       const bubbles = Array.from({ length: BUBBLES }, () => new Sprite({ texture: soft, anchor: 0.5, tint: LIGHT_CODE.probe, alpha: 0, visible: false }));
@@ -78,18 +79,6 @@ export class TrenchHazardArt implements HazardArt {
       this.lit.addChild(...bubbles);
       this.pipes.push({ pipe, cap, bubbles });
     }
-  }
-
-  private slab(material: 'hull' | 'obsidian', w: number, h: number): NineSliceSprite {
-    return new NineSliceSprite({
-      texture: this.tex.body[material],
-      leftWidth: TRENCH_SLICE,
-      topHeight: TRENCH_SLICE,
-      rightWidth: TRENCH_SLICE,
-      bottomHeight: TRENCH_SLICE,
-      width: Math.max(w, TRENCH_SLICE * 2),
-      height: Math.max(h, TRENCH_SLICE * 2),
-    });
   }
 
   public update(dt: number, band: WorldBand, reduced: boolean): void {
