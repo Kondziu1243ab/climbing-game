@@ -30,7 +30,7 @@ Muzyka zmienia się płynnie między etapami i reaguje na napięcie danej sekcji
 | **Ekran Startowy** | `3000 m` | Chłodny ambient laboratoryjny, cichy puls sonaru, szum filtra wody. | Spokojna pętla; po kliknięciu **„Uciekaj”** płynnie przechodzi w motyw Etapu 1. |
 | **Etap 1: Laboratorium** | `3000 m → 2000 m` | Sterylny, mechaniczny dark-synth, metaliczne arpeggia, rytmiczne kliknięcia. | **Sekcja 1:** minimalny puls → **Sekcja 2:** wejście hi-hatu i basu → **Sekcja 4:** narastający motyw alarmowy → **Sekcja 5:** szybki, agresywny beat pościgu grodzi. |
 | **Etap 2: Rów Oceaniczny** | `2000 m → 1350 m` | Głęboki dark-ambient, niski sub-bas, przestrzenne echa i szklane pady bioluminescencji. | **Sekcje 1–3:** oszczędna, samotna przestrzeń z ciszą podkreślającą dźwięki potworów → **Sekcja 4:** ciepły szum kominów → **Wrak:** narastający motyw walącego się kadłuba. |
-| **Etap 3: Rafa Koralowa** | `1350 m → 200 m` | Od ciemnego, skradającego się pulsu do żywej, organicznej elektroniki z marimbą i kalimbą. | **Legowisko:** cisza, serce i oddech mureny; w ucieczce ciężki, nierówny rytm → **Skałki:** pojedyncze, ciekawskie nuty → **Żywy Ogród:** lekkie, odkrywcze brzmienie → **Prądy:** szybkie arpeggio, najgęstsze w koronie wirów → **Laguna:** krótkie wyciszenie → **Brama Rafy:** motyw mureny wraca, z każdym snopem słońca dochodzi do niego melodia rafy, aż go zastąpi. |
+| **Etap 3: Rafa Koralowa** | `1350 m → 200 m` | Od ciemnego, skradającego się pulsu do żywej, organicznej elektroniki z marimbą i kalimbą. | **Legowisko:** cisza, serce i oddech mureny; w ucieczce ciężki, nierówny rytm → **Skałki:** pojedyncze, ciekawskie nuty → **Żywy Ogród:** lekkie, odkrywcze brzmienie → **Prądy:** szybkie arpeggio, najgęstsze w bystrzach → **Laguna:** krótkie wyciszenie → **Brama Rafy:** motyw mureny wraca, z każdym snopem słońca dochodzi do niego melodia rafy, aż go zastąpi. |
 | **Etap 4: Fale i Statki** | `200 m → 0 m` | Powrót chłodnych syntezatorów z Etapu 1 na tle szerokiego, morskiego motywu. | **Cień statku:** niski pomruk silnika, sonar → **Kotwice:** metaliczny rytm łańcuchów → **Wielka sieć:** pełna dynamika → **Ostatnie metry:** motyw ABYSS znika, zostaje ciepła melodia i fale. |
 | **Epilog: Wysepka** | `0 m` (`FINALE`) | Ciepły, akustyczny motyw (delikatna gitara/pianino/pady), szum fal i dalekie mewy. | Podczas finałowego *Bullet-Time* muzyka akcji całkowicie cichnie, ustępując miejsca spokojnej melodii wolności. |
 
@@ -85,13 +85,14 @@ Spójne dla całej gry, powiązane bezpośrednio z maszyną stanów z [physics-m
 * **Rozdymka:** Szybkie „pompowanie” → sprężyste „boing” przy odbiciu → gwizd wypuszczanych bąbelków.
 * **Małża-katapulta:** Narastające drżenie → basowe klaśnięcie i świst wystrzału.
 * **Żółw i manta:** Spokojne uderzenia płetw. Krótki, ciepły pomruk żółwia, gdy ktoś wsiada.
-* **Prądy i wiry:** Szum nurtu o wysokości zależnej od prędkości. W wirze rytm obrotu, przed samoczynnym wyrzutem narastający.
+* **Prądy:** Szum nurtu o wysokości zależnej od prędkości.
 * **Ognisty koralowiec:** Ostry, krótki syk.
 * **Spadające kraby:** Sypanie piasku → chrobotanie skorup.
 
 ### 4.4. Etap 4 — Strefa Fal i Statków (`200 m → 0 m`)
 * **Tło (Ambience):** Niski pomruk silnika statku ABYSS i szum fal. Po ucieczce z sieci silnik cichnie.
 * **Reflektor:** Wolny puls sonaru, który przyspiesza podczas zauważania. Zasłona z atramentu tłumi go na chwilę.
+* **Śruba i wiry:** Miarowe dudnienie śruby. W wirze szum w rytmie obrotu, przed samoczynnym wyrzutem narastający.
 * **Wielka sieć:** Łoskot kołowrotów, napinane liny, trzask rozrywanego oczka.
 * **Spadająca Kotwica:** Metaliczny zgrzyt zwalnianego hamulca i szum kolumny bąbelków w `TELEGRAPH` → ciężki świst wody w `FALLING` → głuchy brzęk zatrzymanego łańcucha (`REST_STICKY`).
 * **Dryfująca Sieć (`TRAPPED_IN_NET`):** Przytłumiony szelest napiętych linek przy zaplątaniu → z każdym szarpnięciem procy coraz głośniejszy dźwięk napinania/pękania sznura → wyraźny trzask rozerwania i plusk uwolnienia.

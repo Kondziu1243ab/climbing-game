@@ -9,7 +9,7 @@
 
 ## 1. O czym jest ten poziom
 
-Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwszy raz spotyka ocean, który **odpowiada na to, co on robi**. Zaczyna od ucieczki przed drapieżnikiem, z którym nie ma szans. Potem uczy się oceanu: jego mieszkańców, prądów i wirów. Na końcu staje przed tą samą mureną i tym razem **to on ustala zasady**.
+Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwszy raz spotyka ocean, który **odpowiada na to, co on robi**. Zaczyna od ucieczki przed drapieżnikiem, z którym nie ma szans. Potem uczy się oceanu: jego mieszkańców i prądów. Na końcu staje przed tą samą mureną i tym razem **to on ustala zasady**.
 
 Łuk poziomu: **uciekaj → odetchnij → zaprzyjaźnij się → zaufaj wodzie → wróć i wygraj.**
 
@@ -20,7 +20,7 @@ Oktuś całe życie był obiektem badań, a potem zwierzyną. W Etapie 3 pierwsz
 | 1 | **Legowisko Mureny** | `1350 → 1180 m` | Skradanie, panika | Poluje |
 | 2 | **Skałki** | `1180 → 1000 m` | Ulga, ciekawość | Za wielka, żeby wejść |
 | 3 | **Żywy Ogród** | `1000 → 650 m` | Zachwyt | Nieobecna |
-| 4 | **Prądy i Wiry** | `650 → 350 m` | Pęd, radość | Nieobecna |
+| 4 | **Prądy** | `650 → 350 m` | Pęd, radość | Nieobecna |
 | 5 | **Brama Rafy** | `350 → 200 m` | Strach, potem triumf | **Starcie** |
 
 ## 3. Przebieg
@@ -41,7 +41,7 @@ Labirynt szczelin, w których mieści się tylko ktoś tak miękki jak Oktuś. P
 Eksplozja koloru i cisza po strachu. Rozdymki nadymają się na widok atramentu i odbijają jak piłki. Wielkie małże zamykają się i wystrzeliwują go w górę. Stary żółw pozwala się wieźć przez tunel ognistych koralowców i **czeka, gdy Oktuś spadnie**. To pierwsza istota w grze, która robi dla niego coś bez powodu.
 
 ### Beat 5 — Rzeki w oceanie (`650 → 350 m`)
-Żółw zostaje na skraju ogrodu. Dalej płyną prądy: skok z nurtu w nurt, manty szybujące w słońcu, wiry, których można użyć jak procy. Najbardziej radosny fragment gry. Kończy się w spokojnej lagunie, pod ogromnym koralowym sklepieniem, które zasłania słońce.
+Żółw zostaje na skraju ogrodu. Dalej płyną prądy: skok z nurtu w nurt, manty szybujące w słońcu, a na końcu bystrza, w których woda pędzi między koralowcami. Najbardziej radosny fragment gry. Kończy się w spokojnej lagunie, pod ogromnym koralowym sklepieniem, które zasłania słońce.
 
 ### Beat 6 — Brama Rafy (`350 → 200 m`)
 Jedyna droga w górę prowadzi przez ciemną jaskinię pod sklepieniem. W głębi zapala się znajoma czerwona lampka obroży. Murena zna tunele pod całą rafą i dopłynęła tu pierwsza.

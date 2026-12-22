@@ -12,13 +12,14 @@
 
 | Temat | Decyzja |
 | :-- | :-- |
-| Sekcje | 5: Legowisko Mureny, Skałki, Żywy Ogród, Prądy i Wiry, Brama Rafy |
+| Sekcje | 5: Legowisko Mureny, Skałki, Żywy Ogród, Prądy, Brama Rafy |
+| Wiry | Nie w tym poziomie. Przeniesione do designu Poziomu 4 (decyzja użytkownika z 2026-12-22) |
 | Murena | Na początku (krótko) i w finale (starcie). Trzy środkowe sekcje bez niej — pomysł użytkownika z 2026-12-22 |
 | Głębokość | `1350 → 200 m`. Koniec Poziomu 2 w metadanych zmienia się z `1000` na `1350` (mapa Poziomu 2 już tam kończy) |
-| Długość | ok. 23 800 px, 13 punktów kontrolnych. Dla porównania Poziom 2 w grze: ok. 21 550 px i 11 punktów. Cel 5–6 minut |
-| Kolejność prac | Najpierw dwa prototypy: **murena** i **prądy z wirem**. Od nich zależy, czy poziom jest fajny. Mapę budujemy dopiero po ich akceptacji |
+| Długość | ok. 23 800 px, 14 punktów kontrolnych. Dla porównania Poziom 2 w grze: ok. 21 550 px i 11 punktów. Cel 5–6 minut |
+| Kolejność prac | Najpierw dwa prototypy: **murena** i **prądy**. Od nich zależy, czy poziom jest fajny. Mapę budujemy dopiero po ich akceptacji |
 | Finał | Starcie, nie pościg: gracz wabi murenę, żeby sama rozbiła sklepienie w 3 miejscach. Nie ma paska życia ani zadawania obrażeń |
-| Atrament | Odnawia go każdy chwyt i każde odbicie (tak działa dziś `BOUNCE_PAD`). Nie odnawia prąd ani wir |
+| Atrament | Odnawia go każdy chwyt i każde odbicie (tak działa dziś `BOUNCE_PAD`). Nie odnawia prąd |
 | Upadek w toń | Jak w Otchłani: powrót na ostatni chwyt, −1 serce (Łatwy: bez straty) |
 | Logika | Poza `GameplayRuntime` (plik ma już ok. 1400 linii): nowy `ReefSystems` na wzór `TrenchSystems` |
 | Tryb Docelowa | Do czasu oprawy pokazuje widoki Basic, więc poziom nigdy nie jest pusty |
@@ -57,19 +58,19 @@ Zwykły odstęp między chwytami to 190–260 px. Odstępy powyżej 330 px tylko
 | 3B Rozdymki | `-7700 → -9300` | | nauka, łańcuch 2 i 3, korek |
 | 3C Małże | `-9300 → -11100` | | **CP7**. 4 małże, rozwidlenie (szybka i spokojna droga) |
 | 3D Żółw | `-11100 → -13400` | | **CP8**. Tor ok. 2600 px, 5 gałęzi do ominięcia |
-| **4. Prądy i Wiry** (`currents`) | `-13400 → -19800` | `650 → 350 m` | szer. 450 px, prawie bez ścian |
+| **4. Prądy** (`currents`) | `-13400 → -19800` | `650 → 350 m` | szer. 450 px, prawie bez ścian |
 | 4A Pierwszy nurt | `-13400 → -14300` | | **CP9**, 1 łagodny prąd |
 | 4B Autostrada | `-14300 → -16500` | | 5 prądów, 1 manta |
-| 4C Pierwszy wir | `-16500 → -17700` | | **CP10**. 1 wir z półkami dookoła, potem para |
-| 4D Korona wirów | `-17700 → -19300` | | 3 wiry, 2 serie krabów, 2 nisze |
-| 4E Laguna | `-19300 → -19800` | | **CP11**, spokój |
+| 4C Skrzyżowania | `-16500 → -17700` | | **CP10**. 4 krzyżujące się prądy, 2. manta |
+| 4D Bystrza | `-17700 → -19300` | | **CP11**. 4 najszybsze prądy, 3 bramy z koralowców, 2 serie krabów, 2 nisze |
+| 4E Laguna | `-19300 → -19800` | | **CP12**, spokój |
 | **5. Brama Rafy** (`gate`) | `-19800 → -23800` | `350 → 200 m` | jaskinia 410 px |
 | 5A Wejście w cień | `-19800 → -20400` | | ciemność wraca |
-| 5B Gardziel | `-20400 → -21800` | | **CP12**. 3 nory, 1 rozdymka, 1 wir |
-| 5C Arena | `-21800 → -23000` | | **CP13**. Wolna murena, 3 pęknięcia (przy półce, nad rozdymką, przy wirze) |
+| 5B Gardziel | `-20400 → -21800` | | **CP13**. 3 nory, 1 rozdymka, 1 prąd |
+| 5C Arena | `-21800 → -23000` | | **CP14**. Wolna murena, 3 pęknięcia (przy półce, nad rozdymką, przy prądzie) |
 | 5D Wielki prąd | `-23000 → -23800` | | scenka, wylot |
 
-* **Punkty kontrolne:** 13 (CP1 = start).
+* **Punkty kontrolne:** 14 (CP1 = start).
 * **Krewetki:** 36 (5 / 7 / 10 / 10 / 4). Sekrety: 2. Bez nich poziom musi być przechodni.
 * **Upadek w toń:** pasy `abyss` w Prądach oraz w tunelu żółwia. W pozostałych sekcjach spada się na niższą półkę.
 * Mapa jest w ostatecznych współrzędnych, bez mechanizmu szczelin z Poziomu 1. Sekcje mają osobne pliki, więc wydłużenie jednej wymaga przesunięcia stałej początku następnych: każdy plik dostaje swoje `Y0`.
@@ -126,7 +127,7 @@ Głowa to kapsuła `HAZARD` tylko w `strike`. Trafienie bohatera przyssanego odr
 * Po 1. i 2. pęknięciu: `circle` ×0,85, `aim` ×0,9 (nadal min. 0,6 s).
 * Czekanie w słońcu niczego nie daje, bo wyjście otwiera dopiero trzecie pęknięcie. Snop nie obejmuje żadnego nierozbitego pęknięcia ani chwytu przy nim.
 * Po trzecim: `morayLeave`, sklepienie (drzwi w `LevelDef`) znika, obroża opada, rusza wielki prąd.
-* Porażka cofa do CP13 i odtwarza wszystkie pęknięcia. Całe starcie powinno trwać 40–60 s.
+* Porażka cofa do CP14 i odtwarza wszystkie pęknięcia. Całe starcie powinno trwać 40–60 s.
 
 **Sprawiedliwość:** `telegraph` i `aim` mają twarde minimum 0,6 s, niezależnie od poziomu trudności. Oba zatrzymują się przy pauzie i zwalniają razem ze światem przy celowaniu.
 
@@ -173,19 +174,7 @@ Dotychczasowe strefy dodają stałą siłę o ostrej krawędzi. To daje szarpni�
 * Nakładające się prądy: działa ten o większym `w`, nie suma.
 * Wielki prąd na końcu to ten sam mechanizm: 660 px/s, szerokość całego kanału.
 
-### 3.7. Wiry (`Whirlpool`)
-
-Strefa `radial` się nie nadaje: siła 240 px/s² nie utrzyma bohatera na kręgu przy prędkości kilkuset px/s, więc wir by go po prostu wyrzucał. Wir **prowadzi** bohatera sam, jak hak.
-
-1. Środek bohatera wchodzi w krąg `catchR` 95 → w 0,2 s przejście na tor `orbitR` 70.
-2. Obrót 3,2 rad/s (2,0 s na okrążenie, ok. 225 px/s), kierunek `cw` albo `ccw`.
-3. Strzał: prędkość strzału + 0,8 × prędkość obrotu. Podgląd liczy to tak samo jak `hookCarry`.
-4. Po 2 okrążeniach samoczynny wyrzut 760 px/s w kierunku `eject`. Ostatnie 0,8 s jest zapowiedziane.
-5. Po wyjściu ten sam wir nie łapie przez 0,6 s.
-
-Trafienie przerywa obrót. Rozbłysk i atrament działają normalnie, strzał kosztuje jak zwykle, wyrzut nic. **Każdy `eject` musi trafiać na chwyt lub w następny wir**, co sprawdza test (§7).
-
-### 3.8. Kraby, skrzydlice, jeżowce
+### 3.7. Kraby, skrzydlice, jeżowce
 
 * **Kraby:** istniejący `FallingRock` z nowym `kind: 'crab'`. Seria to kilka wpisów z różnym `offset`. Ostrzeżenie 0,8 s, prędkość 420 px/s przez nowe opcjonalne pole `speed`.
 * **Kruche półki (Skałki):** istniejący `CrumbleFloor`.
@@ -199,7 +188,7 @@ Trafienie przerywa obrót. Rozbłysk i atrament działają normalnie, strzał ko
 ```
 src/game/moray/     lightHunt.ts  MorayBurrows.ts  MorayBody.ts  MorayHunter.ts  CrackedRoof.ts  morayConstants.ts
 src/game/reef/      ReefSystems.ts  HideZone.ts  Pufferfish.ts  ClamCatapult.ts
-                    RideAnimal.ts  Whirlpool.ts  polyline.ts  reefConstants.ts
+                    RideAnimal.ts  polyline.ts  reefConstants.ts
 src/physics/        streamForce.ts            (+ rodzaj 'stream' w PhysicsWorld i types)
 src/render/world/   MorayGreyboxView.ts  ReefGreyboxView.ts  StreamView.ts
 src/levels/level3-rafa/
@@ -209,9 +198,9 @@ src/levels/level3-rafa/
   polygon/  ReefPolygon.ts            — stanowisko do prób mechanik
 ```
 
-**`ReefSystems`** (tworzony, gdy poziom ma któreś z pól poniżej): `update`, `onLaunch(origin)`, `onAttached(collider)`, `onDetached`, `onHit`, `reset`, `carry(collider)`, `launchBonus()`. `GameplayRuntime` tylko przekazuje te zdarzenia, a wartość z `launchBonus()` dodaje w tych samych dwóch miejscach co `hookCarry` (`aimPreview`, `applyRelease`).
+**`ReefSystems`** (tworzony, gdy poziom ma któreś z pól poniżej): `update`, `onLaunch(origin)`, `onAttached(collider)`, `onDetached`, `onHit`, `reset`, `carry(collider)`. `GameplayRuntime` tylko przekazuje te zdarzenia.
 
-**`LevelDef`** dostaje opcjonalne pola: `hides`, `moray { burrows, bodies, hunters, brightZones, cracks }`, `puffers`, `clams`, `rides`, `streams`, `whirlpools`. Istniejące `darkness`, `lights`, `rocks`, `enemies`, `abyss`, `zones` zostają bez zmian.
+**`LevelDef`** dostaje opcjonalne pola: `hides`, `moray { burrows, bodies, hunters, brightZones, cracks }`, `puffers`, `clams`, `rides`, `streams`. Istniejące `darkness`, `lights`, `rocks`, `enemies`, `abyss`, `zones` zostają bez zmian.
 
 **Uwaga:** rozbłyski i ciemność są w `TrenchSystems`. Powstaje on tylko wtedy, gdy poziom ma ciemność, światła itp. Poziom 3 ma ciemność w Legowisku, Skałkach i Bramie, więc warunek jest spełniony, ale poligon mechanik też musi ją zdefiniować.
 
@@ -225,12 +214,12 @@ src/levels/level3-rafa/
 | Szczelina `-3750` | uderzenie, zawalone wejście (drzwi), murena znika, ≤ 2 s |
 | `-6700` | `darkness → 0` |
 | `-19800` | `darkness` wraca, w głębi czerwona lampka |
-| CP13 | `morayWake`, lekkie oddalenie kamery, dymek (raz): „Zwab ją pod popękane sklepienie!” |
+| CP14 | `morayWake`, lekkie oddalenie kamery, dymek (raz): „Zwab ją pod popękane sklepienie!” |
 | Trzecie pęknięcie | `morayLeave`, drzwi sklepienia, `darkness → 0`, scenka ≤ 4 s |
-| Pierwsza rozdymka / małża / wir | po jednym dymku (raz) |
+| Pierwsza rozdymka / małża / prąd | po jednym dymku (raz) |
 | `-23100` | wielki prąd, blokada sterowania, zanikanie, `complete` |
 
-Restart z punktu kontrolnego powtarza skutki wcześniejszych akcji natychmiast (`instant`). Trzeba to sprawdzić osobno dla CP3 i CP13 (murena rusza dopiero po pierwszym strzale), CP4 (zawalone wejście, mureny nie ma), CP6 (jasno) i CP12 (znów ciemno).
+Restart z punktu kontrolnego powtarza skutki wcześniejszych akcji natychmiast (`instant`). Trzeba to sprawdzić osobno dla CP3 i CP14 (murena rusza dopiero po pierwszym strzale), CP4 (zawalone wejście, mureny nie ma), CP6 (jasno) i CP13 (znów ciemno).
 
 ---
 
@@ -249,7 +238,6 @@ Płaskie kolory, bez ozdób, ale **ostrzeżenia i granice stref są pełne**, bo
 | Małża | dwie turkusowe łopatki, strzałka kierunku, kropki lotu |
 | Żółw, manta | zielony / niebieski kształt z jasną krawędzią grzbietu, cienka linia toru |
 | Prąd | półprzezroczysta wstęga, kreski płynące z prędkością nurtu |
-| Wir | dwa okręgi, obracające się łuki, strzałka wyrzutu pulsująca przez ostatnie 0,8 s |
 | Kraby | pomarańczowe kółka, tor jak przy spadających skałach |
 
 Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują się te same, dopóki nie powstanie oprawa.
@@ -278,12 +266,11 @@ Widoki rejestrujemy w `ViewSlots` jako `greybox`. W trybie Docelowa pokazują si
 - [ ] `ClamCatapult`: wystrzał po czasie, wcześniejszy strzał gracza, brak ponownego przyssania.
 - [ ] `RideAnimal`: przeniesienie bohatera bez dryfu, czekanie i powrót żółwia, pętla manty.
 - [ ] `StreamZone`: prędkość dąży do nurtu, miękka krawędź, wyskok w bok możliwy przy każdej prędkości, `predict` zgadza się z symulacją.
-- [ ] `Whirlpool`: promień stały, wyrzut po 2 okrążeniach przy zerowym atramencie, podgląd zgodny ze strzałem.
 - [ ] `ReefSystems.reset`: po restarcie stan początkowy.
 
-**Mapa:** `validateLevel` plus reguły poziomu: 13 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każdy `eject` i każda małża (symulacja `predict`) trafia na chwyt lub w wir; przy każdym przejeździe cielska jest kryjówka; przy każdym pęknięciu jest chwyt poza snopami słońca, a z każdego takiego chwytu jest dokąd uciec; kraby nie lecą przez punkty kontrolne.
+**Mapa:** `validateLevel` plus reguły poziomu: 14 punktów kontrolnych na przyczepnych półkach poza zasięgiem zagrożeń; prześwit wzdłuż torów zwierząt; każda małża (symulacja `predict`) i koniec każdego prądu prowadzi do chwytu lub następnego prądu; przy każdym przejeździe cielska jest kryjówka; przy każdym pęknięciu jest chwyt poza snopami słońca, a z każdego takiego chwytu jest dokąd uciec; kraby nie lecą przez punkty kontrolne.
 
-**Boty i testy w przeglądarce:** boty nie znają wabienia, jazdy, prądów ani wirów. Przy Poziomie 2 użytkownik wziął je na siebie; zakładam to samo i ich nie rozbudowuję. Zmiana w `PhysicsWorld` wymaga jednak uruchomienia `npm run test:slow` dla Poziomów 1 i 2, żeby sprawdzić, że nic się nie zepsuło.
+**Boty i testy w przeglądarce:** boty nie znają wabienia, jazdy ani prądów. Przy Poziomie 2 użytkownik wziął je na siebie; zakładam to samo i ich nie rozbudowuję. Zmiana w `PhysicsWorld` wymaga jednak uruchomienia `npm run test:slow` dla Poziomów 1 i 2, żeby sprawdzić, że nic się nie zepsuło.
 
 ---
 
@@ -301,9 +288,9 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 - [ ] **Pytanie do sprawdzenia w grze:** czy gracz sam zauważa, że murena uderza w miejsce strzału, i czy wabienie daje satysfakcję.
 
 **C. Prototyp prądów** (poligon) — *punkt decyzji*
-- [ ] `StreamZone`, `Whirlpool`, widok, `test:slow`.
-- [ ] Test: 3 prądy i 2 wiry w jednym ciągu.
-- [ ] **Pytanie do sprawdzenia w grze:** czy przeskoki są płynne i czy wiadomo, kiedy puścić się z wiru.
+- [ ] `StreamZone`, widok, `test:slow`.
+- [ ] Test: 5 prądów w jednym ciągu (łagodny, krzyżujące się, szybki z bramą koralowców).
+- [ ] **Pytanie do sprawdzenia w grze:** czy przeskoki są płynne i czy wiadomo, kiedy przeskoczyć do następnego prądu.
 
 **D. Legowisko i Skałki** — mapa 1A–1D i 2A–2D, `MorayBody`, kraby, kruche półki, scenki, dymek, 2 sekrety, testy obu sekcji.
 
@@ -311,7 +298,7 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 - [ ] `Pufferfish`, `ClamCatapult`, `RideAnimal` (żółw), każda najpierw w poligonie.
 - [ ] Mapa 3A–3D, skrzydlice, test sekcji.
 
-**F. Prądy i Wiry** — mapa 4A–4E, manta, test sekcji.
+**F. Prądy** — mapa 4A–4E, manta, test sekcji.
 
 **G. Brama Rafy** — mapa 5A–5D, starcie na docelowym układzie, scenka odejścia, wielki prąd i zakończenie, test sekcji.
 
@@ -329,9 +316,9 @@ Po każdym etapie: `npm run typecheck`, `npm test`, wpis w liście testów, merg
 | Rozdymka nadęta | 4,0 s | 3,0 s | 2,4 s |
 | Przerwy w seriach krabów | ×1,3 | ×1 | ×0,85 |
 
-Prędkości prądów, wirów, żółwia i manty są takie same na każdym poziomie, bo gracz uczy się ich na wyczucie.
+Prędkości prądów, żółwia i manty są takie same na każdym poziomie, bo gracz uczy się ich na wyczucie.
 
-**Wpisy w liście testów:** `feature` (Basic): nory, wolna murena, prądy, wiry, rozdymki, małże, żółw. `stage`: pięć sekcji i cały poziom; do czasu oprawy z dopiskiem, że Docelowa wygląda jak Basic.
+**Wpisy w liście testów:** `feature` (Basic): nory, wolna murena, prądy, rozdymki, małże, żółw. `stage`: pięć sekcji i cały poziom; do czasu oprawy z dopiskiem, że Docelowa wygląda jak Basic.
 
 ---
 
@@ -343,9 +330,10 @@ Prędkości prądów, wirów, żółwia i manty są takie same na każdym poziom
 | Starcie jest niejasne albo za długie | Prototyp areny w etapie B. Jeżeli gracz nie wie, co robić: jaśniejsze pęknięcia; jeżeli trwa za długo: dwa pęknięcia zamiast trzech |
 | Druga walka powtarza pierwszą | W Legowisku tylko ucieczka, pęknięcia pojawiają się dopiero w finale |
 | Gracz przeczekuje wszystko w kryjówce | Krewetki poza kryjówkami; pojemność kryjówek pozwala czekać, ale nie iść do przodu |
+| Prądy bez wirów są monotonne | Każdy odcinek ma inny pomysł: manta, skrzyżowania, bystrza. Sprawdzamy w etapie C |
 | Długi lot nudzi albo gubi kamerę | Każdy lot ma decyzję co 1–1,5 s; kamera patrzy przed siebie zgodnie z nurtem |
 | Zmiana fizyki psuje Poziomy 1–2 | Nowy rodzaj strefy zamiast zmiany istniejących, `test:slow` w etapie C |
-| Za dużo nowości naraz | Poziom ma 8 nowych mechanik. Jeżeli któraś nie zadziała w poligonie, wypada: najłatwiej usunąć mantę, potem korek z rozdymki |
+| Za dużo nowości naraz | Poziom ma 7 nowych mechanik. Jeżeli któraś nie zadziała w poligonie, wypada: najłatwiej usunąć mantę, potem korek z rozdymki |
 
 **Do decyzji użytkownika, bez blokowania prac:** czy zostawić w Otchłani Poziomu 2 daleki błysk obroży jako zapowiedź mureny. Propozycja: **zostawić** i usunąć tylko scenkę przy maszcie. Ładnie zapowiada Poziom 3, ale odbiega od wcześniejszej decyzji o usunięciu wszystkiego.
 

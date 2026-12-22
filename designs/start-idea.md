@@ -37,7 +37,7 @@
   * **Rozdymki:** Pływają spokojnie, ale gdy gracz się zbliży, gwałtownie nadymają się do ogromnych rozmiarów, blokując przejście i wystawiając kolce.
   * **Ostre koralowce:** Niektóre fragmenty ścian nie nadają się do przyczepienia — dotknięcie ich rani postać.
   * **Małże-pułapki:** Co kilka sekund otwierają się i zamykają z ogromną siłą, tworząc falę uderzeniową w wodzie.
-* **Finał etapu (Mini-Boss / Wyzwanie):** Strefa silnych wirów wodnych, gdzie trzeba przeskakiwać z jednego prądu w drugi, omijając ławicę krabów spadających z półek skalnych.
+* **Finał etapu (Mini-Boss / Wyzwanie):** Ostateczne starcie z mureną, którą trzeba przechytrzyć światłem (wcześniejszy pomysł z wirami przeszedł do Etapu 4).
 
 ---
 

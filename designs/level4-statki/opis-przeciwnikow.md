@@ -13,7 +13,7 @@ Reflektor, kotwice i sieci to **jeden statek**. Reagują na siebie: światło sz
 | Reflektor | Nie | Snop zwęża się i żółknie | Zasłona z atramentu |
 | Kotwica | Tylko gdy spada | Zgrzyt i słup bąbelków | Winda w górę |
 | Mała sieć | Po długim czekaniu | Widoczna cały czas | Ostatnie szarpnięcie to strzał |
-| Śruba | Nie, zasysa i odpycha | Rosnący szum, smugi wody | Faza odpychania daje rozpęd |
+| Śruba i wiry | Nie | Dudnienie, smugi wody, widoczny krąg | Wir działa jak proca |
 | Wielka sieć | Tak | Łoskot kołowrotów | — |
 | Mewa | Tak | Cień na tafli i stożek bąbelków | — |
 
@@ -33,8 +33,8 @@ Dryfują powoli i kołyszą się z falą. Łapią, ale nie zabijają. Rozerwana 
 ### 2.4. Kadłub
 Teren, nie wróg: nie miażdży i nie rani. Gładka farba jest śliska, pasy pąkli i rdzy są przyczepne.
 
-### 2.5. Śruba
-Duży wolny wirnik za kratą ochronną. Nie da się w niego wpaść. Na zmianę zasysa i odpycha wodę, a między fazami robi wyraźną przerwę.
+### 2.5. Śruba i wiry
+Duży wolny wirnik za kratą ochronną. Nie da się w niego wpaść. Woda za nim układa się w wiry, które opisują [mechaniki](opis-eventow-mechanik.md). Kotwice nie spadają na kręgi wirów ani na wyjście, w które wir sam wyrzuca bohatera.
 
 ### 2.6. Wielka sieć
 Opisana w [mechanikach](opis-eventow-mechanik.md). Jedyne zagrożenie, które kończy podejście bez utraty wszystkich serc.

@@ -15,7 +15,6 @@
 * **W małży:** zapada się z zaskoczeniem, po wystrzale leci wyciągnięty jak strzała.
 * **Na żółwiu i mancie:** siedzi swobodnie, macki powiewają zgodnie z ruchem.
 * **W prądzie:** macki układają się z nurtem.
-* **W wirze:** przechyla się do środka kręgu, macki odchyla siła obrotu.
 
 ## 2. Stworzenia
 
@@ -31,7 +30,6 @@
 ## 3. Woda
 
 * **Prąd:** smugi i drobinki płyną dokładnie z prędkością nurtu.
-* **Wir:** obracające się łuki. Przed samoczynnym wyrzutem smuga wyjścia pulsuje.
 * **Wielki prąd:** słup białych bąbelków na całą wysokość kadru.
 
 ## 4. Scenki
@@ -41,4 +39,4 @@
 3. **Odejście mureny:** sklepienie się wali, obroża pęka, lampka gaśnie. Murena zatrzymuje się w pół ruchu, patrzy na Oktusia i spokojnie odpływa.
 4. **Wylot nad rafę:** kamera się oddala, rafa zostaje w dole, na jasną wodę nasuwa się cień statku.
 
-Przy ograniczonym ruchu w systemie: bez drgań kamery, bez błysków, prądy i wiry z rzadszymi smugami.
+Przy ograniczonym ruchu w systemie: bez drgań kamery, bez błysków, prądy z rzadszymi smugami.

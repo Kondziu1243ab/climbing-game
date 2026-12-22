@@ -14,7 +14,7 @@ Gracz ma rozpoznać sekcję po jednym zrzucie ekranu.
 | **Legowisko** | Ciemność, zielony blask mureny | `#050B16 → #0C2236` | Czarna, wyślizgana, kości |
 | **Skałki** | Półmrok, cienkie smugi światła | `#0A2233 → #0E3A52` | Ciasne szczeliny, piaskowiec, mchy |
 | **Żywy Ogród** | Turkusowy dzień, promienie | `#0C3A56 → #1A7C98` | Kremowy wapień, okrągłe kształty, gęsto |
-| **Prądy i Wiry** | Złote słońce, jasna woda | `#1F86AB → #6CCBE6` | Rzadkie iglice i łuki, dużo pustki |
+| **Prądy** | Złote słońce, jasna woda | `#1F86AB → #6CCBE6` | Rzadkie iglice i łuki, dużo pustki |
 | **Brama Rafy** | Cień, w który wpadają kolejne snopy słońca | `#081A2B`, po starciu `#6CCBE6` | Ogromne popękane sklepienie z koralowca |
 
 Najmocniejsze kontrasty w grze to wyjście ze Skałek w pełny kolor Ogrodu oraz chwila, gdy sklepienie Bramy się wali i słońce zalewa jaskinię.
@@ -44,7 +44,6 @@ Kształt zawsze powtarza informację koloru (okrągłe pomaga, ostre rani).
 * **Snop słońca:** wyraźna krawędź, bo wyznacza bezpieczne miejsce.
 * **Obroża ABYSS:** czerwona lampka widoczna w ciemności przed samą mureną.
 * **Prąd:** wstęga smug i planktonu. Kierunek i prędkość widać z ruchu, bez strzałek interfejsu.
-* **Wir:** krąg z jasnym okiem i smugą wskazującą stronę, w którą sam wyrzuca.
 * **Cień statku** w ostatnim kadrze: jeden kadłub i snop białego światła.
 
 ## 5. Warstwy i HUD

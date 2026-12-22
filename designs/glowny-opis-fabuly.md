@@ -86,7 +86,7 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 * **Legowisko Mureny (`1350 – 1180 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Murena poluje na światło, więc można ją zwabić chmurą atramentu. Oktuś ucieka jej w szczelinę, w której się nie zmieści.
 * **Skałki (`1180 – 1000 m`):** Ciasny labirynt, w którym małe i miękkie ciało jest przewagą. Chwila ulgi i pierwsze smugi światła dnia.
 * **Żywy Ogród (`1000 – 650 m`):** Pełne światło i pierwsi sprzymierzeńcy: rozdymki, od których można się odbić, małże wystrzeliwujące w górę i stary żółw, który czeka na pasażera.
-* **Prądy i Wiry (`650 – 350 m`):** Oktuś uczy się płynąć z oceanem, skacze z prądu w prąd i używa wirów jak procy.
+* **Prądy (`650 – 350 m`):** Oktuś uczy się płynąć z oceanem i skacze z prądu w prąd.
 * **Kulminacja etapu (Finał Aktu III):** Brama Rafy, ciemna jaskinia tuż pod słońcem, i drugie spotkanie z mureną. Oktuś wabi ją tak, żeby sama rozbiła sklepienie. Wpada słońce, obroża ABYSS pęka, a murena, już wolna, odpływa.
 * **Przejście do Aktu IV:** Potężny prąd wznoszący wyrzuca ośmiornicę nad rafę. Na jasną wodę nasuwa się cień jednego ogromnego kadłuba ze snopem białego światła.
 
@@ -99,6 +99,7 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 * **Środowiskowe opowiadanie historii:**
   * Reflektor statku przeczesuje wodę. Chmura atramentu, która w Rowie świeciła, a w Legowisku wabiła, tutaj pozwala zniknąć.
   * Kotwice zrzucane na Oktusia stają się windami: statek sam wciąga go w górę na łańcuchu.
+  * Śruba mąci wodę w wiry, z których Oktuś robi sobie procę.
   * Za bulajem pod dnem widać naukowca z Etapu 1. Kładzie dłoń na szybie i nie wszczyna alarmu.
   * Wielka sieć zamyka się dookoła, a Oktuś wyrywa się z niej przez rozdarte oczko. To odbicie pierwszej ucieczki ze szklanego zbiornika.
   * Ostatnie metry są nagrodą: fale niosą w górę, światło robi się złote, zagrażają już tylko pojedyncze nurkujące mewy.

@@ -33,7 +33,19 @@
 
 Przyczepność widać po zgaszonej czerwonej poświacie, osiadłych bąbelkach i ruchu łańcucha.
 
-## 5. Szarpanie sieci
+## 5. Wiry
+
+Powstają tam, gdzie śruba albo ciągnięta sieć mąci wodę.
+
+* Wir **łapie** bohatera na widoczny krąg i obraca nim ze stałą prędkością. Strzał z wiru dostaje część pędu obrotu, tak jak strzał z huśtającego się haka we wraku Etapu 2.
+* Trudność polega na wyborze chwili. Celowanie zwalnia czas jak w każdym locie.
+* **Wir nigdy nie więzi:** po około dwóch obrotach sam wyrzuca bohatera w oznaczoną stronę, zawsze ku chwytowi albo następnemu wirowi. Działa to także przy pustym atramencie.
+* Sam wir nie rani i nie odnawia atramentu. Trafienie wyrywa z wiru.
+* Podgląd strzału uwzględnia pęd obrotu.
+
+> **Notatka do planu implementacji:** obecna strefa `radial` w fizyce nie utrzyma bohatera na kręgu, tylko go wyrzuci. Wir powinien sam prowadzić bohatera, jak hak. Wartości na początek: chwyt 95 px, tor 70 px, 3,2 rad/s, do strzału dodane 0,8 × prędkość obrotu, wyrzut 760 px/s zapowiedziany 0,8 s wcześniej, przerwa 0,6 s przed ponownym złapaniem.
+
+## 6. Szarpanie sieci
 
 * Złapany w sieć bohater zostaje w jednym miejscu, a gracz **normalnie naciąga procę**. Każde puszczenie to szarpnięcie w tę stronę.
 * Kilka szarpnięć rozrywa oczko. Szarpanie w stronę widocznego rozdarcia działa szybciej, w innym kierunku wolniej, ale zawsze działa.
@@ -41,14 +53,14 @@ Przyczepność widać po zgaszonej czerwonej poświacie, osiadłych bąbelkach i
 * W małej sieci zbyt długie czekanie kosztuje serce i wypycha na zewnątrz.
 * Dlaczego nie stukanie w ekran: cała gra używa jednego gestu, a stukanie myli się z celowaniem.
 
-## 6. Wielka sieć
+## 7. Wielka sieć
 
 * Zamyka się od dołu i z boków w stałym tempie. Działa w czasie, którego nie spowalnia celowanie.
 * Różni się od grodzi z Etapu 1: zmniejsza się **cała przestrzeń**, a wyjście trzeba sobie zrobić.
 * Dotknięcie wielkiej sieci odpycha do środka i zabiera serce. Zamknięcie do końca kończy podejście („Złapany!”).
 * Samo rozrywanie oczka ma zapas czasu. Trudna ma być droga do niego.
 
-## 7. Eventy
+## 8. Eventy
 
 | Event | Kiedy | Co się dzieje |
 | :-- | :-- | :-- |
@@ -60,7 +72,7 @@ Przyczepność widać po zgaszonej czerwonej poświacie, osiadłych bąbelkach i
 | **Przebicie tafli** | `0 m` | Zagrożenia znikają, czas zwalnia, znika HUD, wyskok nad wodę |
 | **Wyspa** | Epilog | Lądowanie, statek na horyzoncie, po chwili ekran końcowy |
 
-## 8. Poziomy trudności
+## 9. Poziomy trudności
 
 * **Łatwy:** wolniejszy reflektor, dłuższe zauważanie, wolniejsze zaciskanie.
 * **Trudny:** szybszy reflektor, krótszy postój kotwic. Sekcja 4 jest prawie taka sama na każdym poziomie, bo jest nagrodą.

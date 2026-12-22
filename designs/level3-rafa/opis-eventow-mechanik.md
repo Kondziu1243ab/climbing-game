@@ -29,14 +29,7 @@
 * Podgląd trajektorii uwzględnia prąd.
 * Brzeg nurtu wciąga miękko, bez szarpnięcia.
 
-## 4. Wiry
-
-* Wir **łapie** bohatera na widoczny krąg i obraca nim ze stałą prędkością. Strzał z wiru dostaje część pędu obrotu, tak jak strzał z huśtającego się haka we wraku.
-* Trudność polega na wyborze chwili. Celowanie zwalnia czas jak w każdym locie.
-* **Wir nigdy nie więzi:** po około dwóch obrotach sam wyrzuca bohatera w oznaczoną stronę, zawsze ku chwytowi albo następnemu wirowi. Działa to także przy pustym atramencie.
-* Trafienie przez kraba wyrywa z wiru.
-
-## 5. Eventy
+## 4. Eventy
 
 | Event | Kiedy | Co się dzieje |
 | :-- | :-- | :-- |
@@ -52,7 +45,7 @@
 
 Restart z punktu kontrolnego odtwarza stan świata: ciemność albo światło, murenę w odpowiedniej fazie, żółwia na początku tunelu.
 
-## 6. Poziomy trudności
+## 5. Poziomy trudności
 
 * **Łatwy:** dłuższe ostrzeżenia mureny, więcej czasu między atakami, upadek w toń nic nie kosztuje.
 * **Łatwy i Normalny:** paszcza zabiera serce. Rozbite pęknięcia zostają rozbite aż do porażki.

@@ -28,7 +28,7 @@ To zamyka historię tam, gdzie się zaczęła. Na dnie Oktuś uciekł ze **szkla
 Prąd z rafy wynosi Oktusia w jasną wodę. Jest lżej, woda sama ciągnie w górę. Potem robi się ciemniej: nasuwa się ogromny kadłub z literami **ABYSS**. Snop światła powoli przeczesuje toń. Kiedy zahaczy o Oktusia, z góry odpowiada zgrzyt łańcucha.
 
 ### Beat 2 — Kotwice (`135 → 65 m`)
-Załoga zrzuca kotwice tam, gdzie reflektor zobaczył ruch. Oktuś łapie się łańcucha, a statek **sam wciąga go w górę**. Droga prowadzi tuż pod dnem: wielka śruba, zardzewiałe blachy, bulaje, a za jednym z nich znajoma sylwetka naukowca z Etapu 1, która nieruchomieje na jego widok.
+Załoga zrzuca kotwice tam, gdzie reflektor zobaczył ruch. Oktuś łapie się łańcucha, a statek **sam wciąga go w górę**. Droga prowadzi tuż pod dnem: zardzewiałe blachy i wielka śruba, która mąci wodę w **wiry**. Oktuś używa ich jak procy. Po drodze mija bulaje, a za jednym z nich znajoma sylwetka naukowca z Etapu 1, która nieruchomieje na jego widok.
 
 ### Beat 3 — Wielka sieć (`65 → 18 m`)
 Statek opuszcza ostatnie narzędzie. Sieć otacza cały kanał i zaciska się od dołu i z boków. Z góry widać światło, dookoła zamyka się siatka. Oktuś znajduje **rozdarte oczko** i szarpie, aż puści. Sieć zostaje pusta. Reflektor jeszcze chwilę świeci w miejsce, gdzie przed chwilą był.

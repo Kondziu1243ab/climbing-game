@@ -38,8 +38,8 @@ Małe kolczaste kule na półkach. Zajmują część lądowiska, nigdy całe.
 ### 2.4. Skrzydlice (Ogród, Prądy)
 Pasiaste ryby z wachlarzem kolców. Pływają spokojnie po stałym, krótkim torze i nie reagują na gracza. Jedyny ruchomy przeciwnik w ogrodzie.
 
-### 2.5. Spadające kraby (Skałki, korona wirów)
-Sypie się piasek, w torze widać ostrzeżenie, po chwili spada kilka krabów. Zawsze zostaje wolny tor albo nisza. Kraby nie spadają na punkt kontrolny ani na wyjście z wiru w chwili, gdy wir sam wyrzuca bohatera.
+### 2.5. Spadające kraby (Skałki, Bystrza)
+Sypie się piasek, w torze widać ostrzeżenie, po chwili spada kilka krabów. Zawsze zostaje wolny tor albo nisza. Kraby nie spadają na punkt kontrolny.
 
 ---
 

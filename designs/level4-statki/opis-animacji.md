@@ -8,6 +8,7 @@
 
 * **W świetle reflektora:** mruży oczy i kurczy się. W zasłonie z atramentu widać tylko oczy.
 * **Na łańcuchu:** obejmuje ogniwo mackami i kołysze się z nim.
+* **W wirze:** przechyla się do środka kręgu, macki odchyla siła obrotu.
 * **W sieci:** macki zaplątane, spojrzenie zdeterminowane. Każde szarpnięcie wyciąga ciało w kierunku procy, a siatka ugina się razem z nim.
 * **Wyrwanie z sieci:** gwałtowne rozprostowanie, za nim luźne końce lin.
 * **Ostatnie metry:** oczy wpatrzone w taflę, ruchy coraz swobodniejsze.
@@ -19,7 +20,8 @@
 * **Kadłub:** nasuwa się powoli, cień wyprzedza kształt.
 * **Reflektor:** płynny ruch, przy zauważaniu snop zwęża się i lekko drży. Po zgubieniu celu wykonuje krótki nerwowy zwrot.
 * **Kotwica:** drżenie łańcucha → słup bąbelków → spadek z białym ogonem → szarpnięcie na końcu → chwila ciszy → miarowe wciąganie ogniwo po ogniwie.
-* **Śruba:** wolny obrót, smugi pokazują, czy zasysa, czy odpycha.
+* **Śruba:** wolny obrót, od łopat odrywają się smugi, które zwijają się w wiry.
+* **Wir:** obracające się łuki. Przed samoczynnym wyrzutem smuga wyjścia pulsuje.
 * **Mała sieć:** wygina się przeciwnie do ruchu, po rozerwaniu blednie.
 * **Wielka sieć:** pływaki i ciężarki zjeżdżają dookoła kadru, oczka napinają się i gęstnieją.
 * **Naukowiec:** nieruchomieje, podnosi dłoń do szyby. Rig i ruch jak w Etapie 1.

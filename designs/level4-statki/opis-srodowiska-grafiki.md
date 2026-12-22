@@ -24,6 +24,7 @@
 
 ## 3. Czytelność na jasnym tle
 
+* **Wir:** krąg z jasnym okiem i smugą wskazującą stronę, w którą sam wyrzuca. Bez czerwieni, bo nie rani.
 * Oktuś i elementy trasy mają ciemny obrys.
 * Snop reflektora rozjaśnia wodę i ma wyraźną krawędź, bo krawędź decyduje o zauważeniu. Stan zauważania pokazuje też kształt (zwężenie), nie tylko kolor.
 * Zagrożenia mają czerwoną poświatę **tylko wtedy, gdy ranią**. Kotwica traci ją w chwili, gdy można się jej złapać.
