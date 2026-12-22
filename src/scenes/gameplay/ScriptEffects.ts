@@ -11,7 +11,7 @@ import type { WorldVfx } from '../../vfx/WorldVfx';
  * Everything runs on the world clock, so it freezes with the world.
  */
 export class ScriptEffects {
-  /** Full-screen black used by the lights flicker and the finale fade. */
+  /** Full-screen black (or the colour of a finale) used by the lights flicker and the finale fade. */
   public readonly fade = new Graphics();
   public readonly state = { flicker: 0, fade: 0 };
 
@@ -21,6 +21,7 @@ export class ScriptEffects {
     private readonly vfx: WorldVfx,
   ) {
     this.fade.alpha = 0;
+    this.fade.tint = 0x000000;
   }
 
   /** How dark the lights are dipped now (0–1): art lighting dims with it. */
@@ -29,7 +30,7 @@ export class ScriptEffects {
   }
 
   public layout(width: number, height: number): void {
-    this.fade.clear().rect(0, 0, width, height).fill({ color: 0x000000 });
+    this.fade.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
   }
 
   /** Per frame: the black covers the flicker or the fade, whichever is stronger. */
@@ -38,12 +39,14 @@ export class ScriptEffects {
   }
 
   /** Fades the screen to black over `duration` (finale). */
-  public fadeOut(duration: number): void {
+  public fadeOut(duration: number, color = 0x000000): void {
+    this.fade.tint = color;
     this.clock.to(this.state, { fade: 1, duration, ease: 'power1.in' });
   }
 
   /** A level without an outro cutscene fades out in the middle of the outro time. */
   public fadeOutroFallback(duration: number): void {
+    this.fade.tint = 0x000000;
     this.clock.to(this.state, { fade: 1, duration: duration * 0.4, delay: duration * 0.3, ease: 'power1.in' });
   }
 
@@ -89,5 +92,6 @@ export class ScriptEffects {
     gsap.killTweensOf(this.state);
     this.state.flicker = 0;
     this.state.fade = 0;
+    this.fade.tint = 0x000000;
   }
 }

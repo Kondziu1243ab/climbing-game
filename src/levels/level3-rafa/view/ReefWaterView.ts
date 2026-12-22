@@ -117,13 +117,23 @@ export class ReefWaterView {
       ribbon.stroke({ width: 2.5, color: C.streamEdge, alpha: 0.6 });
     }
     root.addChild(ribbon);
-    const count = Math.max(1, Math.floor(total / GAP));
+    // The great current out of the arena is a column of white foam.
+    const great = zone.halfWidth > 150;
+    const count = Math.max(1, Math.floor(total / (great ? GAP * 0.45 : GAP)));
     const streaks: Sprite[] = [];
     for (let i = 0; i < count * LANES.length; i++) {
       const streak = new Sprite({ texture: this.tex.dash, anchor: 0.5, tint: C.foam, alpha: 0.35 + 0.35 * hash(i) });
       streak.scale.set(1.6 + hash(i + 5), 0.7);
       streaks.push(streak);
       root.addChild(streak);
+    }
+    if (great) {
+      for (let i = 0; i < 90; i++) {
+        const foam = new Sprite({ texture: this.life.bubble, anchor: 0.5 });
+        foam.scale.set(0.5 + hash(i + 71));
+        streaks.push(foam);
+        root.addChild(foam);
+      }
     }
     this.container.addChild(root);
     const ys = pts.map((p) => p.y);
@@ -133,8 +143,16 @@ export class ReefWaterView {
   private showStream(s: Stream, band: WorldBand): void {
     s.root.visible = s.zone.enabled && inBand(band, s.top, s.bottom);
     if (!s.root.visible) return;
-    const count = s.streaks.length / LANES.length;
+    const foam = s.zone.halfWidth > 150 ? 90 : 0;
+    const count = (s.streaks.length - foam) / LANES.length;
     s.streaks.forEach((streak, i) => {
+      if (i >= s.streaks.length - foam) {
+        const a = s.path.points[0];
+        const b = s.path.points[s.path.points.length - 1];
+        const k = (hash(i) + (this.time * s.zone.speed * (0.7 + 0.5 * hash(i + 2))) / s.path.total) % 1;
+        streak.position.set(a.x + (b.x - a.x) * k + (hash(i + 4) - 0.5) * s.zone.halfWidth * 1.4 + Math.sin(this.time * 7 + i) * 6, a.y + (b.y - a.y) * k);
+        return;
+      }
       const lane = i % LANES.length;
       let along = (this.time * s.zone.speed + lane * 37 + Math.floor(i / LANES.length) * (s.path.total / count)) % s.path.total;
       let k = 0;

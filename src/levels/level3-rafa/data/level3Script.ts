@@ -86,10 +86,12 @@ const LEVEL3_SCRIPT: ScriptTrigger[] = [
   {
     id: 'end',
     when: { kind: 'above', y: -19750 },
+    // Out over the reef: the camera draws back, the shadow of a ship slides over, all goes white
     steps: [
       { type: 'controls', locked: true },
-      { type: 'fade', duration: 0.9 },
-      { type: 'complete', at: 1 },
+      { type: 'zoom', to: 0.72, duration: 2.4 },
+      { type: 'fade', duration: 1.3, color: 0xeafcff, at: 1.4 },
+      { type: 'complete', at: 2.9 },
     ],
   },
 ];

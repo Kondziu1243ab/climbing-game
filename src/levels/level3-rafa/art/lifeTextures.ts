@@ -127,7 +127,50 @@ function arrow(): Graphics {
   return new Graphics().poly([12, 0, -7, -9, -2, 0, -7, 9]).fill({ color: W });
 }
 
+/** The probe of the depths that brought the hero here, side on; (0, 0) is its middle. */
+function probe(): Graphics {
+  return new Graphics()
+    .ellipse(0, 0, 34, 20)
+    .fill({ color: 0x5b6b7e })
+    .ellipse(-4, -6, 24, 9)
+    .fill({ color: 0x7d8ea3 })
+    .roundRect(18, -5, 22, 8, 3)
+    .fill({ color: 0x3d4a5a })
+    .circle(-16, -2, 9)
+    .fill({ color: C.lamp })
+    .circle(-18, -4, 3)
+    .fill({ color: W })
+    .circle(-16, -2, 9)
+    .stroke({ width: 3, color: 0x94a3b8 })
+    .rect(-6, -20, 5, 7)
+    .fill({ color: 0x3d4a5a })
+    .moveTo(6, -18)
+    .lineTo(13, -3)
+    .lineTo(5, 5)
+    .lineTo(15, 17)
+    .stroke({ width: 2, color: 0x0f172a })
+    .roundRect(-12, 15, 34, 5, 2)
+    .fill({ color: 0xfb923c });
+}
+
+/** The shadow of a ship seen from below, with its keel. */
+function hull(): Graphics {
+  return new Graphics()
+    .moveTo(-260, -40)
+    .lineTo(230, -40)
+    .bezierCurveTo(200, 30, 90, 62, -40, 62)
+    .bezierCurveTo(-160, 62, -230, 20, -260, -40)
+    .closePath()
+    .fill({ color: 0xffffff })
+    .rect(-60, 58, 130, 14)
+    .fill({ color: 0xffffff })
+    .rect(-10, -90, 40, 52)
+    .fill({ color: 0xffffff });
+}
+
 export interface LifeTextures {
+  probe: Texture;
+  hull: Texture;
   clamBowl: Texture;
   clamLid: Texture;
   turtleShell: Texture;
@@ -148,6 +191,8 @@ export function lifeTextures(factory: TextureFactory): LifeTextures {
   const t = R.TURTLE.w / 2;
   const square = (half: number) => new Rectangle(-half, -half, half * 2, half * 2);
   return {
+    probe: factory.bake('creature/probe', probe, new Rectangle(-37, -23, 80, 46)),
+    hull: factory.bake('creature/ship-shadow', hull, new Rectangle(-262, -92, 494, 166)),
     clamBowl: factory.bake('creature/clam-bowl', clamBowl, new Rectangle(-c / 2 - 2, -4, c + 4, R.CLAM_H + 22)),
     clamLid: factory.bake('creature/clam-lid', clamLid, new Rectangle(-3, -27, c + 6, 30)),
     turtleShell: factory.bake('creature/turtle-shell', turtleShell, new Rectangle(-t - 8, -2, t * 2 + 16, R.TURTLE.h * 2.7)),

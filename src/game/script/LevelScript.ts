@@ -126,7 +126,7 @@ export type ScriptAction =
   | { type: 'catch'; pos: Vec2; normal: Vec2 }
   /** Camera zoom (< 1 shows more). Lasting: a restart past it applies the zoom at once. */
   | { type: 'zoom'; to: number; duration: number }
-  | { type: 'fade'; duration: number }
+  | { type: 'fade'; duration: number; color?: number }
   /**
    * The level's closing cutscene on screen (Level 1: the ABYSS dome seen from the trench). Scenes
    * without one, and the greybox, fade to black over part of `duration` instead.

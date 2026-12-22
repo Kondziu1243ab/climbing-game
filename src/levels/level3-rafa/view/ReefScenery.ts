@@ -26,6 +26,8 @@ import { ReefWaterView } from './ReefWaterView';
 import { MorayArtView } from './MorayArtView';
 import { ReefBackdropView } from './ReefBackdropView';
 import { ReefCreaturesView } from './ReefCreaturesView';
+import { ReefCutscenes } from './ReefCutscenes';
+import type { ScriptAction } from '../../../game/script/LevelScript';
 import { ReefPlacesView } from './ReefPlacesView';
 import { reefBackdropTextures } from '../art/backdropTextures';
 import { ReefSurfacesView } from './ReefSurfacesView';
@@ -72,6 +74,7 @@ export class ReefScenery {
   private readonly water: ReefWaterView;
   private readonly helpers: ReefHelpersView;
   private readonly debris: ReefDebrisView;
+  private readonly scenes: ReefCutscenes;
   /** Shrimp and lionfish: the scene shows them in the hazards' art slot. */
   public readonly hazards: ReefHazardArt;
   /** The doors' art looks, for the scene too. */
@@ -106,6 +109,7 @@ export class ReefScenery {
     this.helpers = new ReefHelpersView(runtime, tex, life, rock);
     this.debris = new ReefDebrisView(runtime, tex, life, rock);
     this.hazards = new ReefHazardArt(runtime, life);
+    this.scenes = new ReefCutscenes(runtime, tex, life, probeAt);
     this.doors = (runtime.level.doors ?? []).map((def) => new ReefDoorArt(def, rock, clock));
     this.bodies.addChild(this.creatures.container);
     this.surfaces.onPad = (collider) => this.creatures.bounce(collider);
@@ -118,17 +122,18 @@ export class ReefScenery {
     layers.back.addChild(this.backdrop.container, this.water.container);
     layers.decor.addChild(this.bodies);
     layers.dark.addChild(this.dark.mask);
-    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.greybox);
+    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.scenes.container, this.greybox);
     layers.screen.addChild(this.fx.container);
     views.register('backdrop', 'art', this.backdrop.container, this.water.container);
     views.register('surfaces', 'art', this.surfaces.glints);
-    views.register('creatures', 'art', this.bodies, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container);
+    views.register('creatures', 'art', this.bodies, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.scenes.container);
   }
 
   public update(dt: number, world: Container, viewWidth: number, viewHeight: number, band: WorldBand): void {
     const art = this.views?.mode === 'art';
     // With the art look on, the greybox keeps only the probe.
     for (const view of [this.moray, this.reef, this.rocks, this.floors]) view.container.visible = !art;
+    this.probe.visible = !art;
     if (art) {
       const reduced = prefersReducedMotion();
       this.backdrop.update(dt, band, this.host.engine.getQualitySettings().parallaxLayers, reduced);
@@ -137,6 +142,7 @@ export class ReefScenery {
       this.places.update(dt, band, reduced);
       this.debris.update(dt, band);
       this.helpers.update(dt, band);
+      this.scenes.update(dt);
       this.morayArt.update(dt, band);
       this.ghost.sync();
     }
@@ -149,20 +155,27 @@ export class ReefScenery {
   /** The probe still shines: the start cutscene is on. */
   public lightProbe(on: boolean): void {
     this.probeLit = on;
+    if (on) this.scenes.dropProbe();
   }
 
   /** The moray's jaws close on the probe and its lamp dies. */
   public crushProbe(): void {
     this.probeLit = false;
+    this.scenes.crushProbe();
     this.fx.collarPulse();
     this.host.engine.audio.playSfx('glass_break');
     this.host.engine.audio.playSfx('power_down');
     vibrate([80, 40, 80]);
   }
 
+  public onScriptAction(action: ScriptAction, instant: boolean): void {
+    this.scenes.onScriptAction(action, instant);
+  }
+
   /** A restart puts the screen right. */
   public reset(): void {
     this.fx.reset();
+    this.scenes.reset();
     this.probeLit = false;
     this.chasePhase.length = 0;
   }
@@ -260,6 +273,7 @@ export class ReefScenery {
     this.water.destroy();
     this.helpers.destroy();
     this.debris.destroy();
+    this.scenes.destroy();
     this.ghost.destroy();
   }
 

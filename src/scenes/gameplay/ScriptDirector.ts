@@ -72,7 +72,7 @@ export class ScriptDirector {
         this.d.camera.zoomTo(action.to, action.duration, instant);
         break;
       case 'fade':
-        this.d.effects.fadeOut(action.duration);
+        this.d.effects.fadeOut(action.duration, action.color);
         break;
       case 'outro':
         if (!instant && !this.d.playOutro(action.duration)) this.d.effects.fadeOutroFallback(action.duration);
