@@ -9,7 +9,8 @@
 
 * **W kryjówce:** kuli się, przygasza plamki, oczy śledzą murenę.
 * **Blisko mureny:** oczy szerokie, macki podwinięte.
-* **Próg światła:** patrzy w górę, macki się rozluźniają, własny blask blednie.
+* **W szczelinach Skałek:** ciało rozpłaszcza się i przeciska.
+* **Wyjście na światło:** patrzy w górę, macki się rozluźniają, własny blask blednie.
 * **Odbicie od rozdymki i ukwiału:** spłaszczenie, wyraźne wydłużenie, rozpostarte macki.
 * **W małży:** zapada się z zaskoczeniem, po wystrzale leci wyciągnięty jak strzała.
 * **Na żółwiu i mancie:** siedzi swobodnie, macki powiewają zgodnie z ruchem.
@@ -36,7 +37,8 @@
 ## 4. Scenki
 
 1. **Zgaszona latarnia:** światło sondy, błysk zębów, trzask, ciemność, rozbłysk plamek Oktusia.
-2. **Granica światła:** murena zatrzymuje się nosem przy blasku, mruży oczy i cofa się. Sylwetka znika przed obrożą.
-3. **Wylot nad rafę:** kamera się oddala, rafa zostaje w dole, na jasną wodę nasuwa się cień statku.
+2. **Szczelina:** Oktuś wciska się w skałę, paszcza uderza tuż za nim, głazy zamykają wejście.
+3. **Odejście mureny:** sklepienie się wali, obroża pęka, lampka gaśnie. Murena zatrzymuje się w pół ruchu, patrzy na Oktusia i spokojnie odpływa.
+4. **Wylot nad rafę:** kamera się oddala, rafa zostaje w dole, na jasną wodę nasuwa się cień statku.
 
 Przy ograniczonym ruchu w systemie: bez drgań kamery, bez błysków, prądy i wiry z rzadszymi smugami.

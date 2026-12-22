@@ -83,10 +83,11 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 ### Akt III — Etap 3: Rafa Koralowa (`1350 m – 200 m`)
 **Motyw przewodni:** *Od polowania do harmonii (Ocean, który odpowiada)*
 
-* **Legowisko Mureny (`1350 – 1000 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Nie da się jej pokonać ani prześcignąć, ale poluje na światło, więc można ją zwabić chmurą atramentu. Na progu jasnej wody drapieżnik się cofa.
-* **Żywy Ogród (`1000 – 600 m`):** Pierwsze światło dnia i pierwsi sprzymierzeńcy: rozdymki, od których można się odbić, małże wystrzeliwujące w górę i stary żółw, który czeka na pasażera.
-* **Prądy i Wiry (`600 – 200 m`):** Oktuś uczy się płynąć z oceanem, skacze z prądu w prąd i używa wirów jak procy.
-* **Kulminacja etapu (Finał Aktu III):** Korona rafy, gdzie wiry spotykają się z lawiną krabów. Bez pościgu: liczy się wyczucie chwili.
+* **Legowisko Mureny (`1350 – 1180 m`):** Gigantyczna murena z obrożą ABYSS miażdży reflektor sondy i Oktuś spada w głąb jej kanionu. Murena poluje na światło, więc można ją zwabić chmurą atramentu. Oktuś ucieka jej w szczelinę, w której się nie zmieści.
+* **Skałki (`1180 – 1000 m`):** Ciasny labirynt, w którym małe i miękkie ciało jest przewagą. Chwila ulgi i pierwsze smugi światła dnia.
+* **Żywy Ogród (`1000 – 650 m`):** Pełne światło i pierwsi sprzymierzeńcy: rozdymki, od których można się odbić, małże wystrzeliwujące w górę i stary żółw, który czeka na pasażera.
+* **Prądy i Wiry (`650 – 350 m`):** Oktuś uczy się płynąć z oceanem, skacze z prądu w prąd i używa wirów jak procy.
+* **Kulminacja etapu (Finał Aktu III):** Brama Rafy, ciemna jaskinia tuż pod słońcem, i drugie spotkanie z mureną. Oktuś wabi ją tak, żeby sama rozbiła sklepienie. Wpada słońce, obroża ABYSS pęka, a murena, już wolna, odpływa.
 * **Przejście do Aktu IV:** Potężny prąd wznoszący wyrzuca ośmiornicę nad rafę. Na jasną wodę nasuwa się cień jednego ogromnego kadłuba ze snopem białego światła.
 
 ---
@@ -113,10 +114,10 @@ Każdy z czterech etapów gry reprezentuje odrębny **rozdział emocjonalny** or
 Projekt „ABYSS” nie znika po opuszczeniu laboratorium — jego ślady towarzyszą Oktusiowi do końca:
 * **Etap 1:** Puste zbiorniki innych okazów (`#04`, `#06`, `#07`) — Oktuś nie jest pierwszy.
 * **Etap 2:** Wraki i porzucony sprzęt z oznaczeniami ABYSS; to, co stacja zgubiła lub poświęciła.
-* **Etap 3:** Rozbita sonda ABYSS, której nadajnik wciąż działa, i obroża na szyi mureny. W ogrodzie i prądach śladów ludzi nie ma.
+* **Etap 3:** Rozbita sonda ABYSS, której nadajnik wciąż działa, i obroża na szyi mureny, która pęka w finale. W skałkach, ogrodzie i prądach śladów ludzi nie ma.
 * **Etap 4:** Statek nad głową należy do projektu ABYSS — ostatni pościg jest ostatnią próbą odzyskania okazu.
 * **Epilog:** Wolność jest prawdziwa, ale na horyzoncie odpływający statek wciąż przeczesuje wodę reflektorem, w złą stronę.
-* **Atrament i światło** jako motyw: w Etapie 1 atrament oślepia czujniki, w Etapie 2 rozświetla drogę, w Etapie 3 wabi murenę i straszy rozdymki, w Etapie 4 zasłania przed reflektorem.
+* **Atrament i światło** jako motyw: w Etapie 1 atrament oślepia czujniki, w Etapie 2 rozświetla drogę, w Etapie 3 wabi murenę i kieruje jej ciosem i straszy rozdymki, w Etapie 4 zasłania przed reflektorem.
 
 > Dokumenty Etapów 3 i 4 uwzględniają ten wątek (wersja 2, 2026-12-22).
 
@@ -128,7 +129,7 @@ Projekt „ABYSS” nie znika po opuszczeniu laboratorium — jego ślady towarz
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Laboratorium** | `3000 m – 2000 m` | Zimne cyjany, stal, czerwone alarmy | Pośpiech, klaustrofobia, determinacja | Ucieczka przed kontrolą ludzi |
 | **2. Rów Oceaniczny** | `2000 m – 1350 m` | Czerń, atrament, bioluminescencja | Napięcie, niepokój, czujność | Samotność i poleganie na własnym świetle |
-| **3. Rafa Koralowa** | `1350 m – 200 m` | Od czerni legowiska po nasycone kolory i złote słońce | Napięcie, potem zachwyt, pęd, flow | Przechytrzenie drapieżnika, potem zaufanie do oceanu |
+| **3. Rafa Koralowa** | `1350 m – 200 m` | Od czerni legowiska po nasycone kolory i złote słońce | Napięcie, potem zachwyt, pęd, flow | Ucieczka przed drapieżnikiem, zaufanie do oceanu i powrót po zwycięstwo |
 | **4. Fale i Statki** | `200 m – 0 m` | Jasny błękit, cień kadłuba, białe światło reflektora | Determinacja, na końcu czysta radość | Ostatnia próba złapania przez ABYSS |
 | **Finał: Wysepka** | `0 m` (Powierzchnia) | Złoto, pomarańcz zachodu słońca | Ulga, triumf, spokój | Pierwsze spojrzenie na wolny świat |
 

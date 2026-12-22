@@ -30,7 +30,7 @@ Muzyka zmienia się płynnie między etapami i reaguje na napięcie danej sekcji
 | **Ekran Startowy** | `3000 m` | Chłodny ambient laboratoryjny, cichy puls sonaru, szum filtra wody. | Spokojna pętla; po kliknięciu **„Uciekaj”** płynnie przechodzi w motyw Etapu 1. |
 | **Etap 1: Laboratorium** | `3000 m → 2000 m` | Sterylny, mechaniczny dark-synth, metaliczne arpeggia, rytmiczne kliknięcia. | **Sekcja 1:** minimalny puls → **Sekcja 2:** wejście hi-hatu i basu → **Sekcja 4:** narastający motyw alarmowy → **Sekcja 5:** szybki, agresywny beat pościgu grodzi. |
 | **Etap 2: Rów Oceaniczny** | `2000 m → 1350 m` | Głęboki dark-ambient, niski sub-bas, przestrzenne echa i szklane pady bioluminescencji. | **Sekcje 1–3:** oszczędna, samotna przestrzeń z ciszą podkreślającą dźwięki potworów → **Sekcja 4:** ciepły szum kominów → **Wrak:** narastający motyw walącego się kadłuba. |
-| **Etap 3: Rafa Koralowa** | `1350 m → 200 m` | Od ciemnego, skradającego się pulsu do żywej, organicznej elektroniki z marimbą i kalimbą. | **Legowisko:** cisza, serce i oddech mureny; w Pobudce ciężki, nierówny rytm → **Żywy Ogród:** lekkie, odkrywcze brzmienie → **Prądy:** szybkie arpeggio → **Laguna:** krótkie wyciszenie → **Korona rafy:** energetyczna kulminacja (bez muzyki pościgu). |
+| **Etap 3: Rafa Koralowa** | `1350 m → 200 m` | Od ciemnego, skradającego się pulsu do żywej, organicznej elektroniki z marimbą i kalimbą. | **Legowisko:** cisza, serce i oddech mureny; w ucieczce ciężki, nierówny rytm → **Skałki:** pojedyncze, ciekawskie nuty → **Żywy Ogród:** lekkie, odkrywcze brzmienie → **Prądy:** szybkie arpeggio, najgęstsze w koronie wirów → **Laguna:** krótkie wyciszenie → **Brama Rafy:** motyw mureny wraca, z każdym snopem słońca dochodzi do niego melodia rafy, aż go zastąpi. |
 | **Etap 4: Fale i Statki** | `200 m → 0 m` | Powrót chłodnych syntezatorów z Etapu 1 na tle szerokiego, morskiego motywu. | **Cień statku:** niski pomruk silnika, sonar → **Kotwice:** metaliczny rytm łańcuchów → **Wielka sieć:** pełna dynamika → **Ostatnie metry:** motyw ABYSS znika, zostaje ciepła melodia i fale. |
 | **Epilog: Wysepka** | `0 m` (`FINALE`) | Ciepły, akustyczny motyw (delikatna gitara/pianino/pady), szum fal i dalekie mewy. | Podczas finałowego *Bullet-Time* muzyka akcji całkowicie cichnie, ustępując miejsca spokojnej melodii wolności. |
 
@@ -80,7 +80,7 @@ Spójne dla całej gry, powiązane bezpośrednio z maszyną stanów z [physics-m
 
 ### 4.3. Etap 3 — Rafa Koralowa (`1350 m → 200 m`)
 * **Tło (Ambience):** W Legowisku niemal cisza i daleki oddech; od Ogrodu żywy szmer wody i „furkot” ławic.
-* **Murena:** Szum ciała w skale, gdy krąży → narastający syk przy zapalonych oczach (ostrzeżenie) → uderzenie i kłapnięcie. Na granicy światła ostry syk odwrotu. Dźwięk dobiega ze strony, z której nadejdzie atak.
+* **Murena:** Szum ciała w skale, gdy krąży → narastający syk przy zapalonych oczach (ostrzeżenie) → uderzenie i kłapnięcie. Przy snopie słońca ostry syk odwrotu, po pęknięciu obroży długi, spokojny pomruk. Dźwięk dobiega ze strony, z której nadejdzie atak.
 * **Ukrycie w kryjówce:** Dźwięki cichną i zostaje bicie serca.
 * **Rozdymka:** Szybkie „pompowanie” → sprężyste „boing” przy odbiciu → gwizd wypuszczanych bąbelków.
 * **Małża-katapulta:** Narastające drżenie → basowe klaśnięcie i świst wystrzału.

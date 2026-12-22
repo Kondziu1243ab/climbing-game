@@ -33,10 +33,10 @@ Aby zachować płynne doświadczenie ciągłej wspinaczki (`3000 m → 0 m`) bez
 * **Wyzwalacz:** Lądowanie na grzbiecie sondy w finale Etapu 2.
 * **Koniec Etapu 2 (gotowe w grze):** Sonda odrywa się od walącego się wraku, kamera pokazuje daleką, świecącą rafę, ekran gaśnie i pojawia się podsumowanie etapu.
 * **Początek Etapu 3 („Zgaszona latarnia”, kilka sekund):** Sonda z zapalonym reflektorem mija krawędź kanionu. Z ciemności uderza murena i miażdży reflektor. Sonda klinuje się w skałach, a Oktuś ląduje na półce w Legowisku.
-* **Zmiana wizualna:** Ciemność zostaje aż do końca Legowiska. Pierwsze światło dnia pojawia się dopiero na `1000 m`, wewnątrz Etapu 3: murena zatrzymuje się na jego granicy, a własny blask Oktusia słabnie.
+* **Zmiana wizualna:** Ciemność zostaje w Legowisku i słabnie w Skałkach. Pełne światło dnia pojawia się na `1000 m`, wewnątrz Etapu 3.
 
 ### 2.3. Etap 3 → Etap 4 (`200 m`: Brama Korony Rafy → Wody Przypowierzchniowe)
-* **Wyzwalacz:** Wejście w wielki prąd wznoszący na szczycie rafy ([Etap 3](level3-rafa/opis-eventow-mechanik.md)).
+* **Wyzwalacz:** Wejście w wielki prąd wznoszący po zawaleniu sklepienia Bramy Rafy ([Etap 3](level3-rafa/opis-eventow-mechanik.md)).
 * **Czas trwania:** ok. 3 s.
 * **Przebieg fizyczny i kamerowy:** Prąd wynosi Oktusia nad koronę rafy w chmurze białej piany, kamera się oddala. Etap 4 zaczyna się lotem w górę, który szybko wygasa i oddaje sterowanie.
 * **Zmiana wizualna:** Woda jaśnieje, rafa zostaje w dole, a na kadr nasuwa się cień jednego ogromnego kadłuba ze snopem białego światła.

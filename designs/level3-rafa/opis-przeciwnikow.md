@@ -20,12 +20,13 @@ Jedno stworzenie nigdy nie robi obu rzeczy. Dlatego rozdymka z pierwszego pomys�
 
 ## 2. Zagrożenia
 
-### 2.1. Murena (Legowisko)
-Jedna, ogromna, z obrożą ABYSS. Nie da się jej zranić ani ogłuszyć.
+### 2.1. Murena (Legowisko i Brama Rafy)
+Jedna, ogromna, z obrożą ABYSS. Nie da się jej zranić ani ogłuszyć, w finale trzeba ją przechytrzyć.
 
 * **W norach:** w otworze zapalają się oczy (ostrzeżenie widać i słychać), głowa wystrzeliwuje w poprzek kanionu, zatrzymuje się na moment i wraca. Paszcza zabiera serce.
 * **Cielsko:** przepływa w poprzek trasy i zamyka ją na chwilę. Jest śliskie, spycha, ale **nie rani**.
-* **Swobodna (Pobudka):** krąży, zatrzymuje się, pokazuje linię ataku i rzuca się na najjaśniejsze światło. Po chybieniu potrzebuje chwili, żeby zawrócić. To okno na ruch gracza.
+* **Swobodna (ucieczka i finał):** krąży, zatrzymuje się, pokazuje linię ataku i rzuca się na najjaśniejsze światło. Po chybieniu potrzebuje chwili, żeby zawrócić. To okno na ruch gracza.
+* **W finale:** po każdym rozbitym pęknięciu krąży ciaśniej i atakuje szybciej, ale ma coraz mniej ciemnej wody.
 * **Kontra:** strzał i ucieczka, kryjówki, zostawienie rozbłysku po złej stronie kanionu.
 
 ### 2.2. Ogniste koralowce (Ogród, Prądy)
@@ -37,7 +38,7 @@ Małe kolczaste kule na półkach. Zajmują część lądowiska, nigdy całe.
 ### 2.4. Skrzydlice (Ogród, Prądy)
 Pasiaste ryby z wachlarzem kolców. Pływają spokojnie po stałym, krótkim torze i nie reagują na gracza. Jedyny ruchomy przeciwnik w ogrodzie.
 
-### 2.5. Spadające kraby (Korona rafy)
+### 2.5. Spadające kraby (Skałki, korona wirów)
 Sypie się piasek, w torze widać ostrzeżenie, po chwili spada kilka krabów. Zawsze zostaje wolny tor albo nisza. Kraby nie spadają na punkt kontrolny ani na wyjście z wiru w chwili, gdy wir sam wyrzuca bohatera.
 
 ---

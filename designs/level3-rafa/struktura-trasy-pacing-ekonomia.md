@@ -8,15 +8,18 @@
 ## 1. Założenia
 
 * **Każda sekcja jest innym miejscem z innym sposobem ruchu.** Nie powtarzamy szybu „ściana – półka – ściana” z Laboratorium.
-* **Długość:** około 4–5 minut dla gracza, który zna mechaniki. Pierwsze przejście trwa dłużej.
+* **Długość:** ok. 5–6 minut, nieco dłużej niż Etap 2. Pierwsze przejście trwa dłużej.
+* **Murena jest klamrą:** krótko na początku i w finale. Trzy środkowe sekcje są od niej wolne, żeby jej powrót zrobił wrażenie.
 * **Nowa mechanika zawsze ma trzy kroki:** bezpieczne poznanie → użycie na trasie → połączenie z czymś innym.
 * **Nie ma ślepych zaułków:** zwierzę, które odpłynęło, wraca. Wir sam wyrzuca bohatera. Z każdego miejsca da się iść dalej bez atramentu.
 
 | # | Sekcja | Głębokość | Sposób ruchu | Rola atramentu |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | **Legowisko Mureny** | `1350 → 1000 m` | Od kryjówki do kryjówki | **Wabik** |
-| 2 | **Żywy Ogród** | `1000 → 600 m` | Odbicia, katapulty, jazda na żółwiu | **Straszak**: nadyma rozdymki |
-| 3 | **Prądy i Wiry** | `600 → 200 m` | Długie loty z nurtem, prawie bez ścian | **Paliwo** do zmiany prądu |
+| 1 | **Legowisko Mureny** | `1350 → 1180 m` | Od kryjówki do kryjówki, na końcu sprint | **Wabik** |
+| 2 | **Skałki** | `1180 → 1000 m` | Ciasne szczeliny, wybór drogi, kruche półki | Światło w zakamarkach |
+| 3 | **Żywy Ogród** | `1000 → 650 m` | Odbicia, katapulty, jazda na żółwiu | **Straszak**: nadyma rozdymki |
+| 4 | **Prądy i Wiry** | `650 → 350 m` | Długie loty z nurtem, prawie bez ścian | **Paliwo** do zmiany prądu |
+| 5 | **Brama Rafy** | `350 → 200 m` | Starcie na arenie | **Broń**: kieruje ciosem mureny |
 
 ---
 
@@ -25,44 +28,56 @@
 * **A. Półka pod sondą.** Spokojnie. Wrak sondy, pierwsza nisza, w oddali przesuwa się świecąca obroża.
 * **B. Ściana nor.** Dwie nory i jedna kryjówka: tu gracz pierwszy raz widzi atak w miejsce, z którego wystrzelił. Dalej więcej nor i czarne kominy, których dym ukrywa światło Oktusia.
 * **C. Przejazd cielska.** Ciało mureny przesuwa się w poprzek kanionu i na chwilę zamyka przejście. Trzeba wyczekać w kryjówce, a potem zdążyć.
-* **D. Pobudka.** Kanion się rozszerza, murena pływa swobodnie. Każdy strzał jest skokiem i wabikiem naraz. **To główna próba sekcji.**
-* **E. Pas błękitu.** Ostatni długi skok w jasną wodę, scenka z mureną na granicy światła.
+* **D. Ucieczka.** Murena wypływa. Kilka szybkich skoków do szczeliny, którą widać od początku odcinka. Krótko i gwałtownie: to zapowiedź, a nie główna próba.
 
-## 3. Sekcja 2 — Żywy Ogród
+## 3. Sekcja 2 — Skałki
+
+* **A. Oddech.** Zamknięta szczelina, punkt kontrolny, cisza.
+* **B. Labirynt.** Rozwidlenia z różnymi drogami: krótsza po kruchych półkach, dłuższa po pewnych. W ślepych zakamarkach krewetki i sekret.
+* **C. Osypisko.** Szerszy komin, w którym z góry spadają kraby. Tu gracz uczy się ich w spokojnym układzie, zanim wrócą między wirami.
+* **D. Okno.** Ostatnia szczelina i pierwsze pełne światło.
+
+## 4. Sekcja 3 — Żywy Ogród
 
 * **A. Próg światła.** Bez zagrożeń. Duże ukwiały i widok w górę. Oddech po polowaniu.
 * **B. Rozdymki.** Pierwsza nad szeroką półką: gracz strzela, rybka się nadyma, można się odbić. Potem łańcuch dwóch i trzech, na końcu rozdymka zatykająca przejście jak korek (trzeba poczekać, aż się skurczy).
 * **C. Małże-katapulty.** Pierwsza strzela prosto na bezpieczną półkę. Następne strzelają pod kątem nad pasem ognistych koralowców. Rozwidlenie: szybka droga przez małże albo spokojna po wapiennych półkach.
 * **D. Żółw.** Długi, kręty tunel koralowy. Żółw płynie powoli, a gałęzie zmuszają do zeskoczenia i powrotu na skorupę. **To główna atrakcja sekcji.**
 
-## 4. Sekcja 3 — Prądy i Wiry
+## 5. Sekcja 4 — Prądy i Wiry
 
 * **A. Pierwszy nurt.** Szeroki, łagodny prąd wciąga bohatera i wypuszcza przy półce. Nic nie grozi.
 * **B. Autostrada.** Kilka prądów w różne strony, przeskoki w locie, manta jako ruchomy przystanek. Krewetki leżą w miejscach przesiadek.
 * **C. Pierwszy wir.** Bezpieczne koło z jednym oczywistym wyjściem, potem dwa wiry kręcące się przeciwnie.
-* **D. Laguna.** Spokojna grota, pełny atrament, punkt kontrolny.
-* **E. Korona rafy.** Trzy wiry, między nimi tory spadających krabów, nisze do przeczekania. **Bez pościgu.** Na końcu wielki prąd wznoszący.
+* **D. Korona wirów.** Trzy wiry, między nimi tory spadających krabów, nisze do przeczekania. **Szczyt zręcznościowy poziomu.**
+* **E. Laguna.** Spokojna woda pod wielkim sklepieniem, pełny atrament, punkt kontrolny. W ciemnym wejściu nad głową miga czerwone światełko.
+
+## 6. Sekcja 5 — Brama Rafy
+
+* **A. Wejście w cień.** Światło gaśnie, wraca własna poświata Oktusia.
+* **B. Gardziel.** Krótka wspinaczka między norami. Przypomnienie wabienia, tym razem z rozdymką i wirem po drodze.
+* **C. Arena.** Trzy popękane miejsca w sklepieniu. Każde wymaga zwabienia mureny inaczej: ① zwykły strzał z półki pod pęknięciem, ② strzał w locie, po odbiciu od rozdymki, ③ strzał z wiru. Każdy snop słońca daje bezpieczne miejsce, ale murena atakuje potem szybciej. **Kulminacja poziomu.**
+* **D. Wolność.** Sklepienie się wali, scenka, wielki prąd wznoszący.
 
 ---
 
-## 5. Pacing
+## 7. Pacing
 
-```
-Napięcie
-5 │            ╭D╮                                              ╭─E─╮
-4 │        ╭C──╯ │                                       ╭─C─╮  │   ╰▶ 200 m
-3 │    ╭B──╯     │              ╭─C─╮  ╭─D─╮       ╭─B───╯   │  │
-2 │ ╭A─╯         │        ╭─B───╯   ╰──╯   ╰─╮ ╭A──╯         ╰D─╯
-1 │─╯            ╰─E─╮─A──╯                  ╰─╯
-  └─────── Legowisko ──────── Żywy Ogród ────────── Prądy i Wiry ──────
-```
+| Odcinek | Napięcie (1–5) |
+| :-- | :-- |
+| Legowisko: skradanie → ucieczka | 2 → 4 |
+| Skałki | 1 → 2 |
+| Żywy Ogród | 1 → 3 |
+| Prądy → korona wirów | 1 → 4 |
+| Laguna | 1 |
+| **Brama Rafy** | 3 → **5** → 1 |
 
-Dwa szczyty różnią się rodzajem trudności: w Legowisku liczy się **decyzja**, w Koronie **wyczucie chwili**.
+Trzy szczyty różnią się rodzajem trudności: ucieczka to **szybkość**, korona wirów to **wyczucie chwili**, a starcie to **spryt**.
 
-## 6. Ekonomia
+## 8. Ekonomia
 
-* **Punkty kontrolne:** na początku każdej sekcji, przed każdą nową trudnością i przed oboma finałami. Porażka cofa najwyżej o jeden odcinek (30–40 s gry).
-* **Krewetki:** w Legowisku w kryjówkach (nagroda za skradanie), w Ogrodzie na torach odbić i w małżach, w Prądach w miejscach przesiadek. Poziom da się przejść bez żadnej.
+* **Punkty kontrolne:** na początku każdej sekcji, przed każdą nową trudnością i przed ucieczką, przed koroną wirów i przed areną. Porażka cofa najwyżej o jeden odcinek (30–40 s gry).
+* **Krewetki:** w Legowisku w kryjówkach (nagroda za skradanie), w Skałkach w zakamarkach, w Ogrodzie na torach odbić i w małżach, w Prądach w miejscach przesiadek. Poziom da się przejść bez żadnej.
 * **Atrament** odnawia: przyczepna skała, ukwiał, nadęta rozdymka, wnętrze małży, grzbiet żółwia i manty, krewetka. **Nie odnawiają:** prąd i wir.
 * **Upadek** w otwartej wodzie wraca bohatera na ostatni chwyt i kosztuje serce (na Łatwym nic), tak samo jak w Otchłani Etapu 2.
-* **Sekret:** jeden ukryty przedmiot w Legowisku, w norze opuszczonej przez murenę: stara plakietka okazu ABYSS.
+* **Sekrety:** dwa. W opuszczonej norze stara plakietka okazu ABYSS, w Skałkach muszla z perłą.

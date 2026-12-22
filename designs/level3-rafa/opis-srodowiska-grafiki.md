@@ -5,18 +5,19 @@
 
 ---
 
-## 1. Kierunek: trzy miejsca, trzy obrazy
+## 1. Kierunek: pięć miejsc, pięć obrazów
 
 Gracz ma rozpoznać sekcję po jednym zrzucie ekranu.
 
-| | **Legowisko** | **Żywy Ogród** | **Prądy i Wiry** |
+| | Światło | Tło | Skała i kształty |
 | :-- | :-- | :-- | :-- |
-| Światło | Ciemność, własna poświata, zielony blask mureny | Turkusowy dzień, pierwsze promienie | Złote słońce, jasna woda |
-| Tło | `#050B16 → #0C2236` | `#0C3A56 → #1A7C98` | `#1F86AB → #6CCBE6` |
-| Skała | Czarna, wyślizgana, kości | Kremowy wapień, gąbki, koralowce | Rzadkie iglice i łuki, dużo otwartej wody |
-| Charakter linii | Ciasno, ostro | Okrągło, gęsto | Długie, płynące łuki |
+| **Legowisko** | Ciemność, zielony blask mureny | `#050B16 → #0C2236` | Czarna, wyślizgana, kości |
+| **Skałki** | Półmrok, cienkie smugi światła | `#0A2233 → #0E3A52` | Ciasne szczeliny, piaskowiec, mchy |
+| **Żywy Ogród** | Turkusowy dzień, promienie | `#0C3A56 → #1A7C98` | Kremowy wapień, okrągłe kształty, gęsto |
+| **Prądy i Wiry** | Złote słońce, jasna woda | `#1F86AB → #6CCBE6` | Rzadkie iglice i łuki, dużo pustki |
+| **Brama Rafy** | Cień, w który wpadają kolejne snopy słońca | `#081A2B`, po starciu `#6CCBE6` | Ogromne popękane sklepienie z koralowca |
 
-Przejście z Legowiska do Ogrodu to najmocniejszy kontrast w grze: z niemal czerni w pełny kolor w czasie jednego skoku.
+Najmocniejsze kontrasty w grze to wyjście ze Skałek w pełny kolor Ogrodu oraz chwila, gdy sklepienie Bramy się wali i słońce zalewa jaskinię.
 
 ## 2. Hierarchia kontrastu
 
@@ -39,7 +40,9 @@ Kształt zawsze powtarza informację koloru (okrągłe pomaga, ostre rani).
 * **Wrak sondy:** rozbity reflektor, czerwona lampka nadajnika. Jedyny ślad człowieka w poziomie poza obrożą.
 * **Nory:** ciemny owal z wygładzonym brzegiem. Muszą się odróżniać od nisz-kryjówek, które mają jasny, porośnięty brzeg.
 * **Dym czarnych kominów:** gęsty, miękki kłąb o wyraźnej granicy, bo granica decyduje o bezpieczeństwie.
-* **Granica światła:** wyraźna tafla blasku w poprzek kanionu, widoczna z daleka jako cel.
+* **Popękane sklepienie:** jaśniejsza pajęczyna pęknięć z sączącym się światłem. Musi być czytelna z drugiego końca areny.
+* **Snop słońca:** wyraźna krawędź, bo wyznacza bezpieczne miejsce.
+* **Obroża ABYSS:** czerwona lampka widoczna w ciemności przed samą mureną.
 * **Prąd:** wstęga smug i planktonu. Kierunek i prędkość widać z ruchu, bez strzałek interfejsu.
 * **Wir:** krąg z jasnym okiem i smugą wskazującą stronę, w którą sam wyrzuca.
 * **Cień statku** w ostatnim kadrze: jeden kadłub i snop białego światła.

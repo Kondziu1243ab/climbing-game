@@ -6,13 +6,14 @@
 
 ---
 
-## 1. Światło jako przynęta (Legowisko)
+## 1. Światło jako przynęta (Legowisko, Brama Rafy)
 
 * Oktuś świeci zawsze. **Rozbłysk atramentu, który zostaje po strzale, świeci jaśniej niż on.** Murena wybiera najjaśniejsze widoczne światło.
 * Skutek: murena uderza w miejsce, **z którego** padł strzał, a nie w lecącego bohatera. Kto strzela i leci dalej, jest bezpieczny. Kto stoi na widoku i się zastanawia, sam jest celem.
 * **Kryjówki** (nisze w skale i dym czarnych kominów) ukrywają światło Oktusia. Murena nie atakuje, gdy nic nie widzi. Strzał z kryjówki zostawia rozbłysk, więc zdradza kryjówkę na chwilę.
 * Cel ataku jest ustalony, gdy zapalają się oczy. Od tej chwili gracz ma stały, czytelny czas na ucieczkę.
-* **Granica światła:** murena nigdy nie wpływa do jasnej wody.
+* **Słońce:** murena nigdy nie wpływa do jasnej wody ani w snop słońca.
+* **Kruszenie skał (Brama Rafy):** uderzenie mureny rozbija popękane miejsce sklepienia. Rozbłysk tuż przy pęknięciu wystarcza, żeby trafiła dokładnie w nie, więc nie trzeba celować co do piksela. Przez otwór wpada snop słońca, który zostaje na stałe i zmniejsza jej teren.
 
 ## 2. Mieszkańcy, którzy pomagają (Ogród)
 
@@ -41,17 +42,19 @@
 | :-- | :-- | :-- |
 | **Zgaszona latarnia** | Początek etapu | Murena miażdży reflektor sondy, zapada ciemność, zostaje światło Oktusia |
 | **Pierwszy atak** | Ściana nor | Dymek (raz): „Murena atakuje światło. Strzel i leć dalej!” |
-| **Pobudka** | Rozszerzenie kanionu | Wstrząs, nory cichną, murena wypływa |
-| **Granica światła** | Pas błękitu | Murena zatrzymuje się i cofa, ciemność gaśnie, własne światło Oktusia blednie |
+| **Ucieczka** | Koniec Legowiska | Wstrząs, murena wypływa. Po wejściu w szczelinę uderza w skałę i zawala wejście |
+| **Okno** | Koniec Skałek | Ciemność gaśnie, własne światło Oktusia blednie |
 | **Pierwsze wejście na żółwia** | Tunel | Żółw ogląda się na pasażera i rusza |
-| **Laguna** | Przed koroną | Cisza, punkt kontrolny |
+| **Laguna** | Przed Bramą | Cisza, punkt kontrolny, czerwone światełko w ciemności |
+| **Starcie** | Arena | Każde z trzech uderzeń otwiera sklepienie i rozjaśnia jaskinię |
+| **Odejście mureny** | Po trzecim uderzeniu | Obroża pęka i gaśnie, murena patrzy na Oktusia i odpływa |
 | **Wielki prąd** | Szczyt rafy | Skryptowany wylot, cień statku ze snopem światła, przejście do Etapu 4 |
 
 Restart z punktu kontrolnego odtwarza stan świata: ciemność albo światło, murenę w odpowiedniej fazie, żółwia na początku tunelu.
 
 ## 6. Poziomy trudności
 
-* **Łatwy:** dłuższe ostrzeżenia mureny, złapanie w Pobudce kosztuje serce, upadek w toń nic nie kosztuje.
-* **Normalny:** złapanie w Pobudce kończy podejście.
-* **Trudny:** krótsze przerwy między atakami, krócej nadęte rozdymki, gęstsze kraby.
+* **Łatwy:** dłuższe ostrzeżenia mureny, więcej czasu między atakami, upadek w toń nic nie kosztuje.
+* **Łatwy i Normalny:** paszcza zabiera serce. Rozbite pęknięcia zostają rozbite aż do porażki.
+* **Trudny:** paszcza kończy podejście, krótsze przerwy między atakami, krócej nadęte rozdymki, gęstsze kraby.
 * Czas ostrzeżenia nigdy nie spada poniżej granicy czytelności, także na Trudnym.
