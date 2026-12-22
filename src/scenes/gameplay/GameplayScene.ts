@@ -363,6 +363,14 @@ export abstract class GameplayScene extends Scene {
     return t('sandbox_keys');
   }
 
+  /** "Back" on the phone: closes a tip, else pauses or resumes. */
+  public override onBackButton(): boolean {
+    if (this.chrome.tip.isOpen) this.chrome.tip.dismiss();
+    else if (this.chrome.pausePanel.isOpen) this.closePause();
+    else this.openPause();
+    return true;
+  }
+
   /** The top-left button opens the pause panel; its "main menu" leaves through `handleBack`. */
   protected backLabel(): string {
     return `❚❚ ${t('hud_pause')}`;

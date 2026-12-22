@@ -184,6 +184,12 @@ export class Level1Laboratorium extends StageScene {
     this.worldClock.add(gsap.delayedCall(MENU_INTRO_DELAY_S, () => this.runtime.holdIntro(false)));
   }
 
+  public override onBackButton(): boolean {
+    // The main menu: nothing to go back from. While it slides away, "back" waits.
+    if (this.startMenuOpen) return false;
+    return this.startMenu?.visible ? true : super.onBackButton();
+  }
+
   protected override inputEnabled(): boolean {
     return !this.startMenuOpen;
   }

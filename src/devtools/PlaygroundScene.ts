@@ -147,6 +147,11 @@ export class PlaygroundScene extends Scene {
   }
 
   /** Leaves the Playground once, whatever is tapped meanwhile. */
+  public override onBackButton(): boolean {
+    this.leave(this.onBack);
+    return true;
+  }
+
   private leave(go: () => void): void {
     if (this.isLeaving) return;
     this.isLeaving = true;

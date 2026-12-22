@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchLeaderboard, fetchRankedLevels, pickRankingRows, submitAndFetch, submitScore, type FetchLike } from '../leaderboard';
+import { fetchLeaderboard, fetchOwnTimes, pickRankingRows, submitAndFetch, submitScore, type FetchLike } from '../leaderboard';
 
 function fakeFetch(responses: Array<{ status?: number; body?: unknown }>): { fn: FetchLike; calls: Array<{ url: string; body: unknown; headers: Record<string, string> }> } {
   const calls: Array<{ url: string; body: unknown; headers: Record<string, string> }> = [];
@@ -76,13 +76,13 @@ describe('pickRankingRows', () => {
 });
 
 describe('levels the ranking knows the player on', () => {
-  it('counts a level with the player on the board of any difficulty', async () => {
+  it('returns the player\'s times per difficulty, only for levels with one', async () => {
     const fn: FetchLike = async (_url, init) => {
       const { p_level, p_difficulty } = JSON.parse(String(init?.body)) as { p_level: string; p_difficulty: string };
       const mine = p_level === 'level1-laboratorium' && p_difficulty === 'hard';
       return new Response(JSON.stringify([{ rank: 1, nick: 'Ktoś', time_ms: 90000, is_me: mine }]));
     };
-    const ranked = await fetchRankedLevels('Ola', ['level1-laboratorium', 'level2-row-oceaniczny'], { ...base, fetchImpl: fn });
-    expect([...ranked]).toEqual(['level1-laboratorium']);
+    const times = await fetchOwnTimes('Ola', ['level1-laboratorium', 'level2-row-oceaniczny'], { ...base, fetchImpl: fn });
+    expect([...times]).toEqual([['level1-laboratorium', { hard: 90 }]]);
   });
 });

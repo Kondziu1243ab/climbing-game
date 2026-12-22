@@ -1,5 +1,6 @@
 import './style.css';
 import './anim/gsapSetup';
+import { installBackButton } from './app/backButton';
 import { nextQuality } from './art/quality';
 import { DEBUG_TOOLS } from './devtools/flags';
 import { Engine } from './engine/Engine';
@@ -21,6 +22,7 @@ import { level1TexturesStep, openStartScreen } from './app/startScreen';
   const preloader = new Preloader();
   const engine = new Engine();
   await engine.init(mount);
+  installBackButton(() => engine.handleBackButton());
   // Debug builds (dev and `perf`) expose the engine and the performance monitor for the browser
   // smoke and perf scripts and for console debugging; `F` toggles the performance overlay.
   if (DEBUG_TOOLS) {

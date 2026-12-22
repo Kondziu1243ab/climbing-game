@@ -98,6 +98,11 @@ export class PlaytestScene extends Scene {
     gsap.killTweensOf(this.scroll);
   }
 
+  public override onBackButton(): boolean {
+    this.back();
+    return true;
+  }
+
   private back(): void {
     this.engine.audio.playSfx('ui_back');
     if (this.openId) this.show(this.levelId, null);

@@ -40,6 +40,8 @@ export const FRAME_BUDGET_MS = 20;
 export const AUTO_OVER_BUDGET_S = 3;
 /** After a step the new setting gets this long before it is judged again. */
 export const AUTO_SETTLE_S = 2;
+/** Rest after a scene opens, before the frame times count. */
+export const AUTO_SCENE_REST_S = 4;
 
 /**
  * Auto quality: fed once in a while with the recent frame-time p95, it steps down one level after
@@ -75,6 +77,12 @@ export class AutoQuality {
     this.overFor = 0;
     this.settle = AUTO_SETTLE_S;
     return true;
+  }
+
+  /** Ignores the next `seconds` (a new scene: its first frames upload textures and say nothing about the phone). */
+  public rest(seconds: number): void {
+    this.overFor = 0;
+    this.settle = Math.max(this.settle, seconds);
   }
 
   public reset(): void {

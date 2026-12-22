@@ -1,5 +1,6 @@
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
+import { onBackClose } from '../app/backButton';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import { getDifficultyLabel, t } from '../i18n';
 import type { LevelId } from '../levels/types';
@@ -157,6 +158,7 @@ export function openRankingsDialog(options: RankingsDialogOptions): Promise<void
 
     const done = (): void => {
       token++;
+      offBack();
       root.remove();
       resolve();
     };
@@ -171,6 +173,7 @@ export function openRankingsDialog(options: RankingsDialogOptions): Promise<void
       });
     }
     document.body.append(root);
+    const offBack = onBackClose(done);
     refresh();
   });
 }

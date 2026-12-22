@@ -8,6 +8,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-back-button',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Przycisk „wstecz” w telefonie, rekordy według trudności i koniec migania po odświeżeniu',
+    startSection: 0,
+    startLabel: 'Menu główne gry (wyjdź z tego testu przyciskiem powrotu)',
+    steps: [
+      'Odśwież stronę i przez około 10 sekund patrz na menu: tło ani bohater nie powinny mignąć.',
+      'W menu otwórz wybór poziomu i użyj „wstecz” w telefonie: okno ma się zamknąć, gra zostaje. Tak samo z oknem rankingów.',
+      'W trakcie gry użyj „wstecz”: ma się otworzyć pauza. Jeszcze raz: gra wraca.',
+      'Na ekranie porażki albo podsumowania „wstecz” ma wrócić do menu głównego.',
+      'W menu głównym „wstecz” pokazuje napis „Cofnij jeszcze raz, aby wyjść”. Dopiero drugie naciśnięcie zamyka grę.',
+      'W menu przełączaj trudność i otwieraj wybór poziomu: rekord na kafelku ma być inny dla każdej trudności i zgadzać się z rankingiem.',
+    ],
+    check: [
+      'Czy „wstecz” choć raz wyrzuciło Cię ze strony bez ostrzeżenia?',
+      'Czy rekordy zgadzają się z tym, co pokazują rankingi?',
+      'Czy coś jeszcze miga po odświeżeniu?',
+    ],
+    report: 'W którym miejscu „wstecz” zadziałało inaczej i na jakiej przeglądarce?',
+  },
+  {
     id: 'level1-level-select',
     kind: 'feature',
     added: '2026-12-22',

@@ -1,5 +1,5 @@
 import { Application } from 'pixi.js';
-import { AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
+import { AUTO_SCENE_REST_S, AutoQuality, loadSavedQuality, qualitySettings, saveQuality, type QualityId, type QualitySettings } from '../art/quality';
 import { TextureFactory } from '../art/TextureFactory';
 import { FrameGate } from './FrameGate';
 import { AudioManager } from '../audio/AudioManager';
@@ -123,6 +123,16 @@ export class Engine {
     });
 
     this.app.ticker.add((ticker) => {
+      // Auto quality judges the recent frame times once a second. First in the frame: a new
+      // resolution re-lays the scene out, and the update below must run before it is drawn.
+      this.qualityTimer += ticker.deltaMS / 1000;
+      if (this.qualityTimer >= 1) {
+        if (this.quality === 'auto' && this.autoQuality.update(this.qualityTimer, this.perf.frameSummary().frameP95)) {
+          this.applyQuality();
+        }
+        this.qualityTimer = 0;
+      }
+
       const frameDt = Math.min(ticker.deltaMS / 1000, PHYSICS_CONSTANTS.MAX_FRAME_DT);
       this.accumulator += frameDt;
 
@@ -132,15 +142,6 @@ export class Engine {
       }
 
       this.currentScene?.onUpdate(frameDt);
-
-      // Auto quality judges the recent frame times once a second.
-      this.qualityTimer += ticker.deltaMS / 1000;
-      if (this.qualityTimer >= 1) {
-        if (this.quality === 'auto' && this.autoQuality.update(this.qualityTimer, this.perf.frameSummary().frameP95)) {
-          this.applyQuality();
-        }
-        this.qualityTimer = 0;
-      }
     });
   }
 
@@ -160,5 +161,12 @@ export class Engine {
       width: this.app.screen.width,
       height: this.app.screen.height,
     });
+    this.autoQuality.rest(AUTO_SCENE_REST_S);
+    this.perf.reset();
+  }
+
+  /** The phone's "back": the scene on screen handles it; false = nothing to go back from. */
+  public handleBackButton(): boolean {
+    return this.currentScene?.onBackButton() ?? false;
   }
 }

@@ -319,7 +319,7 @@ export class StartMenuOverlay extends Container {
     this.engine.audio.playSfx('ui_click');
     try {
       const { LEVELS } = await import('../levels/registry');
-      const id = await openLevelSelect({ levels: LEVELS });
+      const id = await openLevelSelect({ levels: LEVELS, difficulty: this.engine.getDifficulty() });
       if (!id || this.destroyed) return;
       // The first level is the one the menu lies over.
       if (id === LEVELS[0].metadata.id) return this.start();

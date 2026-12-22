@@ -1,5 +1,6 @@
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { UI_FONT } from '../app/fonts';
+import { onBackClose } from '../app/backButton';
 import { t } from '../i18n';
 import { isValidNickname, NICK_MAX, sanitizeNickname } from '../save/profile';
 import { css } from './css';
@@ -120,6 +121,7 @@ export function askNickname(options: NickDialogOptions): Promise<string | null> 
     root.append(card);
 
     const close = (value: string | null): void => {
+      offBack?.();
       root.remove();
       resolve(value);
     };
@@ -144,6 +146,7 @@ export function askNickname(options: NickDialogOptions): Promise<string | null> 
     }
 
     document.body.append(root);
+    const offBack = options.cancellable ? onBackClose(() => close(null)) : null;
     input.focus();
     input.select();
   });

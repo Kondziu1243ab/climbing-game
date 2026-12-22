@@ -30,7 +30,7 @@ describe('profile', () => {
     setNickname('Ala', store);
     expect(loadProgress(store).unlocked).toEqual(['level1-laboratorium']);
     setNickname('ola', store);
-    expect(loadProgress(store).levels['level1-laboratorium']?.bestTimeS).toBe(100);
+    expect(loadProgress(store).levels['level1-laboratorium']?.best?.normal).toBe(100);
     expect(progressStorageKey(store)).toBe(progressStorageKey(store));
   });
 
@@ -38,7 +38,7 @@ describe('profile', () => {
     const store = memoryStore();
     recordCompletion('level1-laboratorium', 80, { next: 'level2-row-oceaniczny', store });
     setNickname('Dominik', store);
-    expect(loadProgress(store).levels['level1-laboratorium']?.bestTimeS).toBe(80);
+    expect(loadProgress(store).levels['level1-laboratorium']?.best?.normal).toBe(80);
     setNickname('Ola', store);
     expect(loadProgress(store).levels).toEqual({});
   });
