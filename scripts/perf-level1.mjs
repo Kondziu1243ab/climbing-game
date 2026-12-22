@@ -59,6 +59,8 @@ const context = await browser.newContext({ viewport: { width: 412, height: 915 }
 await seedStorage(context);
 const page = await context.newPage();
 const errors = [];
+// The ranking backend is not called from the measurement.
+await page.route('**/rest/v1/rpc/**', (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '[]' }));
 page.on('pageerror', (e) => errors.push(DEBUG ? String(e.stack) : String(e)));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
