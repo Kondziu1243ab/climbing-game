@@ -1,11 +1,12 @@
 import { Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
+import { lerpColor } from '../../../art/palette';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import { prefersReducedMotion } from '../../../anim/motion';
 import type { LevelDef, SolidDef } from '../../../game/level/LevelDef';
 import type { CircleShape, Collider, RectShape } from '../../../physics/types';
 import type { SurfacesArt } from '../../../render/contracts/surfacesArt';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
-import { reefLookAt } from '../art/reefPalette';
+import { REEF_CORALS, reefLookAt } from '../art/reefPalette';
 import { CAP, FACE, REEF_TILE, reefSurfaceTextures, type ReefSurfaceTextures } from '../art/surfaceTextures';
 
 /** Rock no bigger than this is drawn for its own size; bigger pieces are tiled. */
@@ -108,6 +109,14 @@ export class ReefSurfacesView implements SurfacesArt {
     const group = new Container();
     if (holds && r.w <= LEDGE_W && r.h <= LEDGE_H) {
       const variant = Math.abs(Math.round(r.x * 7 + r.y * 13)) % 3;
+      // Coral hanging under some ledges, behind the rock: never above it, where it would read as a hold.
+      if (Math.abs(Math.round(r.x + r.y * 3)) % 7 < look.coral * 5) {
+        const color = REEF_CORALS[Math.abs(Math.round(r.y / 10)) % REEF_CORALS.length];
+        const tuft = new Sprite({ texture: this.tex.growth, x: r.x + r.w * (0.3 + 0.4 * (variant / 2)), y: r.y + r.h - 6, tint: lerpColor(look.rock, color, 0.7) });
+        tuft.rotation = Math.PI / 2;
+        tuft.scale.set(0.75);
+        group.addChild(tuft);
+      }
       group.addChild(new Sprite({ texture: this.tex.boulder(r.w, r.h, variant), x: r.x, y: r.y, tint: look.rock }));
     } else if (holds || solid.surface === 'NON_STICKY') {
       const tint = holds ? look.rock : look.slick;
@@ -116,7 +125,7 @@ export class ReefSurfacesView implements SurfacesArt {
       fill.tilePosition.set(-(((r.x % REEF_TILE) + REEF_TILE) % REEF_TILE), -(((r.y % REEF_TILE) + REEF_TILE) % REEF_TILE));
       group.addChild(fill);
       this.faces(group, r, tint);
-      this.wallDetail(group, r, holds ? look.rock : look.near);
+      this.wallDetail(group, r, holds ? look.rock : look.near, look.coral);
     } else {
       group.addChild(new Graphics().rect(r.x, r.y, r.w, r.h).fill({ color: 0xff2e54 }));
     }
@@ -143,7 +152,7 @@ export class ReefSurfacesView implements SurfacesArt {
   }
 
   /** A tall wall falls into shadow away from its face and carries clumps of growth. */
-  private wallDetail(group: Container, r: RectShape, tint: number): void {
+  private wallDetail(group: Container, r: RectShape, tint: number, coral: number): void {
     if (r.h < 160) return;
     const right = r.x + r.w;
     // The wall of the channel: it starts outside the screen and ends in the water (or the reverse).
@@ -154,7 +163,9 @@ export class ReefSurfacesView implements SurfacesArt {
     shade.scale.set((out * Math.max(48, out < 0 ? face - r.x - 6 : right - face - 6)) / 32, r.h / 8);
     group.addChild(shade);
     for (let y = r.y + 60, i = 0; y < r.y + r.h - 40; y += 110 + ((i * 67) % 120), i++) {
-      const clump = new Sprite({ texture: this.tex.growth, x: face + out * 5, y, tint });
+      // Where the reef is alive, many of the clumps are coral.
+      const color = (i * 5) % 7 < coral * 5 ? lerpColor(tint, REEF_CORALS[i % REEF_CORALS.length], 0.7) : tint;
+      const clump = new Sprite({ texture: this.tex.growth, x: face + out * 5, y, tint: color });
       // Grows into the wall, never out into the water where it could pass for a hold.
       clump.scale.set(out * (0.8 + ((i * 7) % 5) * 0.12), 0.9 + ((i * 3) % 4) * 0.15);
       group.addChild(clump);

@@ -19,14 +19,16 @@ export interface ReefLook {
   light: number;
   /** 0..1: how strong the shafts of sunlight are. */
   shafts: number;
+  /** 0..1: how much living colour (coral) there is: the garden is full of it, the river has a little. */
+  coral: number;
 }
 
 export const REEF_LOOKS: Record<ReefZoneId, ReefLook> = {
-  lair: { waterTop: 0x236a70, waterBottom: 0x12343f, rock: 0x4a6064, crust: 0xc8e2c4, slick: 0x35454e, far: 0x1c4a52, mid: 0x163b44, near: 0x0f2a33, light: 0x8fd6c0, shafts: 0 },
-  rocks: { waterTop: 0x0e3a52, waterBottom: 0x0a2233, rock: 0x6e5c48, crust: 0xd8c79a, slick: 0x33414f, far: 0x154a63, mid: 0x123c4f, near: 0x0c2a38, light: 0xbfe6ff, shafts: 0.35 },
-  garden: { waterTop: 0x1a7c98, waterBottom: 0x0c3a56, rock: 0x9c8468, crust: 0xfff0cc, slick: 0x6d7c9c, far: 0x2a8ba0, mid: 0x1f6f86, near: 0x17526a, light: 0xd8fff4, shafts: 0.8 },
-  currents: { waterTop: 0x6ccbe6, waterBottom: 0x1f86ab, rock: 0x7a6a52, crust: 0xfff6d8, slick: 0x4d6a80, far: 0x55b4d2, mid: 0x3d9cbc, near: 0x2a7f9e, light: 0xfff3c0, shafts: 1 },
-  gate: { waterTop: 0x0e3448, waterBottom: 0x082232, rock: 0x5a3f52, crust: 0xe8c3b0, slick: 0x2b2f45, far: 0x17405a, mid: 0x123246, near: 0x0c2233, light: 0xffe9b0, shafts: 0.3 },
+  lair: { waterTop: 0x236a70, waterBottom: 0x12343f, rock: 0x4a6064, crust: 0xc8e2c4, slick: 0x35454e, far: 0x1c4a52, mid: 0x163b44, near: 0x0f2a33, light: 0x8fd6c0, shafts: 0, coral: 0 },
+  rocks: { waterTop: 0x0e3a52, waterBottom: 0x0a2233, rock: 0x6e5c48, crust: 0xd8c79a, slick: 0x33414f, far: 0x154a63, mid: 0x123c4f, near: 0x0c2a38, light: 0xbfe6ff, shafts: 0.35, coral: 0 },
+  garden: { waterTop: 0x1a7c98, waterBottom: 0x0c3a56, rock: 0x9c8468, crust: 0xfff0cc, slick: 0x6d7c9c, far: 0x2a8ba0, mid: 0x1f6f86, near: 0x17526a, light: 0xd8fff4, shafts: 0.8, coral: 1 },
+  currents: { waterTop: 0x6ccbe6, waterBottom: 0x1f86ab, rock: 0x7a6a52, crust: 0xfff6d8, slick: 0x4d6a80, far: 0x55b4d2, mid: 0x3d9cbc, near: 0x2a7f9e, light: 0xfff3c0, shafts: 1, coral: 0.35 },
+  gate: { waterTop: 0x0e3448, waterBottom: 0x082232, rock: 0x5a3f52, crust: 0xe8c3b0, slick: 0x2b2f45, far: 0x17405a, mid: 0x123246, near: 0x0c2233, light: 0xffe9b0, shafts: 0.3, coral: 0 },
 };
 
 /** The look at a height: two places flow into each other at their border. */
@@ -37,10 +39,16 @@ export function reefLookAt(y: number): ReefLook {
   const b = REEF_LOOKS[to.id];
   const out = {} as ReefLook;
   for (const key of Object.keys(a) as (keyof ReefLook)[]) {
-    out[key] = key === 'shafts' ? a[key] + (b[key] - a[key]) * mix : lerpColor(a[key], b[key], mix);
+    out[key] = key === 'shafts' || key === 'coral' ? a[key] + (b[key] - a[key]) * mix : lerpColor(a[key], b[key], mix);
   }
   return out;
 }
+
+/**
+ * Coral colours of the route, the same family as at home (`REEF_HOME`): pink, orange, violet. No
+ * crimson (that hurts) and none of the yellow or turquoise that help.
+ */
+export const REEF_CORALS = [0xf472b6, 0xff9e5e, 0xa78bfa] as const;
 
 /** What hurts is crimson and only that; what helps is turquoise, lime or warm yellow. */
 export const REEF_ART = {
