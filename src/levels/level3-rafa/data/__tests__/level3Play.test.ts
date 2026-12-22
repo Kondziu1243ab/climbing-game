@@ -1,3 +1,4 @@
+import type { RideAnimal } from '../../../../game/reef/RideAnimal';
 import { describe, expect, it } from 'vitest';
 import { TimeController } from '../../../../engine/TimeController';
 import { GameplayRuntime } from '../../../../game/GameplayRuntime';
@@ -60,24 +61,46 @@ function hop(r: GameplayRuntime, to: Vec2): boolean {
 
 /** Releases the pull `shotOnto` found; false = there is no such shot. */
 function leap(r: GameplayRuntime, to: Vec2, urchin: Vec2): boolean {
-  const pull = shotOnto(r, to, urchin);
+  const pull = shotOnto(r, () => to, urchin);
   if (!pull) return false;
   r.queueRelease(pull);
   r.fixedUpdate(DT);
   return true;
 }
 
-/** A shot that comes down on a top at `back` (a ledge or the waiting shell) without touching the urchin. */
-function shotOnto(r: GameplayRuntime, back: Vec2, urchin: Vec2): Vec2 | null {
+/** Waits for the swimming turtle to come within reach and leaps back onto it. */
+function catchTurtle(r: GameplayRuntime, turtle: RideAnimal, urchin: Vec2): boolean {
+  let pull: Vec2 | null = null;
+  let last = turtle.along;
+  let step = 0;
+  run(r, 45, () => {
+    // A look every fifth of a second is plenty (and a search for a shot is slow).
+    if (step++ % 12 !== 0) return false;
+    const heading = Math.sign(turtle.along - last);
+    last = turtle.along;
+    if (!held(r) || heading === 0 || Math.abs(turtle.back.y - hero(r).y) > 450) return false;
+    const from = turtle.along;
+    pull = shotOnto(r, (t) => turtle.track.point(from + heading * REEF.TURTLE_FREE_SPEED * t), urchin);
+    return !!pull;
+  });
+  if (!pull) return false;
+  r.queueRelease(pull);
+  r.fixedUpdate(DT);
+  return true;
+}
+
+/** A shot that comes down on a top at `top(t)` (a ledge, or the shell `t` seconds on) without touching the urchin. */
+function shotOnto(r: GameplayRuntime, top: (t: number) => Vec2, urchin: Vec2): Vec2 | null {
   let best: { pull: Vec2; off: number } | null = null;
   for (const power of [0.2, 0.35, 0.5, 0.65, 0.8, 1]) {
     for (let a = 2; a <= 58; a++) {
       const d = { x: -Math.cos((a / 60) * Math.PI), y: -Math.sin((a / 60) * Math.PI) };
       const v = launchSpeed(power);
       const dots = r.physics.predict(hero(r), { x: d.x * v, y: d.y * v }, R, 1.8, 108);
-      const land = dots.findIndex((p, i) => i > 4 && p.y >= back.y - R - 3 && dots[i - 1].y < back.y - R - 3);
+      const at = (i: number) => top((i * 1.8) / 108);
+      const land = dots.findIndex((p, i) => i > 4 && p.y >= at(i).y - R - 3 && dots[i - 1].y < at(i - 1).y - R - 3);
       if (land < 0 || dots.slice(0, land).some((p) => Math.hypot(p.x - urchin.x, p.y - urchin.y) < TURTLE_URCHIN_R + R + 4)) continue;
-      const off = Math.abs(dots[land].x - back.x);
+      const off = Math.abs(dots[land].x - at(land).x);
       if (off < 26 && (!best || off < best.off)) {
         const drag = C.MIN_DRAG_PX + (200 - C.MIN_DRAG_PX) * power ** (1 / C.POWER_CURVE_EXPONENT);
         best = { pull: { x: d.x * drag, y: d.y * drag }, off };
@@ -232,8 +255,10 @@ describe('helpers', () => {
         const { r, turtle } = ride();
         // On top near an edge, or clinging to a side of the shell.
         Object.assign(r.player.body, { position: { x: turtle.back.x + off, y: turtle.back.y + (Math.abs(off) > 40 ? turtle.shape.h / 2 : -R) } });
-        run(r, 12, () => r.player.hp < 3);
-        expect(r.player.hp, `offset ${off}`).toBeLessThan(3);
+        // Either an urchin gets them, or they are no longer riding: nobody is carried past.
+        const urchinY = TURTLE_URCHINS[0].y;
+        run(r, 12, () => r.player.hp < 3 || turtle.back.y < urchinY - 120);
+        expect(r.player.hp < 3 || r.attachedTo !== turtle.collider, `offset ${off}`).toBe(true);
       }
     });
 
@@ -254,10 +279,7 @@ describe('helpers', () => {
         expect(leap(r, ledgeAt, urchin), `leap to ledge ${i}`).toBe(true);
         run(r, 3, () => held(r));
         expect(hero(r).y, `on ledge ${i}`).toBeCloseTo(ledgeAt.y - R, 0);
-        // The turtle goes on to wait above.
-        expect(run(r, 10, () => turtle.state === 'waiting'), `turtle past urchin ${i}`).toBeLessThan(10);
-        expect(turtle.back.y).toBeLessThan(urchin.y - 80);
-        expect(leap(r, turtle.back, urchin), `leap back ${i}`).toBe(true);
+        expect(catchTurtle(r, turtle, urchin), `leap back ${i}`).toBe(true);
         run(r, 3, () => held(r));
         expect(r.attachedTo, `on the shell after urchin ${i}`).toBe(turtle.collider);
       }
@@ -265,23 +287,24 @@ describe('helpers', () => {
       expect(run(r, 20, () => turtle.along >= turtle.track.length)).toBeLessThan(20);
     });
 
-    it('comes back to the ledge of a hero who missed it', () => {
+    it('comes by again for a hero who missed it', () => {
       const { r, turtle } = ride();
       run(r, 20, () => held(r) && turtle.back.y <= u1.y + LEAP_AT);
       leap(r, { x: l1.x + l1.w / 2, y: l1.y }, u1);
       run(r, 3, () => held(r));
-      run(r, 8, () => turtle.state === 'waiting');
-      const waits = { ...turtle.back };
-      // A shot into the void: down to the bottom and back onto the ledge.
+      // Once the turtle is far above, a shot into the void: down and back onto the ledge.
+      run(r, 30, () => turtle.back.y < l1.y - 700);
       r.queueRelease({ x: -70, y: -20 });
       r.fixedUpdate(DT);
       run(r, 10, () => r.player.hp < 3);
       run(r, 1);
       expect(r.player.hp).toBe(2);
       expect(hero(r).y).toBeCloseTo(l1.y - R, 0);
-      run(r, 10, () => turtle.state === 'waiting');
-      expect(turtle.back.y).toBeCloseTo(waits.y, 0);
-    });
+      expect(catchTurtle(r, turtle, u1), 'it comes by again').toBe(true);
+      run(r, 3, () => held(r));
+      expect(r.attachedTo).toBe(turtle.collider);
+      // The search for a shot at a moving shell is slow.
+    }, 30_000);
   });
 
   it('the cork lets the hero through when left alone, and blocks the gap while puffed up', () => {

@@ -51,7 +51,6 @@ export class Level3Reef extends StageScene {
       background: REEF_WATER,
       next: 'level4-statki',
       textPrefix: 'level3',
-      preview: true,
       replay: (again) => new Level3Reef(engine, again),
     });
     this.scenery = new ReefScenery({ engine, runtime: this.runtime, clock: this.worldClock, camera: this.camera, shake: (amount) => this.shake(amount) }, PROBE);

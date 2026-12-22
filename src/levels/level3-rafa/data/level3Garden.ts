@@ -32,12 +32,6 @@ export const TURTLE_URCHINS = [
 ];
 /** Across from each urchin, a little above it. */
 export const TURTLE_LEDGES = TURTLE_URCHINS.map((u) => ({ x: u.x === RIDE_LEFT ? 290 : 100, w: 60, y: u.y - 30 }));
-/** Where the turtle waits for whoever stands on a ledge: past the urchin, above the ledge. */
-export const TURTLE_STOPS = [
-  { ledge: CP8_Y, at: { x: 100, y: -10790 } },
-  ...TURTLE_URCHINS.map((u) => ({ ledge: u.y - 30, at: { x: u.x, y: u.y - 120 } })),
-];
-
 export const TURTLE_TRACK = [
   { x: 100, y: -10790 },
   { x: RIDE_LEFT, y: -10860 },
@@ -108,7 +102,7 @@ export const GARDEN: Piece = {
     { x: 160, y: -10070, dir: { x: 0.33, y: -1 } },
     { x: 160, y: -10450, dir: { x: 0.25, y: -1 } },
   ],
-  rides: [{ kind: 'turtle', points: TURTLE_TRACK, stops: TURTLE_STOPS }],
+  rides: [{ kind: 'turtle', points: TURTLE_TRACK, wakeAt: CP8_Y }],
   enemies: [
     { path: { kind: 'line', from: { x: 120, y: -7860 }, to: { x: 320, y: -7860 }, speed: 45 }, radius: 20 },
     { path: { kind: 'line', from: { x: 150, y: -9800 }, to: { x: 300, y: -9800 }, speed: 45 }, radius: 20 },

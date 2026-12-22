@@ -26,7 +26,7 @@ describe('progress', () => {
     const faster = recordCompletion('level1-laboratorium', 95.5, { store });
     expect(faster.newRecord).toBe(true);
     const saved = loadProgress(store);
-    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, best: { normal: 95.5 } });
+    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, best: { normal: 95.5 }, course: 2 });
     expect(saved.unlocked).toEqual(['level1-laboratorium', 'level2-row-oceaniczny']);
   });
 
@@ -34,7 +34,7 @@ describe('progress', () => {
     const store = memoryStore();
     const result = recordCompletion('level1-laboratorium', 50, { fullRun: false, store });
     expect(result.newRecord).toBe(false);
-    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, best: {} });
+    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, best: {}, course: 2 });
   });
 
   it('drops a Level 2 time from the old course but keeps completion and unlocks (plan 11 E)', () => {
@@ -48,7 +48,7 @@ describe('progress', () => {
     );
     const loaded = loadProgress(store);
     expect(loaded.levels['level2-row-oceaniczny']).toEqual({ completed: true, secrets: ['log'] });
-    expect(loaded.levels['level1-laboratorium']?.best?.normal).toBe(90);
+    expect(loaded.levels['level1-laboratorium']).toEqual({ completed: true });
     expect(loaded.unlocked).toContain('level3-rafa');
 
     const run = recordCompletion('level2-row-oceaniczny', 320, { store });

@@ -30,7 +30,6 @@ interface Turtle {
   head: Sprite;
   front: Sprite;
   rear: Sprite;
-  call: Sprite;
 }
 
 interface Pearl {
@@ -170,10 +169,9 @@ export class ReefHelpersView {
     const front = flipper(20, 25);
     const head = new Sprite({ texture: this.life.turtleHead, x: R.TURTLE.w / 2 - 2, y: 17 });
     body.addChild(rear, head, new Sprite({ texture: this.life.turtleShell }), front);
-    const call = new Sprite({ texture: this.tex.puff, anchor: 0.5, y: -40, tint: C.foam });
-    root.addChild(body, this.cap(r.shape.w, r.back.y), call);
+    root.addChild(body, this.cap(r.shape.w, r.back.y));
     this.container.addChild(root);
-    const view = { root, body, head, front, rear, call };
+    const view: Turtle = { root, body, head, front, rear };
     this.turtles.set(r, view);
     return view;
   }
@@ -185,17 +183,10 @@ export class ReefHelpersView {
     v.root.position.set(x, y);
     const f = r.facing;
     v.body.scale.x = f;
-    const moving = r.state !== 'waiting';
+    const moving = r.state !== 'asleep';
     const stroke = Math.sin(this.time * (moving ? 6 : 2));
     v.front.rotation = stroke * (moving ? 0.55 : 0.2);
     v.rear.rotation = -stroke * (moving ? 0.35 : 0.15);
-    // Waiting for someone who is not on board, it turns its head back to look.
-    const hero = this.runtime.player.body.position;
-    const looks = !moving && (hero.x - x) * f < -30;
-    v.head.scale.x = looks ? -1 : 1;
-    v.head.x = looks ? -R.TURTLE.w / 2 + 2 : R.TURTLE.w / 2 - 2;
-    v.call.visible = r.state === 'waiting' && r.along > 1;
-    v.call.scale.set(0.25 + 0.08 * Math.sin(this.time * 6));
   }
 
   /** The ring closes in on the hero and turns red: at the end of it the moray attacks. */

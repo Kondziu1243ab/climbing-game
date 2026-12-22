@@ -9,6 +9,24 @@ const SAME_LOOK = 'Grafikę (Basic albo Docelowa) wybierasz przed startem.';
  */
 export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level3-turtle-moray-speed',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Żółw w ruchu i szybsza murena',
+    startSection: 2,
+    startCheckpoint: 7,
+    startLabel: 'Półka obok żółwia',
+    steps: [
+      'Przejedź odcinek na żółwiu: on już się nigdzie nie zatrzymuje.',
+      'Potem zagraj od początku poziomu przez Legowisko z mureną.',
+    ],
+    check: [
+      'Czy da się złapać płynącego żółwia bez męczarni i długiego czekania?',
+      'Czy murena w Legowisku atakuje teraz wystarczająco często, ale nadal da się zareagować?',
+    ],
+    report: 'Żółw za szybki czy za wolny? Murena: w sam raz, za słaba czy za mocna?',
+  },
+  {
     id: 'level3-skin',
     kind: 'feature',
     added: '2026-12-22',
@@ -20,7 +38,7 @@ export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
       'Strzałkami wróć do któregoś z otwartych strojów, żeby porównać.',
     ],
     check: ['Czy strój (fioletowy, z koralami, perłami i rozgwiazdą) Ci się podoba?', 'Czy różni się wyraźnie od pozostałych?'],
-    report: 'Co zmienić w kolorach albo dodatkach. Strój odblokuje się dopiero po otwarciu Poziomu 3 dla graczy.',
+    report: 'Co zmienić w kolorach albo dodatkach. Strój odblokowuje się po przejściu Poziomu 3.',
   },
   {
     id: 'level3-art-full',
@@ -185,15 +203,15 @@ export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
     startCheckpoint: 7,
     startLabel: 'Półka obok żółwia',
     steps: [
-      'Wskocz na skorupę. Żółw rusza, gdy na nim siedzisz.',
+      'Żółw pływa bez przerwy w górę i w dół. Wskocz na skorupę.',
       'Przed czerwonym kółkiem przeskocz na małą półkę po drugiej stronie.',
-      'Żółw sam przepłynie nad kółkiem i poczeka. Wskocz z powrotem na skorupę.',
+      'Poczekaj, aż żółw będzie w zasięgu, i wskocz na niego z powrotem.',
       'Przejdź tak cztery kółka. Raz celowo dotknij kółka i raz nie traf w żółwia.',
     ],
     check: [
       'Czy skok na półkę jest trudny, ale możliwy?',
       'Czy powrót na skorupę jest w sam raz, czy za łatwy?',
-      'Czy po upadku wracasz tam, gdzie się spodziewasz, i żółw do Ciebie podpływa?',
+      'Czy po upadku nie czeka się na żółwia za długo?',
       'Czy da się jakoś przejść ten odcinek bez półek?',
     ],
     report: 'Czy to jest teraz ciekawe? Które kółko było najtrudniejsze?',

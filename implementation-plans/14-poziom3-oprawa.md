@@ -1,6 +1,6 @@
 # 14 — Poziom 3 „Rafa Koralowa”: grafika Docelowa, przejścia i animacje
 
-> **Status:** zaakceptowany (2026-12-22). Pilot zaakceptowany, etapy A–I zbudowane i na `main`; zostaje ocena na telefonie, lista „Niezrobione” w §6 i zgoda na otwarcie poziomu.
+> **Status:** zaakceptowany (2026-12-22). Pilot zaakceptowany, etapy A–I zbudowane i na `main`; zostaje ocena na telefonie, lista „Niezrobione” w §6. Poziom otwarty dla graczy 2026-12-22.
 > **Poprzednie plany:** [`13`](13-poziom3-basic.md) (cały poziom w Basic), [`10`](10-poziom2-oprawa.md) i [`12`](12-poziom2-spojnosc-oprawy.md) (oprawa Poziomu 2, wzór i lekcje), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG).
 > **Design:** [środowisko](../designs/level3-rafa/opis-srodowiska-grafiki.md), [animacje](../designs/level3-rafa/opis-animacji.md), [mieszkańcy](../designs/level3-rafa/opis-przeciwnikow.md), [przejścia między etapami](<../designs/przejscia-pomiedzy etapami.md>).
 > **Bez zmian:** mapa, kolizje, trudność i tryb Basic. Widoki tylko czytają stan gry. Wyjątki to scenki z §4: zmieniają czas kroków skryptu i blokadę sterowania.
@@ -208,7 +208,7 @@ Po każdym etapie: `typecheck`, testy, zrzuty kontrolne, wpis na liście testów
 
 **J. Całość**
 - [ ] Przegląd zrzutów całej trasy w obu trybach, pomiar płynności, pełny test `stage` na telefonie.
-- [ ] Po zgodzie gracza: `available: true`.
+- [x] Po zgodzie gracza: `available: true` (2026-12-22, razem z wyzerowaniem rankingów).
 
 **Kolejność a testy mechaniki:** żółw i rzeka są świeżo przerobione i jeszcze nieocenione przez gracza. Ich etapy (F, G) są celowo późno, a pilot omija oba miejsca. Zmiana układu po teście nie zepsuje więc gotowej oprawy.
 

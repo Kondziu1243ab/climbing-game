@@ -18,9 +18,9 @@ describe('Level 3 map', () => {
     expect(depthAtY(LEVEL3.depth, LEVEL3.topY)).toBe(level3.metadata.endDepthMeters);
   });
 
-  it('is open to the tools but not to players', () => {
+  it('is open to players', () => {
     const level3 = LEVELS[2];
-    expect(level3.available).toBe(false);
-    expect(level3.preview).toBe(true);
+    expect(level3.available).toBe(true);
+    expect(level3.preview).toBeUndefined();
   });
 });

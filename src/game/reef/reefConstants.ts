@@ -30,8 +30,8 @@ export const REEF = {
   KNOCK_OFF_S: 1.6,
   /** A hero stung in a current is back on the last ledge after this long. */
   WASH_BACK_S: 0.9,
-  /** Speed of a turtle coming back to a ledge below. */
-  TURTLE_FETCH_SPEED: 160,
+  /** An unridden turtle swims faster, so the wait for it stays short. */
+  TURTLE_FREE_SPEED: 160,
 
   // --- Bubble water: gravity upward (twice the water's gravity, the other way) ---
   BUBBLE_FORCE: -840,

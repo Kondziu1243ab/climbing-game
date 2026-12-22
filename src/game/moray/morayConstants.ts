@@ -26,7 +26,7 @@ export const MORAY = {
 
   // --- Burrows: one brain for all of them ---
   /** Pauses between attacks, taken in turn (never random: the same in every run). */
-  PROWL_S: [1.6, 2.2, 1.8, 2.0],
+  PROWL_S: [1.2, 1.65, 1.35, 1.5],
   TELEGRAPH_S: 0.85,
   STRIKE_S: 0.2,
   HOLD_S: 0.4,
@@ -35,7 +35,7 @@ export const MORAY = {
   BURROW_REACH_Y: 260,
 
   // --- The chase ---
-  CHASE_SPEED: 120,
+  CHASE_SPEED: 128,
   /** Left behind by more than `CHASE_FAR` it takes a short cut. */
   CHASE_CATCH_UP: 260,
   CHASE_FAR: 420,
@@ -44,8 +44,8 @@ export const MORAY = {
   CHASE_REACH_Y: 420,
   /** It strikes from a burrow this far ahead of it already. */
   CHASE_AT_BURROW: 30,
-  CHASE_PAUSE_NEAR: 0.7,
-  CHASE_PAUSE_FAR: 1.5,
+  CHASE_PAUSE_NEAR: 0.6,
+  CHASE_PAUSE_FAR: 1.2,
   /** A bite in the chase throws the hero up the canyon. */
   CHASE_TOSS: 620,
 

@@ -7,11 +7,10 @@ import { bakeStep } from '../preloadStep';
 import { LEVEL3_TEXTURE_BAKES } from './preload';
 import { LEVEL3_STUDIO } from './studio';
 
-/** Level 3 as the tools see it. In the works: players still see "coming soon" (plan 13 §6). */
+/** Level 3: the coral reef. */
 export const LEVEL3_MODULE: LevelModule = {
   metadata: Level3Reef.metadata,
-  available: false,
-  preview: true,
+  available: true,
   sectionCount: LEVEL3.sections.length,
   playtests: LEVEL3_PLAYTESTS,
   studio: LEVEL3_STUDIO,

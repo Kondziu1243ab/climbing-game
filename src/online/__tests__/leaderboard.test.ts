@@ -20,7 +20,7 @@ describe('leaderboard client', () => {
     const { fn, calls } = fakeFetch([{ status: 204 }]);
     await submitScore('Ola', 'level1-laboratorium', 'hard', 91.2346, { ...base, fetchImpl: fn });
     expect(calls[0].url).toBe('https://x.test/rest/v1/rpc/submit_score');
-    expect(calls[0].body).toEqual({ p_nick: 'Ola', p_level: 'level1-laboratorium', p_difficulty: 'hard', p_time_ms: 91235 });
+    expect(calls[0].body).toEqual({ p_nick: 'Ola', p_level: 'level1-laboratorium-v2', p_difficulty: 'hard', p_time_ms: 91235 });
     expect(calls[0].headers.apikey).toBe('key');
   });
 
@@ -28,7 +28,7 @@ describe('leaderboard client', () => {
     const { fn, calls } = fakeFetch([{ status: 204 }, { body: [] }]);
     await submitAndFetch('level2-row-oceaniczny', 'normal', 'Ola', 300, true, { ...base, fetchImpl: fn });
     const levels = calls.map((c) => (c.body as { p_level: string }).p_level);
-    expect(levels).toEqual(['level2-row-oceaniczny-v2', 'level2-row-oceaniczny-v2']);
+    expect(levels).toEqual(['level2-row-oceaniczny-v3', 'level2-row-oceaniczny-v3']);
     // The server's format for a level name.
     for (const level of levels) expect(level).toMatch(/^level[0-9]+-[a-z0-9-]{1,40}$/);
   });
@@ -79,7 +79,7 @@ describe('levels the ranking knows the player on', () => {
   it('returns the player\'s times per difficulty, only for levels with one', async () => {
     const fn: FetchLike = async (_url, init) => {
       const { p_level, p_difficulty } = JSON.parse(String(init?.body)) as { p_level: string; p_difficulty: string };
-      const mine = p_level === 'level1-laboratorium' && p_difficulty === 'hard';
+      const mine = p_level === 'level1-laboratorium-v2' && p_difficulty === 'hard';
       return new Response(JSON.stringify([{ rank: 1, nick: 'Ktoś', time_ms: 90000, is_me: mine }]));
     };
     const times = await fetchOwnTimes('Ola', ['level1-laboratorium', 'level2-row-oceaniczny'], { ...base, fetchImpl: fn });

@@ -158,7 +158,6 @@ export class ReefGreyboxView {
       g.circle(x + f * (w / 2 + 9), y + h * 0.7, 9).fill({ color: TURTLE });
       g.circle(x + f * (w / 2 + 12), y + h * 0.5, 2).fill({ color: DARK });
       g.ellipse(x + f * 22, y + h * 1.7, 9, 13 + flap * 0.6).ellipse(x - f * 24, y + h * 1.6, 8, 10 - flap * 0.6).fill({ color: TURTLE });
-      if (r.state === 'waiting' && r.along > 1) g.circle(x, y - 40, 4 + Math.sin(this.time * 6) * 2).fill({ color: BACK, alpha: 0.8 });
     } else {
       g.poly([x - w / 2 - 16, y + 6 + flap, x, y - 2, x + w / 2 + 16, y + 6 + flap, x, y + h + 14]).fill({ color: MANTA });
     }
