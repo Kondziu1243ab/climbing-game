@@ -1,5 +1,6 @@
+import chaseValveUrl from '../../assets/audio/chase-valve.m4a?url';
 import chaseUrl from '../../assets/audio/chase.m4a?url';
-import { BASE_LAYERS, sameGains, type LayerGains } from './MusicDirector';
+import { BASE_LAYERS, sameGains, type ChaseCue, type LayerGains } from './MusicDirector';
 import { MUSIC_TRACKS, MusicPlayer } from './musicSynth';
 import { makeNoiseBuffer, playRecipe, recipeDuration, SFX_RECIPES, startLoop, type RunningLoop } from './sfxSynth';
 import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
@@ -11,10 +12,19 @@ const ECHO_DELAY_S = 0.32;
 const ECHO_FEEDBACK = 0.4;
 /** Echo level at full muffle (bullet-time). */
 const ECHO_WET = 0.45;
-/** The chase theme (composed file) level and its fades; the file peaks at 0 dB. */
-const CHASE_LEVEL = 0.6;
-const CHASE_FADE_IN_S = 1.5;
-const CHASE_FADE_OUT_S = 1.5;
+/** The chase music (composed files, `scripts/audio/chase-music.py`). */
+const CHASE_LEVEL = 0.9;
+/**
+ * The theme starts with the lockdown button, this far into its 1.8 s intro, so that the intro's
+ * hit lands as the shaft door opens (1.35 s later).
+ */
+const CHASE_START_S = 0.45;
+/** After the intro and the first pass the theme loops over its two built-up passes. */
+const CHASE_LOOP_START_S = 25.8;
+const CHASE_LOOP_END_S = 61.8;
+const CHASE_FADE_OUT_S = 0.3;
+/** The cut at the valve. */
+const CHASE_CUT_S = 0.02;
 
 /**
  * Web Audio engine under `AudioManager` (plan 03, N1). Pixi `Assets` does not load audio, so sound
@@ -47,8 +57,9 @@ export class WebAudioBackend {
   private aimGain: GainNode | null = null;
   private settings: AudioSettings;
   private musicPlayer: MusicPlayer | null = null;
-  private chaseWanted = false;
-  private chaseBuffer: AudioBuffer | null = null;
+  private chaseCue: ChaseCue = 'off';
+  private chaseNeeded = false;
+  private chaseBuffers: { theme: AudioBuffer; valve: AudioBuffer } | null = null;
   private chaseLoading: Promise<void> | null = null;
   private chaseGain: GainNode | null = null;
   private chaseSource: AudioBufferSourceNode | null = null;
@@ -83,6 +94,7 @@ export class WebAudioBackend {
     const start = () => {
       this.restartWantedLoops();
       this.startWantedMusic();
+      if (this.chaseNeeded) this.loadChase();
       this.syncChase();
     };
     // Created inside a gesture, the context may already run (Chrome): start at once.
@@ -117,13 +129,19 @@ export class WebAudioBackend {
     this.startWantedMusic();
   }
 
+  /** Fetches and decodes the chase music ahead of time, so it starts on cue. */
+  public preloadChase(): void {
+    this.chaseNeeded = true;
+    this.loadChase();
+  }
+
   /**
-   * The chase theme (the composed file) on or off: it loops under the music bus, faded in and out.
-   * Asked for before unlock, it starts on the first gesture, like the music.
+   * The chase music, under the music bus (see `ChaseCue`). Asked for before unlock or before the
+   * files have loaded, it starts as soon as it can.
    */
-  public setChaseTheme(on: boolean): void {
-    if (on === this.chaseWanted) return;
-    this.chaseWanted = on;
+  public setChaseTheme(cue: ChaseCue): void {
+    if (cue === this.chaseCue) return;
+    this.chaseCue = cue;
     this.syncChase();
   }
 
@@ -241,52 +259,77 @@ export class WebAudioBackend {
     if (track) this.musicPlayer = new MusicPlayer(ctx, this.music, track, 3, this.layers);
   }
 
-  /** Starts or fades out the chase loop to match `chaseWanted`; the file loads on first use. */
+  /** Starts or stops the chase theme to match `chaseCue`. */
   private syncChase(): void {
     const ctx = this.ctx;
     if (!ctx || !this.music || ctx.state !== 'running') return;
-    const t = ctx.currentTime;
-    if (this.chaseWanted && !this.chaseSource) {
-      if (!this.chaseBuffer) {
-        this.loadChase();
-        return;
-      }
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(CHASE_LEVEL, t + CHASE_FADE_IN_S);
-      gain.connect(this.music);
-      const src = ctx.createBufferSource();
-      src.buffer = this.chaseBuffer;
-      src.loop = true;
-      src.connect(gain);
-      src.start(t);
-      this.chaseGain = gain;
-      this.chaseSource = src;
-    } else if (!this.chaseWanted && this.chaseSource && this.chaseGain) {
-      const gain = this.chaseGain;
-      const src = this.chaseSource;
-      this.chaseGain = null;
-      this.chaseSource = null;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + CHASE_FADE_OUT_S);
-      src.stop(t + CHASE_FADE_OUT_S + 0.05);
-      setTimeout(() => gain.disconnect(), (CHASE_FADE_OUT_S + 0.3) * 1000);
+    if (this.chaseCue !== 'on') {
+      const ending = this.chaseCue === 'end' && this.chaseSource !== null;
+      this.stopChase(ending ? CHASE_CUT_S : CHASE_FADE_OUT_S);
+      if (ending) this.playValveCut();
+      return;
     }
+    if (this.chaseSource) return;
+    if (!this.chaseBuffers) {
+      this.loadChase();
+      return;
+    }
+    const gain = ctx.createGain();
+    gain.gain.value = CHASE_LEVEL;
+    gain.connect(this.music);
+    const src = ctx.createBufferSource();
+    src.buffer = this.chaseBuffers.theme;
+    src.loop = true;
+    src.loopStart = CHASE_LOOP_START_S;
+    src.loopEnd = CHASE_LOOP_END_S;
+    src.connect(gain);
+    src.start(ctx.currentTime, CHASE_START_S);
+    this.chaseGain = gain;
+    this.chaseSource = src;
+  }
+
+  private stopChase(fadeS: number): void {
+    const ctx = this.ctx;
+    const gain = this.chaseGain;
+    const src = this.chaseSource;
+    if (!ctx || !gain || !src) return;
+    this.chaseGain = null;
+    this.chaseSource = null;
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + fadeS);
+    src.stop(t + fadeS + 0.01);
+    src.onended = () => gain.disconnect();
+  }
+
+  private playValveCut(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.music || !this.chaseBuffers) return;
+    const gain = ctx.createGain();
+    gain.gain.value = CHASE_LEVEL;
+    gain.connect(this.music);
+    const src = ctx.createBufferSource();
+    src.buffer = this.chaseBuffers.valve;
+    src.connect(gain);
+    src.onended = () => gain.disconnect();
+    src.start();
   }
 
   private loadChase(): void {
     const ctx = this.ctx;
-    if (!ctx || this.chaseLoading) return;
-    this.chaseLoading = fetch(chaseUrl)
-      .then((response) => response.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data))
-      .then((buffer) => {
-        this.chaseBuffer = buffer;
+    if (!ctx || this.chaseBuffers || this.chaseLoading) return;
+    const load = (url: string) =>
+      fetch(url)
+        .then((response) => response.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data));
+    this.chaseLoading = Promise.all([load(chaseUrl), load(chaseValveUrl)])
+      .then(([theme, valve]) => {
+        this.chaseBuffers = { theme, valve };
         this.syncChase();
       })
       .catch(() => {
-        // Without the file the chase keeps the synthesized layers: nothing else to do.
+        // Without the files the chase stays quiet; the next cue tries again.
         this.chaseLoading = null;
       });
   }

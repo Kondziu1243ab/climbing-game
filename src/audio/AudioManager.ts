@@ -1,5 +1,5 @@
 import { loadAudioSettings, saveAudioSettings } from './audioSettings';
-import { BASE_LAYERS, type LayerGains } from './MusicDirector';
+import { BASE_LAYERS, type ChaseCue, type LayerGains } from './MusicDirector';
 import type { AudioSettings, LoopId, MusicTrackId, SoundId } from './types';
 import { DUCKING_SFX, GAMEPLAY_LOOPS, gameplaySfxGain } from './soundMix';
 import { WebAudioBackend } from './WebAudioBackend';
@@ -51,13 +51,18 @@ export class AudioManager {
 
   public stopMusic(): void {
     this.currentTrack = null;
-    this.backend.setChaseTheme(false);
+    this.backend.setChaseTheme('off');
     this.backend.setMusic(null);
   }
 
-  /** The chase theme (the composed track) on or off, e.g. during the bulkhead pursuit. */
-  public setChaseTheme(on: boolean): void {
-    this.backend.setChaseTheme(on);
+  /** Loads the chase music early (the level that has a chase calls it). */
+  public preloadChaseTheme(): void {
+    this.backend.preloadChase();
+  }
+
+  /** The chase music (the composed track) during the bulkhead pursuit, see `ChaseCue`. */
+  public setChaseTheme(cue: ChaseCue): void {
+    this.backend.setChaseTheme(cue);
   }
 
   /**

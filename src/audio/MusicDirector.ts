@@ -25,6 +25,17 @@ export interface MusicSituation {
 
 const SILENT: LayerGains = { pad: 0, bass: 0, plinks: 0, sonar: 0, arp: 0, machines: 0, alarm: 0, pulse: 0, chase: 0 };
 
+/**
+ * The composed chase music: `on` while it plays, `end` cuts it at the purge valve (only if it was
+ * playing), `off` fades it out.
+ */
+export type ChaseCue = 'on' | 'end' | 'off';
+
+export function chaseCue(state: StationStateId): ChaseCue {
+  if (state === 'LOCKDOWN' || state === 'CHASE') return 'on';
+  return state === 'PURGE' ? 'end' : 'off';
+}
+
 /** Every layer off: the synthesized soundtrack is silent (the chase plays its own track). */
 export const SILENT_LAYERS: LayerGains = SILENT;
 
