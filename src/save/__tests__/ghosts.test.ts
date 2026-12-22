@@ -20,9 +20,9 @@ describe('own ghost', () => {
     expect(loadGhost('level3-rafa', 'hard', store)).toBeNull();
   });
 
-  it('shows only the own ghost until told otherwise, and survives a full storage', () => {
+  it('races both runs until told otherwise, and survives a full storage', () => {
     const store = memoryStore();
-    expect(loadGhostSettings(store)).toEqual({ own: true, leader: false });
+    expect(loadGhostSettings(store)).toEqual({ own: true, leader: true });
     saveGhostSettings({ own: false, leader: true }, store);
     expect(loadGhostSettings(store)).toEqual({ own: false, leader: true });
     const full: ProgressStore = { getItem: () => null, setItem: () => { throw new Error('quota'); } };

@@ -19,9 +19,9 @@ import { foundSecrets, hardKey, recordAchievements, secretKey } from '../../save
 import { loadProgress, recordCompletion } from '../../save/progress';
 import { unlockedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
-import { GhostRunnerView } from '../../render/world/GhostRunnerView';
 import type { GhostSettings } from '../../save/ghosts';
-import { StageGhosts } from './StageGhosts';
+import { StageRace } from './StageRace';
+import { RaceBar } from '../../ui/RaceBar';
 import { SkinRewardOverlay } from '../../ui/SkinRewardOverlay';
 import { FailOverlay } from '../../ui/FailOverlay';
 import { LevelCompleteOverlay } from '../../ui/LevelCompleteOverlay';
@@ -67,8 +67,8 @@ export abstract class StageScene extends GameplayScene {
   private failCall: gsap.core.Tween | null = null;
   private shotHint = false;
   private readonly shotHintView = new ShotHintView();
-  private readonly ghostView: GhostRunnerView;
-  private readonly ghosts: StageGhosts;
+  private readonly raceBar = new RaceBar();
+  private readonly race: StageRace;
 
   constructor(
     engine: Engine,
@@ -84,11 +84,7 @@ export abstract class StageScene extends GameplayScene {
       background: stage.background,
       holdOnFail: true,
     });
-    this.ghostView = new GhostRunnerView(engine.textures);
-    this.ghostLayer.addChild(this.ghostView.art, this.ghostView.greybox);
-    this.views.register('ghosts', 'art', this.ghostView.art);
-    this.views.register('ghosts', 'greybox', this.ghostView.greybox);
-    this.ghosts = new StageGhosts(stage.metadata.id, engine.getDifficulty(), this.ghostView);
+    this.race = new StageRace(stage.metadata.id, engine.getDifficulty(), this.raceBar);
     this.failOverlay = new FailOverlay(
       () => {
         engine.audio.playSfx('ui_click');
@@ -118,7 +114,7 @@ export abstract class StageScene extends GameplayScene {
   }
 
   public override onEnter(ctx: SceneContext): void {
-    this.ui.addChild(this.shotHintView, this.failOverlay, this.overlay, this.rewardOverlay);
+    this.ui.addChild(this.raceBar, this.shotHintView, this.failOverlay, this.overlay, this.rewardOverlay);
     super.onEnter(ctx);
     const { startSection = 0, startCheckpoint = 0 } = this.launch;
     if (startCheckpoint > 0) this.runtime.restartAtCheckpoint(Math.min(startCheckpoint, this.level.checkpoints.length - 1));
@@ -132,8 +128,8 @@ export abstract class StageScene extends GameplayScene {
     this.failOverlay.destroy();
     this.overlay.destroy();
     this.rewardOverlay.destroy();
-    this.ghosts.destroy();
-    this.ghostView.destroy();
+    this.race.destroy();
+    this.raceBar.destroy();
     super.destroy();
   }
 
@@ -228,11 +224,11 @@ export abstract class StageScene extends GameplayScene {
   }
 
   protected override ghostSettings(): GhostSettings {
-    return this.ghosts.choice;
+    return this.race.choice;
   }
 
   protected override chooseGhosts(settings: GhostSettings): void {
-    this.ghosts.choose(settings);
+    this.race.choose(settings);
   }
 
   protected override knownSecrets(): ReadonlySet<string> {
@@ -272,7 +268,7 @@ export abstract class StageScene extends GameplayScene {
     const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
     const progress = difficulty === 'hard' ? recordAchievements([hardKey(metadata.id)]) : result.progress;
     this.pendingRewards = unlockedSkins(progress).filter((skin) => !this.hadSkins.has(skin.id));
-    if (fullRun) this.ghosts.finish(r.runTime);
+    if (fullRun) this.race.finish(r.runTime);
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});
     const total = SECRET_IDS[metadata.id].length;
@@ -300,7 +296,8 @@ export abstract class StageScene extends GameplayScene {
     this.runtime.restartAtCheckpoint(this.level.checkpoints.length - 1);
   }
 
-  protected override layoutExtra(width: number, height: number, _hudBottom: number): void {
+  protected override layoutExtra(width: number, height: number, hudBottom: number): void {
+    this.raceBar.layout(width, height, hudBottom);
     this.failOverlay.layout(width, height);
     this.overlay.layout(width, height);
     this.rewardOverlay.layout(width, height);
@@ -308,7 +305,7 @@ export abstract class StageScene extends GameplayScene {
 
   protected override updateExtra(dt: number): void {
     this.rewardOverlay.update(dt);
-    this.ghosts.update(this.runtime);
+    this.race.update(dt, this.runtime, this.chrome.hud.visible && !this.overlay.visible ? this.chrome.hud.alpha : 0);
     if (!this.shotHintView.visible) return;
     const p = this.world.toGlobal(this.runtime.player.body.position);
     this.shotHintView.setAnchor(p.x, p.y, this.viewWidth, this.viewHeight);

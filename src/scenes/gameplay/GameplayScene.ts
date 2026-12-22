@@ -104,7 +104,7 @@ export abstract class GameplayScene extends Scene {
   /** Greybox / art look per slot (key `V`). */
   protected readonly views = new ViewSlots('art');
   protected readonly camera: GameplayCamera;
-  private readonly chrome: GameplayChrome;
+  protected readonly chrome: GameplayChrome;
   private readonly art: ArtHost;
   private readonly aim: AimView;
   private readonly effects: ScriptEffects;
@@ -279,8 +279,6 @@ export abstract class GameplayScene extends Scene {
   }
 
   private secretsView: SecretsView | null = null;
-  /** Recorded runs, under the hero (a stage fills it). */
-  protected readonly ghostLayer = new Container();
 
   /** How long the level has waited for a portrait screen to turn (see `TURN_WAIT_S`). */
   private turnWaitS = 0;
@@ -439,7 +437,7 @@ export abstract class GameplayScene extends Scene {
   /** A secret was found (the id from `LevelDef.secrets`). */
   protected onSecret(_id: string): void {}
 
-  /** The ghosts picked in the pause panel; null = the scene has none. */
+  /** The runs to race picked in the pause panel; null = the scene has none. */
   protected ghostSettings(): GhostSettings | null {
     return null;
   }
@@ -589,7 +587,6 @@ export abstract class GameplayScene extends Scene {
       this.aim.trajectoryArt,
       this.vfx.container,
       this.heroFx,
-      this.ghostLayer,
       this.playerView,
       this.worldFront,
       this.debug.world,
