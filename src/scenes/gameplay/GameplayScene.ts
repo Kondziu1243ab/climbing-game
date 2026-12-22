@@ -40,7 +40,7 @@ import type { WorldBand } from '../../render/looks/worldBand';
 import type { ViewMode } from '../../engine/viewMode';
 import { AimView } from './AimView';
 import { ArtHost } from './ArtHost';
-import { GameplayCamera } from './GameplayCamera';
+import { GameplayCamera, type MenuFrame } from './GameplayCamera';
 import { GameplayChrome } from './GameplayChrome';
 import { GameplayKeys } from './GameplayKeys';
 import { GameplayPointer } from './GameplayPointer';
@@ -316,6 +316,11 @@ export abstract class GameplayScene extends Scene {
    */
   protected get menuCam(): { on: number } {
     return this.camera.menuCam;
+  }
+
+  /** Where the start menu wants the hero and how close. */
+  protected setMenuFrame(frame: MenuFrame): void {
+    this.camera.menuFrame = frame;
   }
 
   protected get hud(): GameplayChrome['hud'] {

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { killTweens } from '../anim/killTweens';
-import { Circle, Container, Graphics, Text } from 'pixi.js';
+import { Circle, Color, Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js';
+import { prefersReducedMotion } from '../anim/motion';
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
@@ -10,7 +11,9 @@ import { UI_FONT } from '../app/fonts';
 import { getNickname, setNickname } from '../save/profile';
 import { askNickname } from './NickDialog';
 import { openRankingsDialog } from './RankingsDialog';
+import { GameLogo, LOGO_SIZE } from './GameLogo';
 import { PillButton } from './PillButton';
+import type { MenuFrame } from '../scenes/gameplay/GameplayCamera';
 
 /** What the start menu asks of the level scene under it. */
 export interface StartMenuActions {
@@ -25,32 +28,34 @@ export interface StartMenuActions {
 
 interface DifficultyPill {
   id: DifficultyId;
+  x: number;
   container: Container;
-  bg: Graphics;
   label: Text;
 }
 
-const PILL_WIDTH = 112;
-const PILL_HEIGHT = 40;
-const PILL_GAP = 10;
-const MARGIN = 16;
-const TITLE_MARGIN = 32;
-const LANG_BUTTON_WIDTH = 72;
-const HEADER_BADGE_Y = 30;
-const NICK_BUTTON_Y = HEADER_BADGE_Y + 114;
-const SKIN_ARROW_OFFSET = 92;
-const SKIN_ARROW_RADIUS = 18;
+/** Bottom panel (its own units, origin in the middle of its top edge). */
+const PANEL_W = 372;
+const PANEL_H = 216;
+const TRACK = { y: 40, w: 340, h: 46 } as const;
+const PILL_WIDTH = TRACK.w / DIFFICULTY_ORDER.length;
+const CTA = { y: 154, w: 316, h: 62 } as const;
+const MARGIN = 14;
+const ICON_R = 19;
+const LANG_BUTTON_WIDTH = 70;
+/** Logo, then the player's name under it. */
+const NICK_Y = LOGO_SIZE.h + 26;
+const HEADER_H = NICK_Y + 16;
+const SKIN_ARROW_RADIUS = 21;
 const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
-/** Height of the shaded bands behind the header and the bottom controls. */
-const TOP_SHADE = 230;
-const BOTTOM_SHADE = 300;
+/** The hero's name plate hangs this far below the floor line. */
+const PLATE_DROP = 24;
 
 function languageLabel(lang: string): string {
   return lang === 'en' ? '🇬🇧 EN' : '🇵🇱 PL';
 }
 
 /**
- * The start menu as a UI layer over the real Level 1 prologue (plan 03, O8): title, skin choice
+ * The start menu as a UI layer over the real Level 1 prologue (plan 03, O8): logo, skin choice
  * around the hero in the tank, difficulty, language, mute, the Playground entry and the
  * "Escape" button. Leaving slides the header up and the controls down while the camera glides
  * into the level, so the game starts without a black screen.
@@ -69,22 +74,21 @@ export class StartMenuOverlay extends Container {
   private readonly playgroundButton: PillButton;
   private readonly nickButton: PillButton;
   private readonly rankingsButton: PillButton;
-  private readonly titleText: Text;
-  private readonly badgeText: Text;
-  private readonly subtitleText: Text;
+  private readonly logo = new GameLogo();
+  private readonly plate = new Container();
   private readonly skinName: Text;
-  private readonly difficultyHeading: Text;
   private readonly difficultyDescription: Text;
   private readonly pills: DifficultyPill[] = [];
   private readonly cta = new Container();
-  private readonly ctaGlow = new Graphics();
+  private readonly ctaShine = new Graphics();
+  private readonly highlight = new Graphics();
+  private readonly gradients: FillGradient[] = [];
+  private heroScale = 1;
   private readonly ctaLabel: Text;
-  private readonly controlsHint: Text;
-  private viewWidth = 1;
   private leaving = false;
   private changingUser = false;
   private rankingsOpen = false;
-  private ctaPulse: gsap.core.Tween | null = null;
+  private ctaPulse: gsap.core.Timeline | null = null;
   private intro: gsap.core.Timeline | null = null;
 
   constructor(
@@ -95,44 +99,12 @@ export class StartMenuOverlay extends Container {
     this.label = 'start-menu';
     this.eventMode = 'passive';
 
-    // Header: depth badge, title, subtitle
-    const badge = new Container();
-    const badgeText = (this.badgeText = new Text({
-      text: t('start_badge'),
-      style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: P.badgeText, letterSpacing: 1.8 },
-    }));
-    badgeText.anchor.set(0.5);
-    badgeText.position.set(0, 13);
-    badge.addChild(
-      new Graphics().roundRect(-112, 0, 224, 26, 13).fill({ color: P.badge, alpha: 0.85 }).stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 }),
-      badgeText,
-    );
-    badge.position.set(0, HEADER_BADGE_Y);
-    this.titleText = new Text({
-      text: t('gameTitle'),
-      style: {
-        fontFamily: UI_FONT,
-        fontSize: 32,
-        fontWeight: '800',
-        fill: UI_PALETTE.text,
-        letterSpacing: 1,
-        dropShadow: { color: P.titleGlow, alpha: 0.45, blur: 10, distance: 0 },
-        padding: 12,
-      },
-    });
-    this.titleText.anchor.set(0.5);
-    this.titleText.position.set(0, HEADER_BADGE_Y + 50);
-    this.subtitleText = new Text({
-      text: t('gameSubtitle'),
-      style: { fontFamily: UI_FONT, fontSize: 13, fontWeight: '500', fill: UI_PALETTE.textMuted },
-    });
-    this.subtitleText.anchor.set(0.5);
-    this.subtitleText.position.set(0, HEADER_BADGE_Y + 80);
+    // Header: the logo and the player's name
     // The player's name with the "change" option (no password; saved on this device).
-    this.nickButton = new PillButton(this.nickLabel(), () => void this.changeUser(), { width: 250, height: 28, fontSize: 11 });
-    this.nickButton.position.set(0, NICK_BUTTON_Y);
+    this.nickButton = new PillButton(this.nickLabel(), () => void this.changeUser(), { width: 220, height: 30, fontSize: 11.5 });
+    this.nickButton.position.set(0, NICK_Y);
     this.nickButton.label = 'nick-button';
-    this.header.addChild(badge, this.titleText, this.subtitleText, this.nickButton);
+    this.header.addChild(this.logo, this.nickButton);
 
     // Top row: language (left), Playground and mute (right)
     this.langLabel = new Text({
@@ -142,93 +114,104 @@ export class StartMenuOverlay extends Container {
     this.langLabel.anchor.set(0.5);
     this.langButton.addChild(
       new Graphics()
-        .roundRect(-LANG_BUTTON_WIDTH / 2, -13, LANG_BUTTON_WIDTH, 26, 13)
+        .roundRect(-LANG_BUTTON_WIDTH / 2, -ICON_R, LANG_BUTTON_WIDTH, ICON_R * 2, ICON_R)
         .fill({ color: P.button, alpha: 0.85 })
         .stroke({ width: 1.3, color: P.buttonStroke }),
       this.langLabel,
     );
     this.makeButton(this.langButton, () => this.toggleLanguage());
     this.muteButton.addChild(
-      new Graphics().circle(0, 0, 18).fill({ color: P.button, alpha: 0.85 }).stroke({ width: 1.5, color: P.buttonStroke }),
+      new Graphics().circle(0, 0, ICON_R).fill({ color: P.button, alpha: 0.85 }).stroke({ width: 1.5, color: P.buttonStroke }),
       this.muteIcon,
     );
     this.drawMuteIcon();
     this.makeButton(this.muteButton, () => this.toggleMute());
-    this.playgroundButton = new PillButton(t('testHero'), () => this.openPlayground(), { width: 96, height: 28, fontSize: 10 });
-    this.rankingsButton = new PillButton(t('rankings_button'), () => void this.openRankings(), { width: 92, height: 28, fontSize: 10 });
+    this.playgroundButton = new PillButton(t('testHero'), () => this.openPlayground(), { width: 84, height: ICON_R * 2, fontSize: 10 });
+    this.rankingsButton = new PillButton(t('rankings_button'), () => void this.openRankings(), { width: 100, height: ICON_R * 2, fontSize: 11 });
     this.rankingsButton.label = 'rankings-button';
     this.topRow.addChild(this.langButton, this.rankingsButton, this.playgroundButton, this.muteButton);
 
     // Skin choice around the hero in the tank
     this.skinName = new Text({
       text: getOctopusSkinName(getSelectedOctopusSkin()),
-      style: { fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', fill: P.badgeText, letterSpacing: 2.5 },
+      style: { fontFamily: UI_FONT, fontSize: 14, fontWeight: '800', fill: P.badgeText, letterSpacing: 2.5 },
     });
     this.skinName.anchor.set(0.5);
     // The skin's name on a plate on the floor under the tank.
-    const plate = new Container();
-    plate.position.set(0, 44);
-    plate.addChild(
-      new Graphics().roundRect(-70, -12, 140, 24, 12).fill({ color: P.badge, alpha: 0.9 }).stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 }),
+    this.plate.addChild(
+      new Graphics().roundRect(-74, -14, 148, 28, 14).fill({ color: P.badge, alpha: 0.94 }).stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 }),
       this.skinName,
     );
     const left = this.createArrow(-1);
     const right = this.createArrow(1);
-    left.position.set(-SKIN_ARROW_OFFSET, 0);
-    right.position.set(SKIN_ARROW_OFFSET, 0);
     this.arrows.push(left, right);
-    this.skinSelector.addChild(left, right, plate);
+    this.skinSelector.addChild(left, right, this.plate);
 
-    // Bottom: difficulty and the call to action
-    this.difficultyHeading = new Text({
-      text: t('difficultyHeading'),
-      style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: P.badgeText, letterSpacing: 2 },
-    });
-    this.difficultyHeading.anchor.set(0.5);
-    this.difficultyHeading.position.set(0, -104);
-    const total = DIFFICULTY_ORDER.length * PILL_WIDTH + (DIFFICULTY_ORDER.length - 1) * PILL_GAP;
+    // Bottom panel: difficulty and the call to action
+    const panel = new Graphics()
+      .roundRect(-PANEL_W / 2, 0, PANEL_W, PANEL_H, 26)
+      .fill({ color: P.panel, alpha: 0.88 })
+      .stroke({ width: 1.5, color: P.panelStroke, alpha: 0.9, alignment: 1 })
+      .roundRect(-TRACK.w / 2, TRACK.y - TRACK.h / 2, TRACK.w, TRACK.h, TRACK.h / 2)
+      .fill({ color: P.track })
+      .stroke({ width: 1, color: P.panelStroke, alpha: 0.7, alignment: 1 });
+    this.highlight
+      .roundRect(-PILL_WIDTH / 2 + 3, -TRACK.h / 2 + 3, PILL_WIDTH - 6, TRACK.h - 6, TRACK.h / 2 - 3)
+      .fill({ color: P.pillOn })
+      .stroke({ width: 1.5, color: P.pillOnStroke, alignment: 1 });
+    this.controls.addChild(panel, this.highlight);
     DIFFICULTY_ORDER.forEach((id, index) => {
-      const container = new Container();
-      container.position.set(-total / 2 + PILL_WIDTH / 2 + index * (PILL_WIDTH + PILL_GAP), -68);
-      const bg = new Graphics();
+      const x = (index - (DIFFICULTY_ORDER.length - 1) / 2) * PILL_WIDTH;
+      const container = new Container({ x, y: TRACK.y });
+      container.hitArea = new Rectangle(-PILL_WIDTH / 2, -TRACK.h / 2, PILL_WIDTH, TRACK.h);
       const label = new Text({
         text: getDifficultyLabel(id),
-        style: { fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', fill: P.pillTextOff, letterSpacing: 0.8 },
+        style: { fontFamily: UI_FONT, fontSize: 14, fontWeight: '700', fill: P.pillTextOff, letterSpacing: 0.8 },
       });
       label.anchor.set(0.5);
-      container.addChild(bg, label);
+      container.addChild(label);
       this.makeButton(container, () => this.selectDifficulty(id));
-      this.pills.push({ id, container, bg, label });
+      this.pills.push({ id, x, container, label });
       this.controls.addChild(container);
     });
     this.difficultyDescription = new Text({
       text: getDifficultyDescription(engine.getDifficulty()),
-      style: { fontFamily: UI_FONT, fontSize: 12.5, fontWeight: '500', fill: UI_PALETTE.textMuted },
+      style: { fontFamily: UI_FONT, fontSize: 13, fontWeight: '500', fill: UI_PALETTE.textSoft },
     });
     this.difficultyDescription.anchor.set(0.5);
-    this.difficultyDescription.position.set(0, -34);
+    this.difficultyDescription.position.set(0, 87);
 
-    this.ctaGlow.roundRect(-138, -32, 276, 64, 32).fill({ color: P.ctaGlow, alpha: 0.22 });
+    // A thick button: dark lip, lit face, gloss and a shine that sweeps across it.
+    const w = CTA.w;
+    const h = CTA.h;
+    const face = this.gradient([P.ctaTop, P.ctaBottom]);
+    const mask = new Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color: P.ctaShine });
+    this.ctaShine.poly([-16, h / 2, 6, -h / 2, 40, -h / 2, 18, h / 2]).fill({ color: P.ctaShine, alpha: 0.35 });
+    this.ctaShine.x = -w;
+    this.ctaShine.mask = mask;
     this.ctaLabel = new Text({
       text: t('startButton'),
-      style: { fontFamily: UI_FONT, fontSize: 21, fontWeight: '800', fill: P.ctaText, letterSpacing: 2.5 },
+      style: { fontFamily: UI_FONT, fontSize: 26, fontWeight: '800', fill: P.ctaText, letterSpacing: 4 },
     });
     this.ctaLabel.anchor.set(0.5);
     this.cta.addChild(
-      this.ctaGlow,
-      new Graphics().roundRect(-130, -28, 260, 56, 28).fill({ color: P.cta }).stroke({ width: 2, color: P.ctaStroke }),
+      new Graphics().roundRect(-w / 2, -h / 2 + 6, w, h, h / 2).fill({ color: P.ctaLip }),
+      new Graphics()
+        .roundRect(-w / 2, -h / 2, w, h, h / 2)
+        .fill(face)
+        .stroke({ width: 2, color: P.ctaStroke, alpha: 0.9, alignment: 1 })
+        .roundRect(-w / 2 + 20, -h / 2 + 5, w - 40, 10, 5)
+        .fill({ color: P.ctaShine, alpha: 0.22 }),
+      mask,
+      this.ctaShine,
       this.ctaLabel,
     );
-    this.cta.position.set(0, 26);
+    this.cta.position.set(0, CTA.y);
     this.cta.label = 'start-cta';
     this.makeButton(this.cta, () => this.start());
-    this.controlsHint = new Text({
-      text: t('controlsHint'),
-      style: { fontFamily: UI_FONT, fontSize: 11.5, fill: P.hint },
-    });
-    this.controlsHint.anchor.set(0.5);
-    this.controlsHint.position.set(0, 72);
-    this.controls.addChild(this.difficultyHeading, this.difficultyDescription, this.cta, this.controlsHint);
+    this.cta.on('pointerdown', () => void gsap.to(this.cta.scale, { x: 0.96, y: 0.96, duration: 0.08 }));
+    for (const event of ['pointerup', 'pointerupoutside'] as const) this.cta.on(event, () => void gsap.to(this.cta.scale, { x: 1, y: 1, duration: 0.2, ease: 'back.out(3)' }));
+    this.controls.addChild(this.difficultyDescription, this.cta);
 
     this.shade.eventMode = 'none';
     this.addChild(this.shade, this.header, this.skinSelector, this.controls, this.topRow);
@@ -239,40 +222,69 @@ export class StartMenuOverlay extends Container {
     return this.leaving;
   }
 
-  /** Lays the menu out for the screen. */
-  public layout(width: number, height: number): void {
-    this.viewWidth = width;
-    const stage = Math.min(width, 450);
-    const cx = width / 2;
-    const topPad = Math.max(24, height * 0.05);
-    this.header.position.set(cx, topPad);
-    const right = (width + stage) / 2;
-    const leftEdge = (width - stage) / 2;
-    this.langButton.position.set(leftEdge + MARGIN + LANG_BUTTON_WIDTH / 2, topPad + 13);
-    this.muteButton.position.set(right - 28, topPad + 14);
-    this.playgroundButton.position.set(right - 104, topPad + 13);
-    this.rankingsButton.position.set(leftEdge + MARGIN + LANG_BUTTON_WIDTH + 12 + 46, topPad + 13);
-    this.controls.position.set(cx, height - 102);
-    const uiScale = stage < 380 ? stage / 380 : 1;
-    this.header.scale.set(uiScale);
-    this.controls.scale.set(uiScale);
-    this.fitTitle(stage);
-
-    // Shaded bands keep the texts readable over the lab.
-    this.shade.clear();
-    const steps = 12;
-    for (let i = 0; i < steps; i++) {
-      const a = 0.78 * (1 - i / steps);
-      this.shade.rect(0, (TOP_SHADE * i) / steps, width, TOP_SHADE / steps + 1).fill({ color: P.shade, alpha: a });
-      this.shade
-        .rect(0, height - (BOTTOM_SHADE * (i + 1)) / steps, width, BOTTOM_SHADE / steps + 1)
-        .fill({ color: P.shade, alpha: 0.86 * (1 - i / steps) });
+  /**
+   * Lays the menu out and returns where the scene should put the hero's tank.
+   * Portrait: logo, tank, panel from top to bottom. Landscape: the tank on the left, the rest on the right.
+   * @param tank size of the tank (world px)
+   */
+  public layout(width: number, height: number, tank: { w: number; h: number }): MenuFrame {
+    const wide = width > height;
+    const top = Math.max(12, Math.min(34, height * 0.035));
+    const rowY = top + ICON_R;
+    const rowBottom = rowY + ICON_R;
+    let frame: MenuFrame;
+    let stage: number;
+    let cx: number;
+    if (wide) {
+      stage = Math.min(width * 0.5, 460);
+      cx = width - stage / 2 - Math.max(MARGIN, (width - 1100) / 2);
+      const room = height - rowBottom - 20;
+      const scale = Math.min(1.25, (stage - 16) / PANEL_W, room / (HEADER_H + PANEL_H + 12));
+      this.header.scale.set(scale);
+      this.controls.scale.set(scale);
+      const used = (HEADER_H + PANEL_H + 12) * scale;
+      const y = rowBottom + 8 + Math.max(0, (room - used) / 2);
+      this.header.position.set(cx, y);
+      this.controls.position.set(cx, y + (HEADER_H + 12) * scale);
+      const left = cx - stage / 2;
+      const floorY = height * 0.84;
+      frame = { x: left / 2, floorY, scale: Math.min(2.9, (left * 0.8) / tank.w, (floorY - height * 0.1) / (tank.h + 24)) };
+    } else {
+      stage = Math.min(width, 480);
+      cx = width / 2;
+      const scale = Math.min(1.15, (stage - 20) / PANEL_W);
+      // Short screens: a smaller logo leaves room for the hero.
+      const headerScale = Math.min(scale, (height * 0.24) / HEADER_H);
+      this.header.scale.set(headerScale);
+      this.controls.scale.set(scale);
+      this.header.position.set(cx, rowBottom + 14);
+      const panelY = height - PANEL_H * scale - Math.max(14, height * 0.025);
+      this.controls.position.set(cx, panelY);
+      const headerBottom = this.header.y + HEADER_H * headerScale;
+      const floorY = panelY - PLATE_DROP * 2 - 4;
+      frame = { x: cx, floorY, scale: Math.min(3, (stage * 0.8) / tank.w, (floorY - headerBottom - 8) / (tank.h + 14)) };
     }
+    this.heroScale = frame.scale;
+    // Skin arrows stand inside the tank, by its walls.
+    const reach = Math.max(SKIN_ARROW_RADIUS * 2 + 6, (tank.w / 2 - 14) * frame.scale - SKIN_ARROW_RADIUS - 4);
+    this.arrows.forEach((arrow, i) => arrow.position.set(i ? reach : -reach, -14 * frame.scale));
+
+    const right = wide ? width - MARGIN : cx + stage / 2 - MARGIN;
+    const leftEdge = wide ? cx - stage / 2 + 8 : cx - stage / 2 + MARGIN;
+    this.langButton.position.set(leftEdge + LANG_BUTTON_WIDTH / 2, rowY);
+    this.rankingsButton.position.set(leftEdge + LANG_BUTTON_WIDTH + 8 + 50, rowY);
+    this.muteButton.position.set(right - ICON_R, rowY);
+    this.playgroundButton.position.set(right - ICON_R * 2 - 8 - 42, rowY);
+
+    this.drawShade(width, height, wide, wide ? cx - stage / 2 : this.controls.y);
+    return frame;
   }
 
-  /** Keeps the skin arrows around the hero (screen position). */
+  /** Keeps the skin choice around the hero (screen position). */
   public setHeroPosition(x: number, y: number): void {
     this.skinSelector.position.set(x, y);
+    // The hero's centre floats about a body's half above the floor.
+    this.plate.y = 17 * this.heroScale + PLATE_DROP;
   }
 
   /** Fades the menu in (on entering the scene). */
@@ -280,11 +292,16 @@ export class StartMenuOverlay extends Container {
     this.intro?.kill();
     this.intro = gsap.timeline();
     this.intro
-      .from(this.header, { alpha: 0, y: '-=16', duration: 0.55, ease: 'power2.out' })
-      .from(this.topRow, { alpha: 0, duration: 0.4 }, 0.1)
-      .from(this.controls, { alpha: 0, y: '+=20', duration: 0.55, ease: 'power2.out' }, 0.2)
-      .from(this.skinSelector, { alpha: 0, duration: 0.5 }, 0.35);
-    this.ctaPulse = gsap.to(this.ctaGlow, { alpha: 0.55, duration: 1.3, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+      .from(this.logo.scale, { x: 0.8, y: 0.8, duration: 0.7, ease: 'back.out(1.8)' })
+      .from(this.header, { alpha: 0, duration: 0.4 }, 0)
+      .from(this.topRow, { alpha: 0, duration: 0.4 }, 0.15)
+      .from(this.controls, { alpha: 0, y: '+=40', duration: 0.6, ease: 'power3.out' }, 0.2)
+      .from(this.skinSelector, { alpha: 0, duration: 0.5 }, 0.4);
+    if (!prefersReducedMotion()) {
+      this.ctaPulse = gsap
+        .timeline({ repeat: -1, delay: 1, repeatDelay: 2.4 })
+        .fromTo(this.ctaShine, { x: -CTA.w * 0.65 }, { x: CTA.w * 0.65, duration: 0.8, ease: 'power1.inOut' });
+    }
     this.arrows.forEach((arrow, index) => {
       gsap.to(arrow, { alpha: 0.55, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: index * 0.7 });
     });
@@ -314,9 +331,34 @@ export class StartMenuOverlay extends Container {
   public override destroy(): void {
     this.intro?.kill();
     this.ctaPulse?.kill();
-    killTweens([this.header, this.topRow, this.controls, this.skinSelector, this.shade, this.ctaGlow, this.cta.scale, ...this.arrows]);
+    killTweens([this.header, this.topRow, this.controls, this.skinSelector, this.shade, this.ctaShine, this.highlight, this.logo.scale, this.cta.scale, ...this.arrows]);
     for (const arrow of this.arrows) gsap.killTweensOf(arrow.scale);
+    this.logo.destroy();
     super.destroy({ children: true });
+    for (const gradient of this.gradients) gradient.destroy();
+  }
+
+  /** Vertical gradient of a shape, top to bottom; colours with alpha as `rgba` strings. */
+  private gradient(colors: readonly (number | string)[]): FillGradient {
+    const gradient = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, colorStops: colors.map((color, i) => ({ offset: i / (colors.length - 1), color })) });
+    this.gradients.push(gradient);
+    return gradient;
+  }
+
+  /** Smooth dark bands behind the texts keep them readable over the lab. */
+  private drawShade(width: number, height: number, wide: boolean, edge: number): void {
+    while (this.gradients.length > 1) this.gradients.pop()!.destroy();
+    const dark = (alpha: number) => new Color(P.shade).setAlpha(alpha).toRgbaString();
+    this.shade.clear();
+    if (wide) {
+      const side = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 1, y: 0 }, colorStops: [{ offset: 0, color: dark(0) }, { offset: 0.35, color: dark(0.72) }, { offset: 1, color: dark(0.86) }] });
+      this.gradients.push(side);
+      const x = Math.max(0, edge - 90);
+      this.shade.rect(x, 0, width - x, height).fill(side);
+      return;
+    }
+    this.shade.rect(0, 0, width, height * 0.36).fill(this.gradient([dark(0.86), dark(0.6), dark(0)]));
+    this.shade.rect(0, edge - 70, width, height - edge + 70).fill(this.gradient([dark(0), dark(0.8), dark(0.92)]));
   }
 
   private makeButton(target: Container, onTap: () => void): void {
@@ -348,6 +390,7 @@ export class StartMenuOverlay extends Container {
       this.engine.audio.playSfx('ui_click');
       cycleSelectedOctopusSkin(direction);
       this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
+      this.logo.refreshSkin();
       this.actions.skinChanged();
     });
     return arrow;
@@ -403,19 +446,14 @@ export class StartMenuOverlay extends Container {
   private toggleLanguage(): void {
     this.engine.audio.playSfx('ui_click');
     this.langLabel.text = languageLabel(toggleLanguage());
-    this.titleText.text = t('gameTitle');
-    this.badgeText.text = t('start_badge');
-    this.subtitleText.text = t('gameSubtitle');
+    this.logo.refreshText();
     this.nickButton.setLabel(this.nickLabel());
-    this.difficultyHeading.text = t('difficultyHeading');
     this.ctaLabel.text = t('startButton');
     this.playgroundButton.setLabel(t('testHero'));
     this.rankingsButton.setLabel(t('rankings_button'));
-    this.controlsHint.text = t('controlsHint');
     this.skinName.text = getOctopusSkinName(getSelectedOctopusSkin());
     for (const pill of this.pills) pill.label.text = getDifficultyLabel(pill.id);
     this.difficultyDescription.text = getDifficultyDescription(this.engine.getDifficulty());
-    this.fitTitle(Math.min(this.viewWidth, 450));
     this.actions.languageChanged();
   }
 
@@ -435,13 +473,12 @@ export class StartMenuOverlay extends Container {
     const active = this.engine.getDifficulty();
     for (const pill of this.pills) {
       const on = pill.id === active;
-      pill.bg
-        .clear()
-        .roundRect(-PILL_WIDTH / 2, -PILL_HEIGHT / 2, PILL_WIDTH, PILL_HEIGHT, 20)
-        .fill({ color: on ? P.pillOn : P.pillOff, alpha: on ? 0.95 : 0.8 })
-        .stroke({ width: on ? 2 : 1.2, color: on ? P.pillOnStroke : P.pillOffStroke });
       pill.label.style.fill = on ? P.pillTextOn : P.pillTextOff;
-      if (animate && on) gsap.fromTo(pill.container.scale, { x: 0.92, y: 0.92 }, { x: 1, y: 1, duration: 0.25, ease: 'back.out(2)' });
+      if (!on) continue;
+      gsap.killTweensOf(this.highlight);
+      this.highlight.y = TRACK.y;
+      if (animate) gsap.to(this.highlight, { x: pill.x, duration: 0.28, ease: 'back.out(1.4)' });
+      else this.highlight.x = pill.x;
     }
     this.difficultyDescription.text = getDifficultyDescription(active);
   }
@@ -455,11 +492,5 @@ export class StartMenuOverlay extends Container {
     } else {
       this.muteIcon.arc(3, 0, 5, -0.7, 0.7).stroke({ width: 1.8, color }).arc(3, 0, 8.5, -0.7, 0.7).stroke({ width: 1.6, color, alpha: 0.7 });
     }
-  }
-
-  private fitTitle(stage: number): void {
-    this.titleText.scale.set(1);
-    const available = (stage - TITLE_MARGIN * 2) / this.header.scale.x;
-    this.titleText.scale.set(Math.min(1, available / this.titleText.width));
   }
 }

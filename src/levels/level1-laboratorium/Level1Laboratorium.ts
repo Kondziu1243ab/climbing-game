@@ -207,7 +207,7 @@ export class Level1Laboratorium extends GameplayScene {
       this.menuCam.on = 1;
       this.setChromeAlpha(0);
       this.ui.addChild(this.startMenu);
-      this.startMenu.layout(ctx.width, ctx.height);
+      this.layoutStartMenu(ctx.width, ctx.height);
       this.startMenu.playIntro();
     }
   }
@@ -432,7 +432,11 @@ export class Level1Laboratorium extends GameplayScene {
     this.lighting.layout(width, height);
     this.finale.layout(width, height);
     this.overlay.layout(width, height);
-    this.startMenu?.layout(width, height);
+    this.layoutStartMenu(width, height);
+  }
+
+  private layoutStartMenu(width: number, height: number): void {
+    if (this.startMenu) this.setMenuFrame(this.startMenu.layout(width, height, { w: TANK.right - TANK.left, h: -TANK.top }));
   }
 
   protected override updateExtra(dt: number): void {

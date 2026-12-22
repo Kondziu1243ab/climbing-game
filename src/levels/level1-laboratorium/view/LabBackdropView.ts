@@ -76,6 +76,8 @@ export class LabBackdropView {
       style: { fontFamily: FONT_FAMILY, fontSize: 9, fontWeight: '700', fill: 0x67e8f9, letterSpacing: 1 },
     });
     label.anchor.set(0.5);
+    // Read up close under the start menu.
+    label.resolution = 5;
     label.alpha = 0.7;
     label.position.set(def.tankLabel.x, def.tankLabel.y);
     this.back.addChild(label);

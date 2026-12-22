@@ -8,8 +8,6 @@ const TRANSLATIONS = {
   pl: {
     // Start screen
     gameTitle: 'UCIECZKA Z GŁĘBIN',
-    gameSubtitle: 'Obiekt #08 czeka na sygnał do ucieczki',
-    difficultyHeading: 'POZIOM TRUDNOŚCI',
     startButton: 'START',
     continueButton: 'KONTYNUUJ',
     resetProgress: 'RESETUJ POSTĘP',
@@ -36,7 +34,6 @@ const TRANSLATIONS = {
     quality_auto: 'AUTO',
     quality_high: 'WYSOKA',
     quality_low: 'NISKA',
-    controlsHint: 'Przeciągnij i puść w dowolnym miejscu, aby wystrzelić',
     languageLabel: 'JĘZYK',
 
     // Difficulty
@@ -221,7 +218,8 @@ const TRANSLATIONS = {
     rankings_difficulty: 'Trudność',
     rankings_level: 'Poziom',
     level_placeholder: 'w budowie',
-    start_badge: 'PROJEKT ABYSS • 3000 m',
+    logo_top: 'UCIECZKA',
+    logo_main: 'Z GŁĘBIN',
     loading_title: 'WCZYTYWANIE',
     loading_fonts: 'CZCIONKI',
     loading_textures: 'GRAFIKA LABORATORIUM',
@@ -250,8 +248,6 @@ const TRANSLATIONS = {
   en: {
     // Start screen
     gameTitle: 'ESCAPE FROM THE DEEP',
-    gameSubtitle: 'Subject #08 awaits the escape signal',
-    difficultyHeading: 'DIFFICULTY',
     startButton: 'START',
     continueButton: 'CONTINUE',
     resetProgress: 'RESET PROGRESS',
@@ -278,7 +274,6 @@ const TRANSLATIONS = {
     quality_auto: 'AUTO',
     quality_high: 'HIGH',
     quality_low: 'LOW',
-    controlsHint: 'Drag and release anywhere to launch',
     languageLabel: 'LANGUAGE',
 
     // Difficulty
@@ -463,7 +458,8 @@ const TRANSLATIONS = {
     rankings_difficulty: 'Difficulty',
     rankings_level: 'Level',
     level_placeholder: 'under construction',
-    start_badge: 'PROJECT ABYSS • 3000 m',
+    logo_top: 'ESCAPE FROM',
+    logo_main: 'THE DEEP',
     loading_title: 'LOADING',
     loading_fonts: 'FONTS',
     loading_textures: 'LAB GRAPHICS',
