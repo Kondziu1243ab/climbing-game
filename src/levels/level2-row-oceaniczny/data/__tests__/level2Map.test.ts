@@ -10,11 +10,11 @@ describe('level 2 map: the Abyss and the Wreck (plans 09–10)', () => {
     expect(validateLevel(MAP)).toEqual([]);
   });
 
-  it('has the Abyss (2000 → 1750 m) and the Wreck (→ 1350 m)', () => {
+  it('has the Abyss (2000 → 1500 m) and the Wreck (→ 1350 m)', () => {
     expect(MAP.sections.map((s) => s.id)).toEqual(['abyss', 'wreck']);
     expect(depthAtY(MAP.depth, ABYSS_START)).toBe(2000);
     expect(MAP.sections[0].bottom).toBe(ABYSS_START);
-    expect(depthAtY(MAP.depth, MAP.sections[0].top)).toBeCloseTo(1750);
+    expect(depthAtY(MAP.depth, MAP.sections[0].top)).toBeCloseTo(1500);
     expect(depthAtY(MAP.depth, MAP.sections[1].top)).toBeCloseTo(1350);
   });
 

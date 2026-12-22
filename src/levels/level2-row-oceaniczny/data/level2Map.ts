@@ -34,13 +34,13 @@ import type { CapsuleShape, RectShape, Vec2 } from '../../../physics/types';
 /**
  * Level 2 — Ocean Trench (plans 09–10: Abyss → Wreck → Moray). Greybox data, bottom → top.
  *
- * Section 1 — the Abyss (2000 → 1750 m, from Y = ABYSS_START): open black water. The jellyfish
+ * Section 1 — the Abyss (2000 → 1500 m, from Y = ABYSS_START): open black water. The jellyfish
  * garden (sinking containers, giant jellyfish whose bells refill the ink), the shoal (lure fish:
  * little lights that bite), the rock chimney (slick walls, small knobs, a fall drops you to its
  * floor), the river (gravity turns sideways: a side-view stretch of bobbing jellyfish and cracking
  * shelves) and the living ladder. In open water a far fall costs 1 HP. Above, the keel.
  *
- * Section 2 — the Wreck of the ABYSS convoy (1750 → 1350 m): a ship from keel to mast, deck by deck.
+ * Section 2 — the Wreck of the ABYSS convoy (1500 → 1350 m): a ship from keel to mast, deck by deck.
  *   D: bilge (the first valve wheel) and engine room (crawlspace under the engine, isopods);
  *   C: the ladder shaft, and behind a bulkhead with portholes the lower hold;
  *   B: the junction — left: a bulkhead door (shut), middle: the captain's cabin through a porthole
@@ -120,7 +120,7 @@ const sections: SectionDef[] = [
 ];
 const depth: DepthStop[] = [
   { y: ABYSS_START, meters: 2000 },
-  { y: ABYSS_TOP, meters: 1750 },
+  { y: ABYSS_TOP, meters: 1500 },
   { y: LEVEL_TOP, meters: 1350 },
 ];
 
@@ -880,7 +880,8 @@ export const LEVEL2_MAP: LevelDef = {
   topY: LEVEL_TOP,
   sections,
   checkpoints,
-  depth,
+  // The probe's ride: from the wreck up to the foot of the reef (`levels/stageDepths`).
+  depth: [...depth, { y: RESCUE.hover.y - RESCUE.rise, meters: 150 }],
   shrimpRespawnS: null,
   solids,
   doors,

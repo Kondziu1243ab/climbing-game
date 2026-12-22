@@ -9,6 +9,7 @@ import { depthAtY } from '../../game/level/depthMapping';
 import type { LevelDef } from '../../game/level/LevelDef';
 import type { ScriptAction } from '../../game/script/LevelScript';
 import { getDifficultyLabel, t, type TranslationKey } from '../../i18n';
+import { STAGE_DEPTHS } from '../../levels/stageDepths';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
 import { recordCompletion } from '../../save/progress';
@@ -180,8 +181,9 @@ export abstract class StageScene extends GameplayScene {
           title: t(this.failTitle(reason)),
           depth: r.depthMeters,
           section: this.sectionName(r.sectionIndex),
-          stageBottom: stops[0].meters,
-          stageTop: stops[stops.length - 1].meters,
+          stage: Object.keys(STAGE_DEPTHS).indexOf(this.stage.metadata.id),
+          stageBottom: this.stage.metadata.startDepthMeters,
+          stageTop: this.stage.metadata.endDepthMeters,
           checkpoints: this.level.checkpoints.map((c) => Math.round(depthAtY(stops, c.spawn.y))),
           activeCheckpoint: r.checkpoints.index,
         },

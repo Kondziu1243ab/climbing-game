@@ -10,6 +10,7 @@ import { chaseCue, musicLayers, SILENT_LAYERS } from '../../audio/MusicDirector'
 import { StageScene } from '../../scenes/gameplay/StageScene';
 import type { TipIllustration } from '../../ui/TipBubble';
 import type { LevelLaunch, LevelMetadata } from '../types';
+import { STAGE_DEPTHS } from '../stageDepths';
 import { LEVEL1_BACKDROP } from './data/level1Backdrop';
 import { AIRLOCK, HALL, HALL_GROUP, TANK } from './data/level1Map';
 import { LEVEL1 } from './data/level1Script';
@@ -57,8 +58,7 @@ export class Level1Laboratorium extends StageScene {
   public static readonly metadata: LevelMetadata = {
     id: 'level1-laboratorium',
     name: 'Podwodne Laboratorium',
-    startDepthMeters: 3000,
-    endDepthMeters: 2000,
+    ...STAGE_DEPTHS['level1-laboratorium'],
     musicTrack: 'level1_lab',
   };
 

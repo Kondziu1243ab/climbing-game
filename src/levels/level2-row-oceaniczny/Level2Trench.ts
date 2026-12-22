@@ -36,6 +36,7 @@ import type { CrumbleFloor } from '../../game/wreck/CrumbleFloor';
 import type { Isopod } from '../../game/wreck/Isopod';
 import type { ValveWheel } from '../../game/wreck/ValveWheel';
 import type { LevelLaunch, LevelMetadata } from '../types';
+import { STAGE_DEPTHS } from '../stageDepths';
 import { LEVEL2 } from './data/level2Script';
 
 /** Freeze-frame tips the script asks for, by id. */
@@ -69,8 +70,7 @@ export class Level2Trench extends StageScene {
   public static readonly metadata: LevelMetadata = {
     id: 'level2-row-oceaniczny',
     name: 'Rów Oceaniczny',
-    startDepthMeters: 2000,
-    endDepthMeters: 1350,
+    ...STAGE_DEPTHS['level2-row-oceaniczny'],
     musicTrack: 'level2_trench',
   };
 

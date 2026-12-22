@@ -9,6 +9,7 @@ import type { Vec2 } from '../../physics/types';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';
 import { StageScene } from '../../scenes/gameplay/StageScene';
 import type { LevelLaunch, LevelMetadata } from '../types';
+import { STAGE_DEPTHS } from '../stageDepths';
 import { LEVEL3, PROBE } from './data/level3Script';
 import { ReefScenery } from './view/ReefScenery';
 
@@ -30,15 +31,14 @@ export const REEF_TIPS: Partial<Record<string, TranslationKey>> = {
 export const REEF_WATER: [number, number] = [0x0b3a4a, 0x03121c];
 
 /**
- * Act I — Stage 3: the Coral Reef (1350 m → 200 m, plan 13): the moray's lair, the crags, the living
+ * Act I — Stage 3: the Coral Reef (150 m → 20 m, plan 13): the moray's lair, the crags, the living
  * garden, the currents and the reef gate. Its art arrives place by place (plan 14).
  */
 export class Level3Reef extends StageScene {
   public static readonly metadata: LevelMetadata = {
     id: 'level3-rafa',
     name: 'Rafa Koralowa',
-    startDepthMeters: 1350,
-    endDepthMeters: 200,
+    ...STAGE_DEPTHS['level3-rafa'],
     musicTrack: 'level3_reef',
   };
 

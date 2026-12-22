@@ -3,6 +3,7 @@ import { killTweens } from '../anim/killTweens';
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { UI_PALETTE as P } from '../art/palette';
 import { t } from '../i18n';
+import { ROUTE_STAGES, routeFraction } from '../levels/stageDepths';
 import { PillButton } from './PillButton';
 import { UI_FONT } from '../app/fonts';
 
@@ -10,14 +11,13 @@ const FONT = UI_FONT;
 /** Height of the title's place at the top of the card (px). */
 const TITLE_BAND = 56;
 
-/** The whole escape: from the lab floor to the surface. */
-const ROUTE_BOTTOM_M = 3000;
-
 export interface FailSummary {
   title: string;
   /** Depth reached (m). */
   depth: number;
   section: string;
+  /** Index of the stage in play order. */
+  stage: number;
   /** The stage's span on the route (m): its bottom (deeper) and top. */
   stageBottom: number;
   stageTop: number;
@@ -29,7 +29,7 @@ export interface FailSummary {
 /**
  * Failure screen (plan 03, O5; design "ekran porażki"): over the dimmed, blurred frame a card with
  * a cause-dependent header, the depth reached and the section, and a vertical bar of the whole
- * route 3000 → 0 m with the stage blown up beside it (checkpoints, the spot of the failure).
+ * route (three equal stages) with the stage blown up beside it (checkpoints, the spot of the failure).
  * "Try again" in the thumb zone, "Main menu" secondary. UI layer, global GSAP timeline.
  */
 export class FailOverlay extends Container {
@@ -124,7 +124,7 @@ export class FailOverlay extends Container {
   }
 
   /**
-   * Two bars inside the card: the whole route (left, 3000 → 0 m) with the stage's span marked, and
+   * Two bars inside the card: the whole route (left, every stage an equal part) with the stage's span marked, and
    * the stage blown up (right) with its checkpoints and the spot of the failure.
    */
   private drawRoute(): void {
@@ -141,13 +141,13 @@ export class FailOverlay extends Container {
 
     // Whole route.
     const rx = left + 34;
-    const yOf = (m: number) => top + (m / ROUTE_BOTTOM_M) * barH;
+    const yOf = (m: number) => top + routeFraction(s.stage, m) * barH;
     g.roundRect(rx - 4, top, 8, barH, 4).fill({ color: P.panelStroke });
     g.roundRect(rx - 6, yOf(s.stageTop), 12, yOf(s.stageBottom) - yOf(s.stageTop), 4).stroke({ width: 1.5, color: P.accent, alpha: 0.8 });
     const reachedRoute = s.stageBottom - (s.stageBottom - s.depth) * k;
-    g.roundRect(rx - 3, yOf(reachedRoute), 6, yOf(ROUTE_BOTTOM_M) - yOf(reachedRoute), 3).fill({ color: P.accent, alpha: 0.7 });
-    this.addLabel('0 m', rx + 10, top, P.textMuted, 0);
-    this.addLabel(`${ROUTE_BOTTOM_M} m`, rx + 10, top + barH, P.textMuted, 1);
+    g.roundRect(rx - 3, yOf(reachedRoute), 6, top + barH - yOf(reachedRoute), 3).fill({ color: P.accent, alpha: 0.7 });
+    this.addLabel(`${ROUTE_STAGES[ROUTE_STAGES.length - 1].endDepthMeters} m`, rx + 10, top, P.textMuted, 0);
+    this.addLabel(`${ROUTE_STAGES[0].startDepthMeters} m`, rx + 10, top + barH, P.textMuted, 1);
 
     // Stage, blown up: connector lines from its span on the route.
     const sx = left + 96;

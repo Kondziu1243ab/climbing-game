@@ -9,11 +9,10 @@ describe('Level 3 map', () => {
     expect(validateLevel(LEVEL3)).toEqual([]);
   });
 
-  it('has five sections and twelve checkpoints, from where Level 2 ends up to 200 m', () => {
+  it('has five sections and twelve checkpoints, from the foot of the reef up to its crown', () => {
     expect(LEVEL3.sections.map((s) => s.id)).toEqual(['lair', 'rocks', 'garden', 'currents', 'gate']);
     expect(LEVEL3.checkpoints).toHaveLength(12);
-    const [, level2, level3] = LEVELS;
-    expect(level3.metadata.startDepthMeters).toBe(level2.metadata.endDepthMeters);
+    const level3 = LEVELS[2];
     expect(depthAtY(LEVEL3.depth, 0)).toBe(level3.metadata.startDepthMeters);
     expect(depthAtY(LEVEL3.depth, LEVEL3.topY)).toBe(level3.metadata.endDepthMeters);
   });
