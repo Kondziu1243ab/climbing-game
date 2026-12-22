@@ -6,7 +6,7 @@ import type { ScriptAction } from '../../game/script/LevelScript';
 import type { Vec2 } from '../../physics/types';
 import { stationPanelText, t, type TranslationKey } from '../../i18n';
 import { prefersReducedMotion } from '../../anim/motion';
-import { musicLayers, SILENT_LAYERS } from '../../audio/MusicDirector';
+import { chaseCue, musicLayers, SILENT_LAYERS } from '../../audio/MusicDirector';
 import { StageScene } from '../../scenes/gameplay/StageScene';
 import type { TipIllustration } from '../../ui/TipBubble';
 import type { LevelLaunch, LevelMetadata } from '../types';
@@ -135,6 +135,7 @@ export class Level1Laboratorium extends StageScene {
     this.parallax = new LabParallaxView(LEVEL1_PARALLAX, LEVEL1.sections, engine.textures, C.WORLD_WIDTH, LEVEL1_BACKDROP);
     this.fittings = new LabFittingsView(LEVEL1_BACKDROP, engine.textures);
     if (this.runtime.chase) {
+      engine.audio.preloadChaseTheme();
       this.useChaseArt(new ChaseArtView(this.runtime.chase, engine.textures, this.vfx, (k) => {
         if (!prefersReducedMotion()) engine.camera.addShake(2 + 4 * k);
       }));
@@ -199,6 +200,7 @@ export class Level1Laboratorium extends StageScene {
   }
 
   public override destroy(): void {
+    this.engine.audio.setChaseTheme('off');
     this.backdrop.destroy();
     this.finale.destroy();
     this.parallax.destroy();
@@ -250,6 +252,8 @@ export class Level1Laboratorium extends StageScene {
   }
 
   protected override onScriptReset(): void {
+    // A restart plays the chase music from its intro again.
+    this.engine.audio.setChaseTheme('off');
     this.backdrop.reset();
     this.finale.reset();
     this.windows.reset();
@@ -292,12 +296,12 @@ export class Level1Laboratorium extends StageScene {
       this.startMenu.setHeroPosition(p.x, p.y);
     }
     // Adaptive music (N5): layers by station state, section and the hall's power.
-    // The bulkhead pursuit (CHASE) plays the composed chase theme instead of the synthesized layers.
+    // From the lockdown to the valve the composed chase music replaces the synthesized layers.
     const r = this.runtime;
-    const chase = r.station.state === 'CHASE';
-    this.engine.audio.setChaseTheme(chase);
+    const cue = chaseCue(r.station.state);
+    this.engine.audio.setChaseTheme(cue);
     this.engine.audio.setMusicLayers(
-      chase
+      cue === 'on'
         ? SILENT_LAYERS
         : musicLayers({ state: r.station.state, section: this.level.sections[r.sectionIndex]?.id ?? '', hallRunning: !r.isGroupOffline(HALL_GROUP) }),
     );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StationStateId } from '../../game/script/StationState';
-import { MUSIC_LAYERS, musicLayers, sameGains } from '../MusicDirector';
+import { chaseCue, MUSIC_LAYERS, musicLayers, sameGains } from '../MusicDirector';
 
 const STATES: StationStateId[] = ['NOMINAL', 'ANOMALY', 'WARNING', 'ALARM', 'BLACKOUT', 'LOCKDOWN', 'CHASE', 'PURGE'];
 const at = (state: StationStateId, section = 'quarantine', hallRunning = true) => musicLayers({ state, section, hallRunning });
@@ -42,5 +42,12 @@ describe('MusicDirector', () => {
   it('compares gain sets', () => {
     expect(sameGains(at('ALARM'), at('ALARM'))).toBe(true);
     expect(sameGains(at('ALARM'), at('CHASE'))).toBe(false);
+  });
+});
+
+describe('chaseCue', () => {
+  it('plays from the lockdown, cuts at the valve and is off otherwise', () => {
+    expect(STATES.filter((s) => chaseCue(s) === 'on')).toEqual(['LOCKDOWN', 'CHASE']);
+    expect(STATES.filter((s) => chaseCue(s) === 'end')).toEqual(['PURGE']);
   });
 });

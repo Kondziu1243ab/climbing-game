@@ -8,6 +8,28 @@ import type { Playtest } from '../types';
  */
 export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
   {
+    id: 'level1-chase-build-up',
+    kind: 'feature',
+    added: '2026-12-22',
+    title: 'Muzyka ucieczki, która narasta: od przycisku blokady do zaworu',
+    startSection: 0,
+    startLabel: 'Start gry (zbiornik, prolog)',
+    steps: [
+      'Włącz dźwięk i dojdź do kryjówki, w której naukowiec naciska przycisk blokady.',
+      'Od naciśnięcia ma narastać napięcie, a uderzenie ma wypaść razem z otwarciem szybu nad Tobą.',
+      'Uciekaj powoli, ale nie daj się złapać: muzyka po około pół minuty i po około minucie ma robić się gęstsza.',
+      'Raz daj się złapać i zacznij od nowa: muzyka ma ruszyć od początku, razem z narastaniem.',
+      'Dotrzyj do zaworu na górze: muzyka ma się nagle urwać i ma zostać kilka spokojnych dźwięków.',
+      'Zacznij pościg jeszcze raz i wyjdź do menu przez pauzę: muzyka ucieczki ma ucichnąć.',
+    ],
+    check: [
+      'Czy uderzenie pasuje do otwarcia szybu?',
+      'Czy słychać narastanie i czy w grze brzmi to tak dobrze jak w podglądzie?',
+      'Czy muzyka nie zagłusza dźwięków przeszkód (dysz, grodzi)?',
+    ],
+    report: 'Zgłoś, jeśli utwór się urywa, przeskakuje albo jest za głośno lub za cicho.',
+  },
+  {
     id: 'level1-skin-rewards',
     kind: 'feature',
     added: '2026-12-22',
@@ -93,25 +115,6 @@ export const LEVEL1_PLAYTESTS: readonly Playtest[] = [
       'Czy telefon nie przycina?',
     ],
     report: 'Która część laboratorium wygląda najsłabiej? Co pomyliło Ci się z chwytem?',
-  },
-  {
-    id: 'level1-chase-theme',
-    kind: 'feature',
-    added: '2026-12-20',
-    title: 'Muzyka ucieczki: w czasie pościgu grodzi gra nowy utwór zamiast spokojnego tła',
-    startSection: 0,
-    startLabel: 'Start gry (zbiornik, prolog)',
-    steps: [
-      'Przejdź Poziom 1 do pościgu grodzi (do momentu, w którym grodzie zaczynają gonić, po otwarciu szybu).',
-      'Gdy pościg się zaczyna, ma wejść mocny, dramatyczny utwór, a spokojne tło ma ucichnąć. Przejście ma być płynne, bez cięcia.',
-      'Słuchaj utworu do końca pościgu. Gdy szyb się skończy (zawór), utwór ma wybrzmieć i wrócić spokojne tło.',
-    ],
-    check: [
-      'Czy utwór pasuje do dramaturgii ucieczki i nie jest wesoły?',
-      'Czy przejście do utworu i z powrotem jest płynne?',
-      'Czy utwór nie zagłusza dźwięków przeszkód (dysz, grodzi)?',
-    ],
-    report: 'Zgłoś, jeśli utwór się urywa, przeskakuje na początku pętli albo jest za głośno lub za cicho względem reszty gry.',
   },
   {
     id: 'level1-ink-start-tip',
