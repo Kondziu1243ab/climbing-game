@@ -38,6 +38,27 @@ describe('level 2 in the runtime (plan 09)', () => {
     });
   });
 
+  it('the den by the chimney swallows whoever leaves the map there, but nobody on the way in', () => {
+    const den = LEVEL2.den!;
+    const jumpLeft = (checkpoint: string) => {
+      const fails: FailReason[] = [];
+      const r = makeRuntime(fails);
+      r.respawn();
+      r.restartAtCheckpoint(LEVEL2.checkpoints.findIndex((c) => c.id === checkpoint));
+      Object.assign(r.player.body, { position: { x: 60, y: den.mouth.y + 70 }, velocity: { x: -700, y: -60 }, state: 'SWIMMING' });
+      let minX = Infinity;
+      for (let i = 0; i < 40 && fails.length === 0; i++) {
+        r.fixedUpdate(C.FIXED_DT);
+        minX = Math.min(minX, r.player.body.position.x);
+      }
+      return { fails, minX };
+    };
+    expect(jumpLeft('cp-chimney').fails).toEqual(['swallowed']);
+    const before = jumpLeft('cp-shoal');
+    expect(before.fails).toEqual([]);
+    expect(before.minX).toBeGreaterThan(den.biteX);
+  });
+
   it('a restart past the hull crack keeps the quakes going; the start has none', () => {
     const r = makeRuntime();
     r.respawn();

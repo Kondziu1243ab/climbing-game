@@ -110,6 +110,16 @@ export type DecalDef =
 export type { BreakableGlassDef, BubbleJetDef, ChaseDef, GroupSensorDef, LiveWireDef, MovingPlatformDef, NetArmDef, SideClampDef };
 
 /**
+ * The den: `mouth` is the gap, closed by an unseen slick wall until the hero has clung at `checkpoint`
+ * (nobody is eaten on the way in); past `biteX` (world X, to the left) they are swallowed.
+ */
+export interface DenDef {
+  mouth: RectShape;
+  biteX: number;
+  checkpoint: string;
+}
+
+/**
  * A band where falling into the abyss brings the hero back (plan 08 §3.7). `top`..`bottom` holds
  * the last hold's Y; `fall` is how far below it (along gravity) the rescue comes. `side` bands only
  * work while gravity pulls sideways (Level 2's river, plan 10), the others only while it pulls
@@ -278,6 +288,8 @@ export interface LevelDef {
    * the jellyfish soup at the bottom of the wreck's lower hold.
    */
   abyss?: AbyssBand[];
+  /** A gap in the side of the map where something lives (an easter egg): leaving through it is a loss. */
+  den?: DenDef;
 
   // --- Level 3 (the Coral Reef, plan 13) ---
   /** Niches and smoke that hide the hero's own light from the moray. */

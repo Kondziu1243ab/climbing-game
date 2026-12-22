@@ -27,6 +27,7 @@ import { CreaturesArtView } from './view/CreaturesArtView';
 import { WreckArtView } from './view/WreckArtView';
 import { RescueView } from './view/RescueView';
 import { ZoneFxView } from './view/ZoneFxView';
+import { DenView } from './view/DenView';
 import { AbyssArtView } from './view/AbyssArtView';
 import { Ghost } from '../../render/world/ghost';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
@@ -98,6 +99,8 @@ export class Level2Trench extends StageScene {
   private readonly backdrop: TrenchBackdropView;
   /** The art look of the Abyss's living platforms (plan 10, Etap D). */
   private readonly abyssArt: AbyssArtView;
+  /** The eyes and the jaws in the den by the chimney (an easter egg). */
+  private readonly den: DenView;
   /** Chimney veins, river brine and current, the far moray (plan 10, Etap E). */
   private readonly zoneFx: ZoneFxView;
   /** Lamps, hooks, valves, isopods and the log of the wreck (plan 10, Etap F). */
@@ -128,6 +131,7 @@ export class Level2Trench extends StageScene {
     this.decalsArt = new DecalsView(LEVEL2.decals ?? [], DECAL_ART);
     this.backdrop = new TrenchBackdropView(engine.textures);
     this.abyssArt = new AbyssArtView(this.runtime, engine.textures);
+    this.den = new DenView(this.runtime, engine.textures);
     this.zoneFx = new ZoneFxView(this.runtime, engine.textures);
     this.wreckArt = new WreckArtView(this.runtime, engine.textures);
     this.crack = new HullCrackView(engine.textures);
@@ -159,7 +163,9 @@ export class Level2Trench extends StageScene {
     this.worldOverDark.addChild(this.lying.air, this.river.shine, this.tumble.container);
     this.views.register('surfaces', 'art', this.decalsArt.container, this.upright.shell, this.lying.front, this.lying.air, this.river.front, this.river.shine);
     this.worldDark.addChild(this.dark.mask);
-    this.worldOverDark.addChild(this.dark.afterglow, this.abyss.container, this.wreck.container, this.creatures.container, this.collar.container, this.crack.container, this.rescue.container);
+    this.worldOverDark.addChild(this.dark.afterglow, this.abyss.container, this.wreck.container, this.creatures.container, this.collar.container, this.crack.container, this.rescue.container, this.den.art, this.den.greybox);
+    this.views.register('creatures', 'art', this.den.art);
+    this.views.register('creatures', 'greybox', this.den.greybox);
     this.ui.addChild(this.rotatePrompt);
     super.onEnter(ctx);
   }
@@ -172,6 +178,7 @@ export class Level2Trench extends StageScene {
     this.backdrop.destroy();
     this.abyssArt.destroy();
     this.zoneFx.destroy();
+    this.den.destroy();
     this.wreckArt.destroy();
     this.creaturesArt.destroy();
     this.collar.destroy();
@@ -194,9 +201,20 @@ export class Level2Trench extends StageScene {
         return 'level2_fail_crushed';
       case 'collapsed':
         return 'level2_fail_collapsed';
+      case 'swallowed':
+        return 'level2_fail_swallowed';
       default:
         return super.failTitle(reason);
     }
+  }
+
+  protected override onFail(reason: FailReason): void {
+    if (reason === 'swallowed') {
+      this.den.strike();
+      this.engine.audio.playSfx('clamp_close');
+      this.shake(8);
+    }
+    super.onFail(reason);
   }
 
   protected override onStunned(): void {
@@ -294,6 +312,7 @@ export class Level2Trench extends StageScene {
   protected override onScriptReset(): void {
     this.backdrop.reset();
     this.abyssArt.reset();
+    this.den.reset();
     this.zoneFx.reset();
     this.wreckArt.reset();
     this.creaturesArt.reset();
@@ -346,6 +365,7 @@ export class Level2Trench extends StageScene {
       this.backdrop.update(dt, band, this.engine.getQualitySettings().parallaxLayers, reduced);
       this.lying.update(dt, band, reduced);
     }
+    this.den.update(dt, reduced);
     this.collar.update(dt);
     this.crack.update(dt, band);
     this.upright.update(band);

@@ -1,6 +1,6 @@
 import { Graphics, Rectangle, type Texture } from 'pixi.js';
 import type { TextureFactory } from '../../../art/TextureFactory';
-import { ABYSS_ART, SURFACE_ART } from './trenchPalette';
+import { ABYSS_ART, LIGHT_CODE, SURFACE_ART } from './trenchPalette';
 
 /**
  * Textures of the Abyss's living platforms (plan 10 §3.2, Etap D), atlas `abyss`, keys `abyss/...`.
@@ -35,6 +35,9 @@ export interface AbyssTextures {
   angler: Texture;
   /** The lower jaw with teeth, hinged at (0,0), pointing +X. */
   jaw: Texture;
+  /** What lives in the den: head and neck facing +X, and its lower jaw; both hinged at (0, 0). */
+  denHead: Texture;
+  denJaw: Texture;
   /** Falling rock and scrap plate, centred. */
   rock: Texture;
   scrap: Texture;
@@ -188,6 +191,33 @@ function jaw(): Graphics {
   return g;
 }
 
+function denHead(): Graphics {
+  const g = new Graphics();
+  const { denBody, denLit, denMouth, fishTooth } = ABYSS_ART;
+  // Neck running off into the dark, a flat skull, a long upper jaw.
+  g.moveTo(-200, -34).bezierCurveTo(-120, -62, -60, -58, -20, -46).bezierCurveTo(20, -44, 62, -30, 88, -10).quadraticCurveTo(92, -2, 82, 0).lineTo(0, 0).bezierCurveTo(-40, 22, -120, 30, -200, 26).closePath().fill({ color: denBody });
+  g.moveTo(-200, -34).bezierCurveTo(-120, -62, -60, -58, -20, -46).bezierCurveTo(20, -44, 62, -30, 88, -10).stroke({ width: 3, color: denLit, cap: 'round' });
+  g.moveTo(-190, -36).quadraticCurveTo(-120, -84, -40, -52).closePath().fill({ color: denLit, alpha: 0.7 });
+  g.poly([0, 0, 82, 0, 70, -8, 10, -8]).fill({ color: denMouth });
+  for (let i = 0; i < 7; i++) g.poly([10 + i * 11, -3, 18 + i * 11, -3, 15 + i * 11, 13 - (i % 2) * 4]).fill({ color: fishTooth });
+  for (let i = 0; i < 6; i++) g.circle(-150 + i * 24, -18 + (i % 2) * 16, 5 - (i % 3)).fill({ color: denLit, alpha: 0.5 });
+  for (const x of [-52, -40, -28]) g.moveTo(x, -8).quadraticCurveTo(x - 7, 2, x, 11).stroke({ width: 2, color: denMouth });
+  g.ellipse(22, -27, 8, 6.5).fill({ color: LIGHT_CODE.moray });
+  g.ellipse(24, -27, 2.2, 5.5).fill({ color: denMouth });
+  g.moveTo(10, -36).lineTo(33, -31).stroke({ width: 3.5, color: denLit, cap: 'round' });
+  return g;
+}
+
+function denJaw(): Graphics {
+  const g = new Graphics();
+  const { denBody, denLit, denMouth, fishTooth } = ABYSS_ART;
+  g.moveTo(-30, 2).lineTo(76, 2).quadraticCurveTo(84, 8, 72, 16).bezierCurveTo(30, 28, -10, 28, -50, 22).closePath().fill({ color: denBody });
+  g.moveTo(74, 15).bezierCurveTo(30, 28, -10, 28, -50, 22).stroke({ width: 2, color: denLit, alpha: 0.6 });
+  g.poly([0, 1, 74, 2, 64, 8, 4, 8]).fill({ color: denMouth });
+  for (let i = 0; i < 6; i++) g.poly([12 + i * 11, 4, 20 + i * 11, 4, 17 + i * 11, -9 + (i % 2) * 3]).fill({ color: fishTooth });
+  return g;
+}
+
 function rockShape(w: number): Graphics {
   const g = new Graphics();
   const pts: number[] = [];
@@ -223,6 +253,8 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     { key: 'abyss/crack', build: crack, frame: new Rectangle(0, 0, 48, 16) },
     { key: 'abyss/angler', build: angler, frame: new Rectangle(-36, -24, 72, 48) },
     { key: 'abyss/jaw', build: jaw, frame: new Rectangle(0, -2, 20, 12) },
+    { key: 'abyss/denHead', build: denHead, frame: new Rectangle(-200, -72, 294, 104) },
+    { key: 'abyss/denJaw', build: denJaw, frame: new Rectangle(-52, -12, 138, 42) },
     { key: 'abyss/rock', build: () => rockShape(16), frame: new Rectangle(-20, -20, 40, 40) },
     { key: 'abyss/scrap', build: scrapShape, frame: new Rectangle(-18, -16, 38, 30) },
   ]);
@@ -240,6 +272,8 @@ export function abyssTextures(factory: TextureFactory): AbyssTextures {
     crack: get('crack'),
     angler: get('angler'),
     jaw: get('jaw'),
+    denHead: get('denHead'),
+    denJaw: get('denJaw'),
     rock: get('rock'),
     scrap: get('scrap'),
   };

@@ -92,7 +92,8 @@ export class RuntimeFeedback {
   }
 
   public handleFail(reason: FailReason): void {
-    this.d.playerView.playFail(FAIL_ANIM_S);
+    if (reason === 'swallowed') this.d.playerView.playSwallowed();
+    else this.d.playerView.playFail(FAIL_ANIM_S);
     this.d.engine.audio.playSfx('fail_sting');
     vibrate([60, 40, 90]);
     this.d.onFail(reason);
