@@ -1,8 +1,8 @@
 # Ucieczka z Głębin
 
-Zręcznościowa wspinaczka w pionie (web, mobile-first, orientacja pionowa). Mała bioluminescencyjna ośmiornica Oktuś ucieka z tajnego laboratorium na dnie rowu oceanicznego (`3000 m`) i wspina się ku powierzchni: przyssawki, strzał z procy, atrament jako narzędzie.
+Zręcznościowa wspinaczka w pionie (web, mobile-first, orientacja pionowa). Mała bioluminescencyjna ośmiornica Oktuś ucieka z tajnego laboratorium na dnie rowu oceanicznego (`3000 m`) i wspina się do domu, na słoneczną rafę koralową (`20 m`): przyssawki, strzał z procy, atrament jako narzędzie.
 
-Etapy: **1. Laboratorium** (grywalne), 2. Rów oceaniczny, 3. Rafa, 4. Statki.
+Trzy gotowe etapy: **1. Laboratorium** (`3000 → 2000 m`), **2. Rów oceaniczny** (`2000 → 1350 m`, potem lot na sondzie na `150 m`), **3. Rafa koralowa** (`150 → 20 m`, zakończenie gry).
 
 ## Stos
 
@@ -31,27 +31,27 @@ Na starcie gra pyta o nick (bez hasła); jest zapisany w localStorage i wybrany 
 ```bash
 npm run typecheck  # TypeScript bez emisji
 npm test           # Vitest (logika: fizyka, encje, skrypt poziomu, paleta, jakość…)
-npm run smoke      # Playwright: przejście Etapu 1 w przeglądarce, zrzuty w smoke-output/
+npm run test:slow  # boty sprawdzające, że każdą trasę da się przejść
+npm run smoke      # Playwright: trzy etapy w przeglądarce, razem z zakończeniem gry (zrzuty z --shots)
 npm run perf       # build w trybie perf + Playwright z emulacją S20 FE i CPU ×4, raport w perf-output/
 ```
 
 ## Skróty deweloperskie
 
-Adresy (w buildzie dev):
+Działają tylko w wersjach testowych: `npm run dev`, build `perf` i podgląd gałęzi na Vercelu. W opublikowanej grze adres zawsze otwiera menu, a klawisze testowe są wyłączone (zostaje Escape: pauza).
 
 | Adres | Co otwiera |
 | :-- | :-- |
-| `#level1`, `#level1-s3` | Etap 1 (od początku albo od sekcji 1–5) |
-| `#sandbox` | piaskownica fizyki |
-| `#lab-sandbox` | poligon mechanik Etapu 1 |
-| `#art-gallery`, `#art-gallery-<zakładka>` | galeria oprawy (paleta, tekstury, ruch, …) |
+| `#level1`, `#level2`, `#level3` | etap od początku |
+| `#level1-s3` | etap od podanej sekcji |
+| `#level3-cp5` | etap od podanego punktu kontrolnego |
 | `?perf` | overlay wydajności od startu (np. na telefonie) |
 
-Klawisze w poziomie: `D` debug, `R` restart od punktu, `1–6` sekcje, `7` przed pościgiem, `I` atrament, `G` nieśmiertelność, `T` zwolnienie, `P` pauza, `M` sterowanie, `V` greybox/oprawa, `F` wydajność, `Q` jakość grafiki.
+Klawisze w etapie: `D` debug, `R` restart od punktu, `1–6` sekcje, `I` atrament, `G` nieśmiertelność, `T` zwolnienie, `P` pauza, `V` grafika Basic/Docelowa, `F` wydajność, `Q` jakość grafiki.
 
 ## Struktura
 
 - `src/` — kod gry (opis modułów w [CLAUDE.md](CLAUDE.md))
 - `designs/` — design gry, fabuły i poziomów
-- `implementation-plans/` — plany implementacji (aktualny: [03 — oprawa graficzna, animacje, audio](implementation-plans/03-poziom1-oprawa-graficzna-animacje-audio.md))
+- `implementation-plans/` — plany implementacji (ostatni: [15 — trzy etapy i porządki](implementation-plans/15-trzy-etapy-i-porzadki.md))
 - `scripts/` — skrypty Playwright (smoke, perf)

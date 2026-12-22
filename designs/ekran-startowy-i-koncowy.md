@@ -22,7 +22,7 @@ Ekran startowy nie jest oderwanym od gry menu — od pierwszej sekundy wprowadza
 * **Dolna strefa (strefa kciuka):**
   * Główny przycisk CTA: **„Uciekaj”** (wyraźny, wysoki kontrast, delikatna animacja pulsowania).
   * Drugorzędne, kompaktowe przyciski pod spodem lub w rogach:
-    * **Wybór etapu** (odblokowane etapy `1–4`, aby gracz mógł wrócić do ulubionej strefy),
+    * **Wybór etapu** (odblokowane etapy `1–3`, aby gracz mógł wrócić do ulubionej strefy),
     * **Ustawienia** (głośność efektów/muzyki, wibracje).
 
 ### 1.3. Sekwencja Rozpoczęcia Gry (Seamless Transition)
@@ -39,7 +39,7 @@ Ponieważ gra jest dynamicznym *vertical climberem*, powrót do rozgrywki po por
 * **Tło:** Przyciemniona, lekko rozmyta klatka z miejsca zakończenia podejścia.
 * **Karta podsumowania (środek ekranu):**
   * Nagłówek zależny od sytuacji (np. *„Złapana!”* / *„Koniec sił”*).
-  * **Pionowy pasek trasy (`3000 m → 0 m`)** z wyraźnym znacznikiem miejsca, do którego dotarł gracz (buduje motywację typu *„byłem tak blisko!”*).
+  * **Pionowy pasek trasy (`3000 m → 20 m`)**, trzy równe odcinki, po jednym na etap, z wyraźnym znacznikiem miejsca, do którego dotarł gracz (buduje motywację typu *„byłem tak blisko!”*).
   * Osiągnięta głębokość (np. `1 140 m`) oraz nazwa aktualnego etapu.
 * **Przyciski (dolna strefa):**
   * Główny przycisk CTA: **„Spróbuj ponownie”** (natychmiastowy restart od początku bieżącego etapu lub ostatniego punktu kontrolnego — bez długiego czekania).
@@ -47,24 +47,16 @@ Ponieważ gra jest dynamicznym *vertical climberem*, powrót do rozgrywki po por
 
 ---
 
-## 3. Ekran Końcowy (Zwycięstwo na `0 m` — Wysepka o Zachodzie Słońca)
+## 3. Ekran Końcowy (`20 m` — Oktuś w domu)
 
-Ekran końcowy jest nagrodą emocjonalną za całą ucieczkę z głębokości trzech kilometrów.
+Koniec gry jest nagrodą emocjonalną za całą ucieczkę z głębokości trzech kilometrów.
 
 ### 3.1. Przejście z Finału Rozgrywki
-* Po przebiciu tafli wody na `0 m` w zwolnionym tempie (*bullet-time*) ośmiornica ląduje na mokrym piasku małej, bezludnej wysepki z samotną palmą.
-* Muzyka zmienia się z dynamicznej na ciepłą, spokojną melodię z szumem fal i dalekimi odgłosami mew.
-* Dopiero po krótkiej pauzie (`~1.5–2 s`) na podziwianie sceny pojawia się półprzezroczysty panel podsumowania, który **nie zasłania** postaci ani zachodzącego słońca.
+* Po odejściu mureny wielki prąd wynosi Oktusia nad koronę rafy. Świat zwalnia, sterowanie jest wyłączone.
+* Kadr: słoneczna rafa, promienie, ławica rybek i trzy inne ośmiornice wyglądające spomiędzy korali. Oktuś osiada w wolnym miejscu obok nich.
+* Scenka trwa ok. 6 s i nie wlicza się do czasu przejścia. Dopiero po niej pojawia się podsumowanie.
 
-### 3.2. Układ Interfejsu i Statystyki
-* **Górna / środkowa strefa (nad sceną lub kompaktowy panel):**
-  * Nagłówek: **„Wolność! 0 m”** (lub *„Udało się! Powierzchnia osiągnięta”*).
-  * Czytelna siatka statystyk z całego podejścia:
-    * **Czas ucieczki** (format `MM:SS`),
-    * **Wykonane skoki** (liczba strzałów procy),
-    * **Zjedzone krewetki**,
-    * **Otrzymane obrażenia** (opcjonalnie z odznaką za bezbłędne przejście etapu/gry).
-* **Dolna strefa (przyciski akcji):**
-  * **„Zagraj ponownie”** — start nowej ucieczki (lub próba pobicia czasu),
-  * **„Wybór etapu”** — szybki powrót do dowolnej z 4 stref,
-  * **„Ukryj interfejs”** (mała ikona oka w rogu) — pozwala schować panel i spokojnie podziwiać wysepkę oraz animację zachodu słońca.
+### 3.2. Podsumowanie
+* Ten sam ekran co po każdym etapie (czas, skoki, krewetki, ranking), z tytułem **„Oktuś jest w domu!”**.
+* Zamiast „Dalej” jest przycisk **„Menu”**, bo nie ma kolejnego etapu. **„Powtórz”** zaczyna Etap 3 od nowa.
+* Po pierwszym ukończeniu gracz dostaje strój Strażnika Rafy.

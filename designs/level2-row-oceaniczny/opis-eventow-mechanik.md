@@ -1,5 +1,7 @@
 # Etap 2: Rów Oceaniczny — Opis Eventów i Mechanik Szczegółowych
 
+> **Aktualne głębokości (2026-12-22):** Otchłań `2000 → 1500 m`, Wrak `1500 → 1350 m`, potem lot na sondzie `1350 → 150 m`. Gra ma trzy etapy i kończy się na rafie. Liczby niżej pochodzą z pierwszej wersji.
+
 > **Dokument mechanik i zdarzeń poziomu (Level Mechanics & Scripted Events)**  
 > **Dokument nadrzędny:** [physics-main-mechanics.md](file:///c:/dev/climbing-game/designs/physics-main-mechanics.md)  
 > **Powiązania poziomowe:** [struktura-trasy-pacing-ekonomia.md](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/struktura-trasy-pacing-ekonomia.md), [opis-przeciwnikow.md](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/opis-przeciwnikow.md), [opis-animacji.md](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/opis-animacji.md)

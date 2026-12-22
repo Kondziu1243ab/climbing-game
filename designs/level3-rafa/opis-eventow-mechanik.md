@@ -63,7 +63,7 @@
 | **Laguna** | Przed Bramą | Cisza, punkt kontrolny, czerwone światełko w ciemności |
 | **Starcie** | Arena | Każde uderzenie w pęknięcie daje błysk słońca i rozjaśnia jaskinię. Po drugim bucha gaz i ciążenie się odwraca |
 | **Odejście mureny** | Po trzecim uderzeniu | Obroża pęka i gaśnie, murena patrzy na Oktusia i odpływa |
-| **Wielki prąd** | Szczyt rafy | Skryptowany wylot, cień statku ze snopem światła, przejście do Etapu 4 |
+| **Wielki prąd** | Szczyt rafy | Skryptowany lot do domu: korona rafy w słońcu, inne ośmiornice, Oktuś osiada obok nich. Koniec gry |
 
 Restart z punktu kontrolnego odtwarza stan świata: ciemność albo światło, murenę w odpowiedniej fazie, żółwia na początku tunelu.
 

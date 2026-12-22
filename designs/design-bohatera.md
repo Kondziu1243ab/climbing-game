@@ -26,8 +26,7 @@ Ponieważ gra działa w orientacji pionowej na ekranach telefonów (`WORLD_WIDTH
 * **Kolor bazowy korpusu:** Ciepły koralowo-brzoskwiniowy / jasno-łososiowy z delikatnym fioletowym cieniowaniem. Taki odcień odcina się wyraźnie od:
   * zimnych cyanów i stali w Etapie 1 (Laboratorium),
   * głębokiej czerni i granatu w Etapie 2 (Rów Oceaniczny),
-  * nasyconych zieleni, błękitów i żółci w Etapie 3 (Rafa),
-  * jasnego błękitu i białej piany w Etapie 4 (Fale i Statki).
+  * nasyconych zieleni, błękitów i żółci w Etapie 3 (Rafa).
 * **Bioluminescencja:** Na grzbiecie głowy oraz końcówkach macek znajdują się drobne świecące plamki w kolorze jasnego turkusu/cyjanu, które w ciemniejszych strefach tworzą delikatną, przyjazną poświatę wokół bohatera.
 
 ---
@@ -55,7 +54,7 @@ Gracz w trakcie szybkiej wspinaczki patrzy przede wszystkim na ośmiornicę i pr
 | **`AIMING` (Naciąg procy)** | Elastyczne ugięcie/rozciągnięcie proporcjonalne do siły naciągu (`power`), macki napięte jak cięciwa. | Skupione, lekko zmrużone. |
 | **`SWIMMING` (Lot w wodzie)** | W momencie wystrzału mocne wydłużenie (**stretch**) wzdłuż osi ruchu, wyrzut małej chmurki atramentu i bąbelków. Macki falują miękko za głową w trakcie lotu. | Szerokie, dynamiczne; przy dużym opadaniu w dół lekkie zaniepokojenie. |
 | **`HURT_KNOCKBACK` (Obrażenie)** | Gwałtowne skurczenie sylwetki, krótki rozbłysk, odrzut w powietrzu. | Szeroko otwarte, przestraszone (lub klasyczne „X / zmrużenie” na ułamek sekundy). |
-| **`FINALE` (Wysepka `0 m`)** | Spokojny siad na mokrym piasku, powolne opadanie i unoszenie korpusu, macki ułożone swobodnie. | Ciepłe, szerokie, wpatrzone w zachód słońca. |
+| **`FINALE` (Dom na rafie, `20 m`)** | Spokojny siad w wolnym miejscu między koralami, powolne opadanie i unoszenie korpusu, macki ułożone swobodnie. | Ciepłe, szeroko otwarte, zwrócone ku innym ośmiornicom. |
 
 ---
 

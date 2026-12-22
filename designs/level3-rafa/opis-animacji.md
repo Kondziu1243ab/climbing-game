@@ -55,6 +55,6 @@ Każda sekcja ma **jeden własny efekt**, żeby żaden się nie znudził. Ciemno
 1. **Zgaszona latarnia:** światło sondy, błysk zębów, trzask, ciemność, rozbłysk plamek Oktusia.
 2. **Szczelina:** Oktuś wciska się w skałę, paszcza uderza tuż za nim, głazy zamykają wejście.
 3. **Odejście mureny:** sklepienie się wali, ekran zalewa słońce, obroża pęka, lampka gaśnie. Murena zatrzymuje się w pół ruchu, patrzy na Oktusia i spokojnie odpływa.
-4. **Wylot nad rafę:** kamera się oddala, rafa zostaje w dole, na jasną wodę nasuwa się cień statku.
+4. **Dom (koniec gry, ok. 6 s):** wielki prąd niesie Oktusia nad koronę rafy, świat zwalnia. Trzy inne ośmiornice wyglądają spomiędzy korali, Oktuś łagodnie osiada obok nich.
 
 Przy ograniczonym ruchu w systemie: bez drgań i przechyłów kamery, zamiast błysków łagodne rozjaśnienie, bez zniekształcania wody, prądy z rzadszymi smugami.

@@ -1,5 +1,6 @@
 # 14 — Poziom 3 „Rafa Koralowa”: grafika Docelowa, przejścia i animacje
 
+> **Zmiana (2026-12-22, plan [15](15-trzy-etapy-i-porzadki.md)):** głębokości to teraz `150 → 20 m`, rafa jest domem Oktusia i końcem gry (bez cienia statku i Etapu 4), a Playground, listy testów, Studio i poligony zostały usunięte. Treść niżej opisuje stan sprzed tej zmiany.
 > **Status:** zaakceptowany (2026-12-22). Pilot zaakceptowany, etapy A–I zbudowane i na `main`; zostaje ocena na telefonie, lista „Niezrobione” w §6. Poziom otwarty dla graczy 2026-12-22.
 > **Poprzednie plany:** [`13`](13-poziom3-basic.md) (cały poziom w Basic), [`10`](10-poziom2-oprawa.md) i [`12`](12-poziom2-spojnosc-oprawy.md) (oprawa Poziomu 2, wzór i lekcje), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG).
 > **Design:** [środowisko](../designs/level3-rafa/opis-srodowiska-grafiki.md), [animacje](../designs/level3-rafa/opis-animacji.md), [mieszkańcy](../designs/level3-rafa/opis-przeciwnikow.md), [przejścia między etapami](<../designs/przejscia-pomiedzy etapami.md>).

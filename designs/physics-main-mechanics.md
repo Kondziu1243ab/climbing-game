@@ -19,9 +19,9 @@ Fizyka ma dawać wrażenie **responsywnego, zręcznościowego pływania pod wod�
 
 ## 2. Świat i Głębokość
 
-* Gra to pionowa wspinaczka z dna (`3000 m`) na powierzchnię (`0 m`); wspinaczka w górę to ruch w górę ekranu.
+* Gra to pionowa wspinaczka z dna (`3000 m`) na słoneczną rafę (`20 m`); wspinaczka w górę to ruch w górę ekranu.
 * Kanał rozgrywki jest wąski i wycentrowany; na szerszych ekranach po bokach widać oprawę (ściany szybu), nie dodatkową przestrzeń gry.
-* Licznik głębokości jest mapowany na długość i trudność poszczególnych etapów, tak by tempo „zdobywania metrów” było spójne z odczuciem trasy.
+* Licznik głębokości jest mapowany na długość i trudność poszczególnych etapów, tak by tempo „zdobywania metrów” było spójne z odczuciem trasy. Licznik może przeskoczyć, gdy tłumaczy to fabuła (lot na sondzie: `1350 m → 150 m`).
 
 ---
 
@@ -116,4 +116,3 @@ Wszystkie parametry (grawitacja, opór, siły strzału, koszty atramentu, promie
 * Etap 1 — [level1-laboratorium/opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level1-laboratorium/opis-eventow-mechanik.md)
 * Etap 2 — [level2-row-oceaniczny/opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level2-row-oceaniczny/opis-eventow-mechanik.md)
 * Etap 3 — [level3-rafa/opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level3-rafa/opis-eventow-mechanik.md)
-* Etap 4 — [level4-statki/opis-eventow-mechanik.md](file:///c:/dev/climbing-game/designs/level4-statki/opis-eventow-mechanik.md)

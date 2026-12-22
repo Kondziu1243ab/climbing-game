@@ -39,7 +39,7 @@ Kształt zawsze powtarza informację koloru (okrągłe pomaga, ostre rani).
 
 ## 4. Kluczowe elementy
 
-* **Wrak sondy:** rozbity reflektor, czerwona lampka nadajnika. Jedyny ślad człowieka w poziomie poza obrożą.
+* **Wrak sondy:** rozbity reflektor i nadajnik. Jedyny ślad człowieka w poziomie poza obrożą.
 * **Nory:** ciemny owal z wygładzonym brzegiem. Muszą się odróżniać od nisz-kryjówek, które mają jasny, porośnięty brzeg.
 * **Dym czarnych kominów:** gęsty, miękki kłąb o wyraźnej granicy, bo granica decyduje o bezpieczeństwie.
 * **Woda z bąblami:** jasna, perłowa, gęste bąble płynące w górę, wyraźna granica. Nie może się mylić z prądem (wstęga smug).
@@ -47,7 +47,7 @@ Kształt zawsze powtarza informację koloru (okrągłe pomaga, ostre rani).
 * **Snop słońca:** wyraźna krawędź, bo wyznacza bezpieczne miejsce.
 * **Obroża ABYSS:** czerwona lampka widoczna w ciemności przed samą mureną.
 * **Prąd:** wstęga smug i planktonu. Kierunek i prędkość widać z ruchu, bez strzałek interfejsu.
-* **Cień statku** w ostatnim kadrze: jeden kadłub i snop białego światła.
+* **Korona rafy** w ostatnim kadrze: najjaśniejsze miejsce w grze, żywe korale, promienie, ławica i trzy inne ośmiornice w swoich kolorach.
 
 ## 5. Warstwy i HUD
 

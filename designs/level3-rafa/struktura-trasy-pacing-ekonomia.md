@@ -17,11 +17,11 @@
 
 | # | Sekcja | Głębokość | Sposób ruchu | Rola atramentu |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | **Legowisko Mureny** | `1350 → 1180 m` | Pościg: szybkie skoki bez postojów | **Wabik** |
-| 2 | **Skałki** | `1180 → 1000 m` | Ciasne szczeliny, potem **chodzenie po suficie** | Światło w zakamarkach |
-| 3 | **Żywy Ogród** | `1000 → 650 m` | Odbicia, katapulty, jazda na żółwiu | **Straszak**: nadyma rozdymki |
-| 4 | **Prądy** | `650 → 350 m` | Długie loty z nurtem, prawie bez ścian | **Paliwo** do zmiany prądu |
-| 5 | **Brama Rafy** | `350 → 200 m` | Starcie w trzech fazach, w ostatniej **do góry nogami** | **Broń**: kieruje ciosem mureny |
+| 1 | **Legowisko Mureny** | `150 → 120 m` | Pościg: szybkie skoki bez postojów | **Wabik** |
+| 2 | **Skałki** | `120 → 100 m` | Ciasne szczeliny, potem **chodzenie po suficie** | Światło w zakamarkach |
+| 3 | **Żywy Ogród** | `100 → 60 m` | Odbicia, katapulty, jazda na żółwiu | **Straszak**: nadyma rozdymki |
+| 4 | **Prądy** | `60 → 40 m` | Długie loty z nurtem, prawie bez ścian | **Paliwo** do zmiany prądu |
+| 5 | **Brama Rafy** | `40 → 20 m` | Starcie w trzech fazach, w ostatniej **do góry nogami** | **Broń**: kieruje ciosem mureny |
 
 ---
 

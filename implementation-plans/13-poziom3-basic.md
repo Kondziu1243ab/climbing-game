@@ -1,5 +1,6 @@
 # 13 — Poziom 3 „Rafa Koralowa” w grafice Basic
 
+> **Zmiana (2026-12-22, plan [15](15-trzy-etapy-i-porzadki.md)):** głębokości to teraz `150 → 20 m`, rafa jest domem Oktusia i końcem gry (bez cienia statku i Etapu 4), a Playground, listy testów, Studio i poligony zostały usunięte. Treść niżej opisuje stan sprzed tej zmiany.
 > **Status:** cały poziom zbudowany w Basic (2026-12-22), ukryty przed graczami. Zostało: testy gracza (lista testów Poziomu 3) i zgoda na `available: true`. Różnice względem planu są w §8.
 > **Design:** [`designs/level3-rafa/`](../designs/level3-rafa/opis-fabuly-poziomu.md) (wersja 4). Design mówi *co i dlaczego*, ten plan *jak i z jakimi liczbami*.
 > **Zastępuje:** [`08`](08-poziom2-przebudowa-trzy-sekcje.md) §4 (Legowisko Mureny jako trzecia sekcja Poziomu 2).
