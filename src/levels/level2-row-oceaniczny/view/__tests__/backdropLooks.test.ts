@@ -11,6 +11,9 @@ import {
   silhouetteWorldY,
   SILHOUETTE_X,
   TRENCH_PARALLAX,
+  PASSER_PASS_S,
+  PasserClock,
+  passerPose,
 } from '../backdropLooks';
 
 describe('silhouette layout', () => {
@@ -48,10 +51,10 @@ describe('silhouette layout', () => {
 describe('deep lights', () => {
   const lights = layoutDeepLights(LEVEL2_ZONES, ZONE_LOOKS);
 
-  it('are rare: never more than three possible in a screen of route', () => {
+  it('are rare: never more than five possible in a screen of route', () => {
     expect(lights.length).toBeGreaterThan(4);
     const near = (y: number) => lights.filter((l) => deepLightFade(l.y, y) > 0).length;
-    for (let y = 3600; y > -13600; y -= 250) expect(near(y), `y ${y}`).toBeLessThanOrEqual(3);
+    for (let y = 3600; y > -13600; y -= 250) expect(near(y), `y ${y}`).toBeLessThanOrEqual(5);
   });
 
   it('fade out smoothly with distance along the route', () => {
@@ -101,5 +104,34 @@ describe('the explorer of the depths', () => {
     }
     expect(started).toBeGreaterThanOrEqual(5);
     expect(started).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('passing animals', () => {
+  it('cross the screen slowly, fade at both ends and swim the way they face', () => {
+    for (let pass = 0; pass < 4; pass++) {
+      const start = passerPose(0, pass);
+      const end = passerPose(PASSER_PASS_S, pass);
+      expect(start.strength).toBe(0);
+      expect(end.strength).toBe(0);
+      expect(Math.sign(end.x - start.x)).toBe(start.heading);
+      for (let t = 0.1; t < PASSER_PASS_S; t += 0.1) {
+        expect(Math.hypot(passerPose(t, pass).x - passerPose(t - 0.1, pass).x, passerPose(t, pass).y - passerPose(t - 0.1, pass).y)).toBeLessThan(8);
+      }
+    }
+  });
+
+  it('start only where allowed, with a long gap between crossings', () => {
+    const clock = new PasserClock();
+    for (let i = 0; i < 100; i++) clock.update(1, false);
+    expect(clock.t).toBe(-1);
+    let starts = 0;
+    for (let i = 0; i < 3000; i++) {
+      const away = clock.t < 0;
+      clock.update(0.1, true);
+      if (away && clock.t >= 0) starts++;
+    }
+    expect(starts).toBeGreaterThanOrEqual(4);
+    expect(starts).toBeLessThanOrEqual(7);
   });
 });

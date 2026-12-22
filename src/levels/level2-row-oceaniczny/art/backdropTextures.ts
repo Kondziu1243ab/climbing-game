@@ -26,6 +26,9 @@ export interface TrenchBackdropTextures {
   rescue: Texture;
   /** A far, tiny fish. */
   fish: Texture;
+  /** Far animals passing by, heading right. */
+  whale: Texture;
+  bigfish: Texture;
   /** Soft glow, for far lights and snow. */
   soft: Texture;
 }
@@ -175,6 +178,36 @@ function fish(): Graphics {
   return g;
 }
 
+function whale(): Graphics {
+  return new Graphics()
+    .moveTo(130, 4)
+    .bezierCurveTo(118, -38, 40, -44, -30, -28)
+    .quadraticCurveTo(-80, -14, -104, -6)
+    .lineTo(-138, -34)
+    .quadraticCurveTo(-128, -6, -116, 0)
+    .quadraticCurveTo(-130, 8, -138, 30)
+    .lineTo(-102, 6)
+    .bezierCurveTo(-40, 28, 40, 44, 96, 32)
+    .quadraticCurveTo(124, 24, 130, 4)
+    .fill({ color: W })
+    .poly([40, 28, 4, 58, 16, 30])
+    .fill({ color: SHADE });
+}
+
+function bigfish(): Graphics {
+  return new Graphics()
+    .moveTo(80, 0)
+    .bezierCurveTo(50, -26, -20, -24, -52, -5)
+    .lineTo(-82, -26)
+    .lineTo(-72, 0)
+    .lineTo(-82, 24)
+    .lineTo(-52, 5)
+    .bezierCurveTo(-20, 22, 50, 22, 80, 0)
+    .fill({ color: W })
+    .poly([8, -17, -18, -34, -12, -16])
+    .fill({ color: W });
+}
+
 function soft(): Graphics {
   const g = new Graphics();
   for (let i = 0; i < 10; i++) g.circle(0, 0, 32 - i * 3.1).fill({ color: W, alpha: 0.045 + i * 0.012 });
@@ -192,6 +225,8 @@ export function trenchBackdropTextures(factory: TextureFactory): TrenchBackdropT
     { key: 'trench/probe', build: probe, frame: new Rectangle(-16, -6, 32, 12) },
     { key: 'trench/rescue', build: rescueProbe, frame: new Rectangle(-80, -42, 160, 84) },
     { key: 'trench/fish', build: fish, frame: new Rectangle(-10, -4, 20, 8) },
+    { key: 'trench/whale', build: whale, frame: new Rectangle(-140, -46, 272, 108) },
+    { key: 'trench/bigfish', build: bigfish, frame: new Rectangle(-84, -36, 168, 62) },
     { key: 'trench/soft', build: soft, frame: new Rectangle(-33, -33, 66, 66) },
   ]);
   const get = (k: string) => t.get(`trench/${k}`)!;
@@ -205,7 +240,7 @@ export function trenchBackdropTextures(factory: TextureFactory): TrenchBackdropT
     probe: get('probe'),
     rescue: get('rescue'),
     fish: get('fish'),
-    soft: get('soft'),
+    whale: get('whale'), bigfish: get('bigfish'), soft: get('soft'),
   };
 }
 

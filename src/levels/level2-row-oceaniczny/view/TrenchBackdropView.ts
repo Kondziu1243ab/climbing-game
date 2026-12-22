@@ -4,6 +4,7 @@ import { lightTextures } from '../../../art/lightTextures';
 import type { TextureFactory } from '../../../art/TextureFactory';
 import { inBand, type WorldBand } from '../../../render/looks/worldBand';
 import { LEVEL2_ZONES } from '../data/level2Look';
+import { KEEL_Y } from '../data/level2Map';
 import { backdropHalf } from './silhouetteSize';
 import { trenchBackdropTextures, trenchGradientTexture, type TrenchBackdropTextures } from '../art/backdropTextures';
 import { LIGHT_CODE, ZONE_LOOKS, zoneAt, zoneLookAt } from '../art/trenchPalette';
@@ -16,6 +17,9 @@ import {
   layoutDeepLights,
   layoutSilhouettes,
   MAX_BACKGROUND_LIGHTS,
+  PASSER_ZONES,
+  PasserClock,
+  passerPose,
   rand,
   silhouetteWorldY,
   TRENCH_PARALLAX,
@@ -35,6 +39,10 @@ const SNOW_X = { min: -420, max: 870 } as const;
 const WATER_X = { min: -3200, max: 3650 } as const;
 /** Far lights live in a parallax plane of their own. */
 const DEEP_FACTOR = 0.3;
+/** The far animals and the wreck's shape: dim flat shapes in the gloom, no glow and no outline. */
+const PASSER_TINT = 0x35597c;
+const PASSER_ALPHA = 0.42;
+const WRECK_SHADOW = { x: 250, scale: 2.4, tilt: -0.22, tint: 0x233c56, alpha: 0.42, reach: 1700 } as const;
 
 interface SilhouetteView {
   item: SilhouetteItem;
@@ -55,9 +63,9 @@ interface Fleck {
  * - `container` (under the darkness): the water gradient of the zone, three layers of dark
  *   silhouettes (fault walls, spires, far hulls, ribs, chains) and marine snow. In the real dark
  *   they show only where light reaches, which is the point;
- * - `lights` (over the darkness, additive): the lonely far lights (§3.11) — at most three at once,
+ * - `lights` (over the darkness, additive): the lonely far lights (§3.11) — at most five at once,
  *   never brighter than ~30% of a real light — and the explorer of the depths, a probe that drifts
- *   by now and then.
+ *   by now and then, and the dim shapes of big animals and of the wreck ahead.
  * The pieces live in the world container, so the turn of the river turns them with everything else.
  */
 export class TrenchBackdropView {
@@ -79,6 +87,11 @@ export class TrenchBackdropView {
   private readonly deepLights: DeepLight[];
   private readonly lightPool: { glow: Sprite; fish: Sprite }[] = [];
   private readonly explorer = new ExplorerClock(1);
+  private readonly passer = new PasserClock();
+  private readonly passerSprite: Sprite;
+  private passerAnchor = 0;
+  /** The dark bulk of the ship, seen on the way up to it. */
+  private readonly wreckShadow: Sprite;
   private readonly probeBody: Sprite;
   private readonly probeGlow: Sprite;
   private readonly probeBeam: Sprite;
@@ -123,6 +136,12 @@ export class TrenchBackdropView {
       this.lights.addChild(glow, fish);
       this.lightPool.push({ glow, fish });
     }
+    this.wreckShadow = new Sprite({ texture: this.tex.hull, anchor: 0.5, visible: false, tint: WRECK_SHADOW.tint });
+    this.wreckShadow.scale.set(WRECK_SHADOW.scale);
+    this.wreckShadow.rotation = WRECK_SHADOW.tilt;
+    this.passerSprite = new Sprite({ texture: this.tex.whale, anchor: 0.5, visible: false, tint: PASSER_TINT });
+    this.lights.addChildAt(this.wreckShadow, 0);
+    this.lights.addChildAt(this.passerSprite, 1);
     this.probeBeam = new Sprite({ texture: lightTextures(textures).beam, anchor: { x: 0, y: 0.5 }, blendMode: 'add' as BLEND_MODES, visible: false });
     this.probeBody = new Sprite({ texture: this.tex.probe, anchor: 0.5, visible: false });
     this.probeGlow = new Sprite({ texture: this.tex.soft, anchor: 0.5, blendMode: 'add' as BLEND_MODES, visible: false });
@@ -132,6 +151,7 @@ export class TrenchBackdropView {
   /** The explorer starts over with a restart (it is a flavour, not progress). */
   public reset(): void {
     this.explorer.reset();
+    this.passer.reset();
   }
 
   public update(dt: number, band: WorldBand, parallaxLayers: number, reducedMotion: boolean): void {
@@ -160,6 +180,8 @@ export class TrenchBackdropView {
     // Snow is pale and cold in every zone: a warm or coloured fleck would read as a lure or a jelly.
     this.updateSnow(band, cameraY, lerpColor(0x7d93a8, look.accent, 0.12), parallaxLayers, reducedMotion);
     this.updateLights(dt, cameraY, look.life, reducedMotion);
+    this.updatePasser(dt, cameraY, reducedMotion);
+    this.updateWreckShadow(cameraY);
   }
 
   public destroy(): void {
@@ -232,6 +254,31 @@ export class TrenchBackdropView {
         slot.glow.alpha = BACKGROUND_LIGHT_MAX_ALPHA * 0.8 * k * Math.max(0, Math.sin(ph * 3));
       }
     });
+  }
+
+  private updatePasser(dt: number, cameraY: number, reducedMotion: boolean): void {
+    const wasAway = this.passer.t < 0;
+    if (!reducedMotion) this.passer.update(dt, PASSER_ZONES.has(zoneAt(cameraY).id));
+    if (wasAway && this.passer.t >= 0) this.passerAnchor = cameraY;
+    const on = !reducedMotion && this.passer.t >= 0;
+    this.passerSprite.visible = on;
+    if (!on) return;
+    const pose = passerPose(this.passer.t, this.passer.pass);
+    this.passerSprite.texture = this.tex[pose.kind];
+    this.passerSprite.position.set(225 + pose.x, this.passerAnchor * DEEP_FACTOR + cameraY * (1 - DEEP_FACTOR) + pose.y);
+    this.passerSprite.scale.set(pose.heading, 1);
+    this.passerSprite.alpha = PASSER_ALPHA * pose.strength;
+  }
+
+  /** Comes out of the gloom below the keel and is gone once the hero is inside. */
+  private updateWreckShadow(cameraY: number): void {
+    const ahead = cameraY - KEEL_Y;
+    const fade = ahead <= 0 ? 0 : Math.min(1, ahead / 300, (WRECK_SHADOW.reach - ahead) / 600);
+    this.wreckShadow.visible = fade > 0;
+    if (fade <= 0) return;
+    // A far plane of its own: it grows nearer slowly, a little above the middle of the screen.
+    this.wreckShadow.position.set(WRECK_SHADOW.x, KEEL_Y * DEEP_FACTOR + cameraY * (1 - DEEP_FACTOR) - 80);
+    this.wreckShadow.alpha = WRECK_SHADOW.alpha * fade;
   }
 
   private drawExplorer(cameraY: number): void {

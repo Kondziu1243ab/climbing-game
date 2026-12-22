@@ -244,7 +244,8 @@ Subtelne, rzadkie światełka, które pokazują, że głębiny żyją, bez rozja
 | **Żar żył w kominie** | Bardzo słaby pomarańcz na ścianach | Stały, minimalny puls |
 
 Zasady:
-- **Maks. 3 światła w tle na kadrze** jednocześnie, razem z eksploratorem.
+- **Maks. 5 świateł w tle na kadrze** jednocześnie, razem z eksploratorem (było 3; zmiana z planu 16, Etap F).
+- W dali przepływają bardzo ciemne sylwetki wieloryba i wielkiej ryby, a pod wrakiem majaczy bryła statku: bez świecenia i konturów, a przy ograniczonym ruchu nic nie przepływa (plan 16).
 - **Jasność tła maks. ok. 30% jasności prawdziwego światła** gry (lampy, wabiki, meduzy platformowe).
 - **Eksplorator nie powtarza się** w tym samym miejscu: tory losowane z kilku zapisanych tras, żeby nie dało się go „wyuczyć”.
 - W trybie „mniej ruchu” światła tła stoją w miejscu i nie omiatają.

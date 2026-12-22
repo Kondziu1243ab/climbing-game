@@ -93,7 +93,7 @@ export function silhouetteWorldY(item: Pick<SilhouetteItem, 'y' | 'layer'>, came
 // ---------------------------------------------------------------------------
 
 /** At most this many background lights at once (the explorer included). */
-export const MAX_BACKGROUND_LIGHTS = 3;
+export const MAX_BACKGROUND_LIGHTS = 5;
 
 /** Brightest a background light may be, against the real lights of the game (§3.11: about 30%). */
 export const BACKGROUND_LIGHT_MAX_ALPHA = 0.3;
@@ -122,14 +122,14 @@ const DEEP_LIGHTS: Record<ZoneId, DeepLightKind[]> = {
   deck: ['plankton'],
 };
 
-/** Lonely far lights along the route, rare: about one per `700 / life` route px. */
+/** Lonely far lights along the route, rare: about one per `500 / life` route px. */
 export function layoutDeepLights(zones: readonly ZoneDef[] = LEVEL2_ZONES, looks: Record<string, { life: number }>): DeepLight[] {
   const out: DeepLight[] = [];
   let n = 0;
   for (const zone of zones) {
     const kinds = DEEP_LIGHTS[zone.id];
     if (kinds.length === 0) continue;
-    const step = 700 / Math.max(0.1, looks[zone.id].life);
+    const step = 500 / Math.max(0.1, looks[zone.id].life);
     for (let y = zone.bottom - step * 0.4; y > zone.top; y -= step * (0.8 + 0.4 * rand(n, 11))) {
       out.push({
         kind: kinds[Math.floor(rand(n, 12) * kinds.length)],
@@ -224,5 +224,71 @@ export class ExplorerClock {
     this.t = -1;
     this.pass = 0;
     this.wait = 14 + 10 * rand(this.seed, 21);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Big animals passing far off (plan 16, Etap F)
+// ---------------------------------------------------------------------------
+
+export type PasserKind = 'whale' | 'bigfish';
+
+/** One crossing lasts this long (s); then nothing passes for `PASSER_GAP_S`. */
+export const PASSER_PASS_S = 26;
+const PASSER_GAP_S: readonly [number, number] = [22, 40];
+
+/** Open water only: not in the chimney, the turned river or inside the wreck. */
+export const PASSER_ZONES: ReadonlySet<ZoneId> = new Set<ZoneId>(['start', 'garden', 'shoal', 'ladder', 'deck']);
+
+export interface PasserPose {
+  kind: PasserKind;
+  /** Relative to the screen centre, world px. */
+  x: number;
+  y: number;
+  /** 1 = swims right, -1 = left. */
+  heading: 1 | -1;
+  /** 0..1: fades in and out at the ends. */
+  strength: number;
+}
+
+export function passerPose(t: number, pass: number): PasserPose {
+  const k = Math.min(1, Math.max(0, t / PASSER_PASS_S));
+  const track = Math.abs(Math.floor(pass)) % 4;
+  const heading = track % 2 === 0 ? 1 : -1;
+  const span = 820;
+  return {
+    kind: track < 2 ? 'whale' : 'bigfish',
+    x: heading * (-span / 2 + span * k),
+    y: [-160, 110, -40, 170][track] + Math.sin(k * Math.PI * 2 + track) * 30,
+    heading,
+    strength: Math.max(0, Math.min(1, k / 0.2, (1 - k) / 0.2)),
+  };
+}
+
+/** Counts down to the next crossing, like `ExplorerClock`. */
+export class PasserClock {
+  public t = -1;
+  public pass = 0;
+  private wait = 6;
+
+  public update(dt: number, allowed: boolean): void {
+    if (this.t >= 0) {
+      this.t += dt;
+      if (this.t >= PASSER_PASS_S) {
+        this.t = -1;
+        this.pass++;
+        this.wait = PASSER_GAP_S[0] + (PASSER_GAP_S[1] - PASSER_GAP_S[0]) * rand(this.pass, 31);
+      }
+      return;
+    }
+    if (!allowed) return;
+    this.wait -= dt;
+    if (this.wait <= 0) this.t = 0;
+  }
+
+  public reset(): void {
+    this.t = -1;
+    this.pass = 0;
+    this.wait = 6;
   }
 }
