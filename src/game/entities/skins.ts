@@ -62,13 +62,16 @@ export interface OctopusShape {
   accessory: OctopusAccessory;
 }
 
+/** Finishing a level, finishing any level on hard, or finding every secret of the game. */
+export type SkinUnlock = { by: 'level'; level: LevelId } | { by: 'hard' } | { by: 'secrets' };
+
 export interface OctopusSkin {
   id: string;
   name: { pl: string; en: string };
   palette: OctopusPalette;
   shape: OctopusShape;
-  /** The reward for finishing this level; without it the skin is open from the start. */
-  unlockedBy?: LevelId;
+  /** What the skin is the reward for; without it the skin is open from the start. */
+  unlock?: SkinUnlock;
   /** Kept in the code but not offered to the player. */
   disabled?: boolean;
 }
@@ -223,7 +226,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Level 1 reward: Oktuś after the breakout, with the scientists' goggles and a torn collar tag.
   {
     id: 'runaway',
-    unlockedBy: 'level1-laboratorium',
+    unlock: { by: 'level', level: 'level1-laboratorium' },
     name: { pl: 'UCIEKINIER #08', en: 'RUNAWAY #08' },
     palette: {
       glowOuter: 0x22d3ee,
@@ -260,7 +263,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Level 2 reward: the captain of the deep, with the hat from the wreck.
   {
     id: 'captain',
-    unlockedBy: 'level2-row-oceaniczny',
+    unlock: { by: 'level', level: 'level2-row-oceaniczny' },
     name: { pl: 'KAPITAN GŁĘBIN', en: 'DEEP CAPTAIN' },
     palette: {
       glowOuter: 0x2dd4bf,
@@ -296,7 +299,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
   // Level 3 reward: the reef's friend, with a coral crown, a string of pearls and a starfish.
   {
     id: 'reef',
-    unlockedBy: 'level3-rafa',
+    unlock: { by: 'level', level: 'level3-rafa' },
     name: { pl: 'STRAŻNIK RAFY', en: 'REEF KEEPER' },
     palette: {
       glowOuter: 0xf0abfc,

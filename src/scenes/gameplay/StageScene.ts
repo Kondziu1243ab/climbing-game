@@ -14,6 +14,7 @@ import { STAGE_DEPTHS } from '../../levels/stageDepths';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
 import { syncCompletions } from '../../online/completionSync';
+import { hardKey, recordAchievements } from '../../save/achievements';
 import { recordCompletion } from '../../save/progress';
 import { unlockedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
@@ -53,7 +54,9 @@ export abstract class StageScene extends GameplayScene {
   protected readonly overlay: LevelCompleteOverlay;
   /** The new skin of a first finish, shown after the summary. */
   private readonly rewardOverlay: SkinRewardOverlay;
-  private pendingReward: OctopusSkin | null = null;
+  private pendingRewards: OctopusSkin[] = [];
+  /** Skins the player had when the level opened: what is new at the end gets shown. */
+  private readonly hadSkins = new Set(unlockedSkins().map((skin) => skin.id));
   /** Failure screen (O5); the runtime waits for "Try again". */
   private readonly failOverlay: FailOverlay;
   private readonly failBlur = new BlurFilter({ strength: 6, quality: 2 });
@@ -92,15 +95,14 @@ export abstract class StageScene extends GameplayScene {
   /** "Next" / "Replay" on the summary: a skin just earned is shown first. */
   private leaveSummary(go: () => void): void {
     this.engine.audio.playSfx('ui_click');
-    const skin = this.pendingReward;
+    const skin = this.pendingRewards.shift();
     if (!skin) return go();
-    this.pendingReward = null;
     this.overlay.hide();
     this.engine.audio.playSfx('checkpoint');
     this.rewardOverlay.show(skin, (wear) => {
       this.engine.audio.playSfx('ui_click');
       if (wear) wearSkin(skin.id);
-      go();
+      this.leaveSummary(go);
     });
   }
 
@@ -233,9 +235,9 @@ export abstract class StageScene extends GameplayScene {
     const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
     const total = this.level.secrets?.length ?? 0;
-    const had = new Set(unlockedSkins().map((skin) => skin.id));
     const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
-    this.pendingReward = unlockedSkins(result.progress).find((skin) => !had.has(skin.id)) ?? null;
+    const progress = difficulty === 'hard' ? recordAchievements([hardKey(metadata.id)]) : result.progress;
+    this.pendingRewards = unlockedSkins(progress).filter((skin) => !this.hadSkins.has(skin.id));
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});
     this.overlay.show(

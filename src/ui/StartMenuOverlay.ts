@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '../anim/motion';
 import { START_MENU_PALETTE as P, UI_PALETTE } from '../art/palette';
 import { DIFFICULTY_ORDER, type DifficultyId } from '../engine/difficulty';
 import type { Engine } from '../engine/Engine';
-import { getOctopusSkinName, getSelectedOctopusSkin, PLAYABLE_SKINS, type OctopusSkin } from '../game/entities/skins';
+import { getOctopusSkinName, getSelectedOctopusSkin, PLAYABLE_SKINS, type OctopusSkin, type SkinUnlock } from '../game/entities/skins';
 import { syncCompletions } from '../online/completionSync';
 import { loadProgress } from '../save/progress';
 import { applySavedSkin, isSkinUnlocked, wearSkin } from '../save/skins';
@@ -21,8 +21,14 @@ import { GameLogo, LOGO_SIZE } from './GameLogo';
 import { PillButton } from './PillButton';
 import type { MenuFrame } from '../scenes/gameplay/GameplayCamera';
 
-/** What the start menu says under a locked skin, by the level that opens it. */
-const LOCK_HINTS: Partial<Record<LevelId, TranslationKey>> = {
+/** What the start menu says under a locked skin: what opens it. */
+function lockHint(unlock: SkinUnlock): TranslationKey {
+  if (unlock.by === 'hard') return 'skin_locked_hard';
+  if (unlock.by === 'secrets') return 'skin_locked_secrets';
+  return LEVEL_LOCK_HINTS[unlock.level];
+}
+
+const LEVEL_LOCK_HINTS: Record<LevelId, TranslationKey> = {
   'level1-laboratorium': 'skin_locked_level1',
   'level2-row-oceaniczny': 'skin_locked_level2',
   'level3-rafa': 'skin_locked_level3',
@@ -335,7 +341,7 @@ export class StartMenuOverlay extends Container {
     this.skinName.y = locked ? -7 : 0;
     this.lockHint.visible = this.lockBadge.visible = locked;
     this.lockHint.y = 8;
-    if (locked) this.lockHint.text = t(LOCK_HINTS[this.browsed.unlockedBy!] ?? 'skin_locked_level1');
+    if (locked) this.lockHint.text = t(lockHint(this.browsed.unlock!));
     this.logo.refreshSkin();
     this.actions.skinChanged(this.browsed, locked);
   }

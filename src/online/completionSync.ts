@@ -1,6 +1,7 @@
 import type { LevelId } from '../levels/types';
 import { getNickname } from '../save/profile';
 import { loadProgress, saveProgress, type ProgressStore } from '../save/progress';
+import { fetchAchievements, sendAchievements } from './achievements';
 import { fetchCompletions, sendCompletion } from './completions';
 import type { RankingOptions } from './leaderboard';
 
@@ -21,6 +22,19 @@ export async function syncCompletions(options: RankingOptions = {}, store?: Prog
   // What was just sent counts too, even if the list does not show it yet.
   progress.done = [...new Set([...server, ...waiting])];
   progress.pending = (progress.pending ?? []).filter((level) => !waiting.includes(level) && !server.includes(level));
+  saveProgress(progress, store);
+  return syncAchievements(nick, options, store);
+}
+
+/** The same for hard finishes and secrets, after the completions (which unlock levels). */
+async function syncAchievements(nick: string, options: RankingOptions, store?: ProgressStore | null): Promise<boolean> {
+  const waiting = loadProgress(store).pendingEarned ?? [];
+  if (waiting.length > 0) await sendAchievements(nick, waiting, options);
+  const server = await fetchAchievements(nick, options);
+  if (getNickname(store) !== nick) return false;
+  const progress = loadProgress(store);
+  progress.earned = [...new Set([...server, ...waiting])];
+  progress.pendingEarned = (progress.pendingEarned ?? []).filter((key) => !waiting.includes(key) && !server.includes(key));
   saveProgress(progress, store);
   return true;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setNickname } from '../../save/profile';
 import { doneLevels, loadProgress, recordCompletion, type ProgressStore } from '../../save/progress';
+import { earnedKeys, recordAchievements } from '../../save/achievements';
 import { syncCompletions } from '../completionSync';
 import type { FetchLike } from '../leaderboard';
 
@@ -47,5 +48,28 @@ describe('completion sync', () => {
 
   it('does nothing without a name', async () => {
     expect(await syncCompletions({ fetchImpl: offline }, memoryStore())).toBe(false);
+  });
+});
+
+describe('achievement sync', () => {
+  it('keeps what was earned offline and sends it later, per player', async () => {
+    const store = memoryStore();
+    setNickname('Ala', store);
+    recordAchievements(['hard:level1-laboratorium'], store);
+    await expect(syncCompletions({ fetchImpl: offline }, store)).rejects.toThrow();
+    setNickname('Ola', store);
+    expect([...earnedKeys(loadProgress(store))]).toEqual([]);
+    setNickname('Ala', store);
+
+    const sent: string[] = [];
+    const fetchImpl: FetchLike = async (url, init) => {
+      if (url.endsWith('add_achievements')) sent.push(...(JSON.parse(String(init?.body)) as { p_keys: string[] }).p_keys);
+      const rows = url.endsWith('get_achievements') ? ['secret:level3-rafa:pearl-crack', ...sent].map((key) => ({ key })) : [];
+      return new Response(url.includes('get_') ? JSON.stringify(rows) : '');
+    };
+    await syncCompletions({ fetchImpl }, store);
+    expect(sent).toEqual(['hard:level1-laboratorium']);
+    expect(loadProgress(store).pendingEarned).toEqual([]);
+    expect([...earnedKeys(loadProgress(store))].sort()).toEqual(['hard:level1-laboratorium', 'secret:level3-rafa:pearl-crack']);
   });
 });

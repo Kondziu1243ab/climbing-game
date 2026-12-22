@@ -25,6 +25,9 @@ export interface Progress {
   done?: LevelId[];
   /** Finished on this device and not yet confirmed by the server. */
   pending?: LevelId[];
+  /** Achievements the server knows of, and those still waiting to be sent (`save/achievements`). */
+  earned?: string[];
+  pendingEarned?: string[];
   /** Id of the skin the player wears. */
   skin?: string;
 }
@@ -64,6 +67,8 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     if (typeof parsed.skin === 'string') progress.skin = parsed.skin;
     if (Array.isArray(parsed.done)) progress.done = parsed.done;
     if (Array.isArray(parsed.pending)) progress.pending = parsed.pending;
+    if (Array.isArray(parsed.earned)) progress.earned = parsed.earned;
+    if (Array.isArray(parsed.pendingEarned)) progress.pendingEarned = parsed.pendingEarned;
     // A time from an older course is not a record any more.
     for (const [id, record] of Object.entries(progress.levels)) {
       if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) delete record.best;
