@@ -118,7 +118,47 @@ function niche(w: number, h: number): Graphics {
   return g;
 }
 
+/** The collar the people of the lab left on it: a band across the neck, its long side upright. */
+function collar(): Graphics {
+  const h = MORAY.HEAD_R * 2;
+  return new Graphics()
+    .roundRect(-5, -h / 2, 10, h, 4)
+    .fill({ color: C.collarBand })
+    .roundRect(-5, -h / 2, 3, h, 2)
+    .fill({ color: C.tooth, alpha: 0.35 })
+    .circle(0, -h * 0.22, 3.5)
+    .fill({ color: C.burrow });
+}
+
+/** A soft white dot: lamps, smoke, glows. */
+function puff(): Graphics {
+  const g = new Graphics();
+  for (let i = 8; i >= 1; i--) g.circle(0, 0, i * 4).fill({ color: 0xffffff, alpha: 0.11 });
+  return g;
+}
+
+/** Cracks running out of one point of the roof. */
+function web(): Graphics {
+  const g = new Graphics();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
+    const r = 26 + ((i * 7) % 5) * 5;
+    g.moveTo(0, 0)
+      .lineTo(Math.cos(a + 0.25) * r * 0.5, Math.sin(a + 0.25) * r * 0.5)
+      .lineTo(Math.cos(a) * r, Math.sin(a) * r)
+      .stroke({ width: 3, color: 0xffffff, cap: 'round', join: 'round' });
+    const side = a - 0.35;
+    g.moveTo(Math.cos(a + 0.25) * r * 0.5, Math.sin(a + 0.25) * r * 0.5).lineTo(Math.cos(side) * r * 0.75, Math.sin(side) * r * 0.75).stroke({ width: 1.5, color: 0xffffff, cap: 'round' });
+  }
+  return g.circle(0, 0, 4).fill({ color: 0xffffff });
+}
+
 export interface CreatureTextures {
+  collar: Texture;
+  /** A soft white dot, radius 32 at scale 1. */
+  puff: Texture;
+  web: Texture;
+  star: Texture;
   puffer: Texture;
   pufferBig: Texture;
   morayBody: Texture;
@@ -137,6 +177,10 @@ export function creatureTextures(factory: TextureFactory): CreatureTextures {
   const R = MORAY.HEAD_R;
   const P = REEF.PUFF_R;
   return {
+    collar: factory.bake('creature/moray-collar', collar, new Rectangle(-6, -R - 1, 12, R * 2 + 2)),
+    puff: factory.bake('creature/puff', puff, new Rectangle(-32, -32, 64, 64)),
+    web: factory.bake('creature/roof-web', web, new Rectangle(-50, -50, 100, 100)),
+    star: factory.bake('creature/star', () => new Graphics().star(0, 0, 5, 7, 3).fill({ color: C.stars }), new Rectangle(-8, -8, 16, 16)),
     puffer: factory.bake('creature/puffer', () => puffer(false), new Rectangle(-34, -18, 52, 36)),
     pufferBig: factory.bake('creature/puffer-big', () => puffer(true), new Rectangle(-P - 20, -P - 2, P * 2 + 24, P * 2 + 4)),
     morayBody: factory.bake('creature/moray-body', morayBody, new Rectangle(0, 0, MORAY_BODY.length, MORAY_BODY.height)),

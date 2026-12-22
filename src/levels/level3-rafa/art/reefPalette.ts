@@ -73,4 +73,11 @@ export const REEF_ART = {
   niche: 0x9fe6c8,
   nicheDark: 0x2c6a5c,
   warning: 0xffb020,
+  roar: 0xffd9a0,
+  crack: 0xfff3c4,
+  sun: 0xffe9a0,
+  smoke: 0x8b96a3,
+  stars: 0xffe14d,
+  /** The moray behind the rock: only a shadow. */
+  shadow: 0x24303a,
 } as const;

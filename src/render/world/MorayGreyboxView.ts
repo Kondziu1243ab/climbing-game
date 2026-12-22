@@ -34,8 +34,8 @@ const LINKS = 15;
 const LINK_GAP = 15;
 
 /**
- * Greybox look of the moray, its arena and the hides (plan 13 §5). Until Level 3 has its art, both
- * graphic modes show it. It lies above the darkness: warnings and the edges of safe places are part
+ * Greybox look of the moray, its arena and the hides (plan 13 §5). The Basic look: Level 3's art
+ * has its own (`MorayArtView`, `ReefPlacesView`). It lies above the darkness: warnings and the edges of safe places are part
  * of the mechanics and must never hide in the dark. The jaws are red only while they hurt.
  */
 export class MorayGreyboxView {
@@ -44,8 +44,6 @@ export class MorayGreyboxView {
   /** Where each free moray's body lies (points behind the head, nearest first). */
   private readonly trails = new Map<MorayHunter, Vec2[]>();
   private time = 0;
-  /** An art view draws the burrows and niches: leave them out. */
-  public artBurrows = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -56,9 +54,9 @@ export class MorayGreyboxView {
     const g = this.g.clear();
     const reef = this.runtime.reef;
     if (!reef) return;
-    for (const hide of this.runtime.level.hides ?? []) if (!this.artBurrows || hide.kind !== 'niche') this.drawHide(g, hide, band);
+    for (const hide of this.runtime.level.hides ?? []) this.drawHide(g, hide, band);
     for (const crack of reef.roof?.cracks ?? []) this.drawCrack(g, crack, band);
-    if (!this.artBurrows) for (const b of reef.burrows) this.drawBurrows(g, b, band);
+    for (const b of reef.burrows) this.drawBurrows(g, b, band);
     for (const c of reef.chases) this.drawChase(g, c, band);
     for (const h of reef.hunters) this.drawHunter(g, h);
   }

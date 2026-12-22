@@ -19,6 +19,8 @@ import { creatureTextures } from '../art/creatureTextures';
 import { MorayArtView } from './MorayArtView';
 import { ReefBackdropView } from './ReefBackdropView';
 import { ReefCreaturesView } from './ReefCreaturesView';
+import { ReefPlacesView } from './ReefPlacesView';
+import { reefBackdropTextures } from '../art/backdropTextures';
 import { ReefSurfacesView } from './ReefSurfacesView';
 import { DarkWater } from '../../../scenes/gameplay/DarkWater';
 import type { GameplayCamera } from '../../../scenes/gameplay/GameplayCamera';
@@ -59,6 +61,7 @@ export class ReefScenery {
   private readonly backdrop: ReefBackdropView;
   private readonly creatures: ReefCreaturesView;
   private readonly morayArt: MorayArtView;
+  private readonly places: ReefPlacesView;
   /** Art bodies that give no light: under the darkness, with a faint copy over it. */
   private readonly bodies = new Container({ label: 'reef-bodies' });
   private readonly ghost = new Ghost(this.bodies);
@@ -82,6 +85,7 @@ export class ReefScenery {
     this.backdrop = new ReefBackdropView(engine.textures);
     this.creatures = new ReefCreaturesView(runtime, tex);
     this.morayArt = new MorayArtView(runtime, tex);
+    this.places = new ReefPlacesView(runtime, tex, reefBackdropTextures(engine.textures));
     this.bodies.addChild(this.creatures.container);
     this.surfaces.onPad = (collider) => this.creatures.bounce(collider);
   }
@@ -92,28 +96,29 @@ export class ReefScenery {
     layers.back.addChild(this.backdrop.container);
     layers.decor.addChild(this.bodies);
     layers.dark.addChild(this.dark.mask);
-    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.morayArt.container, this.greybox);
+    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.morayArt.container, this.greybox);
     layers.screen.addChild(this.fx.container);
     views.register('backdrop', 'art', this.backdrop.container);
     views.register('surfaces', 'art', this.surfaces.glints);
-    views.register('creatures', 'art', this.bodies, this.ghost.container, this.morayArt.container);
+    views.register('creatures', 'art', this.bodies, this.ghost.container, this.places.container, this.morayArt.container);
   }
 
   public update(dt: number, world: Container, viewWidth: number, viewHeight: number, band: WorldBand): void {
     const art = this.views?.mode === 'art';
-    this.moray.artBurrows = art;
+    this.moray.container.visible = !art;
     this.reef.artPuffers = art;
     if (art) {
       const reduced = prefersReducedMotion();
       this.backdrop.update(dt, band, this.host.engine.getQualitySettings().parallaxLayers, reduced);
       this.creatures.update(dt, band, reduced);
+      this.places.update(dt, band, reduced);
       this.morayArt.update(dt, band);
       this.ghost.sync();
     }
     this.reef.update(dt, band);
     this.floors.update(dt, band);
     this.rocks.update(dt, band);
-    this.moray.update(dt, band);
+    if (!art) this.moray.update(dt, band);
     this.watchCollar();
     this.fx.update(viewWidth, viewHeight);
     this.dark.update(world, viewWidth, viewHeight, band, (lights) => this.addLights(lights));
@@ -229,6 +234,7 @@ export class ReefScenery {
     this.backdrop.destroy();
     this.creatures.destroy();
     this.morayArt.destroy();
+    this.places.destroy();
     this.ghost.destroy();
   }
 
