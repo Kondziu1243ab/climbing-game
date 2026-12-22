@@ -1,6 +1,7 @@
 /**
  * Performance test of Level 1 (plan 03, H1 and P1): `npm run perf`. `--level=2` measures Level 2
- * (plan 12): the whole-level fly-through, then heavy places of the abyss and the wreck.
+ * (plan 12): the whole-level fly-through, then heavy places of the abyss and the wreck;
+ * `--level=3` the same for Level 3 (plan 14), and `--basic` measures it in the Basic look.
  *
  * Builds the game in the `perf` mode (production code with the debug hooks `window.__engine` and
  * `window.__perf`), serves it with `vite preview` and opens `#level1` in headless Chromium as a
@@ -98,7 +99,8 @@ try {
   await invincible();
 
   console.log('Scenarios:');
-  if (LEVEL === 2) {
+  if (LEVEL === 3 && arg('basic', false)) await page.keyboard.press('v');
+  if (LEVEL !== 1) {
     // The script would lock the controls or turn the screen mid-measurement.
     await run(`${RT}.script = null`);
   }
@@ -118,6 +120,17 @@ try {
   results.push({ name: 'przelot całego poziomu', ...(await run('window.__perf.snapshot()')) });
   console.log(`  ${'przelot całego poziomu'.padEnd(22)} done`);
   await run('clearInterval(window.__fly)');
+
+  if (LEVEL === 3) {
+    const places = [['nory', 225, -900], ['grota', 225, -5300], ['rozdymki', 225, -8100], ['jeżowce i żółw', 225, -11200], ['rzeka', 120, -13700], ['arena', 225, -18300]];
+    for (const [name, x, y] of places) {
+      await run(`(() => { clearInterval(window.__pin); const r = ${RT}; const b = r.player.body; window.__pin = setInterval(() => { r.player.hp = 99; b.position.x = ${x}; b.position.y = ${y}; b.velocity.x = 0; b.velocity.y = 0; b.state = 'SWIMMING'; }, 16); })()`);
+      await wait(1800);
+      await measure(name);
+    }
+    await run('clearInterval(window.__pin)');
+    throw new Error('done');
+  }
 
   if (LEVEL === 2) {
     // Heavy places (plan 12): lots of creatures, rock, furnished rooms, the mast.

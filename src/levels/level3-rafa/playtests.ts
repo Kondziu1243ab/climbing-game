@@ -1,6 +1,6 @@
 import type { Playtest } from '../types';
 
-const SAME_LOOK = 'Ten poziom nie ma jeszcze oprawy: grafika Docelowa wygląda jak Basic.';
+const SAME_LOOK = 'Oprawa tego poziomu powstaje po kawałku: część rzeczy w grafice Docelowa wygląda jeszcze jak w Basic.';
 
 /**
  * Manual playtests of Level 3 (plan 13): Playground → "Lista testów" → Rafa Koralowa. New entries go
@@ -8,6 +8,27 @@ const SAME_LOOK = 'Ten poziom nie ma jeszcze oprawy: grafika Docelowa wygląda j
  * the mechanics polygon (0 = arena); the others start in the level, where the thing first appears.
  */
 export const LEVEL3_PLAYTESTS: readonly Playtest[] = [
+  {
+    id: 'level3-art-pilot',
+    kind: 'stage',
+    added: '2026-12-22',
+    title: 'Pilot grafiki: Legowisko i wejście do Ogrodu',
+    startSection: 0,
+    startLabel: 'Start poziomu, dno Legowiska',
+    steps: [
+      'Wybierz grafikę Docelowa.',
+      'Przejdź pierwsze nory z mureną w Legowisku. Daj się jej raz zaatakować i schowaj się w porośniętej wnęce.',
+      'Potem z listy checkpointów (albo od sekcji „Skałki”) dojdź do białego błysku i wejdź do Żywego Ogrodu: ukwiały i pierwsze rozdymki.',
+    ],
+    check: [
+      'Czy styl Ci się podoba: skały, tło, murena, rozdymki, ukwiały?',
+      'Czy od razu widać, na czym da się usiąść, a co rani?',
+      'Czy w Legowisku nie jest za ciemno?',
+      'Czy przejście z Skałek do Ogrodu robi wrażenie?',
+      'Czy telefon nie przycina?',
+    ],
+    report: 'Co zostawić, co zmienić i czy robić resztę poziomu w tym stylu.',
+  },
   {
     id: 'level3-full',
     kind: 'stage',

@@ -23,10 +23,11 @@ export class ReefPolygon extends SandboxScene {
   constructor(engine: Engine, onBack: () => void, launch: PolygonLaunch = {}) {
     super(engine, onBack, { level: REEF_MECHANICS_MAP, sectionPrefix: 'reef_section_', keysKey: 'reef_keys', background: REEF_WATER, ...launch });
     this.scenery = new ReefScenery({ engine, runtime: this.runtime, clock: this.worldClock, camera: this.camera, shake: (amount) => this.shake(amount) });
+    this.useSurfacesArt(this.scenery.surfaces);
   }
 
   public override onEnter(ctx: SceneContext): void {
-    this.views.register('creatures', 'greybox', this.scenery.mount({ dark: this.worldDark, overDark: this.worldOverDark, screen: this.screenFront }));
+    this.scenery.mount({ back: this.worldBack, decor: this.worldDecor, dark: this.worldDark, overDark: this.worldOverDark, screen: this.screenFront }, this.views);
     super.onEnter(ctx);
   }
 

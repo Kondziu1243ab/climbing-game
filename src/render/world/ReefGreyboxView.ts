@@ -40,6 +40,8 @@ export class ReefGreyboxView {
   public readonly container = new Container();
   private readonly g = new Graphics();
   private time = 0;
+  /** An art view draws the pufferfish: leave them out. */
+  public artPuffers = false;
 
   constructor(private readonly runtime: GameplayRuntime) {
     this.container.addChild(this.g);
@@ -54,7 +56,7 @@ export class ReefGreyboxView {
     for (const b of reef.bubbles) this.drawBubbles(g, b, band);
     for (const r of reef.rides) this.drawRide(g, r, band);
     for (const c of reef.clams) this.drawClam(g, c, band);
-    for (const p of reef.puffers) this.drawPuffer(g, p, band);
+    if (!this.artPuffers) for (const p of reef.puffers) this.drawPuffer(g, p, band);
     for (const s of level.secrets ?? []) {
       if (secretsFound.has(s.id) || !inBand(band, s.y - 20, s.y + 20)) continue;
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 3);

@@ -1,6 +1,6 @@
 # 14 — Poziom 3 „Rafa Koralowa”: grafika Docelowa, przejścia i animacje
 
-> **Status:** propozycja (2026-12-22), czeka na akceptację. Nic z tego planu nie jest jeszcze w kodzie.
+> **Status:** zaakceptowany (2026-12-22). Etapy A i B zrobione, **czeka na ocenę pilota przez gracza**.
 > **Poprzednie plany:** [`13`](13-poziom3-basic.md) (cały poziom w Basic), [`10`](10-poziom2-oprawa.md) i [`12`](12-poziom2-spojnosc-oprawy.md) (oprawa Poziomu 2, wzór i lekcje), [`06`](06-poziom1-rysowana-oprawa.md) (rysunki SVG).
 > **Design:** [środowisko](../designs/level3-rafa/opis-srodowiska-grafiki.md), [animacje](../designs/level3-rafa/opis-animacji.md), [mieszkańcy](../designs/level3-rafa/opis-przeciwnikow.md), [przejścia między etapami](<../designs/przejscia-pomiedzy etapami.md>).
 > **Bez zmian:** mapa, kolizje, trudność i tryb Basic. Widoki tylko czytają stan gry. Wyjątki to scenki z §4: zmieniają czas kroków skryptu i blokadę sterowania.
@@ -175,12 +175,12 @@ app/SceneCurtain.ts         kurtyna między scenami (wspólna)
 Po każdym etapie: `typecheck`, testy, zrzuty kontrolne, wpis na liście testów, merge do `main`. Poziom pozostaje ukryty. `test:slow` tylko przy zmianie danych poziomu lub fizyki.
 
 **A. Fundament**
-- [ ] `reefPalette` z testem kontrastów, `level3Look`, `preload`, `studio`, `skip` w widokach greybox.
-- [ ] `smoke:level3` (każdy punkt kontrolny w obu trybach) i pomiar płynności przed oprawą.
+- [x] `reefPalette` z testem kontrastów, `level3Look`, `preload`, `studio`, `skip` w widokach greybox.
+- [x] `smoke:level3` (każdy punkt kontrolny w obu trybach) i pomiar płynności (`npm run perf -- --level=3`, z `--basic` dla porównania).
 
 **B. Pilot stylu** — *punkt decyzji gracza*
-- [ ] Dwa krótkie kawałki w pełnej oprawie: początek Legowiska z mureną w norze oraz pierwsze ekrany Ogrodu z rozdymką i ukwiałem.
-- [ ] Przejście przez okno światła, bo to największy kontrast w poziomie.
+- [x] Dwa krótkie kawałki w pełnej oprawie: początek Legowiska z mureną w norze oraz pierwsze ekrany Ogrodu z rozdymką i ukwiałem.
+- [x] Przejście przez okno światła, bo to największy kontrast w poziomie.
 - [ ] **Do oceny na telefonie:** czy styl się podoba, czy widać, co jest chwytem, a co rani. Reszta rusza po akceptacji.
 
 **C. Skały i tła całego poziomu**
@@ -211,6 +211,12 @@ Po każdym etapie: `typecheck`, testy, zrzuty kontrolne, wpis na liście testów
 - [ ] Po zgodzie gracza: `available: true`.
 
 **Kolejność a testy mechaniki:** żółw i rzeka są świeżo przerobione i jeszcze nieocenione przez gracza. Ich etapy (F, G) są celowo późno, a pilot omija oba miejsca. Zmiana układu po teście nie zepsuje więc gotowej oprawy.
+
+**Po pilocie (A i B):**
+- Skały, tło i ukwiały powstały od razu dla całego poziomu, bo widok powierzchni przejmuje wszystkie naraz. Etap C to więc dopracowanie pięciu miejsc i granic sekcji.
+- W nowym wyglądzie są: skały, tło, ukwiały, jeżowce, rozdymki, nory z mureną i wnęki. Pościg, arena, małże, żółw, prądy, bąble, kraby, kruche półki, drzwi i skrzydlice wyglądają jak w Basic.
+- Rysunki SVG postaci powstaną po akceptacji sylwetek.
+- Pomiar w kontenerze bez karty graficznej: czas pracy procesora na klatkę bez zmian, samo rysowanie jest cięższe. Płynność trzeba potwierdzić na telefonie.
 
 ---
 

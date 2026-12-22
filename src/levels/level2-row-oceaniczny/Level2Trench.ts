@@ -28,7 +28,7 @@ import { WreckArtView } from './view/WreckArtView';
 import { RescueView } from './view/RescueView';
 import { ZoneFxView } from './view/ZoneFxView';
 import { AbyssArtView } from './view/AbyssArtView';
-import { Ghost } from './view/ghost';
+import { Ghost } from '../../render/world/ghost';
 import { TrenchBackdropView } from './view/TrenchBackdropView';
 import type { TrenchSystems } from '../../game/trench/TrenchSystems';
 import type { WreckEventKind } from '../../scenes/gameplay/GameplayScene';

@@ -7,11 +7,19 @@ import type { GameplayRuntime } from '../../../game/GameplayRuntime';
 import type { LightSource } from '../../../game/light/LightField';
 import type { ReefEventKind } from '../../../game/reef/ReefSystems';
 import type { Vec2 } from '../../../physics/types';
+import type { ViewSlots } from '../../../render/looks/viewSlots';
 import type { WorldBand } from '../../../render/looks/worldBand';
+import { prefersReducedMotion } from '../../../anim/motion';
+import { Ghost } from '../../../render/world/ghost';
 import { AbyssGreyboxView } from '../../../render/world/AbyssGreyboxView';
 import { MorayGreyboxView } from '../../../render/world/MorayGreyboxView';
 import { ReefGreyboxView } from '../../../render/world/ReefGreyboxView';
 import { TrenchGreyboxView } from '../../../render/world/TrenchGreyboxView';
+import { creatureTextures } from '../art/creatureTextures';
+import { MorayArtView } from './MorayArtView';
+import { ReefBackdropView } from './ReefBackdropView';
+import { ReefCreaturesView } from './ReefCreaturesView';
+import { ReefSurfacesView } from './ReefSurfacesView';
 import { DarkWater } from '../../../scenes/gameplay/DarkWater';
 import type { GameplayCamera } from '../../../scenes/gameplay/GameplayCamera';
 import type { WreckEventKind } from '../../../scenes/gameplay/GameplayScene';
@@ -46,6 +54,15 @@ export class ReefScenery {
   private readonly probe = new Graphics();
   private probeLit = false;
   private readonly chasePhase: string[] = [];
+  /** The art look (plan 14): surfaces go to the scene, the rest is mounted here. */
+  public readonly surfaces: ReefSurfacesView;
+  private readonly backdrop: ReefBackdropView;
+  private readonly creatures: ReefCreaturesView;
+  private readonly morayArt: MorayArtView;
+  /** Art bodies that give no light: under the darkness, with a faint copy over it. */
+  private readonly bodies = new Container({ label: 'reef-bodies' });
+  private readonly ghost = new Ghost(this.bodies);
+  private views: ViewSlots | null = null;
 
   constructor(
     private readonly host: ReefHost,
@@ -60,17 +77,39 @@ export class ReefScenery {
     this.floors = new AbyssGreyboxView(runtime);
     this.greybox.addChild(this.reef.container, this.floors.container, this.rocks.container, this.moray.container);
     if (probeAt) this.drawProbe(probeAt);
+    const tex = creatureTextures(engine.textures);
+    this.surfaces = new ReefSurfacesView(runtime.level, engine.textures);
+    this.backdrop = new ReefBackdropView(engine.textures);
+    this.creatures = new ReefCreaturesView(runtime, tex);
+    this.morayArt = new MorayArtView(runtime, tex);
+    this.bodies.addChild(this.creatures.container);
+    this.surfaces.onPad = (collider) => this.creatures.bounce(collider);
   }
 
-  /** Puts the layers into the scene; returns the views of the `creatures` slot. */
-  public mount(layers: { dark: Container; overDark: Container; screen: Container }): Container {
+  /** Puts the layers into the scene. The greybox draws whatever has no art look yet. */
+  public mount(layers: { back: Container; decor: Container; dark: Container; overDark: Container; screen: Container }, views: ViewSlots): void {
+    this.views = views;
+    layers.back.addChild(this.backdrop.container);
+    layers.decor.addChild(this.bodies);
     layers.dark.addChild(this.dark.mask);
-    layers.overDark.addChild(this.dark.afterglow, this.greybox);
+    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.morayArt.container, this.greybox);
     layers.screen.addChild(this.fx.container);
-    return this.greybox;
+    views.register('backdrop', 'art', this.backdrop.container);
+    views.register('surfaces', 'art', this.surfaces.glints);
+    views.register('creatures', 'art', this.bodies, this.ghost.container, this.morayArt.container);
   }
 
   public update(dt: number, world: Container, viewWidth: number, viewHeight: number, band: WorldBand): void {
+    const art = this.views?.mode === 'art';
+    this.moray.artBurrows = art;
+    this.reef.artPuffers = art;
+    if (art) {
+      const reduced = prefersReducedMotion();
+      this.backdrop.update(dt, band, this.host.engine.getQualitySettings().parallaxLayers, reduced);
+      this.creatures.update(dt, band, reduced);
+      this.morayArt.update(dt, band);
+      this.ghost.sync();
+    }
     this.reef.update(dt, band);
     this.floors.update(dt, band);
     this.rocks.update(dt, band);
@@ -186,6 +225,11 @@ export class ReefScenery {
     this.probe.destroy();
     for (const view of [this.moray, this.reef, this.rocks, this.floors]) view.destroy();
     this.greybox.destroy({ children: true });
+    // The surfaces view belongs to the scene's art host, which destroys it.
+    this.backdrop.destroy();
+    this.creatures.destroy();
+    this.morayArt.destroy();
+    this.ghost.destroy();
   }
 
   /** The collar flashes red each time the moray draws back into its tunnel (never while it aims). */
