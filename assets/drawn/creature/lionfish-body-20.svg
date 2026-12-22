@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" width="800" height="800">
+  <!-- creature/lionfish-body-20: striped body toward +X. Frame = code frame, (0, 0) = anchor. -->
+  <defs><radialGradient id="b" cx="-4" cy="-8" r="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d93a5a"/><stop offset="0.5" stop-color="#a8173a"/><stop offset="1" stop-color="#6e0c24"/></radialGradient><clipPath id="c"><path d="M-16.4 0C-14 -15 10 -17 16.8 0.8C10 16 -14 15 -16.4 0Z"/></clipPath></defs>
+  <path d="M-16.4 0C-14 -15 10 -17 16.8 0.8C10 16 -14 15 -16.4 0Z" fill="url(#b)" stroke="#5c0a1d" stroke-width="1.2"/>
+  <g clip-path="url(#c)"><g fill="none" stroke="#f6e3c2"><path d="M-12.4 -14Q-9.6 0 -12.4 14" stroke-width="1.6"/><path d="M-8 -14Q-5.2 0 -8 14" stroke-width="2.4"/><path d="M-2.4 -14Q0.4 0 -2.4 14" stroke-width="1.6"/><path d="M2.4 -14Q5.2 0 2.4 14" stroke-width="2.4"/></g><path d="M-14 6Q0 15 15 4" fill="none" stroke="#5c0a1d" stroke-width="4" stroke-opacity=".45"/></g>
+  <circle cx="9" cy="-3.2" r="4.2" fill="#fff" stroke="#5c0a1d" stroke-width=".7"/><circle cx="10" cy="-2.8" r="2.3" fill="#0f172a"/>
+  <path d="M4 -9.2L14 -6.8" stroke="#2a0510" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M11 5.2Q12.8 3.6 14.8 4.4" fill="none" stroke="#2a0510" stroke-width="1.3" stroke-linecap="round"/>
+</svg>

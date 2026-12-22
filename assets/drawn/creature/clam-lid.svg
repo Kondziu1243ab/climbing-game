@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -27 70 30" width="560" height="240">
+  <!-- creature/clam-lid: upper shell, hinged at (0, 0), lying toward +X. Frame = code frame, (0, 0) = anchor. -->
+  <defs><linearGradient id="g" x1="0" y1="-22" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7aeeda"/><stop offset="0.5" stop-color="#2fc4b0"/><stop offset="1" stop-color="#1b817a"/></linearGradient><clipPath id="c"><path d="M0 0C4 -28 58 -30 64 0Z"/></clipPath></defs>
+  <path d="M0 0C4 -28 58 -30 64 0Z" fill="url(#g)" stroke="#0f4f4c" stroke-width="1.4" stroke-linejoin="round"/>
+  <g clip-path="url(#c)"><g fill="none" stroke="#176a66" stroke-width="2.4"><path d="M20 -1.5Q11 -8 5 -12.44"/><path d="M24 -1.5Q18 -8 14 -16.77"/><path d="M28 -1.5Q25 -8 23 -19.5"/><path d="M32 -1.5Q32 -8 32 -20.5"/><path d="M36 -1.5Q39 -8 41 -19.5"/><path d="M40 -1.5Q46 -8 50 -16.77"/><path d="M44 -1.5Q53 -8 59 -12.44"/></g>
+  <path d="M3 -3C9 -25 54 -27 61 -4" fill="none" stroke="#c9fff0" stroke-width="2" stroke-opacity=".85"/></g>
+  <path d="M1 -.6H63" stroke="#ffd9e8" stroke-width="1.8" stroke-linecap="round"/><circle cx="2.4" cy="-1.6" r="2.2" fill="#0f4f4c"/>
+</svg>

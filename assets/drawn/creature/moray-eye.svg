@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 12 12" width="192" height="192">
+  <!-- creature/moray-eye: the eye that shines, over the darkness. Frame = code frame, (0, 0) = anchor. -->
+  <defs><radialGradient id="e" cx="-1" cy="-1.4" r="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff8c0"/><stop offset="0.45" stop-color="#ffe14d"/><stop offset="1" stop-color="#d98f1a"/></radialGradient></defs>
+  <circle r="4.6" fill="url(#e)" stroke="#8a6a12" stroke-width=".7"/>
+  <path d="M0 -3.8Q1.9 0 0 3.8Q-1.9 0 0 -3.8Z" fill="#0f172a"/>
+  <circle cx="-1.7" cy="-1.8" r="1" fill="#fff"/>
+</svg>
