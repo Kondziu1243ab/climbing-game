@@ -122,6 +122,8 @@ export type ScriptAction =
   | { type: 'beat'; scale: number; duration: number; push?: boolean }
   /** Scripted flight: sends the player upward, drifting toward `towardX`, unable to attach. */
   | { type: 'launchPlayer'; speed: number; towardX: number }
+  /** The end of the game: the hero is carried along a curve bent toward `over` and settles at `to`. */
+  | { type: 'homecoming'; to: Vec2; over: Vec2; duration: number }
   /** Puts the hero onto a hold (a safe spot), e.g. when they skipped past the place a cutscene needs. */
   | { type: 'catch'; pos: Vec2; normal: Vec2 }
   /** Camera zoom (< 1 shows more). Lasting: a restart past it applies the zoom at once. */
@@ -159,6 +161,7 @@ const TRANSIENT: ReadonlySet<ScriptAction['type']> = new Set([
   'beat',
   'launchPlayer',
   'catch',
+  'homecoming',
   'fade',
   'outro',
   'complete',

@@ -10,8 +10,7 @@ import type { Container } from 'pixi.js';
 export type LevelId =
   | 'level1-laboratorium'
   | 'level2-row-oceaniczny'
-  | 'level3-rafa'
-  | 'level4-statki';
+  | 'level3-rafa';
 
 /**
  * A manual playtest (plan 04): `feature` = one bug or one small mechanic, played only in the Basic

@@ -32,7 +32,8 @@ export const REEF_WATER: [number, number] = [0x0b3a4a, 0x03121c];
 
 /**
  * Act I — Stage 3: the Coral Reef (150 m → 20 m, plan 13): the moray's lair, the crags, the living
- * garden, the currents and the reef gate. Its art arrives place by place (plan 14).
+ * garden, the currents and the reef gate, up to the sunny crown of the reef: home, and the end of
+ * the game.
  */
 export class Level3Reef extends StageScene {
   public static readonly metadata: LevelMetadata = {
@@ -49,7 +50,6 @@ export class Level3Reef extends StageScene {
       metadata: Level3Reef.metadata,
       level: LEVEL3,
       background: REEF_WATER,
-      next: 'level4-statki',
       textPrefix: 'level3',
       replay: (again) => new Level3Reef(engine, again),
     });

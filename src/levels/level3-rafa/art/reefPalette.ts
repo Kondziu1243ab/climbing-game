@@ -105,3 +105,25 @@ export const REEF_ART = {
   /** The moray behind the rock: only a shadow. */
   shadow: 0x24303a,
 } as const;
+
+/** The end of the game: the sunny crown of the reef at 20 m and the octopuses that live there. */
+export const REEF_HOME = {
+  waterTop: 0xbff3ff,
+  waterBottom: 0x2b9cc4,
+  sun: 0xfff3c0,
+  rock: 0xb48a6c,
+  rockLight: 0xd8b28c,
+  rockDark: 0x7d5a58,
+  crust: 0xfff0cc,
+  crustShade: 0xe0b58a,
+  far: 0x63bfd8,
+  corals: [0xf472b6, 0xff9e5e, 0xa78bfa, 0xffd166, 0x3ee0c0],
+  coralShade: [0xb83f86, 0xc4632f, 0x6d55c4, 0xc7922c, 0x1f9d8c],
+  fish: [0xffd166, 0xff8a75, 0xffffff],
+  fishEye: 0x0f172a,
+  family: {
+    elder: { glowOuter: 0xfde68a, glowInner: 0xfff3b8, tentacleA: 0xe0952f, tentacleB: 0xc97b22, tentacleTip: 0xfff3b8, mantleShadow: 0x9a5418, mantle: 0xffb545, mantleHighlight: 0xffdf9e, spot: 0xfff3b8, spotBright: 0xffffff, accent: 0xfff3b8 },
+    friend: { glowOuter: 0x86efac, glowInner: 0xbbf7d0, tentacleA: 0x2fa89a, tentacleB: 0x23897f, tentacleTip: 0xd1fae5, mantleShadow: 0x155e63, mantle: 0x45c9b5, mantleHighlight: 0xa7f3e4, spot: 0xd1fae5, spotBright: 0xffffff, accent: 0xd1fae5 },
+    little: { glowOuter: 0xfbcfe8, glowInner: 0xfce7f3, tentacleA: 0xe86aa6, tentacleB: 0xcf4f8e, tentacleTip: 0xfce7f3, mantleShadow: 0x9d2f69, mantle: 0xff8fc0, mantleHighlight: 0xffcfe4, spot: 0xfce7f3, spotBright: 0xffffff, accent: 0xfce7f3 },
+  },
+} as const;

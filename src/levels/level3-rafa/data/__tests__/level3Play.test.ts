@@ -9,6 +9,7 @@ import type { Vec2 } from '../../../../physics/types';
 import { CP8_Y, TURTLE_LEDGES, TURTLE_URCHIN_R, TURTLE_URCHINS } from '../level3Garden';
 import { CP9_Y, LANES, RIVER_LEDGES, RIVER_URCHIN_R, STRETCHES } from '../level3Currents';
 import { ARENA_FLOOR, GREAT_STREAM } from '../level3Gate';
+import { HOME } from '../level3Home';
 import { CHASE, CP2_Y, CP3_Y, LAIR_EXIT } from '../level3Lair';
 import { LEVEL3 } from '../level3Script';
 
@@ -334,6 +335,32 @@ describe('the way out', () => {
     expect(r.doors.get('arena-roof')!.enabled).toBe(false);
     r.queueRelease({ x: 80, y: -180 });
     expect(run(r, 8, () => hero(r).y < -19750 && r.controlsLocked)).toBeLessThan(5);
+  });
+
+  it('the great stream carries the hero home without a jolt, and the clock of the run stands', () => {
+    const r = start(11);
+    put(r, { x: 225, y: -19700 });
+    r.player.body.velocity.y = -600;
+    expect(run(r, 2, () => r.controlsLocked)).toBeLessThan(2);
+    const { runTime } = r;
+    let last = { ...hero(r) };
+    let step = 0;
+    run(r, 5, () => {
+      step = Math.max(step, Math.hypot(hero(r).x - last.x, hero(r).y - last.y));
+      last = { ...hero(r) };
+    });
+    // Never faster than ~1000 px/s.
+    expect(step).toBeLessThan(1000 * DT);
+    expect(hero(r)).toEqual(HOME);
+    expect(held(r)).toBe(true);
+    expect(r.runTime).toBe(runTime);
+    expect(r.paused).toBe(false);
+    run(r, 2);
+    expect(r.paused).toBe(true);
+    r.paused = false;
+    r.restartAtCheckpoint(11);
+    run(r, 1);
+    expect(hero(r).y).toBeGreaterThan(-18500);
   });
 });
 

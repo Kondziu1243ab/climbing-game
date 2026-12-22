@@ -243,6 +243,8 @@ export class GameplayRuntime {
   public controlsLocked = false;
   /** Scripted flight of the finale: the player cannot attach and drifts toward this X. */
   private scriptedFlightX: number | null = null;
+  /** The flight home at the end of the game; nothing else is simulated any more. */
+  private homeFlight: { from: Vec2; over: Vec2; to: Vec2; duration: number; t: number; start: number } | null = null;
 
   private readonly options: RuntimeOptions;
   private readonly events: RuntimeEvents;
@@ -341,6 +343,11 @@ export class GameplayRuntime {
     // The finale ride: the hero is carried by the probe, nothing else is simulated.
     if (this.rescue?.aboard) {
       this.updateRescue(dt);
+      return;
+    }
+
+    if (this.homeFlight) {
+      this.updateHomeFlight(this.homeFlight, worldDt);
       return;
     }
 
@@ -1234,6 +1241,7 @@ export class GameplayRuntime {
   private resetScript(spawnY: number, intro: boolean): void {
     this.controlsLocked = false;
     this.scriptedFlightX = null;
+    this.homeFlight = null;
     this.timer = null;
     this.blackout = false;
     this.station.reset();
@@ -1356,6 +1364,14 @@ export class GameplayRuntime {
         this.controlsLocked = action.locked;
         if (action.locked) this.pendingRelease = null;
         break;
+      case 'homecoming':
+        if (!instant) {
+          const { position: from, velocity } = this.player.body;
+          // The flight takes over at the hero's own speed.
+          const start = (Math.hypot(velocity.x, velocity.y) * action.duration) / (2 * Math.hypot(action.over.x - from.x, action.over.y - from.y));
+          this.homeFlight = { from: { ...from }, over: action.over, to: action.to, duration: action.duration, t: 0, start: Math.min(2, start) };
+        }
+        break;
       case 'launchPlayer': {
         const body = this.player.body;
         body.state = 'SWIMMING';
@@ -1372,6 +1388,31 @@ export class GameplayRuntime {
     if (action.type === 'complete') {
       this.paused = true;
       this.events.complete?.();
+    }
+  }
+
+  /** The hero follows the curve home, slowing down, and settles like on a floor. */
+  private updateHomeFlight(flight: NonNullable<GameplayRuntime['homeFlight']>, dt: number): void {
+    const body = this.player.body;
+    this.trench?.update(dt, dt, body.position);
+    this.player.update(dt);
+    flight.t += dt;
+    const u = Math.min(1, flight.t / flight.duration);
+    const k = flight.start * u + (3 - 2 * flight.start) * u * u + (flight.start - 2) * u ** 3;
+    const at = (axis: 'x' | 'y') => (1 - k) ** 2 * flight.from[axis] + 2 * (1 - k) * k * flight.over[axis] + k ** 2 * flight.to[axis];
+    const { x, y } = body.position;
+    body.position.x = at('x');
+    body.position.y = at('y');
+    this.attachedCollider = null;
+    if (u >= 1) {
+      body.velocity.x = body.velocity.y = 0;
+      body.state = 'ATTACHED';
+      body.surfaceNormal.x = 0;
+      body.surfaceNormal.y = -1;
+    } else if (dt > 0) {
+      body.velocity.x = (body.position.x - x) / dt;
+      body.velocity.y = (body.position.y - y) / dt;
+      body.state = 'SWIMMING';
     }
   }
 

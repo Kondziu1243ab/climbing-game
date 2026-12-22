@@ -153,24 +153,8 @@ function probe(): Graphics {
     .fill({ color: 0xfb923c });
 }
 
-/** The shadow of a ship seen from below, with its keel. */
-function hull(): Graphics {
-  return new Graphics()
-    .moveTo(-260, -40)
-    .lineTo(230, -40)
-    .bezierCurveTo(200, 30, 90, 62, -40, 62)
-    .bezierCurveTo(-160, 62, -230, 20, -260, -40)
-    .closePath()
-    .fill({ color: 0xffffff })
-    .rect(-60, 58, 130, 14)
-    .fill({ color: 0xffffff })
-    .rect(-10, -90, 40, 52)
-    .fill({ color: 0xffffff });
-}
-
 export interface LifeTextures {
   probe: Texture;
-  hull: Texture;
   clamBowl: Texture;
   clamLid: Texture;
   turtleShell: Texture;
@@ -192,7 +176,6 @@ export function lifeTextures(factory: TextureFactory): LifeTextures {
   const square = (half: number) => new Rectangle(-half, -half, half * 2, half * 2);
   return {
     probe: factory.bake('creature/probe', probe, new Rectangle(-37, -23, 80, 46)),
-    hull: factory.bake('creature/ship-shadow', hull, new Rectangle(-262, -92, 494, 166)),
     clamBowl: factory.bake('creature/clam-bowl', clamBowl, new Rectangle(-c / 2 - 2, -4, c + 4, R.CLAM_H + 22)),
     clamLid: factory.bake('creature/clam-lid', clamLid, new Rectangle(-3, -27, c + 6, 30)),
     turtleShell: factory.bake('creature/turtle-shell', turtleShell, new Rectangle(-t - 8, -2, t * 2 + 16, R.TURTLE.h * 2.7)),

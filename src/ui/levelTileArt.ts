@@ -32,13 +32,6 @@ const SCENES: Record<LevelId, (c: Tones) => string> = {
     <path d="M62 120q-4-34 18-34t18 34z" fill="${c.light}"/>
     <path d="M62 36q14-12 28 0-14 12-28 0zm28 0l10-8v16z M94 62q9-8 18 0-9 8-18 0zm18 0l7-5v10z" fill="${c.light}"/>
     <path d="M0 108q40-10 80 2t80-6v16H0z" fill="${c.dark}"/>`,
-  // A ship on the waves under the sun.
-  'level4-statki': (c) => `
-    <circle cx="124" cy="26" r="14" fill="${c.light}"/>
-    <path d="M38 56h84l-14 20H54z" fill="${c.dark}"/><path d="M76 56V20l30 30z" fill="${c.light}"/><path d="M72 56V28L50 52z" fill="${c.accent}"/>
-    <path d="M0 74q20-12 40 0t40 0 40 0 40 0v46H0z" fill="${c.mid}" opacity="0.85"/>
-    <path d="M0 96q20-10 40 0t40 0 40 0 40 0v24H0z" fill="${c.dark}"/>
-    ${bubbles(c.light, [[44, 90, 3], [118, 92, 2.5]])}`,
 };
 
 /** A locked level: every shape in one flat grey, like an undiscovered character. */

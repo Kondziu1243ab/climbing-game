@@ -31,6 +31,8 @@ export interface LevelSummary {
   bestTimeS: number | null;
   /** The run started mid-level (debug jump), so it could not count as a record. */
   usedCheckpoints: boolean;
+  /** The end of the game: there is no next stage, the button leads to the menu. */
+  last?: boolean;
   /** Secrets: found in this run / in the level (shown only when the level has any). */
   secrets?: { found: number; total: number };
 }
@@ -154,7 +156,7 @@ export class LevelCompleteOverlay extends Container {
     this.rankHeading.text = t('ranking_title');
     // Read here, not when built: the language can change in the start menu in between.
     this.retryButton.setLabel(t('ranking_retry'));
-    this.nextButton.setLabel(t('complete_next'));
+    this.nextButton.setLabel(t(summary.last ? 'complete_menu' : 'complete_next'));
     this.replayButton.setLabel(t('complete_replay'));
     this.stats.forEach(({ label }, i) => (label.text = t(STAT_KEYS[i]).toUpperCase()));
     this.title.text = summary.title;

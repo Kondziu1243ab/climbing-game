@@ -3,7 +3,6 @@ export type MusicTrackId =
   | 'level1_lab'
   | 'level2_trench'
   | 'level3_reef'
-  | 'level4_surface'
   | 'ending_island';
 
 export type SoundId =

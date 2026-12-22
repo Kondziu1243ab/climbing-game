@@ -28,6 +28,7 @@ import { ReefBackdropView } from './ReefBackdropView';
 import { ReefCreaturesView } from './ReefCreaturesView';
 import { ReefCutscenes } from './ReefCutscenes';
 import type { ScriptAction } from '../../../game/script/LevelScript';
+import { ReefHome } from './ReefHome';
 import { ReefPlacesView } from './ReefPlacesView';
 import { reefBackdropTextures } from '../art/backdropTextures';
 import { ReefSurfacesView } from './ReefSurfacesView';
@@ -75,6 +76,8 @@ export class ReefScenery {
   private readonly helpers: ReefHelpersView;
   private readonly debris: ReefDebrisView;
   private readonly scenes: ReefCutscenes;
+  /** The end of the game: the crown of the reef. */
+  private readonly home: ReefHome;
   /** Shrimp and lionfish: the scene shows them in the hazards' art slot. */
   public readonly hazards: ReefHazardArt;
   /** The doors' art looks, for the scene too. */
@@ -110,6 +113,7 @@ export class ReefScenery {
     this.debris = new ReefDebrisView(runtime, tex, life, rock);
     this.hazards = new ReefHazardArt(runtime, life);
     this.scenes = new ReefCutscenes(runtime, tex, life, probeAt);
+    this.home = new ReefHome(runtime, engine.textures);
     this.doors = (runtime.level.doors ?? []).map((def) => new ReefDoorArt(def, rock, clock));
     this.bodies.addChild(this.creatures.container);
     this.surfaces.onPad = (collider) => this.creatures.bounce(collider);
@@ -119,10 +123,10 @@ export class ReefScenery {
   public mount(layers: { back: Container; decor: Container; dark: Container; overDark: Container; screen: Container }, views: ViewSlots): void {
     this.views = views;
     // The water lies under the rock and the urchins: it must not wash them out.
-    layers.back.addChild(this.backdrop.container, this.water.container);
+    layers.back.addChild(this.backdrop.container, this.water.container, this.home.back);
     layers.decor.addChild(this.bodies);
     layers.dark.addChild(this.dark.mask);
-    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.scenes.container, this.greybox);
+    layers.overDark.addChild(this.dark.afterglow, this.surfaces.glints, this.ghost.container, this.places.container, this.debris.container, this.helpers.container, this.morayArt.container, this.scenes.container, this.greybox, this.home.front, this.home.greybox);
     layers.screen.addChild(this.fx.container);
     views.register('backdrop', 'art', this.backdrop.container, this.water.container);
     views.register('surfaces', 'art', this.surfaces.glints);
@@ -147,6 +151,7 @@ export class ReefScenery {
       this.ghost.sync();
     }
     if (!art) for (const view of [this.reef, this.floors, this.rocks, this.moray]) view.update(dt, band);
+    this.home.update(dt, band, art);
     this.watchCollar();
     this.fx.update(viewWidth, viewHeight);
     this.dark.update(world, viewWidth, viewHeight, band, (lights) => this.addLights(lights));
@@ -170,12 +175,14 @@ export class ReefScenery {
 
   public onScriptAction(action: ScriptAction, instant: boolean): void {
     this.scenes.onScriptAction(action, instant);
+    if (action.type === 'homecoming' && !instant) this.home.start();
   }
 
   /** A restart puts the screen right. */
   public reset(): void {
     this.fx.reset();
     this.scenes.reset();
+    this.home.reset();
     this.probeLit = false;
     this.chasePhase.length = 0;
   }
@@ -274,6 +281,7 @@ export class ReefScenery {
     this.helpers.destroy();
     this.debris.destroy();
     this.scenes.destroy();
+    this.home.destroy();
     this.ghost.destroy();
   }
 

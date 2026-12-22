@@ -33,12 +33,10 @@ export interface StageConfig {
   level: LevelDef;
   /** Background gradient (top, bottom). */
   background: [number, number];
-  /** The level unlocked by finishing this one. */
-  next: LevelId;
+  /** The level unlocked by finishing this one; none = the end of the game. */
+  next?: LevelId;
   /** Key prefix of the level's own texts: `<prefix>_section_<id>`, `<prefix>_complete`. */
   textPrefix: string;
-  /** The level is still in the works: its runs are not saved, unlock nothing and are not ranked. */
-  preview?: boolean;
   /** Opens the level again ("Play again" on the summary). */
   replay(launch: LevelLaunch): Scene;
 }
@@ -231,10 +229,6 @@ export abstract class StageScene extends GameplayScene {
     const r = this.runtime;
     const { jumps, shrimps, hits } = r.player.stats;
     const { metadata, next, textPrefix } = this.stage;
-    if (this.stage.preview) {
-      this.overlay.show({ title: t(`${textPrefix}_complete` as TranslationKey), timeS: r.runTime, jumps, shrimps, hits, newRecord: false, bestTimeS: null, usedCheckpoints: false });
-      return;
-    }
     const difficulty = this.engine.getDifficulty();
     const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
@@ -252,6 +246,7 @@ export abstract class StageScene extends GameplayScene {
         newRecord: result.newRecord,
         bestTimeS: result.progress.levels[metadata.id]?.best?.[difficulty] ?? null,
         usedCheckpoints: !fullRun,
+        last: !next,
         ...(total > 0 ? { secrets: { found: secrets.length, total } } : {}),
       },
       runRanking(metadata.id, difficulty, r.runTime, fullRun),

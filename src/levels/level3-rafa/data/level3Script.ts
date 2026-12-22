@@ -4,6 +4,7 @@ import type { ScriptTrigger } from '../../../game/script/LevelScript';
 import { STREAMS } from './level3Currents';
 import { CLAM_1, CP8_Y, PUFFER_1, TURTLE_TRACK } from './level3Garden';
 import { ARENA_FLOOR, ARENA_Y, arenaScript, CP11_Y, GREAT_STREAM } from './level3Gate';
+import { HOME, HOME_FLIGHT_S, HOME_OVER } from './level3Home';
 import { CHASE, CP2_Y, LAIR_EXIT } from './level3Lair';
 import { LEVEL3_MAP } from './level3Map';
 import { GROTTO_Y, WINDOW_Y } from './level3Rocks';
@@ -84,14 +85,18 @@ const LEVEL3_SCRIPT: ScriptTrigger[] = [
     { type: 'zoom', to: 0.85, duration: 1.5, at: 1 },
   ]),
   {
+    // The end of the game: over the crown of the reef, home among other octopuses (view: ReefHome)
     id: 'end',
     when: { kind: 'above', y: -19750 },
-    // Out over the reef: the camera draws back, the shadow of a ship slides over, all goes white
     steps: [
       { type: 'controls', locked: true },
-      { type: 'zoom', to: 0.72, duration: 2.4 },
-      { type: 'fade', duration: 1.3, color: 0xeafcff, at: 1.4 },
-      { type: 'complete', at: 2.9 },
+      { type: 'homecoming', to: HOME, over: HOME_OVER, duration: HOME_FLIGHT_S },
+      { type: 'zoom', to: 1, duration: 3 },
+      { type: 'beat', scale: 0.5, duration: 0.6, at: 1.1 },
+      // Room for the summary under the picture
+      { type: 'cameraPan', target: { x: HOME.x, y: HOME.y + 300 }, duration: 1.8, hold: 600, at: 3.4 },
+      { type: 'sfx', sound: 'checkpoint', at: 3.4 },
+      { type: 'complete', at: 6.2 },
     ],
   },
 ];

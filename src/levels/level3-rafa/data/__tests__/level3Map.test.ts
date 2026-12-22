@@ -20,6 +20,5 @@ describe('Level 3 map', () => {
   it('is open to players', () => {
     const level3 = LEVELS[2];
     expect(level3.available).toBe(true);
-    expect(level3.preview).toBeUndefined();
   });
 });

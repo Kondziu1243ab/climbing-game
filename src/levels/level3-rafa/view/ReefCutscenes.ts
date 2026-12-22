@@ -16,8 +16,6 @@ const FALL_FROM = 420;
 const OUT_S = 0.3;
 const HOLD_S = 0.3;
 const BACK_S = 0.55;
-/** Only the way out draws the camera back this far. */
-const WAY_OUT_ZOOM = 0.8;
 /** The far red lamp that warns of the gate. */
 const LAMP_AT: Vec2 = { x: 300, y: -17120 };
 
@@ -30,7 +28,7 @@ interface Lunge {
 /**
  * The told moments of Level 3 (plan 14 §4), view only: the probe falls in and the moray's jaws take
  * it, jaws strike the closing crevice, light floods through the window, a red lamp blinks far ahead,
- * the broken collar drops as the moray leaves, and a ship's shadow slides over at the way out.
+ * and the broken collar drops as the moray leaves. The way home is `ReefHome`.
  * Time is world time: everything stands still with the game.
  */
 export class ReefCutscenes {
@@ -40,16 +38,13 @@ export class ReefCutscenes {
   private readonly light: Sprite;
   private readonly lamp: Sprite;
   private readonly collar: Sprite[];
-  private readonly hull: Sprite;
   private readonly spine: Vec2[] = Array.from({ length: SPINE_POINTS }, () => ({ x: 0, y: 0 }));
   private lunge: Lunge | null = null;
   private fallT = Infinity;
   private lightT = Infinity;
   private lampT = Infinity;
   private collarT = Infinity;
-  private hullT = Infinity;
   private collarAt: Vec2 = { x: 0, y: 0 };
-  private hullY = 0;
 
   constructor(
     private readonly runtime: GameplayRuntime,
@@ -62,9 +57,8 @@ export class ReefCutscenes {
     this.light = new Sprite({ texture: creatures.puff, anchor: 0.5, x: 225, y: WINDOW_Y - 120, blendMode: 'add', visible: false });
     this.lamp = new Sprite({ texture: creatures.puff, anchor: 0.5, x: LAMP_AT.x, y: LAMP_AT.y, tint: C.collar, visible: false });
     this.collar = [0, 1].map(() => new Sprite({ texture: creatures.collar, anchor: 0.5, visible: false }));
-    this.hull = new Sprite({ texture: life.hull, tint: 0x06212e, visible: false });
     this.rig.visible = false;
-    this.container.addChild(this.probe, this.light, this.lamp, this.rig.body, this.rig.glow, ...this.collar, this.hull);
+    this.container.addChild(this.probe, this.light, this.lamp, this.rig.body, this.rig.glow, ...this.collar);
     this.placeProbe(0);
   }
 
@@ -98,10 +92,6 @@ export class ReefCutscenes {
         this.collarAt = { x: moray.head.x, y: moray.head.y };
         this.collarT = 0;
       }
-    } else if (action.type === 'zoom' && action.to < WAY_OUT_ZOOM) {
-      // The camera draws back at the way out: the ship comes over.
-      this.hullY = this.runtime.player.body.position.y;
-      this.hullT = 0;
     }
   }
 
@@ -129,20 +119,13 @@ export class ReefCutscenes {
       half.scale.set(1, 0.55);
       half.alpha = Math.max(0, 1 - this.collarT / 1.6);
     });
-    this.hullT += dt;
-    this.hull.visible = Number.isFinite(this.hullT);
-    if (this.hull.visible) {
-      const k = prefersReducedMotion() ? 1 : Math.min(1, this.hullT / 2.6);
-      this.hull.position.set(560 - 340 * k, this.hullY - 560 + 170 * k);
-      this.hull.alpha = Math.min(0.85, this.hullT);
-    }
   }
 
   /** A restart: nothing is in the middle of happening. */
   public reset(): void {
     this.lunge = null;
     this.rig.visible = false;
-    this.fallT = this.lightT = this.lampT = this.collarT = this.hullT = Infinity;
+    this.fallT = this.lightT = this.lampT = this.collarT = Infinity;
     this.placeProbe(0);
     this.update(0);
   }
