@@ -12,8 +12,12 @@ import { vibrate } from '../../engine/haptics';
 import type { TipIllustration } from '../../ui/TipBubble';
 import type { ToastIcon } from '../../ui/Toasts';
 import { jetForce } from '../../physics/PhysicsWorld';
+import { RateEmitter } from '../../vfx/emitters';
+import { trailRate } from '../../vfx/heroTrail';
+import { getSelectedOctopusSkin } from '../../game/entities/skins';
 import { WorldVfx } from '../../vfx/WorldVfx';
 import { HeroFx } from '../../render/hero/HeroFx';
+import { nearestThreat } from '../../render/hero/heroIdle';
 import { heroMood } from '../../render/hero/heroMood';
 import { PlayerView } from '../../render/hero/PlayerView';
 import type { RespawnPoint } from '../../game/level/checkpoints';
@@ -123,6 +127,8 @@ export abstract class GameplayScene extends Scene {
   protected readonly playerView: PlayerView;
   /** Hero effects in the world (ink cone, bubbles), under the hero. */
   protected readonly heroFx: HeroFx;
+  /** The trail of the worn skin (particles per second follow the speed). */
+  private readonly trail = new RateEmitter(0);
   /** World particles (bubbles, ink clouds, steam, sparks): pooled, budget from the quality preset. */
   protected readonly vfx: WorldVfx;
   protected readonly debug = new DebugOverlay();
@@ -709,9 +715,17 @@ export abstract class GameplayScene extends Scene {
       : idleLook;
     const inJet = this.runtime.jets.some((jet) => jetForce(jet.zone, pos) !== null);
     this.playerView.gravityAngle = Math.atan2(this.runtime.physics.gravity.y, this.runtime.physics.gravity.x) - Math.PI / 2;
-    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet, heroMood(this.runtime));
+    this.playerView.sync(player, worldDt, lookTarget, launch ? { direction: launch.direction, power: launch.power } : null, inJet, heroMood(this.runtime), {
+      threat: nearestThreat(this.runtime),
+      mayIdle: !this.runtime.controlsLocked && !this.runtime.isFailing && !this.runtime.finished,
+    });
     if (inJet) this.heroFx.jetSwirl(pos, worldDt);
     if (this.runtime.isFailing) this.heroFx.sinkBubbles(this.playerView.position, worldDt);
+    const { velocity, state } = player.body;
+    const trail = getSelectedOctopusSkin().trail;
+    this.trail.rate = trailRate(trail, Math.hypot(velocity.x, velocity.y), reduced);
+    const left = this.trail.tick(worldDt, state !== 'ATTACHED' && !this.runtime.isFailing);
+    if (left > 0) this.vfx.trail(trail, pos.x, pos.y, velocity.x, velocity.y, left);
     this.heroFx.update(worldDt);
     this.vfx.setBudget(this.engine.getQualitySettings().particles);
     this.vfx.update(worldDt);

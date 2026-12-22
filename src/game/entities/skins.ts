@@ -65,11 +65,24 @@ export interface OctopusShape {
 /** Finishing a level, finishing every level on hard, or finding every secret of the game. */
 export type SkinUnlock = { by: 'level'; level: LevelId } | { by: 'hard' } | { by: 'secrets' };
 
+/** What a skin leaves behind in the water while it swims (`vfx/heroTrail`). */
+export interface OctopusTrail {
+  /** `bubbles` rise, `motes` hang and glow, `embers` glow in a wisp of dark ink. */
+  kind: 'bubbles' | 'motes' | 'embers';
+  /** Colours, one picked per particle. */
+  tints: readonly number[];
+  /** Particles per second at full speed. */
+  rate: number;
+  /** Size multiplier. */
+  size: number;
+}
+
 export interface OctopusSkin {
   id: string;
   name: { pl: string; en: string };
   palette: OctopusPalette;
   shape: OctopusShape;
+  trail: OctopusTrail;
   /** What the skin is the reward for; without it the skin is open from the start. */
   unlock?: SkinUnlock;
   /** Kept in the code but not offered to the player. */
@@ -114,6 +127,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'none',
     },
+    trail: { kind: 'bubbles', tints: [0xffffff], rate: 12, size: 0.6 },
   },
   // Deep-sea lantern fish: tall head, four long thin tentacles, sleepy eyes, glowing lure.
   {
@@ -150,6 +164,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'sleepy',
       accessory: 'lure',
     },
+    trail: { kind: 'motes', tints: [0xf0abfc, 0xa78bfa], rate: 32, size: 1 },
   },
   // Royal octopus: wide head, six short sturdy tentacles, big eyes, golden crown.
   {
@@ -186,6 +201,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'crown',
     },
+    trail: { kind: 'bubbles', tints: [0xfde047, 0xfbbf24], rate: 25, size: 0.7 },
   },
   // Cyclops dumbo: round head, one huge eye, flapping ear fins, three chubby tentacles.
   {
@@ -222,6 +238,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'fins',
     },
+    trail: { kind: 'bubbles', tints: [0x99f6e4], rate: 18, size: 0.8 },
   },
   // Level 1 reward: Oktuś after the breakout, with the scientists' goggles and a torn collar tag.
   {
@@ -259,6 +276,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       squintEye: 1,
       accessory: 'goggles',
     },
+    trail: { kind: 'motes', tints: [0xa3e635, 0x5eead4], rate: 36, size: 1 },
   },
   // Level 2 reward: the captain of the deep, with the hat from the wreck.
   {
@@ -295,6 +313,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'captain',
     },
+    trail: { kind: 'motes', tints: [0xfacc15, 0xf59e0b], rate: 32, size: 1 },
   },
   // Level 3 reward: the reef's friend, with a coral crown, a string of pearls and a starfish.
   {
@@ -331,6 +350,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'reef',
     },
+    trail: { kind: 'motes', tints: [0xf472b6, 0xfbbf24, 0xc084fc], rate: 47, size: 1.2 },
   },
   {
     id: 'dread',
@@ -366,6 +386,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'spikes',
     },
+    trail: { kind: 'embers', tints: [0xf87171, 0xef4444], rate: 32, size: 1 },
   },
   {
     id: 'diver',
@@ -401,6 +422,7 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       eyeLid: 'none',
       accessory: 'helmet',
     },
+    trail: { kind: 'bubbles', tints: [0xffffff, 0xbae6fd], rate: 22, size: 1.1 },
   },
 ];
 

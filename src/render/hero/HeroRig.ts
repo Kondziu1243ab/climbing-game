@@ -40,6 +40,11 @@ export class HeroRig extends Container {
   private eyeGroups: Container[] = [];
   private lids: Graphics[] = [];
   private paleOverlay = new Graphics();
+  /** Mouth: hidden at rest, an open oval in a yawn and an arc in a smile. */
+  private mouthOpen = new Graphics();
+  private mouthSmile = new Graphics();
+  private yawnLevel = 0;
+  private smileLevel = 0;
 
   /** Look controls (game hero); the defaults keep the start-screen preview as it was. */
   private spotsLevel = 1;
@@ -119,6 +124,7 @@ export class HeroRig extends Container {
       .fill({ color: 0xe2e8f0 });
     this.paleOverlay.alpha = 0;
     const eyes = this.buildEyes(palette, shape);
+    const mouth = this.buildMouth(palette, shape);
     const front = this.buildAccessoryFront(palette, shape);
 
     this.bodyGroup.addChild(
@@ -129,6 +135,7 @@ export class HeroRig extends Container {
       this.paleOverlay,
       this.bioSpots,
       eyes,
+      mouth,
       front,
     );
   }
@@ -298,6 +305,26 @@ export class HeroRig extends Container {
       layer.addChild(group);
     }
 
+    return layer;
+  }
+
+  /** A small mouth under the eyes, shown only by `setMouth`. */
+  private buildMouth(palette: OctopusPalette, shape: OctopusShape): Container {
+    const layer = new Container();
+    layer.position.set(0, shape.eyeY + shape.eyeRadius + 5);
+    this.mouthOpen = new Graphics()
+      .ellipse(0, 0, 4.2, 5)
+      .fill({ color: 0x3b0f1f })
+      .stroke({ width: 1, color: palette.mantleShadow })
+      .ellipse(0, 2.6, 2.6, 1.8)
+      .fill({ color: 0xf4718a });
+    this.mouthSmile = new Graphics()
+      .moveTo(-5, -1.5)
+      .quadraticCurveTo(0, 5, 5, -1.5)
+      .stroke({ width: 1.8, color: 0x3b0f1f, cap: 'round' });
+    this.mouthOpen.visible = false;
+    this.mouthSmile.visible = false;
+    layer.addChild(this.mouthOpen, this.mouthSmile);
     return layer;
   }
 
@@ -584,6 +611,12 @@ export class HeroRig extends Container {
     this.targetLookY = (dy / dist) * factor;
   }
 
+  /** The eyes come back to the middle. */
+  public lookAhead(): void {
+    this.targetLookX = 0;
+    this.targetLookY = 0;
+  }
+
   public setSquashStretch(scaleX: number, scaleY: number): void {
     this.bodyGroup.scale.set(scaleX, scaleY);
   }
@@ -619,6 +652,12 @@ export class HeroRig extends Container {
   /** Eyelids: 0 = open, 1 = closed (squint, sleep). Automatic blinks come on top. */
   public setLids(closure: number): void {
     this.lidClosure = closure;
+  }
+
+  /** The mouth: `yawn` 0..1 opens it, `smile` 0..1 curves it. Both 0 hide it. */
+  public setMouth(yawn: number, smile: number): void {
+    this.yawnLevel = yawn;
+    this.smileLevel = smile;
   }
 
   /** Eye size (1 = rest; > 1 wide with surprise or fear). */
@@ -657,6 +696,11 @@ export class HeroRig extends Container {
     const closure = Math.min(1, Math.max(this.lidClosure, blink));
     for (const [i, lid] of this.lids.entries()) lid.scale.y = i === this.squintEye ? Math.max(closure, 0.34) : closure;
     for (const group of this.eyeGroups) group.scale.set(this.eyeScale);
+
+    this.mouthOpen.visible = this.yawnLevel > 0.05;
+    this.mouthOpen.scale.set(0.6 + 0.4 * this.yawnLevel, this.yawnLevel);
+    this.mouthSmile.visible = this.smileLevel > 0.05 && !this.mouthOpen.visible;
+    this.mouthSmile.alpha = Math.min(1, this.smileLevel * 2);
 
     // Ear fins flap, the lure orb pulses
     for (let i = 0; i < this.fins.length; i++) {

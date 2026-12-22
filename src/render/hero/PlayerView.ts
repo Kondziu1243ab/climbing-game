@@ -8,6 +8,7 @@ import { AIM_REST, aimLook, approach, fallWorry, flightTrail, inkGlow } from '..
 import { PHYSICS_CONSTANTS as C } from '../../physics/constants';
 import type { Vec2 } from '../../physics/types';
 import { CALM_MOOD, type HeroMood } from './heroMood';
+import { idleLook } from './heroIdle';
 import { HeroRig } from './HeroRig';
 import { getSelectedOctopusSkin, type OctopusSkin } from '../../game/entities/skins';
 import type { Player } from '../../game/entities/Player';
@@ -26,6 +27,16 @@ function shortestAngle(from: number, to: number): number {
   if (diff < -Math.PI) diff += Math.PI * 2;
   return diff;
 }
+
+/** What the scene knows about the hero's peace of mind (`heroIdle`). */
+export interface Surroundings {
+  /** The nearest danger: the eyes follow it. */
+  threat: Vec2 | null;
+  /** Whether the hero may get bored (not in a cutscene, not failing). */
+  mayIdle: boolean;
+}
+
+const ALONE: Surroundings = { threat: null, mayIdle: false };
 
 /** The slingshot as the view sees it: shot direction (world, unit) and power 0..1. */
 export interface AimInput {
@@ -81,6 +92,11 @@ export class PlayerView extends Container {
   private readonly mood = { ...CALM_MOOD };
   /** Narrowed eyes on coming out into bright light (1 → 0). */
   private readonly dazzle = { v: 0 };
+  /** Joy at a checkpoint (1 → 0): a smile and tentacles thrown up. */
+  private readonly joy = { v: 0 };
+  /** Time spent on a hold with nothing going on, and the smoothed yawn it leads to. */
+  private rest = 0;
+  private yawn = 0;
   /** Smoothed worry of a fast fall (0..1) and flight trail of the tentacles (0..1). */
   private worry = 0;
   private trail = 0;
@@ -124,7 +140,7 @@ export class PlayerView extends Container {
   /**
    * @param inJet the body is inside an active bubble jet (vibration, faster tentacles).
    */
-  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false, mood: HeroMood = CALM_MOOD): void {
+  public sync(player: Player, dt: number, lookTarget: Vec2 | null, aim: AimInput | null = null, inJet = false, mood: HeroMood = CALM_MOOD, around: Surroundings = ALONE): void {
     this.elapsed += dt;
     this.sinceLaunch += dt;
     const body = player.body;
@@ -162,6 +178,12 @@ export class PlayerView extends Container {
     const ease = body.state === 'ATTACHED' ? 18 : 9;
     this.rotation += shortestAngle(this.rotation, targetRotation) * (1 - Math.exp(-ease * dt));
 
+    // Left alone on a hold the hero looks around and yawns; anything that happens wakes it up.
+    const quiet = (around.mayIdle || zoom > 1) && attached && !aim && !lookTarget && !around.threat && !mood.watch && !inJet && mood.glow === 0;
+    this.rest = quiet ? this.rest + dt : 0;
+    const idle = idleLook(this.rest);
+    this.yawn = approach(this.yawn, idle.yawn, quiet ? 10 : 24, dt);
+
     // Squash & stretch on top of a gentle speed stretch (none in a worried fall: head is upright)
     const speedStretch = attached ? 0 : Math.min(speed / C.MAX_SPEED, 1) * 0.18 * (1 - this.worry);
     // Attached: flattened a little against the wall, breathing slowly (design §4, ATTACHED).
@@ -171,8 +193,8 @@ export class PlayerView extends Container {
     // Curled up in hiding, sunk into a clam, drawn out by a current.
     const curl = 1 - 0.14 * m.hiding;
     this.octopus.setSquashStretch(
-      this.squash.x * (1 - speedStretch * 0.5) * (1 + flat - breath * 0.5) * curl * (1 + 0.14 * m.clam - 0.1 * m.current),
-      this.squash.y * (1 + speedStretch) * (1 - flat + breath) * curl * (1 - 0.14 * m.clam + 0.12 * m.current),
+      this.squash.x * (1 - speedStretch * 0.5) * (1 + flat - breath * 0.5) * curl * (1 + 0.14 * m.clam - 0.1 * m.current) * (1 - 0.05 * this.yawn),
+      this.squash.y * (1 + speedStretch) * (1 - flat + breath) * curl * (1 - 0.14 * m.clam + 0.12 * m.current) * (1 + 0.1 * this.yawn),
     );
 
     this.syncAim(aim, body.state === 'ATTACHED', dt);
@@ -195,26 +217,31 @@ export class PlayerView extends Container {
     const mix = (target: number) => Math.round(255 + (target - 255) * f);
     this.octopus.tint = this.silhouette ? SILHOUETTE_TINT : (mix(this.flashColor.r) << 16) | (mix(this.flashColor.g) << 8) | mix(this.flashColor.b);
 
-    const watch = aim ? null : mood.watch;
-    if (watch && this.parent) {
-      const g = this.parent.toGlobal(watch);
-      this.octopus.lookAt(g.x, g.y);
-    } else if (this.mood.glow > 0.4 && !aim && this.parent) {
+    this.octopus.setMouth(this.yawn, this.joy.v);
+    this.gaze(body.position, lookTarget, aim !== null, mood.watch, around.threat, idle.glance);
+    this.octopus.update(dt);
+  }
+
+  /** Points the eyes at what matters most: a moray, the shot or touch, a beat, a danger, then idle glances. */
+  private gaze(at: Vec2, lookTarget: Vec2 | null, aiming: boolean, watch: Vec2 | null, threat: Vec2 | null, idle: Vec2 | null): void {
+    if (watch && !aiming) this.lookAtWorld(watch.x, watch.y);
+    else if (this.mood.glow > 0.4 && !aiming) {
       // Darting eyes
       const step = Math.floor(this.elapsed * 5);
-      this.glancePoint.x = body.position.x + Math.sin(step * 12.9) * 160;
-      this.glancePoint.y = body.position.y + Math.sin(step * 7.7) * 100;
-      const g = this.parent.toGlobal(this.glancePoint);
-      this.octopus.lookAt(g.x, g.y);
-    } else if (lookTarget) {
-      this.octopus.lookAt(lookTarget.x, lookTarget.y);
-    } else if (this.glance.on > 0 && this.parent) {
-      this.glancePoint.x = body.position.x + this.glance.x * 140;
-      this.glancePoint.y = body.position.y + this.glance.y * 140;
-      const g = this.parent.toGlobal(this.glancePoint);
-      this.octopus.lookAt(g.x, g.y);
-    }
-    this.octopus.update(dt);
+      this.lookAtWorld(at.x + Math.sin(step * 12.9) * 160, at.y + Math.sin(step * 7.7) * 100);
+    } else if (lookTarget) this.octopus.lookAt(lookTarget.x, lookTarget.y);
+    else if (this.glance.on > 0) this.lookAtWorld(at.x + this.glance.x * 140, at.y + this.glance.y * 140);
+    else if (threat) this.lookAtWorld(threat.x, threat.y);
+    else if (idle) this.lookAtWorld(at.x + idle.x * 140, at.y + idle.y * 140);
+    else if (this.rest > 0) this.octopus.lookAhead();
+  }
+
+  private lookAtWorld(x: number, y: number): void {
+    if (!this.parent) return;
+    this.glancePoint.x = x;
+    this.glancePoint.y = y;
+    const g = this.parent.toGlobal(this.glancePoint);
+    this.octopus.lookAt(g.x, g.y);
   }
 
   /**
@@ -257,9 +284,9 @@ export class PlayerView extends Container {
       (1 + 0.12 * tension) * (1 + 0.14 * trail),
     );
     this.octopus.setTentacleTrail(trail);
-    this.octopus.setTentacleFlare(Math.max(this.worry, m.bubbles * 0.5));
-    const wide = Math.max(this.worry * 0.28, this.surprise.v, m.fear * 0.28, m.clam * 0.18);
-    const lids = Math.max(now.squint * (1 - Math.min(1, this.worry + this.surprise.v * 3)), m.hiding * 0.35, this.dazzle.v);
+    this.octopus.setTentacleFlare(Math.max(this.worry, m.bubbles * 0.5, this.joy.v * 0.8));
+    const wide = Math.max(this.worry * 0.28, this.surprise.v, m.fear * 0.28, m.clam * 0.18, this.joy.v * 0.12);
+    const lids = Math.max(now.squint * (1 - Math.min(1, this.worry + this.surprise.v * 3)), m.hiding * 0.35, this.dazzle.v, this.yawn * 0.9);
     this.octopus.setLids(lids);
     this.octopus.setEyeScale(1 + wide);
   }
@@ -270,7 +297,17 @@ export class PlayerView extends Container {
     this.clock.fromTo(this.dazzle, { v: 0.7 }, { v: 0, duration: 1.6, ease: 'power2.in' });
   }
 
+  /** Checkpoint: a happy hop with a smile, a flare of the spots and tentacles in the air. */
+  public playCheer(): void {
+    killTweens([this.squash, this.joy]);
+    this.clock.fromTo(this.squash, { x: 0.82, y: 1.24 }, { x: 1, y: 1, duration: 0.8, ease: 'elastic.out(1, 0.4)' });
+    this.clock.fromTo(this.joy, { v: 1 }, { v: 0, duration: 1.4, ease: 'power2.in' });
+    this.playInkFlash(0.8);
+  }
+
   public playLaunch(): void {
+    killTweens([this.joy]);
+    this.joy.v = 0;
     this.sinceLaunch = 0;
     gsap.killTweensOf(this.squash);
     this.clock.fromTo(this.squash, { x: 0.72, y: 1.32 }, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)' });
@@ -394,7 +431,10 @@ export class PlayerView extends Container {
 
   /** Back to rest (restart, respawn): no flares, flashes or squash left over. */
   public reset(): void {
-    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance]);
+    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.joy]);
+    this.joy.v = 0;
+    this.rest = 0;
+    this.yawn = 0;
     this.surprise.v = 0;
     this.calm.v = 1;
     this.failState.sink = 0;
@@ -421,7 +461,7 @@ export class PlayerView extends Container {
   }
 
   public override destroy(): void {
-    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.octopus]);
+    killTweens([this.squash, this.flash, this.boost, this.surprise, this.calm, this.failState, this.tremble, this.glance, this.joy, this.octopus]);
     // Every Graphics of the octopus owns its context (none is shared): free them too.
     super.destroy({ children: true, context: true });
   }

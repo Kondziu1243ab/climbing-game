@@ -1,6 +1,8 @@
 import { Container, Rectangle } from 'pixi.js';
 import { HAZARD_PALETTE, HERO_FX } from '../art/palette';
 import type { TextureFactory } from '../art/TextureFactory';
+import type { OctopusTrail } from '../game/entities/skins';
+import { heroTrail } from './heroTrail';
 import { bubbles, cloud, sparks, type Rand } from './emitters';
 import { ParticlePool } from './ParticlePool';
 import type { SpawnSpec } from './ParticleSim';
@@ -112,6 +114,11 @@ export class WorldVfx {
 
   public sparks(x: number, y: number, count: number, tint: number = HAZARD_PALETTE.electric): void {
     sparks(this.spawnGlow, this.rand, x, y, count, { frame: VFX_FRAME.spark, tint });
+  }
+
+  /** `count` pieces of the hero's trail (`heroTrail`), left at (x, y) by a body moving at (vx, vy). */
+  public trail(style: OctopusTrail, x: number, y: number, vx: number, vy: number, count: number): void {
+    heroTrail(this.spawnNormal, this.spawnGlow, this.rand, style, x, y, vx, vy, count);
   }
 
   public update(dt: number): void {

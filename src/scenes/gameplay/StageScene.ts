@@ -249,6 +249,7 @@ export abstract class StageScene extends GameplayScene {
     if (index === 0) return;
     this.engine.audio.playSfx('checkpoint');
     this.showToast('checkpoint', t('level_checkpoint'));
+    this.playerView.playCheer();
   }
 
   protected override sectionCardText(index: number): string | null {
