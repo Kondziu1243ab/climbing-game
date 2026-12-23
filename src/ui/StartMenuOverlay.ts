@@ -73,6 +73,9 @@ export const MENU_HERO_ZOOM = 1.5;
 const CHEVRON_POINTS = [-4, -7, 5, 0, -4, 7];
 /** The hero's name plate hangs this far below the floor line. */
 const PLATE_DROP = 24;
+const PLATE_MIN_W = 148;
+/** Room between the plate's text and its rounded ends. */
+const PLATE_PAD = 16;
 /** Half of the drawn hero's width in the game (world px), for placing the arrows beside it. */
 const HERO_HALF_W = 32;
 
@@ -104,6 +107,7 @@ export class StartMenuOverlay extends Container {
   private readonly rankingsButton: PillButton;
   private readonly logo = new GameLogo();
   private readonly plate = new Container();
+  private readonly plateBack = new Graphics();
   private readonly skinName: Text;
   private readonly lockHint: Text;
   private readonly lock = new Graphics();
@@ -181,14 +185,12 @@ export class StartMenuOverlay extends Container {
     });
     this.skinName.anchor.set(0.5);
     // The skin's name on a plate on the floor under the tank.
-    this.plate.addChild(
-      new Graphics().roundRect(-74, -14, 148, 28, 14).fill({ color: P.badge, alpha: 0.94 }).stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 }),
-      this.skinName,
-    );
+    this.plate.addChild(this.plateBack, this.skinName);
     // Under a locked skin: what opens it. Over it: a padlock.
     this.lockHint = new Text({ text: '', style: { fontFamily: UI_FONT, fontSize: 11, fontWeight: '700', fill: UI_PALETTE.gold, letterSpacing: 0.5 } });
     this.lockHint.anchor.set(0.5);
     this.plate.addChild(this.lockHint);
+    this.fitPlate();
     this.lock
       .arc(0, -6, 9, Math.PI, 0)
       .lineTo(9, 0)
@@ -358,8 +360,22 @@ export class StartMenuOverlay extends Container {
     this.lockHint.visible = this.lockBadge.visible = locked;
     this.lockHint.y = 8;
     if (locked) this.lockHint.text = t(lockHint(this.browsed.unlock!));
+    this.fitPlate();
     this.logo.refreshSkin();
     this.actions.skinChanged(this.browsed, locked);
+  }
+
+  /** The plate grows with a long name or lock hint. */
+  private fitPlate(): void {
+    const text = Math.max(this.skinName.width, this.lockHint.visible ? this.lockHint.width : 0);
+    const width = Math.max(PLATE_MIN_W, Math.ceil(text) + 2 * PLATE_PAD);
+    // Two lines (a locked skin) need a taller plate.
+    const height = this.lockHint.visible ? 36 : 28;
+    this.plateBack
+      .clear()
+      .roundRect(-width / 2, -height / 2, width, height, 14)
+      .fill({ color: P.badge, alpha: 0.94 })
+      .stroke({ width: 1, color: P.arrowStroke, alpha: 0.45 });
   }
 
   /** Back to the worn skin (another player, or leaving while a locked one is on show). */
