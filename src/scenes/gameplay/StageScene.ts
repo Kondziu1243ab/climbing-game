@@ -15,9 +15,9 @@ import { STAGE_DEPTHS } from '../../levels/stageDepths';
 import type { LevelId, LevelLaunch, LevelMetadata } from '../../levels/types';
 import { runRanking } from '../../online/runRanking';
 import { syncCompletions } from '../../online/completionSync';
-import { foundSecrets, hardKey, recordAchievements, secretKey } from '../../save/achievements';
+import { flawlessKey, foundSecrets, hardKey, recordAchievements, secretKey, shrimpsKey } from '../../save/achievements';
 import { loadProgress, recordCompletion } from '../../save/progress';
-import { unlockedSkins, wearSkin } from '../../save/skins';
+import { gainedSkins, wearSkin } from '../../save/skins';
 import type { OctopusSkin } from '../../game/entities/skins';
 import { GhostRunnerView } from '../../render/world/GhostRunnerView';
 import { StageGhost } from './StageGhost';
@@ -57,9 +57,11 @@ export abstract class StageScene extends GameplayScene {
   protected readonly overlay: LevelCompleteOverlay;
   /** The new skin of a first finish, shown after the summary. */
   private readonly rewardOverlay: SkinRewardOverlay;
-  private pendingRewards: OctopusSkin[] = [];
-  /** Skins the player had when the level opened: what is new at the end gets shown. */
-  private readonly hadSkins = new Set(unlockedSkins().map((skin) => skin.id));
+  /**
+   * Skins earned in this run. Compared at the moment of earning, not with the skins at the scene's
+   * start: the first level opens under the menu, before the server's list or another player's name is in.
+   */
+  private readonly pendingRewards: OctopusSkin[] = [];
   /** Failure screen (O5); the runtime waits for "Try again". */
   private readonly failOverlay: FailOverlay;
   private readonly failBlur = new BlurFilter({ strength: 6, quality: 2 });
@@ -240,7 +242,10 @@ export abstract class StageScene extends GameplayScene {
   /** Kept at once (not only at the finish), so a secret found on a run given up still counts. */
   protected override onSecret(id: string): void {
     const level = this.stage.metadata.id;
-    const found = foundSecrets(level, recordAchievements([secretKey(level, id)])).size;
+    const before = loadProgress();
+    const progress = recordAchievements([secretKey(level, id)]);
+    this.pendingRewards.push(...gainedSkins(before, progress));
+    const found = foundSecrets(level, progress).size;
     void syncCompletions().catch(() => {});
     const kind = this.level.secrets?.find((s) => s.id === id)?.kind ?? 'log';
     this.engine.audio.playSfx('checkpoint');
@@ -263,14 +268,26 @@ export abstract class StageScene extends GameplayScene {
 
   protected override onComplete(): void {
     const r = this.runtime;
-    const { jumps, shrimps, hits } = r.player.stats;
+    const { jumps, hits } = r.player.stats;
     const { metadata, next, textPrefix } = this.stage;
     const difficulty = this.engine.getDifficulty();
     const fullRun = !r.skippedAhead;
     const secrets = [...r.secretsFound];
-    const result = recordCompletion(metadata.id, r.runTime, { difficulty, fullRun, secrets });
-    const progress = difficulty === 'hard' ? recordAchievements([hardKey(metadata.id)]) : result.progress;
-    this.pendingRewards = unlockedSkins(progress).filter((skin) => !this.hadSkins.has(skin.id));
+    const before = loadProgress();
+    const result = recordCompletion(metadata.id, r.runTime, {
+      difficulty,
+      fullRun,
+      secrets,
+      shrimps: { eaten: [...r.shrimpsEaten].map((s) => s.index), total: r.shrimps.length },
+    });
+    const eatenEver = new Set(result.progress.levels[metadata.id]?.shrimps);
+    const earned = [
+      ...(difficulty === 'hard' ? [hardKey(metadata.id)] : []),
+      ...(r.shrimps.every((s) => eatenEver.has(s.index)) ? [shrimpsKey(metadata.id)] : []),
+      ...(fullRun && r.flawless ? [flawlessKey(metadata.id)] : []),
+    ];
+    const progress = earned.length > 0 ? recordAchievements(earned) : result.progress;
+    this.pendingRewards.push(...gainedSkins(before, progress));
     if (fullRun) this.ghostRun.finish(r.runTime);
     // Offline: it stays waiting and goes with the next look at the menu.
     void syncCompletions().catch(() => {});
@@ -281,7 +298,7 @@ export abstract class StageScene extends GameplayScene {
         title: t(`${textPrefix}_complete` as TranslationKey),
         timeS: r.runTime,
         jumps,
-        shrimps,
+        shrimps: { eaten: r.shrimpsEaten.size, total: r.shrimps.length },
         hits,
         newRecord: result.newRecord,
         bestTimeS: result.progress.levels[metadata.id]?.best?.[difficulty] ?? null,

@@ -295,9 +295,9 @@ export class Level1Laboratorium extends StageScene {
       this.startMenu.setHeroPosition(p.x, p.y);
     }
     // Adaptive music (N5): layers by station state, section and the hall's power.
-    // From the lockdown to the valve the composed chase music replaces the synthesized layers.
+    // From the moment the bulkheads set off to the valve the composed chase music replaces the synthesized layers.
     const r = this.runtime;
-    const cue = chaseCue(r.station.state);
+    const cue = chaseCue(r.station.state, r.chase?.state === 'running' || r.chase?.state === 'stopped');
     this.engine.audio.setChaseTheme(cue);
     this.engine.audio.setMusicLayers(
       cue === 'on'

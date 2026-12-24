@@ -69,12 +69,12 @@ export class ChaseView {
       }
     }
 
-    // Screen-edge glow and indicator: shown for the whole chase, stronger when closer.
+    // Screen-edge glow and indicator: shown from its first appearance, stronger when closer.
     const proximity = chase.proximity(playerY);
     const ind = this.indicator.clear();
     const edge = this.edge.clear();
-    this.screen.visible = chase.running;
-    if (chase.running) {
+    this.screen.visible = chase.active;
+    if (chase.active) {
       const near = Math.max(0, Math.min(1, 1 - chase.gap(playerY) / EDGE_FAR_GAP));
       const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * (5 + near * 8));
       const h = 50 + 110 * near;

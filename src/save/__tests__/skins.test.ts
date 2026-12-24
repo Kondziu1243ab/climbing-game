@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getSelectedOctopusSkin, setSelectedOctopusSkin } from '../../game/entities/skins';
-import { hardKey, recordAchievements } from '../achievements';
+import { flawlessKey, hardKey, recordAchievements, shrimpsKey } from '../achievements';
 import { recordCompletion, type ProgressStore } from '../progress';
-import { setNickname } from '../profile';
-import { applySavedSkin, unlockedSkins, wearSkin } from '../skins';
+import { progressStorageKey, setNickname } from '../profile';
+import { applySavedSkin, gainedSkins, unlockedSkins, wearSkin } from '../skins';
 import { loadProgress } from '../progress';
 
 function memoryStore(): ProgressStore {
@@ -62,5 +62,30 @@ describe('skins', () => {
     expect(getSelectedOctopusSkin().id).toBe('oktus');
     setSelectedOctopusSkin('king');
     expect(getSelectedOctopusSkin().id).toBe('oktus');
+  });
+
+  it('names what a finish has just earned, also after the server took the skins back', () => {
+    recordCompletion('level1-laboratorium', 100, { store });
+    // The server's reset: nothing is finished any more.
+    store.setItem(progressStorageKey(store), JSON.stringify({ ...loadProgress(store), done: [], pending: [] }));
+    const before = loadProgress(store);
+    const { progress } = recordCompletion('level1-laboratorium', 90, { store });
+    expect(gainedSkins(before, progress)).toHaveLength(1);
+    expect(gainedSkins(progress, recordCompletion('level1-laboratorium', 80, { store }).progress)).toEqual([]);
+  });
+
+  it('opens the chef for the shrimps of every stage and the hero for any stage without a scratch', () => {
+    recordAchievements([shrimpsKey('level1-laboratorium'), shrimpsKey('level2-row-oceaniczny')], store);
+    expect(ids(store)).toEqual(['oktus']);
+    recordAchievements([shrimpsKey('level3-rafa')], store);
+    expect(ids(store)).toEqual(['oktus', 'chef']);
+    recordAchievements([flawlessKey('level2-row-oceaniczny')], store);
+    expect(ids(store)).toEqual(['oktus', 'chef', 'hero']);
+  });
+
+  it('adds up the shrimps eaten over several finishes', () => {
+    recordCompletion('level3-rafa', 100, { store, shrimps: { eaten: [0, 2], total: 4 } });
+    const { progress } = recordCompletion('level3-rafa', 120, { store, shrimps: { eaten: [2, 3], total: 3 } });
+    expect(progress.levels['level3-rafa']).toMatchObject({ shrimps: [0, 2, 3], shrimpTotal: 4 });
   });
 });

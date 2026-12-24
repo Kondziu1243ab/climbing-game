@@ -27,7 +27,7 @@ describe('nearestThreat', () => {
   it('ignores what is off and looks back at a running bulkhead', () => {
     expect(nearestThreat(source({ pulsing: [{ phase: 'off', collider: circle(20) }] }))).toBeNull();
     expect(nearestThreat(source({ pulsing: [{ phase: 'warning', collider: circle(20) }] }))).toEqual({ x: 20, y: 0 });
-    expect(nearestThreat(source({ chase: { running: true, lineY: 120 } }))).toEqual({ x: 0, y: 120 });
-    expect(nearestThreat(source({ chase: { running: false, lineY: 120 } }))).toBeNull();
+    expect(nearestThreat(source({ chase: { active: true, lineY: 120 } }))).toEqual({ x: 0, y: 120 });
+    expect(nearestThreat(source({ chase: { active: false, lineY: 120 } }))).toBeNull();
   });
 });

@@ -85,6 +85,10 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     });
     paintGhost();
 
+    const ghostInfo = document.createElement('p');
+    ghostInfo.textContent = t('ghost_info');
+    Object.assign(ghostInfo.style, { alignSelf: 'center', maxWidth: '440px', fontSize: '11.5px', lineHeight: '1.4', textAlign: 'center', color: css(UI_PALETTE.textMuted) });
+
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     Object.assign(status.style, { fontSize: '11px', minHeight: '15px', textAlign: 'center', color: css(UI_PALETTE.textMuted) });
@@ -177,6 +181,8 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
         const stars = text('★'.repeat(found) + '☆'.repeat(total - found), '13px', '700', css(found > 0 ? UI_PALETTE.gold : P.hint));
         stars.setAttribute('aria-label', `${t('complete_secrets')}: ${found}/${total}`);
         caption.append(stars);
+        const { shrimps = [], shrimpTotal = 0 } = loadProgress().levels[id] ?? {};
+        if (shrimpTotal > 0) caption.append(text(`${t('complete_shrimps')} ${shrimps.length}/${shrimpTotal}`, '10.5px', '600', css(shrimps.length >= shrimpTotal ? UI_PALETTE.gold : UI_PALETTE.textMuted)));
       }
       b.setAttribute('aria-label', open ? getLevelName(id, name) : `${index + 1}. ${t('levels_locked')}`);
       b.append(picture, caption);
@@ -199,7 +205,7 @@ export function openLevelSelect({ levels, difficulty }: LevelSelectOptions): Pro
     } satisfies Partial<CSSStyleDeclaration>);
     press(back, () => done(null));
 
-    card.append(title, mode, ghost, grid, status, back);
+    card.append(title, mode, ghost, ghostInfo, grid, status, back);
     root.append(card);
     root.addEventListener('pointerdown', (e) => e.target === root && done(null));
     for (const type of ['keydown', 'keyup', 'keypress'] as const) {

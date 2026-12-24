@@ -56,7 +56,12 @@ export const LAB_CONSTANTS = {
 
   // --- Bulkhead chase (§3.8) ---
   CHASE_BASE_SPEED: 180, // F3, przestrojone w R1 po wydłużeniu szybu do 4000 px: płynny gracz ~380 px, celujący 0,4 s ~130 px przewagi
-  CHASE_START_GAP: 400, // strojone w poligonie (F3): grodzie widać od pierwszej sekundy
+  CHASE_START_GAP: 240, // playtest 2026-12-24: gródź staje tuż pod graczem, żeby nikt jej nie przegapił
+  /** The line rushes in from this far below its waiting place, at this speed (px, px/s). */
+  CHASE_APPROACH_FROM: 600,
+  CHASE_APPROACH_SPEED: 1100,
+  /** From standing still to full speed (s): gives back the head start that the small gap takes. */
+  CHASE_RAMP_S: 2,
   /** Beyond this gap the chase speeds up (rubber band). */
   CHASE_FAR_GAP: 620,
   CHASE_CATCHUP_PER_PX: 0.6,

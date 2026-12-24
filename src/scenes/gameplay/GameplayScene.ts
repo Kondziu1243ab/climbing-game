@@ -196,6 +196,7 @@ export abstract class GameplayScene extends Scene {
         respawn: (point) => this.feedback.handleRespawn(point),
         section: (index) => this.feedback.handleSection(index),
         checkpoint: (index) => this.onCheckpoint(index),
+        chaseHalted: () => this.onChaseHalted(),
         chaseStarted: () => this.onChaseStarted(),
         chaseStopped: () => this.onChaseStopped(),
         finish: () => this.onFinish(),
@@ -484,6 +485,13 @@ export abstract class GameplayScene extends Scene {
 
   /** The finale finished (script `complete`). */
   protected onComplete(): void {}
+
+  /** The bulkheads slam to a stop right below the hero. */
+  protected onChaseHalted(): void {
+    this.engine.audio.playSfx('bulkhead_slam');
+    this.shake(5);
+    vibrate(50);
+  }
 
   protected onChaseStarted(): void {
     this.engine.audio.playSfx('bulkhead_slam');

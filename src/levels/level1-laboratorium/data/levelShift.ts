@@ -100,7 +100,7 @@ export function shiftLevel(def: LevelDef, fn: ShiftFn): LevelDef {
     clamps: def.clamps?.map((c) => ({ ...c, y: fn(c.y) })),
     breakables: def.breakables?.map((b) => ({ ...b, shape: shiftShape(b.shape, fn) as typeof b.shape })),
     platforms: def.platforms?.map((m) => ({ ...m, from: sy(m.from, fn), to: sy(m.to, fn) })),
-    chase: def.chase ? { ...def.chase, triggerY: fn(def.chase.triggerY), stopY: fn(def.chase.stopY) } : undefined,
+    chase: def.chase ? { ...def.chase, triggerY: fn(def.chase.triggerY), stopY: fn(def.chase.stopY), ...(def.chase.waitY !== undefined ? { waitY: fn(def.chase.waitY) } : {}) } : undefined,
     noDownwardKnockback: def.noDownwardKnockback?.map((z) => ({ top: fn(z.top), bottom: fn(z.bottom) })),
   };
 }

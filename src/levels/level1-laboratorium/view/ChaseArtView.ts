@@ -89,7 +89,7 @@ export class ChaseArtView implements ChaseArt {
     const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(this.elapsed * 6);
     this.sealed.y = line;
     this.glow.y = line - GLOW_H;
-    this.glow.alpha = chase.state === 'running' ? 0.35 + 0.25 * pulse : 0.2;
+    this.glow.alpha = chase.active ? 0.35 + 0.25 * pulse : 0.2;
     this.seam.y = line - 1.5;
     this.seam.alpha = 0.5 + 0.5 * pulse;
 

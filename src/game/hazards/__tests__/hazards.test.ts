@@ -14,6 +14,11 @@ function advance(update: (dt: number) => void, seconds: number): void {
   for (let t = 0; t < seconds - 1e-9; t += C.FIXED_DT) update(C.FIXED_DT);
 }
 
+/** Past the rush to its place and the run-up. */
+const settle = (chase: BulkheadChase, playerY: number) => {
+  advance((dt) => chase.update(dt, playerY), L.CHASE_APPROACH_FROM / L.CHASE_APPROACH_SPEED + L.CHASE_RAMP_S + 0.1);
+};
+
 describe('BubbleJet', () => {
   it('continuous jets are always on; pulsed jets only in the active phase', () => {
     const continuous = new BubbleJet('a', { origin: { x: 100, y: 0 }, length: 300 });
@@ -147,20 +152,44 @@ describe('SideClamp', () => {
 });
 
 describe('BulkheadChase', () => {
+  it('comes close, waits for as long as the player holds on, and sets off with their first jump', () => {
+    const chase = new BulkheadChase({ waitY: -900, triggerY: -1000, stopY: -3000 });
+    expect(chase.update(0.1, -950, false)).toBeNull();
+    expect(chase.state).toBe('idle');
+    const seen: unknown[] = [];
+    advance((dt) => seen.push(chase.update(dt, -950, true)), 5);
+    expect(seen.filter(Boolean)).toEqual(['halted']);
+    expect(chase.state).toBe('waiting');
+    expect(chase.lineY).toBe(-950 + L.CHASE_START_GAP);
+    expect(chase.update(0.01, -955, false)).toBe('started');
+    chase.update(0.1, -955, false);
+    expect(chase.speed).toBeLessThan(L.CHASE_BASE_SPEED / 4);
+    expect(chase.lineY).toBeLessThan(-950 + L.CHASE_START_GAP);
+  });
+
+  it('a jump before it arrives does not hide it: it still rushes in close first', () => {
+    const chase = new BulkheadChase({ waitY: 0, triggerY: -1000, stopY: -9000 });
+    chase.update(0.01, -10, true);
+    expect(chase.update(0.01, -20, false)).toBe('started');
+    advance((dt) => chase.update(dt, -200), L.CHASE_APPROACH_FROM / L.CHASE_APPROACH_SPEED);
+    expect(chase.lineY).toBeCloseTo(-10 + L.CHASE_START_GAP, 0);
+  });
+
   it('starts below the player once triggered and climbs at the base speed', () => {
     const chase = new BulkheadChase({ triggerY: -1000, stopY: -3000 });
     expect(chase.update(0.1, -900)).toBeNull();
     expect(chase.update(0.1, -1001)).toBe('started');
-    expect(chase.lineY).toBeCloseTo(-1001 + L.CHASE_START_GAP);
+    settle(chase, -2000);
     const before = chase.lineY;
-    chase.update(1, -1001);
-    expect(before - chase.lineY).toBeCloseTo(L.CHASE_BASE_SPEED);
+    chase.update(0.5, before - 300);
+    expect(before - chase.lineY).toBeCloseTo(L.CHASE_BASE_SPEED / 2);
   });
 
   it('speeds up when the player is far ahead (rubber band) and slows after a hit', () => {
     const chase = new BulkheadChase({ triggerY: 0, stopY: -10000 });
     chase.start(0);
-    chase.update(0.01, -2000); // gap ≈ 2520 → capped catch-up
+    settle(chase, -2000);
+    chase.update(0.01, -3000); // far ahead → capped catch-up
     expect(chase.speed).toBe(L.CHASE_MAX_SPEED);
     chase.update(0.01, chase.lineY - 200); // close: base speed
     expect(chase.speed).toBeCloseTo(L.CHASE_BASE_SPEED);
@@ -186,7 +215,7 @@ describe('BulkheadChase', () => {
   it('proximity grows as the line gets closer', () => {
     const chase = new BulkheadChase({ triggerY: 0, stopY: -5000 });
     chase.start(0);
-    expect(chase.proximity(0)).toBe(0);
+    expect(chase.proximity(0)).toBe(0); // still far below, rushing in
     expect(chase.proximity(chase.lineY - L.CHASE_NEAR_GAP / 2)).toBeCloseTo(0.5);
   });
 });
@@ -218,8 +247,10 @@ describe('difficulty (hazard speed multiplier)', () => {
     const hard = new BulkheadChase({ triggerY: 0, stopY: -5000 }, chaseDifficultyFactor(1.25));
     easy.update(0.016, 0);
     hard.update(0.016, 0);
-    easy.update(1, -10);
-    hard.update(1, -10);
+    for (const chase of [easy, hard]) {
+      settle(chase, -1000);
+      chase.update(0.01, chase.lineY - 200);
+    }
     expect(hard.speed).toBeGreaterThan(easy.speed);
     expect(hard.speed).toBeCloseTo(L.CHASE_BASE_SPEED * 1.125);
   });

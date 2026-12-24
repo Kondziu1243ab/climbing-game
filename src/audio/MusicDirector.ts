@@ -31,9 +31,10 @@ const SILENT: LayerGains = { pad: 0, bass: 0, plinks: 0, sonar: 0, arp: 0, machi
  */
 export type ChaseCue = 'on' | 'end' | 'off';
 
-export function chaseCue(state: StationStateId): ChaseCue {
-  if (state === 'LOCKDOWN' || state === 'CHASE') return 'on';
-  return state === 'PURGE' ? 'end' : 'off';
+/** @param hunted the bulkheads have set off after the player (not just shown themselves) */
+export function chaseCue(state: StationStateId, hunted: boolean): ChaseCue {
+  if (state === 'PURGE') return 'end';
+  return hunted ? 'on' : 'off';
 }
 
 /** Every layer off: the synthesized soundtrack is silent (the chase plays its own track). */

@@ -94,6 +94,8 @@ export interface RuntimeEvents {
   /** Breakable glass took a hard hit and cracked / broke (plan 05, U1). */
   glassCracked?(glass: BreakableGlass): void;
   glassBroken?(glass: BreakableGlass): void;
+  /** The bulkheads came close and wait for the player's first jump. */
+  chaseHalted?(): void;
   chaseStarted?(): void;
   chaseStopped?(): void;
   shrimp?(shrimp: Shrimp): void;
@@ -195,6 +197,8 @@ export class GameplayRuntime {
   private lastHold: { collider: Collider; dx: number; dy: number; normal: Vec2; x: number; y: number } | null = null;
   /** Secrets found in this run (they stay found after restarts). */
   public readonly secretsFound = new Set<string>();
+  /** Shrimps eaten in this run, each counted once (a restart brings them back). */
+  public readonly shrimpsEaten = new Set<Shrimp>();
   /** Valves turned in this run: they stay turned after a restart at a checkpoint (plan 09 §4.3). */
   private readonly latchedValves = new Set<string>();
   /** The solid the player is attached to (a moving platform carries the player along). */
@@ -234,6 +238,8 @@ export class GameplayRuntime {
   public runTime = 0;
   /** Restarts (failures, `R`, teleports) since the run started; 0 means a clean full run. */
   public restarts = 0;
+  /** Failures in this run (caught, out of HP). */
+  public fails = 0;
   /** The run jumped ahead (debug section teleport or a test start at a checkpoint): it cannot count as a record. */
   public skippedAhead = false;
   private spawned = false;
@@ -269,6 +275,11 @@ export class GameplayRuntime {
 
   public get isFailing(): boolean {
     return this.failTimer > 0;
+  }
+
+  /** No heart lost since the start of the run. */
+  public get flawless(): boolean {
+    return this.fails === 0 && this.player.stats.hits === 0;
   }
 
   public get depthMeters(): number {
@@ -445,6 +456,7 @@ export class GameplayRuntime {
       if (shrimp.overlaps(player.body.position, C.PLAYER_PICKUP_R)) {
         shrimp.collect();
         player.collectShrimp();
+        this.shrimpsEaten.add(shrimp);
         this.events.shrimp?.(shrimp);
       }
     }
@@ -465,6 +477,7 @@ export class GameplayRuntime {
   /** Starts the failure delay; the run restarts from the active checkpoint afterwards. */
   public fail(reason: FailReason): void {
     if (this.failTimer > 0) return;
+    this.fails++;
     this.failTimer = this.options.failDelayS ?? DEFAULT_FAIL_DELAY_S;
     this.options.time.target = 1;
     this.events.fail?.(reason);
@@ -586,10 +599,12 @@ export class GameplayRuntime {
   public resetRun(): void {
     this.runTime = 0;
     this.restarts = 0;
+    this.fails = 0;
     this.skippedAhead = false;
     this.finished = false;
     this.player.stats.jumps = 0;
     this.player.stats.shrimps = 0;
+    this.shrimpsEaten.clear();
     this.player.stats.hits = 0;
   }
 
@@ -656,10 +671,10 @@ export class GameplayRuntime {
       this.physics.addCollider(hazard.collider);
     });
     const rank = this.options.difficultyRank ?? 1;
-    for (const def of level.shrimps) {
-      if ((def.maxDifficulty ?? 2) < rank) continue;
-      this.shrimps.push(new Shrimp({ x: def.x, y: def.y }, level.shrimpRespawnS));
-    }
+    level.shrimps.forEach((def, i) => {
+      if ((def.maxDifficulty ?? 2) < rank) return;
+      this.shrimps.push(new Shrimp({ x: def.x, y: def.y }, level.shrimpRespawnS, i));
+    });
 
     const speed = this.options.hazardSpeedMultiplier;
     (level.jets ?? []).forEach((def, i) => {
@@ -1247,8 +1262,9 @@ export class GameplayRuntime {
       chase?.stop();
       return false;
     }
-    const result = chase.update(realDt, this.player.body.position.y);
-    if (result === 'started') this.events.chaseStarted?.();
+    const result = chase.update(realDt, this.player.body.position.y, this.player.body.state === 'ATTACHED');
+    if (result === 'halted') this.events.chaseHalted?.();
+    else if (result === 'started') this.events.chaseStarted?.();
     else if (result === 'stopped') this.events.chaseStopped?.();
     else if (result === 'caught') {
       chase.stop();

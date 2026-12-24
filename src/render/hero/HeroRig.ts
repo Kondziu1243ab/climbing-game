@@ -131,6 +131,7 @@ export class HeroRig extends Container {
       .ellipse(0, shape.mantleY, shape.mantleRx, shape.mantleRy)
       .fill({ color: 0xe2e8f0 });
     this.paleOverlay.alpha = 0;
+    const mask = this.buildMask(palette, shape);
     const eyes = this.buildEyes(palette, shape);
     const mouth = this.buildMouth(palette, shape);
     const front = this.buildAccessoryFront(palette, shape);
@@ -142,6 +143,7 @@ export class HeroRig extends Container {
       mantle,
       this.paleOverlay,
       this.bioSpots,
+      mask,
       eyes,
       mouth,
       front,
@@ -256,6 +258,24 @@ export class HeroRig extends Container {
       .fill({ color: spot, alpha: 0.8 })
       .circle(14 * sx, y - 5 * sy, 1.8)
       .fill({ color: spot, alpha: 0.8 });
+  }
+
+  /** The superhero's mask, under the eyes. */
+  private buildMask(palette: OctopusPalette, shape: OctopusShape): Graphics {
+    const mask = new Graphics();
+    if (shape.accessory !== 'hero') return mask;
+    const { eyeY: y } = shape;
+    return mask
+      .moveTo(0, y - 7)
+      .quadraticCurveTo(12, y - 14, 25, y - 9)
+      .quadraticCurveTo(24, y + 6, 13, y + 10)
+      .quadraticCurveTo(4, y + 10, 0, y + 4)
+      .quadraticCurveTo(-4, y + 10, -13, y + 10)
+      .quadraticCurveTo(-24, y + 6, -25, y - 9)
+      .quadraticCurveTo(-12, y - 14, 0, y - 7)
+      .closePath()
+      .fill({ color: palette.accent })
+      .stroke({ width: 1.2, color: 0x32208a, join: 'round' });
   }
 
   private buildEyes(palette: OctopusPalette, shape: OctopusShape): Container {
@@ -386,6 +406,29 @@ export class HeroRig extends Container {
       layer.addChild(spines);
     }
 
+    if (shape.accessory === 'hero') {
+      // The cape: wide folds down to a wavy hem, swaying like the captain's seaweed.
+      const cape = new Graphics()
+        .moveTo(-17, 0)
+        .bezierCurveTo(-26, 12, -33, 23, -36, 35)
+        .quadraticCurveTo(-28, 30, -20, 37)
+        .quadraticCurveTo(-10, 31, 0, 38)
+        .quadraticCurveTo(10, 31, 20, 37)
+        .quadraticCurveTo(28, 30, 36, 35)
+        .bezierCurveTo(33, 23, 26, 12, 17, 0)
+        .closePath()
+        .fill({ color: palette.accent })
+        .stroke({ width: 1.4, color: 0x32208a, join: 'round' })
+        .moveTo(-20, 10)
+        .quadraticCurveTo(-24, 22, -26, 30)
+        .moveTo(20, 10)
+        .quadraticCurveTo(24, 22, 26, 30)
+        .stroke({ width: 2, color: 0x8b6cff, cap: 'round' });
+      cape.position.set(0, shape.mantleY + 12);
+      this.weeds.push(cape);
+      layer.addChild(cape);
+    }
+
     if (shape.accessory === 'captain') {
       // A tattered cape of seaweed, hanging from behind the head.
       for (const [i, x] of [-23, -15, 15, 23].entries()) {
@@ -431,6 +474,8 @@ export class HeroRig extends Container {
     if (shape.accessory === 'captain') this.buildCaptain(layer, palette, shape);
     if (shape.accessory === 'reef') this.buildReef(layer, palette, shape);
     if (shape.accessory === 'helmet') this.buildHelmet(layer, palette, shape);
+    if (shape.accessory === 'chef') this.buildChef(layer, palette, shape);
+    if (shape.accessory === 'hero') this.buildHeroClasp(layer, palette, shape);
 
     return layer;
   }
@@ -586,6 +631,63 @@ export class HeroRig extends Container {
       .stroke({ width: 1.2, color: 0x7a5618 });
     for (const x of [-18, -6, 6, 18]) brass.circle(x, neck + 4.5, 1.7).fill({ color: 0x7a5618 });
     layer.addChild(glass, brass);
+  }
+
+  /** The cook's puffy hat with a shrimp on its band, and a knotted neckerchief. */
+  private buildChef(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const hat = new Graphics()
+      .circle(-11, -17, 9)
+      .circle(11, -17, 9)
+      .circle(0, -21, 11)
+      .fill({ color: 0xf8fafc })
+      .poly([-15, -16, 15, -16, 14, 0, -14, 0])
+      .fill({ color: 0xf8fafc })
+      .moveTo(-6, -15)
+      .lineTo(-5, -8)
+      .moveTo(6, -15)
+      .lineTo(5, -8)
+      .stroke({ width: 1.4, color: 0xcbd5e1, cap: 'round' })
+      .roundRect(-15, -5, 30, 8, 3)
+      .fill({ color: 0xe2e8f0 });
+    // A curled shrimp pinned to the band.
+    const shrimp = new Graphics()
+      .arc(0, 0, 5, -2.6, 1.3)
+      .stroke({ width: 4, color: 0xff8f7a, cap: 'round' })
+      .poly([1, 5, -5, 3, -4, 8])
+      .fill({ color: 0xffb4a2 })
+      .circle(-3.6, -3.6, 0.9)
+      .fill({ color: 0x3b0f1f });
+    shrimp.position.set(7, -3);
+    hat.addChild(shrimp);
+    hat.position.set(-3, shape.mantleY - shape.mantleRy + 5);
+    hat.rotation = -0.12;
+
+    const neck = shape.mantleY + shape.mantleRy - 5;
+    const scarf = new Graphics()
+      .moveTo(-20, neck - 4)
+      .quadraticCurveTo(0, neck + 7, 20, neck - 4)
+      .stroke({ width: 6, color: palette.accent, cap: 'round' })
+      .poly([0, neck + 2, -8, neck + 12, -1, neck + 10])
+      .poly([0, neck + 2, 8, neck + 12, 1, neck + 10])
+      .fill({ color: 0xc92a2a })
+      .circle(0, neck + 2.5, 3.4)
+      .fill({ color: 0xff7070 });
+    layer.addChild(scarf, hat);
+  }
+
+  /** The cape's collar with a lightning clasp. */
+  private buildHeroClasp(layer: Container, palette: OctopusPalette, shape: OctopusShape): void {
+    const neck = shape.mantleY + shape.mantleRy - 5;
+    const collar = new Graphics()
+      .moveTo(-21, neck - 5)
+      .quadraticCurveTo(0, neck + 6, 21, neck - 5)
+      .stroke({ width: 5.5, color: palette.accent, cap: 'round' })
+      .circle(0, neck + 2, 7)
+      .fill({ color: 0xfffbeb })
+      .stroke({ width: 1.6, color: 0x32208a })
+      .poly([1.5, neck - 3.5, -3.5, neck + 3, -0.3, neck + 3, -1.5, neck + 7.5, 3.5, neck + 1, 0.3, neck + 1])
+      .fill({ color: 0xf59e0b });
+    layer.addChild(collar);
   }
 
   /** `Mesh.destroy` leaves the geometry (and its GPU buffers) alive: free the ropes' own. */

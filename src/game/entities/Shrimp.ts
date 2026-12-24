@@ -18,6 +18,8 @@ export class Shrimp {
   constructor(
     public readonly position: Vec2,
     private readonly respawnS: number | null = SHRIMP_RESPAWN_S,
+    /** Its place in the level's list: the same shrimp on every difficulty. */
+    public readonly index = 0,
   ) {}
 
   public overlaps(center: Vec2, pickupRadius: number): boolean {

@@ -46,8 +46,10 @@ describe('MusicDirector', () => {
 });
 
 describe('chaseCue', () => {
-  it('plays from the lockdown, cuts at the valve and is off otherwise', () => {
-    expect(STATES.filter((s) => chaseCue(s) === 'on')).toEqual(['LOCKDOWN', 'CHASE']);
-    expect(STATES.filter((s) => chaseCue(s) === 'end')).toEqual(['PURGE']);
+  it('plays only once the bulkheads are after the player and cuts at the valve', () => {
+    expect(chaseCue('LOCKDOWN', false)).toBe('off');
+    expect(chaseCue('LOCKDOWN', true)).toBe('on');
+    expect(chaseCue('CHASE', true)).toBe('on');
+    expect(chaseCue('PURGE', true)).toBe('end');
   });
 });

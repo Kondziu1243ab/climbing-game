@@ -15,10 +15,10 @@ const ECHO_WET = 0.45;
 /** The chase music (composed files, `scripts/audio/chase-music.py`). */
 const CHASE_LEVEL = 0.9;
 /**
- * The theme starts with the lockdown button, this far into its 1.8 s intro, so that the intro's
- * hit lands as the shaft door opens (1.35 s later).
+ * The theme starts as the bulkheads set off, this far into its 1.8 s intro, so that the intro's
+ * hit lands right after the first jump (0.3 s later).
  */
-const CHASE_START_S = 0.45;
+const CHASE_START_S = 1.5;
 /** After the intro and the first pass the theme loops over its two built-up passes. */
 const CHASE_LOOP_START_S = 25.8;
 const CHASE_LOOP_END_S = 61.8;

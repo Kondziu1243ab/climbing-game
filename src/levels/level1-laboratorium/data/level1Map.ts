@@ -118,7 +118,10 @@ const RAW_SHAFT_DOOR_Y = -12600;
  */
 const RAW_LEVEL1_BLACKOUT_ZONE = { top: -11960, bottom: -10840 };
 
-/** Where the bulkhead chase starts (once the lockdown armed it) and where it stops (the valve). */
+/**
+ * The bulkhead chase waits below the shaft's landing for the first jump; whoever flies past without
+ * landing starts it at this Y (once the lockdown armed it). It stops at the valve.
+ */
 const RAW_CHASE_TRIGGER_Y = -12660;
 const CHASE_STOP_Y = TOP_Y + 260;
 
@@ -504,7 +507,7 @@ const RAW_MAP: LevelDef = {
     { y: -13860 - SHAFT_EXTRA, height: 36, gap: 110, left: SHAFT_LEFT, right: SHAFT_RIGHT, offset: 2.0 },
   ],
 
-  chase: { triggerY: RAW_CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
+  chase: { waitY: shaft.bottom, triggerY: RAW_CHASE_TRIGGER_Y, stopY: CHASE_STOP_Y, requiresArm: true },
   noDownwardKnockback: [{ top: TOP_Y, bottom: -12400 }],
 };
 

@@ -28,7 +28,7 @@ export interface OctopusPalette {
   accent: number;
 }
 
-export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain' | 'reef' | 'spikes' | 'helmet';
+export type OctopusAccessory = 'none' | 'crown' | 'lure' | 'fins' | 'goggles' | 'captain' | 'reef' | 'spikes' | 'helmet' | 'chef' | 'hero';
 export type OctopusEyeLid = 'none' | 'sleepy';
 
 /**
@@ -62,8 +62,8 @@ export interface OctopusShape {
   accessory: OctopusAccessory;
 }
 
-/** Finishing a level, finishing every level on hard, or finding every secret of the game. */
-export type SkinUnlock = { by: 'level'; level: LevelId } | { by: 'hard' } | { by: 'secrets' };
+/** Finishing a level; every level on hard; every secret; every shrimp; any stage without losing a life. */
+export type SkinUnlock = { by: 'level'; level: LevelId } | { by: 'hard' } | { by: 'secrets' } | { by: 'shrimps' } | { by: 'flawless' };
 
 /** What a skin leaves behind in the water while it swims (`vfx/heroTrail`). */
 export interface OctopusTrail {
@@ -423,6 +423,80 @@ export const OCTOPUS_SKINS: readonly OctopusSkin[] = [
       accessory: 'helmet',
     },
     trail: { kind: 'bubbles', tints: [0xffffff, 0xbae6fd], rate: 22, size: 1.1 },
+  },
+  // Every shrimp of the game: the cook, with a tall white hat, a red neckerchief and a shrimp.
+  {
+    id: 'chef',
+    unlock: { by: 'shrimps' },
+    name: { pl: 'SZEF KREWETEK', en: 'SHRIMP CHEF' },
+    palette: {
+      glowOuter: 0x60a5fa,
+      glowInner: 0x93c5fd,
+      tentacleA: 0x4f7fe0,
+      tentacleB: 0x3f6bc9,
+      tentacleTip: 0xffb4a2,
+      mantleShadow: 0x24407f,
+      mantle: 0x6596f0,
+      mantleHighlight: 0xc3d9ff,
+      spot: 0xffb4a2,
+      spotBright: 0xffe0d6,
+      accent: 0xef4444,
+    },
+    shape: {
+      mantleRx: 27,
+      mantleRy: 25,
+      mantleY: -5,
+      tentacleCount: 6,
+      tentacleSpread: 23,
+      tentacleLength: 28,
+      tentacleWidth: 8.5,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 10,
+      eyeY: -2,
+      eyeRadius: 7,
+      pupilRadius: 3.6,
+      eyeLid: 'none',
+      accessory: 'chef',
+    },
+    trail: { kind: 'bubbles', tints: [0xffb4a2, 0xff8f7a], rate: 24, size: 0.8 },
+  },
+  // A stage without losing a life: a superhero with a cape, a mask and a lightning clasp.
+  {
+    id: 'hero',
+    unlock: { by: 'flawless' },
+    name: { pl: 'SUPER MACKA', en: 'SUPER TENTACLE' },
+    palette: {
+      glowOuter: 0xfacc15,
+      glowInner: 0xfde68a,
+      tentacleA: 0xf6b73c,
+      tentacleB: 0xe59f24,
+      tentacleTip: 0xfffbeb,
+      mantleShadow: 0x8a4b12,
+      mantle: 0xffc94d,
+      mantleHighlight: 0xfff0bf,
+      spot: 0xfffbeb,
+      spotBright: 0xffffff,
+      accent: 0x5b3fd6,
+    },
+    shape: {
+      mantleRx: 26,
+      mantleRy: 26,
+      mantleY: -6,
+      tentacleCount: 5,
+      tentacleSpread: 20,
+      tentacleLength: 32,
+      tentacleWidth: 9,
+      tentacleY: 14,
+      eyeCount: 2,
+      eyeSpacing: 9.8,
+      eyeY: -4,
+      eyeRadius: 6.8,
+      pupilRadius: 3.4,
+      eyeLid: 'none',
+      accessory: 'hero',
+    },
+    trail: { kind: 'motes', tints: [0xfde047, 0x8b6cff], rate: 44, size: 1.1 },
   },
 ];
 

@@ -17,6 +17,9 @@ export interface LevelRecord {
   course?: number;
   /** Secrets ever found in this level (plan 09: the captain's log). */
   secrets?: string[];
+  /** Shrimps ever eaten in a finished run (their places in the level's list), and how many there are. */
+  shrimps?: number[];
+  shrimpTotal?: number;
 }
 
 export interface Progress {
@@ -71,7 +74,11 @@ export function loadProgress(store: ProgressStore | null = defaultStore()): Prog
     if (Array.isArray(parsed.pendingEarned)) progress.pendingEarned = parsed.pendingEarned;
     // A time from an older course is not a record any more.
     for (const [id, record] of Object.entries(progress.levels)) {
-      if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) delete record.best;
+      if (record && (record.course ?? 1) !== courseVersion(id as LevelId)) {
+        delete record.best;
+        delete record.shrimps;
+        delete record.shrimpTotal;
+      }
     }
     return progress;
   } catch {
@@ -112,7 +119,7 @@ export function doneLevels(progress: Progress): Set<LevelId> {
 export function recordCompletion(
   level: LevelId,
   timeS: number,
-  options: { difficulty?: DifficultyId; fullRun?: boolean; secrets?: readonly string[]; store?: ProgressStore | null } = {},
+  options: { difficulty?: DifficultyId; fullRun?: boolean; secrets?: readonly string[]; shrimps?: { eaten: readonly number[]; total: number }; store?: ProgressStore | null } = {},
 ): CompletionResult {
   const store = options.store === undefined ? defaultStore() : options.store;
   const progress = loadProgress(store);
@@ -122,11 +129,15 @@ export function recordCompletion(
   const fullRun = options.fullRun ?? true;
   const newRecord = fullRun && (previousBestS === null || timeS < previousBestS);
   const secrets = [...new Set([...(previous?.secrets ?? []), ...(options.secrets ?? [])])];
+  const shrimps = [...new Set([...(previous?.shrimps ?? []), ...(options.shrimps?.eaten ?? [])])];
+  // A harder run may hold fewer shrimps than an easier one before it.
+  const shrimpTotal = Math.max(previous?.shrimpTotal ?? 0, options.shrimps?.total ?? 0);
   progress.levels[level] = {
     completed: true,
     best: { ...previous?.best, ...(newRecord ? { [difficulty]: timeS } : {}) },
     ...(courseVersion(level) > 1 ? { course: courseVersion(level) } : {}),
     ...(secrets.length > 0 ? { secrets } : {}),
+    ...(shrimpTotal > 0 ? { shrimps, shrimpTotal } : {}),
   };
   if (!doneLevels(progress).has(level)) progress.pending = [...(progress.pending ?? []), level];
   saveProgress(progress, store);

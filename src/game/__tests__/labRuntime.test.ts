@@ -99,9 +99,9 @@ describe('Level 1 mechanics in the runtime', () => {
     const fails: string[] = [];
     const { runtime } = runtimeFor(level({ chase: { triggerY: -100, stopY: -3900, startGap: 60 } }), { fail: (r) => fails.push(r) });
     runtime.player.respawn({ x: 225, y: -300 }, UP);
-    steps(runtime, 1.5);
+    steps(runtime, 2); // the rush in and the run-up
     expect(fails).toEqual(['caught']);
-    steps(runtime, 0.6);
+    steps(runtime, 1.2);
     expect(runtime.chase!.state).toBe('idle');
     expect(runtime.player.body.position).toEqual({ x: 225, y: -16 });
   });

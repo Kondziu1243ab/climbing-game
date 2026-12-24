@@ -150,7 +150,10 @@ const TRANSLATIONS = {
     skin_locked_level3: 'Ukończ Etap 3',
     skin_locked_hard: 'Ukończ 3 etapy na trudnym',
     skin_locked_secrets: 'Znajdź wszystkie sekrety',
+    skin_locked_shrimps: 'Zjedz wszystkie krewetki w grze',
+    skin_locked_flawless: 'Ukończ etap bez straty życia',
     ghost_title: 'Duch mojego rekordu',
+    ghost_info: 'Turkusowy duch płynie trasą Twojego najszybszego przejścia, żebyś mógł się z nim ścigać. Nie przeszkadza w grze. Wyłączysz go tym przyciskiem albo w pauzie.',
     ghost_short: 'Duch',
     ghost_none: 'Duch: po następnym przejściu',
 
@@ -372,7 +375,10 @@ const TRANSLATIONS = {
     skin_locked_level3: 'Finish Stage 3',
     skin_locked_hard: 'Finish all 3 on hard',
     skin_locked_secrets: 'Find every secret',
+    skin_locked_shrimps: 'Eat every shrimp in the game',
+    skin_locked_flawless: 'Finish a stage unhurt',
     ghost_title: 'Ghost of my record',
+    ghost_info: 'The turquoise ghost swims the route of your fastest finish, so you can race it. It never gets in your way. Turn it off with this button or in the pause menu.',
     ghost_short: 'Ghost',
     ghost_none: 'Ghost: after your next finish',
 

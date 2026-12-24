@@ -25,9 +25,7 @@ import type { MenuFrame } from '../scenes/gameplay/GameplayCamera';
 
 /** What the start menu says under a locked skin: what opens it. */
 function lockHint(unlock: SkinUnlock): TranslationKey {
-  if (unlock.by === 'hard') return 'skin_locked_hard';
-  if (unlock.by === 'secrets') return 'skin_locked_secrets';
-  return LEVEL_LOCK_HINTS[unlock.level];
+  return unlock.by === 'level' ? LEVEL_LOCK_HINTS[unlock.level] : `skin_locked_${unlock.by}`;
 }
 
 const LEVEL_LOCK_HINTS: Record<LevelId, TranslationKey> = {

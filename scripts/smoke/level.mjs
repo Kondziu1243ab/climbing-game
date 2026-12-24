@@ -164,7 +164,7 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   await page.keyboard.press('7');
   await page.waitForTimeout(300);
   s = await state();
-  check(s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.shaftOpen && s.armed && s.chase === 'idle', 'checkpoint 2: shaft open, chase armed and waiting');
+  check(s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.shaftOpen && s.armed && s.chase === 'waiting', 'checkpoint 2: shaft open, the bulkheads wait below');
   const restartsBefore = s.restarts;
   await place(115, await rawY(-13476)); // a shaft ledge above the chase trigger; then stay still
   await page.waitForTimeout(400);
@@ -185,7 +185,7 @@ await runSmoke(async ({ page, check, snap, open, shoot, tap }) => {
   await page.mouse.click(screen.x, screen.y);
   await page.waitForTimeout(500);
   s = await state();
-  check(s.restarts > restartsBefore && s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.chase === 'idle' && s.armed && s.station === 'LOCKDOWN',
+  check(s.restarts > restartsBefore && s.checkpoint === (await cpIndex('cp2-safe-pocket')) && s.chase === 'waiting' && s.armed && s.station === 'LOCKDOWN',
     `restart at checkpoint 2 (y ${Math.round(s.y)}, station ${s.station}, chase ${s.chase})`);
 
   // Finale: into the valve from below

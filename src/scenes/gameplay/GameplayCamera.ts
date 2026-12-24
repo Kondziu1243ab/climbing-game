@@ -133,7 +133,7 @@ export class GameplayCamera {
 
   /** After a respawn: the chase framing matches whether the chase is running. */
   public syncChaseFrame(): void {
-    this.chaseFrame = this.runtime.chase?.running ? 1 : 0;
+    this.chaseFrame = this.runtime.chase?.active ? 1 : 0;
     this.tilt.a = 0;
   }
 
@@ -217,7 +217,7 @@ export class GameplayCamera {
     const scale = this.viewScale();
     this.world.scale.set(scale);
     const chase = this.runtime.chase;
-    const chaseOn = !!chase && chase.state === 'running';
+    const chaseOn = !!chase && chase.active;
     // The moray hunting from below asks for the same framing, without a cut-off line.
     const hunted = chaseOn || !!this.runtime.reef?.chases.some((c) => c.running);
     this.chaseFrame += ((hunted ? 1 : 0) - this.chaseFrame) * Math.min(1, CHASE_FRAME_RATE * dt * (hunted ? 1 : 0.6));

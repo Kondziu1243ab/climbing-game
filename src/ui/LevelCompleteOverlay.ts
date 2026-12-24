@@ -27,7 +27,8 @@ export interface LevelSummary {
   title: string;
   timeS: number;
   jumps: number;
-  shrimps: number;
+  /** Different shrimps eaten in this run / all in the level on this difficulty. */
+  shrimps: { eaten: number; total: number };
   hits: number;
   /** This run set a new best time. */
   newRecord: boolean;
@@ -101,6 +102,7 @@ export class LevelCompleteOverlay extends Container {
   private revealed = false;
   private viewW = 1;
   private viewH = 1;
+  private shrimpTotal = 0;
   private readonly counters = { time: 0, jumps: 0, shrimps: 0, hits: 0 };
   private seq: gsap.core.Timeline | null = null;
 
@@ -164,6 +166,7 @@ export class LevelCompleteOverlay extends Container {
     this.replayButton.setLabel(t('complete_replay'));
     this.stats.forEach(({ label }, i) => (label.text = t(STAT_KEYS[i]).toUpperCase()));
     this.title.text = summary.title;
+    this.shrimpTotal = summary.shrimps.total;
     let record = '';
     if (summary.newRecord) record = t('complete_record');
     else if (summary.bestTimeS !== null) record = `${t('complete_best')}: ${formatTime(summary.bestTimeS)}`;
@@ -189,7 +192,7 @@ export class LevelCompleteOverlay extends Container {
     const c = this.counters;
     const reduced = prefersReducedMotion();
     if (reduced) {
-      Object.assign(c, { time: summary.timeS, jumps: summary.jumps, shrimps: summary.shrimps, hits: summary.hits });
+      Object.assign(c, { time: summary.timeS, jumps: summary.jumps, shrimps: summary.shrimps.eaten, hits: summary.hits });
       this.writeCounters();
       this.seq = gsap.timeline({ onComplete: () => this.revealRanking() }).fromTo(this, { alpha: 0 }, { alpha: 1, duration: 0.4 });
       return;
@@ -201,7 +204,7 @@ export class LevelCompleteOverlay extends Container {
       .fromTo(this.title, { y: this.title.y - 24, alpha: 0 }, { y: this.title.y, alpha: 1, duration: 0.5, ease: 'back.out(1.8)' }, 0.1)
       .to(c, { time: summary.timeS, duration: 0.9, ease: 'power2.out' }, 0.35)
       .to(c, { jumps: summary.jumps, duration: 0.6, ease: 'power2.out' }, '-=0.45')
-      .to(c, { shrimps: summary.shrimps, duration: 0.5, ease: 'power2.out' }, '-=0.35')
+      .to(c, { shrimps: summary.shrimps.eaten, duration: 0.5, ease: 'power2.out' }, '-=0.35')
       .to(c, { hits: summary.hits, duration: 0.4, ease: 'power2.out' }, '-=0.3')
       .fromTo(this.record, { alpha: 0 }, { alpha: 1, duration: 0.3 });
     if (summary.newRecord) tl.fromTo(this.record.scale, { x: 1.6, y: 1.6 }, { x: 1, y: 1, duration: 0.5, ease: 'back.out(2.5)' }, '<');
@@ -340,7 +343,7 @@ export class LevelCompleteOverlay extends Container {
     const [time, jumps, shrimps, hits] = this.stats;
     time.value.text = formatTime(c.time);
     jumps.value.text = String(Math.round(c.jumps));
-    shrimps.value.text = String(Math.round(c.shrimps));
+    shrimps.value.text = `${Math.round(c.shrimps)}/${this.shrimpTotal}`;
     hits.value.text = String(Math.round(c.hits));
   }
 }

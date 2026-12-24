@@ -58,7 +58,7 @@ export function nearestThreat(r: ThreatSource): Vec2 | null {
   for (const net of r.nets) if (net.extension > 0.05) considerShape(net.head.shape);
   for (const w of r.wires) consider(w.b.x, w.b.y);
   // The bulkhead closes from below: look back at the nearest point of its edge.
-  if (r.chase?.running) consider(at.x, r.chase.lineY);
+  if (r.chase?.active) consider(at.x, r.chase.lineY);
   if (r.trench) {
     for (const a of r.trench.anglers) consider(a.position.x, a.position.y);
     for (const i of r.trench.isopods) if (i.state !== 'dead' && i.state !== 'curled') consider(i.position.x, i.position.y);

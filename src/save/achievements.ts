@@ -4,9 +4,12 @@ import { loadProgress, saveProgress, type Progress, type ProgressStore } from '.
 
 /**
  * What a player earns beyond finishing levels, as short keys: `hard:<level>` (finished on hard) and
- * `secret:<level>:<id>`. Kept like the completions: the server's list plus what still waits to be sent.
+ * `secret:<level>:<id>`, `shrimps:<level>` (every shrimp eaten, over any number of finishes) and
+ * `flawless:<level>` (finished without losing a life). Kept like the completions: the server's list plus what still waits to be sent.
  */
 export const hardKey = (level: LevelId): string => `hard:${level}`;
+export const shrimpsKey = (level: LevelId): string => `shrimps:${level}`;
+export const flawlessKey = (level: LevelId): string => `flawless:${level}`;
 export const secretKey = (level: LevelId, id: string): string => `secret:${level}:${id}`;
 
 export function earnedKeys(progress: Progress): Set<string> {
@@ -34,7 +37,17 @@ export function hasAllSecrets(progress: Progress): boolean {
   return (Object.keys(SECRET_IDS) as LevelId[]).every((level) => foundSecrets(level, progress).size === SECRET_IDS[level].length);
 }
 
-export function finishedAllOnHard(progress: Progress): boolean {
+const onEveryLevel = (progress: Progress, key: (level: LevelId) => string): boolean => {
   const keys = earnedKeys(progress);
-  return (Object.keys(SECRET_IDS) as LevelId[]).every((level) => keys.has(hardKey(level)));
+  return (Object.keys(SECRET_IDS) as LevelId[]).every((level) => keys.has(key(level)));
+};
+
+export const finishedAllOnHard = (progress: Progress): boolean => onEveryLevel(progress, hardKey);
+
+export const ateAllShrimps = (progress: Progress): boolean => onEveryLevel(progress, shrimpsKey);
+
+/** Any stage, any difficulty. */
+export function finishedFlawless(progress: Progress): boolean {
+  const keys = earnedKeys(progress);
+  return (Object.keys(SECRET_IDS) as LevelId[]).some((level) => keys.has(flawlessKey(level)));
 }
