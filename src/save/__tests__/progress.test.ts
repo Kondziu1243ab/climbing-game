@@ -24,14 +24,14 @@ describe('progress', () => {
     const faster = recordCompletion('level1-laboratorium', 95.5, { store });
     expect(faster.newRecord).toBe(true);
     const saved = loadProgress(store);
-    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, best: { normal: 95.5 }, course: 2 });
+    expect(saved.levels['level1-laboratorium']).toEqual({ completed: true, best: { normal: 95.5 }, course: 3 });
   });
 
   it('a run with checkpoint restarts completes the level but sets no record', () => {
     const store = memoryStore();
     const result = recordCompletion('level1-laboratorium', 50, { fullRun: false, store });
     expect(result.newRecord).toBe(false);
-    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, best: {}, course: 2 });
+    expect(loadProgress(store).levels['level1-laboratorium']).toEqual({ completed: true, best: {}, course: 3 });
   });
 
   it('drops a Level 2 time from the old course but keeps completion and unlocks (plan 11 E)', () => {
